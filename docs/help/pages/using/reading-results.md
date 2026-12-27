@@ -20,7 +20,7 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
 
-**You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. Lower contributions usually fix it. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
+**You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Lower contributions usually fix it. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
 
 ## The figures below it
 

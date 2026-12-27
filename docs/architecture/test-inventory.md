@@ -567,7 +567,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   a click writes only that partner's key and changes the tax (B has no workplace plan there, so B's traditional IRA is deductible:
   a fully phased-out one would tax like a Roth), the buttons hide for a single person. Then the line under the verdict for contributions paid for
   by withdrawals (first-time user fixes, W6, both planners), on invented early retirees at 390 px: the whole text with and without the penalty
-  sentence, on Partner B's ages for a couple, collapsed with the verdict, hidden at lower contributions, with a $60,000 expense at 40 and under a market scenario.
+  sentence, on Partner B's ages for a couple, collapsed with the verdict, hidden at lower contributions, with a $60,000 expense at 40 and under a market scenario;
+  when the money or the savings run out at work, the line's last age and penalties stop there, at the age the sentence, the tile and the mark name.
 - `tests/unit/us/account-ledger.test.js` (Vitest, in `npm test`) — the US per-account share ledger (contribution routing,
   conversion order, MAGI-iteration rewind, share invariants); `tests/account_inputs.js` —
   how the eight account inputs, the Roth basis rules, single-person mode and the opening

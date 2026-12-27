@@ -312,7 +312,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   **Contributions paid for by withdrawals** (W6; `contributionDraws(rows, inputs)`, `core/analysis/contribution-draws.js`): the line
   `#planVerdictContrib` under the history line, "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because
   pay doesn't cover both. Early-withdrawal penalties in those years come to about $42K. Try lower contributions." (the penalty over $500 in
-  today's dollars, US only). It is painted from `lastVerdict.contributions` (`{ from, to, penalty }` or null), for saved plans too, and hidden under
+  today's dollars, US only). `renderPlanVerdict` passes only the rows up to and including the first run-out age, savings or money (the age
+  `whileWorking` reads), so its last age and its penalties never go past the age the sentence names; no such year before it, no line.
+  It is painted from `lastVerdict.contributions` (`{ from, to, penalty }` or null), for saved plans too, and hidden under
   a market scenario. A year counts when nobody has retired (the row's age is below the whole part of each retirement age; from a modeled
   death on only the survivor is asked, and `inputs` keeps the dead partner's age), over $1 goes into retirement accounts (an FHSA is not one) and over $1 is
   drawn from traditional or Roth money. `rmd` (RMDs, 72(t), RRIF and LIF minimums) and `inheritedDraw`, both inside `traditionalWithdrawn`, are

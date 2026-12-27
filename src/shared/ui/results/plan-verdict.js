@@ -17,7 +17,7 @@ import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
   // homeDrawAge, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
-  // contributions, scenarioText, retiring }; contributions = contributionDraws of the run; whileWorking = somebody still works in the
+  // contributions, scenarioText, retiring }; contributions = contributionDraws of the run's rows up to the first run-out age; whileWorking = somebody still works in the
   // year the savings (or the money) run out; returnRate is the
   // plan's own, for the history line; debtLeft (today's dollars, 0 with none) and
   // debtExceedsAssets are projectionVerdict's (feedback B5); shown = displayRoom(room), byHistory = the historical rate alone set the
@@ -48,6 +48,9 @@ import { stateContextFor } from './state-context.js';
     const v = projectionVerdict(state, ctxFor, selected, { withoutHome: true });
     verdictRun = { state, key: impactKey(state), plan: ctxFor(state).plan, verdict: v };
     const { guardrails, cutPct, shown, shareBase } = v;
+    // The first of the two run-out ages, savings or money (Partner A's age, as the rows'; Infinity when they last): the one the
+    // sentence names first.
+    const runOutAge = Math.min(v.homeDrawAge ?? Infinity, selected.depletedAge || Infinity);
     const rules = {
       depleted: Boolean(selected.depletedAge),
       roomShare: shareBase > 0 ? shown / shareBase : Infinity,
@@ -69,8 +72,7 @@ import { stateContextFor } from './state-context.js';
       cutPct,
       depletedAge: selected.depletedAge || null,
       homeDrawAge: v.homeDrawAge,
-      // At the first of the two run-out ages, the one the sentence names first.
-      whileWorking: stillWorkingAt(selected.rows, Math.min(v.homeDrawAge ?? Infinity, selected.depletedAge || Infinity)),
+      whileWorking: stillWorkingAt(selected.rows, runOutAge),
       // Canada: the money still locked in when the other savings end (null without any).
       locked: lockedThen(selected, state, v.homeDrawAge ?? (selected.depletedAge || null)),
       // The shown room that never spends the home: undefined without a home or under guardrails, null when no cut keeps it.
@@ -82,7 +84,8 @@ import { stateContextFor } from './state-context.js';
       shareBase,
       tiers: (state.spendingTiers || []).length > 0,
       returnRate: state.returnRate,
-      contributions: contributionDraws(selected.rows, state),
+      // The years after the run-out are left out: there is nothing left then for lower contributions to protect.
+      contributions: contributionDraws(selected.rows.filter((r) => r.age <= runOutAge), state),
       scenarioText,
       retiring: state.singlePerson || state.retireAgeA === state.retireAgeB
         ? `Retiring at ${state.retireAgeA}`

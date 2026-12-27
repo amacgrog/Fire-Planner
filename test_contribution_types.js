@@ -1,6 +1,6 @@
 // Per-partner 401(k) and IRA contribution types: the eight buttons, Partner B's hidden in single-person mode,
 // clicking one changes the projection, the group summary for differing types, and a 390x844 width check. Then, on both planners, the
-// line under the verdict for contributions paid for by withdrawals (first-time user fixes, W6).
+// line under the verdict for contributions paid for by withdrawals (first-time user fixes, W6), which stops where the savings run out.
 // Root Playwright script: node test_contribution_types.js (build first: npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -85,6 +85,54 @@ async function contributionLine(browser, file) {
   const couple = await load({ ...high, singlePerson: false, ageB: 30, retireAgeB: 60, lifeExpectancyA: 95, lifeExpectancyB: 95, incomeB: 0 });
   assert.match(couple.line.text, whole("From B's age \\d+ to \\d+"), file + ": a couple's ages are on B's scale");
   await couple.close();
+  await untilRunOut(load, file);
+}
+
+// The years after the savings (or the money) have run out are not in the line: its last age and its penalties stop at the first
+// run-out age, the age the verdict's sentence, the tile and the chart's mark name.
+async function untilRunOut(load, file) {
+  const { high, low } = EARLY[file];
+  const us = file === 'Planner_US.html';
+  const read = (page) => page.evaluate(() => {
+    const text = (id) => document.getElementById(id).textContent;
+    const m = window.__test_chartMarks().projection, rows = window.fireProjectionRows, s = window.__test_getState();
+    const mark = m.markers.find((k) => k.label === 'Savings run out');
+    // The penalties in today's dollars, up to an age, as the line prints them.
+    const penalties = (to) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 })
+      .format(rows.filter((r) => r.age <= to).reduce((n, r) => n + (r.earlyPenalty || 0) / Math.pow(1 + s.inflation / 100, r.year), 0));
+    const line = text('planVerdictContrib').match(/^From age (\d+) to (\d+) .*?(?:come to about (\S+)\.)? Try lower contributions\.$/);
+    const said = text('planVerdictText').match(/your (?:money|savings) runs? out at age (\d+)\. That is while you are still working/);
+    const age = said && Number(said[1]);
+    return {
+      sentence: age, tile: text('lastsTo'), line: line && Number(line[2]), penalty: line && line[3], through: age && penalties(age), all: penalties(59),
+      mark: mark && Math.round((s.ageA + ((mark.x - m.left) / (m.right - m.left)) * (rows.at(-1).age - s.ageA)) * 1000) / 1000,
+      paysAfter: rows.some((r) => r.age > age && r.age < 60 && r.contributions > 1 && r.traditionalWithdrawn + r.rothWithdrawn > 1),
+    };
+  });
+  // the money runs out while working; and the savings do, and the home pays from then on
+  for (const [name, patch, home] of [['the money runs out', {}, false], ['the home takes over', { tenure: 'own', homeValue: 400000 }, true]]) {
+    const plan = await load({ ...high, spending: 45000, ...patch });
+    const v = await read(plan.page), at = JSON.stringify(v);
+    assert.strictEqual(v.paysAfter, true, `${file}: ${name}: later working years pay in and draw too (the premise): ${at}`);
+    assert(v.sentence > 34 && v.sentence < 60, `${file}: ${name}: while working (the premise): ${at}`);
+    assert.strictEqual(v.line, v.sentence, `${file}: ${name}: the line ends at the run-out: ${at}`);
+    assert.strictEqual(v.tile, `Age ${v.sentence}`, `${file}: ${name}: the tile's age: ${at}`);
+    assert.strictEqual(v.mark, home ? v.sentence : undefined, `${file}: ${name}: the chart's mark: ${at}`);
+    if (us) {
+      assert.notStrictEqual(v.through, v.all, `${file}: ${name}: the later years cost penalties too (the premise): ${at}`);
+      assert.strictEqual(v.penalty, v.through, `${file}: ${name}: the penalties stop at the run-out: ${at}`);
+    }
+    await plan.close();
+  }
+  // A $300,000 expense at 40 ends the money; only the dearer years from 45 on pay in and draw. No year before the run-out does: no line.
+  const late = await load({
+    ...low, lumpExpenses: [{ name: 'Roof', amount: 300000, age: 40, repeatEvery: 0, untilAge: 85, flat: false, followGrowth: true, growth: 3 }],
+    spendingTiers: [{ name: 'More', amount: 45000, startAge: 45, endAge: 120, flat: false, followGrowth: true, growth: 0 }],
+  });
+  const v = await read(late.page);
+  assert.deepStrictEqual([v.sentence, v.paysAfter], [40, true], `${file}: runs out at 40, pays in and draws later (the premise): ${JSON.stringify(v)}`);
+  assert.deepStrictEqual([late.line.hidden, late.line.text], [true, ''], file + ': no line for the years after the run-out');
+  await late.close();
 }
 
 (async () => {
