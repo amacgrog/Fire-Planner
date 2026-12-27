@@ -1,5 +1,5 @@
 // Runs every Playwright UI script at the repo root (`test_*.js`) against the built dist/, and fails if any fails.
-// Not part of `npm test`: CI runs it as its own step (`npm run test:ui`, which builds first). Every root script is
+// Not part of `npm test`: CI runs it in parallel shards, and `npm run test:ui` runs it whole (building first). Every root script is
 // picked up by its name, so a new `test_foo.js` is in CI as soon as it is committed.
 //   node tests/ui_scripts.js [--jobs N] [--shard i/n] [test_foo.js ...]
 // `--shard i/n` runs one part of the scripts (tests/helpers/shard.js): CI runs the parts in parallel jobs. The longest start first.

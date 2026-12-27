@@ -52,7 +52,7 @@ read the topic file before touching its area.
 - Node: Vitest 5 needs Node 22.12 or newer (CI's `node-version: 22` resolves to the latest 22.x).
 - `npm test` — `tests/npm_test.js`: builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
   the module-map check (`module-map.js --check --require-purpose`), the build and tool tests and
-  the structural guards (`assemble_html` through `src_paths`), then `vitest run` alone, then
+  the structural guards (`assemble_html` through `ci_shards`), then `vitest run` alone, then
   `tests/golden.js` and the rest of the checks, then `tests/snapshot_ui.js` alone (requires `playwright`; `npm install` first if
   `node_modules` isn't present). Must stay exact-to-the-cent. The steps of a group run several at a time (`--jobs N`, default
   half the CPUs, at most 4; `node tests/npm_test.js --jobs 1` runs them one at a time; `--group name[,name]` runs only the named groups, `--shard i/n` one part of a pool group), and a failed group stops the run. A new
@@ -73,7 +73,7 @@ read the topic file before touching its area.
   `src/` instead, as `tests/unit/helpers/historical-parity.js` (used by `tests/unit/us/historical-parity.test.js`) does.
 - `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, about 2½ minutes;
   `node tests/ui_scripts.js test_foo.js test_bar.js` runs some, `--jobs N` sets the parallelism, default 2, and `--shard i/n` runs one part). Not part of `npm test`.
-- `node test_foo.js` — run one Playwright UI script (repo root, committed; in CI through `npm run test:ui`). Add/extend one
+- `node test_foo.js` — run one Playwright UI script (repo root, committed; CI runs them all through `tests/ui_scripts.js`). Add/extend one
   of these when you add a UI feature: a new root `test_*.js` is picked up by the runner by its name, so it must pass and exit 1
   on a failure, and it should earn its run time (no fixed waits a locator wait could replace; a hidden element makes a Playwright
   action wait its full 30 s timeout). Single-script runs (`node tests/x.js`, `node test_foo.js`) read whatever

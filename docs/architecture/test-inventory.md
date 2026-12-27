@@ -105,7 +105,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/npm_test.js [--jobs N] [--group name[,name]] [--shard i/n] [--list]` — `npm test` itself (2026-12-04; it replaced the `&&` chain in `package.json`, same 88
   steps in the same order): the build, then five groups one after another, and a failed group stops the run once all of its steps
   have finished: `build`, `guards` (the generator checks, the module-map check and the structural guards, `assemble_html` through
-  `src_paths`), `vitest` (alone: it keeps every core busy), `checks` (`golden` through `help_page`) and `snapshot_ui` (alone: 8 pages
+  `ci_shards`), `vitest` (alone: it keeps every core busy), `checks` (`golden` through `help_page`) and `snapshot_ui` (alone: 8 pages
   of its own and wall-clock waits). A pool group runs N steps at a time (default half the logical CPUs, at most 4; `--jobs 1` is the
   old one-at-a-time order) and prints each step's whole output when it ends, then the slowest five. While a pool runs more than one
   step it sets `FIRE_TEST_WORKERS=2` for the page-pool guards. A new check is added to its group's list in `tests/npm_test.js`, not
