@@ -211,7 +211,7 @@ it("the toggle's check drops toggle on's start first", async () => {
 });
 
 it('a market scenario reaches every start', async () => {
-  const q = await planned({ ...H, marketScenario: crashAt(63) }, 'quick');
+  const q = await planned({ ...H, marketScenario: crashAt(56) }, 'quick');
   expect(q.w.country).toBe('us');
   expect(q.out.plan !== null).toBe(true);
   expect(q.s.kept !== null).toBe(true);

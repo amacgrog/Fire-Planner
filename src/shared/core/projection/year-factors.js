@@ -27,6 +27,18 @@ import { clamp, pct } from '../format/numbers.js';
     const v = Number(inputs.bondYears);
     return Number.isFinite(v) ? clamp(v, 0, 15) : 5;
   }
+  // Whether the working-year bond rule (2026-12-27: no reserve bonds bought before retirement outside the buying window) changed this
+  // plan's bucket-order runs, for the fingerprints of plans made before it: there is a reserve, somebody still works (a partner who dies
+  // before their retirement age stops at the death, as the engines count it), and it is not a Build plan that buys from now, which
+  // the engines gated already (their buyNow: a retirement in year 1 or later).
+  export function workingYearBondsChanged(inputs) {
+    if (!(getBondYears(inputs) > 0)) return false;
+    const dies = !inputs.singlePerson && inputs.survivorEnabled ? inputs.survivorPartner : null,
+      yearsLeft = (retireAge, age, who) => (dies === who ? Math.min(retireAge, inputs.survivorDeathAge) : retireAge) - age,
+      a = yearsLeft(inputs.retireAgeA, inputs.ageA, 'A'),
+      years = inputs.singlePerson ? a : Math.max(a, yearsLeft(inputs.retireAgeB, inputs.ageB, 'B'));
+    return years > 0 && !(inputs.bondStart !== 'held' && inputs.bondBuyStart === 'now' && years >= 1);
+  }
   // The bridge reserve's size in years of expenses (US): 0-15 like the bond years, 0 (off) when blank or not a number.
   export function getBridgeYears(inputs) {
     const v = Number(inputs.bridgeBondYears);

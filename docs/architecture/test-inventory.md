@@ -583,6 +583,13 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
   realized gain, never home/cash) and of `rotateIntoBondLadder`, plus engine checks of the cap and the surplus path (the US engine
   cases run under the retire-now build switch, bond reserve Step 4: their households retire now and refill from the brokerage).
+- `tests/unit/{us,canada}/bond-working-years.test.js` (Vitest, in `npm test`, 525 / 490 counted checks; first-time user fixes) — the bucket
+  order buys no reserve bonds before `retiredFrom` outside the build window, from every historical starting year: a young saver at several
+  contribution rates (and saving more never survives fewer starts), a couple retiring years apart, a partner's death while both work (the
+  window follows the survivor), which runs the rule changed (Held yes, Build from now no), a
+  fractional retirement (the partly worked year included), a held reserve (no working year grows it by more than the bond return, one
+  household for the surplus and one for the refill), a retired household bit-identical under `ctx.test.workingYearBonds`; US: that switch;
+  the `bondsFromRetirement` key of the plan fingerprints (US: both; Canada: a history goal's, the form before V158 too).
 - `tests/unit/shared/year-end-prices.test.js` (Vitest, in `npm test`, both projects; US V295 / Canada V142) — a balance in today's dollars is divided by
   the price at the end of its year and a flow by the year's price, on standard and historical rows, in the tiles' helpers, the CSV and the analyses.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
@@ -631,9 +638,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   trace) to 'retire' with X = R, both rate pairs; a fractional retirement (55.5, R = 10.5): X = 3 at 2% bonds and 2% inflation reaches
   60,000 x (1.02^3.5 + 1.02^4.5) by year 2 and the nominal 149,212.23 at year 9 with no top-up, and X = 12 at 0% bonds buys a tenth of
   the nominal target a year; 'now' at X = 0; the bucket gate (history from 1975, X = 1: no `toBondReserve` and no brokerage bonds in a
-  working year, the bonds the previous year x (1 + the year's bond return); 'retire' does route surplus); the withdrawal-year refill
-  gate (history from 1975, income 20,000: up years 0-1 that draw hold only the ramp, 12,000 and 24,000, while 'retire' refills in
-  both); a couple retiring years apart; a bridge only (sales in years 0-2 only, grown after); the sliders at the cap (nothing bought);
+  working year, the bonds the previous year x (1 + the year's bond return); 'retire' buys none before its window either; the 'now' runs
+  use `ctx.test.workingYearBonds`, so they test the 'now' half alone); the withdrawal-year refill gate (history from 1975, income
+  20,000: up years 0-1 that draw hold only the ramp, 12,000 and 24,000, and 'retire' nothing); a couple retiring years apart; a bridge only (sales in years 0-2 only, grown after); the sliders at the cap (nothing bought);
   a death before retirement (the bridge is over at retirement, nothing bought or reported for it); retire-now Build, held later and
   held now ignore both fields; `normalizeState`, the fingerprint (`planFingerprintJson`, `historyPlanFingerprint`) and
   `monteCarloSeed`; the `bondBuyYears` FIELDS hook rounds an MCP value (2.5 to 3, 2.4 to 2, 0.4 to 0); the `bondNowTradPct` /

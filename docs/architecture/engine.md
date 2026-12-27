@@ -134,7 +134,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   the bit; the plain formula moves the last bit in about 8% of pairs), else the same real growth at the year's own inflation. A rent-then-buy
   purchase is re-priced at the buy year by `factor / Math.pow(1 + planInflation, buyYear)` when that ratio is not 1, on either price basis: `buyPriceBasis`
   picks the growth (`homeGrowth` for `'market'`, the plan's inflation for `'budget'`) and the path's price level scales both; the ladder and `retirementExpense` keep the plan-priced shelter (no lookahead), without the purchase's cash (PR 2b: see the "reserve held from the start" bullet below). The bond reserve is refilled gradually: `routeSurplus` fills it from
-  surplus cash (limited by the surplus and `bondTarget`, no extra cap), and
+  surplus cash (limited by the surplus and `bondTarget`, no extra cap; in the bucket order from `retiredFrom` on only, see `nowGap` below), and
   `refillBondReserve(wd, bondTarget, { maxMove })` (up years, after the draw)
   moves at most one year of that year's non-lump expenses into bonds:
   traditional, then Roth (no income, no penalty), then taxable last, a real sale
@@ -251,9 +251,19 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   bonds' cap stays in today's dollars (`defl`, N1). The years between are outside both windows: the call buys nothing and zeroes `LADDER_OUT.saleTax` (no stale
   `cfLadderTax`). `rotationEndYear` stays the ladder's, so no maintained rule, trim or glide runs before retirement, and
   `bondSplitHeld`, `bridgeFilled` and `bridgeShortfall` are still read at R - 1 against the nominal targets. **The bucket gate (H17):**
-  `nowGap = buyNow && year < maintainFrom` (a per-year const; `year <= rotationEndYear` at a whole age, and it covers the gap year at a fractional one): the surplus routing gets `bondTarget` null and the withdrawal-year
-  refill a `bondTarget` of 0 (moves nothing), so under `'now'` the history and Monte Carlo runs buy no bonds before retirement except
-  through the ramp (false at the defaults). So in those runs a working year that has to draw (a couple after the first partner
+  `nowGap = (buyNow && year < maintainFrom) || (year < retiredFrom && ctx.test.workingYearBonds !== true)` (a per-year const, both
+  engines): the surplus routing gets `bondTarget` null and the withdrawal-year refill a `bondTarget` of 0 (moves nothing). So in every
+  bucket-order run (history, Monte Carlo, a bonds-first scenario) no surplus and no refill buys retirement bonds before `retiredFrom`,
+  whatever the start (`'retire'`, `'now'`, held): only the build window does, and a held reserve a working year used is topped up from
+  retirement on. The `retiredFrom` half is the first-time user fixes' (US V313 / Canada V167, owner 2026-12-27; it reverses Batch 1's
+  uncapped surplus refill for working years, which put most of a young saver's money in bonds); the `buyNow` half is H17's: implied by
+  it now, it decides alone only under the test switch. A partly worked last year is a working year, and a partner's death before their retirement age
+  moves `retiredFrom` to the later of the death and the survivor's retirement (`retireAgeX = min(retireAgeX, death)`). A plan retired
+  from year 0 is bit-identical. The bridge's surplus top-up (`bridgeTarget`) is untouched. The test-only switch
+  `ctx.test.workingYearBonds` (US `testHooks.testWorkingYearBonds`, `assignWorkingYearBonds`) restores the rule before. A plan ranked
+  on history before the rule goes stale through the fingerprint key `bondsFromRetirement`, where the rule changed its runs
+  (`workingYearBondsChanged`, `year-factors.js`; [cliff-plan.md](cliff-plan.md), "Freshness"; [canada-draw-plan.md](canada-draw-plan.md)). Tests:
+  `tests/unit/{us,canada}/bond-working-years.test.js`. Under `'now'`, in those runs, a working year that has to draw (a couple after the first partner
   retires, a low-income year) can spend the early bonds first (a down year draws cash and bonds first), and they are bought back only
   by the last working year's top-up. The bridge-ends-in-the-ramp report reads the buy window (under `'now'`, `min(1, year /
   buyLen)` of the window's bridge target); for a plan retiring in year 1 or later it is unreachable (a bridge open at retirement
