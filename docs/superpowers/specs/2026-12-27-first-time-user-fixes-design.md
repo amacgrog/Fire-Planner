@@ -114,6 +114,9 @@ A market scenario keeps its own sentence: W1 and W2 apply only when the history 
   (LendingTree's 2026 Colorado average, as cited by ColoradoBiz). **Owner decides 3:** those costs alone take it from 50 to 42 of 59 (with Part 1). Recommended:
   they come out of the stated spending, $84,000 to $78,000 and $70,000 to $64,000 from 78, which gives 49 of 59. The household pays about the
   same in total, and the page stops hiding a cost.
+  (2026-12-27, owner, after the review: the sheet also says "They own a $420,000 home with $110,000 left on the mortgage." and "Spending leaves out
+  housing and healthcare, which the plan also pays: about $44K in their first retired year.", from engine figures, because `spending` holds neither.
+  "the help says what that means" links to the trust page.)
 
 ## Working with the fresh-start design
 
@@ -136,5 +139,9 @@ A market scenario keeps its own sentence: W1 and W2 apply only when the history 
 
 ## Sources
 
-- https://coloradobiz.com/colorado-leads-nation-home-insurance-cost-surge/ (insurance; search excerpt, 2026-12-27; the builder opens the page)
-- https://lincolninst.edu/sites/default/files/co_january_2024_.pdf (property tax rate; search excerpt, 2026-12-27; the builder opens the page)
+Both pages were opened on the owner's computer on 2026-12-27, by the session that built Part 2. The Part 3 build could not reach either site and relies on that reading.
+
+- https://coloradobiz.com/colorado-leads-nation-home-insurance-cost-surge/ (June 10, 2026): Colorado homeowners pay "an average of $4,310 annually",
+  from LendingTree's "2026 State of Home Insurance report". It does not say which coverage or home value that assumes.
+- https://lincolninst.edu/sites/default/files/co_january_2024_.pdf, Table CO-1 (page 3): an effective rate of 0.5% for the median owner-occupied home in
+  Colorado ($1,868 on $369,900, averages for 2016-2020).

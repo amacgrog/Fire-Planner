@@ -199,6 +199,21 @@ async function run(browser, file, viewport, label) {
   const flashed = await page.waitForFunction(() => document.getElementById('methodologyCard').open && document.getElementById('limitationsCallout').classList.contains('flash-highlight'), null, { timeout: 5000 }).then(() => true, () => false);
   check(flashed, 'disclaimer link opens the methodology card and flashes the limitations callout');
 
+  // Who wrote the planner: the callout and the printed report say it, and the callout links to the help's trust page.
+  const wrote = "This tool was written by an AI (Claude) at one person's direction and may contain mistakes; verify";
+  const callout = await page.evaluate(() => {
+    const lim = document.getElementById('limitationsCallout'), link = lim.querySelector('a[href="Help.html#trust"]');
+    return { text: lim.textContent, link: link && link.textContent };
+  });
+  check(callout.text.includes(wrote), 'limitations callout says an AI wrote the planner');
+  check(callout.link === 'How far can you trust the numbers?', 'limitations callout links to the trust page: ' + callout.link);
+  await page.evaluate(() => {
+    window.print = () => {};
+    document.getElementById('printReportBtn').click();
+  });
+  const report = await page.$eval('#printReport', (e) => e.textContent);
+  check(report.includes(wrote), 'printed report says an AI wrote the planner');
+
   // 7. No horizontal overflow, no page errors.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   check(!overflow, 'no horizontal overflow');

@@ -56,7 +56,7 @@ A change to `docs/validation/README.md` needs the matching text in `register.jso
 ## The links from the planners
 
 `#helpBtn` in the top bar (in the ⋯ menu on the phone), `#panelHelpLink` in the input panel's heading (`src/shared/ui/layout/help-links.js`
-maps each section to a page), two links in the US method card, and one on the landing page. A planner opened as a file can't see whether
+maps each section to a page), two links in the US method card, one in each limitations callout, and two on the landing page (the help and its trust page). A planner opened as a file can't see whether
 `Help.html` lies beside it, so a click there also shows a note with the online address (`#helpToast`). On the web there is no note.
 
 ## The figures typed by hand: `starting-bonds.md`

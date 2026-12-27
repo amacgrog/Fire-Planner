@@ -5,7 +5,8 @@ Offline, single-file retirement projection tools for a couple or a single person
 network, and nothing leaves your device.
 
 The planners show projections from the assumptions you enter. They are planning estimates, not financial, tax or
-investment advice; the "Limitations & disclaimer" section in each planner lists what is and isn't modeled.
+investment advice; the "Limitations & disclaimer" section in each planner lists what is and isn't modeled. The planners were written by an AI
+(Claude) at one person's direction; the help's "How far can you trust the numbers?" page says what has been checked.
 
 MIT licensed, see [LICENSE](LICENSE).
 
@@ -236,7 +237,7 @@ keep separate data; use scenario export and import to move a plan between copies
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
 - Light and dark mode (the browser's own checkboxes, menus and scrollbars follow it; a report printed from dark mode is still on white), a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
 - Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
-  section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
+  section, from the limitations note and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
   glossary, every formula with worked examples (Canada's own section since V162: the RRSP meltdown, pension splitting, CPP and OAS
   start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, the document, page and date behind every yearly amount (since US V311 / Canada V165), the amounts of 2027 that no government has published yet and the planner estimates from published rules, marked as needing checking (since US V312 / Canada V166), what has been checked and what has not. It has a search and works on
   a phone.
