@@ -18,6 +18,9 @@ import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
+import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
+import { tableYearNote } from '../../../shared/core/format/year-text.js';
+import { tableYearFor } from '../../core/tax/year-tables.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
@@ -156,7 +159,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const msText = currentMarketScenarioText();
     document.getElementById('printReport').innerHTML = `
       <h1>Outlast: plan report</h1>
-      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? "inflation-adjusted 2026 dollars" : "future nominal dollars"} · Planning estimate only — not tax, investment, or legal advice.</p>
+      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? `inflation-adjusted ${CURRENT_YEAR} dollars` : "future nominal dollars"} ·${tableYearNote(tableYearFor(CURRENT_YEAR)) && tableYearNote(tableYearFor(CURRENT_YEAR)) + ' ·'} Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}
       <h2>Key results</h2>
@@ -169,6 +172,6 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Benefits</th><th>Taxable</th><th>Bonds</th><th>RRSP</th><th>TFSA</th><th>Cash</th><th>Home equity</th>${withAssets ? '<th>Other assets</th>' : ''}<th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
       <h2>Year-by-year cash flow</h2>
       ${cashFlowTableHtml(sim.rows)}
-      <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, CPP, OAS, pension, RRSP/RRIF withdrawals, any RRSP meltdown, and realized non-registered gains; no deduction is taken. "Expenses" is household spending plus healthcare, long-term care, housing, and any other loan payments; "Taxes" is estimated federal/provincial income tax plus CPP contributions. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal/provincial tax parameters, RRSP/TFSA/FHSA limits, CPP/OAS amounts, and RRIF minimum withdrawal factors are 2026 planning estimates and held constant in real terms. "Benefits" are the income-tested payments (GIS, Allowance, child benefits, groceries benefit and provincial benefits) estimated on the same year's income. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); the RRSP meltdown moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes, before the income-tested benefits and without the OAS recovery tax.</p>
+      <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, CPP, OAS, pension, RRSP/RRIF withdrawals, any RRSP meltdown, and realized non-registered gains; no deduction is taken. "Expenses" is household spending plus healthcare, long-term care, housing, and any other loan payments; "Taxes" is estimated federal/provincial income tax plus CPP contributions. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal/provincial tax parameters, RRSP/TFSA/FHSA limits, CPP/OAS amounts, and RRIF minimum withdrawal factors are ${tableYearFor(CURRENT_YEAR)} planning estimates and held constant in real terms. "Benefits" are the income-tested payments (GIS, Allowance, child benefits, groceries benefit and provincial benefits) estimated on the same year's income. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); the RRSP meltdown moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes, before the income-tested benefits and without the OAS recovery tax.</p>
     `;
   }

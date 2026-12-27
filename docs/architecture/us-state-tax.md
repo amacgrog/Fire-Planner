@@ -88,6 +88,17 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
   takes `phaseOut.measure` ('stateAgi' | 'income'), `phaseOut.rate` (a straight line), `maxChildren` and `fixed` (unindexed whatever the row flags say), `phaseOut.share` ({ width, round }: a percentage of the whole credit, Oregon), `phaseOut.perChild` (the cut comes off each child, Vermont), and
   `childStepCredit` takes `maxAge` and `measure: 'income'` (7O O4: MN, VT, ME, NJ, OR, UT).
 
+## The 2027 rows (2026-12-23)
+
+- State figures are not in the federal year sets. A row's top level is its latest published year up to 2026, and what changes for 2027 is a
+  `schedule` entry with `fromYear: 2027`, in 2027 dollars. So a plan that starts in 2026 reads the published 2027 amounts in its second year,
+  while its federal amounts are the 2026 ones indexed.
+- `base` is a scheduled family (index family `re`, the one the Social Security income tests use). A variant that overrides `base` in new dollars
+  must override `retirementExclusion` too, since the two share the index year (Rhode Island does).
+- A field left out of the variant keeps the earlier dollars and its earlier index year.
+- Which states were refreshed, and from what: `docs/next-batches-plan.md`, "2027 tax-year refresh notes". Hand-computed cases:
+  `tests/unit/us/state-2027.test.js`.
+
 ## Rule options from the V1 source check (2026-11-16)
 
 - **Rule options from the V1 primary-source check.** Each is read only by a row that sets it; every other row takes the path it took before

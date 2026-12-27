@@ -7,6 +7,7 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { ROOM_OUT, rrspForPartner, tfsaForPartner } from '../accounts/partner-accounts.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
+import { figures } from '../tax/year-tables.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
 
@@ -261,8 +262,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // Months PR 1: a stub year 0 passes the whole year's wages and multiplies the outputs by its share (the caller).
   export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB, room, matchA = 0, matchB = 0, moreEarnedA = 0, moreEarnedB = 0, age = 0, ageB = 0, factor = 1, share = 1 }) {
     const inputs = ctx.inputs,
-      rrspLimit = 33810 * limitFactor,
-      tfsaLimit = 7000 * limitFactor,
+      T = figures(ctx),
+      rrspLimit = T.rrsp * limitFactor,
+      tfsaLimit = T.tfsa * limitFactor,
       first = year === 0;
     rrspForPartner({ wage: wageA, match: matchA, moreEarned: moreEarnedA, rate: pct(inputs.rrspPctA), catchUp: inputs.rrspCatchUpA * factor, carried: room.rrspA, entered: first ? inputs.rrspRoomA : 0, limit: rrspLimit, age, share });
     const rrspContribA = ROOM_OUT.contrib;
@@ -278,7 +280,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     room.tfsaB = ROOM_OUT.left;
     const traditionalContrib = rrspContribA + rrspContribB,
       rothContrib = tfsaContribA + tfsaContribB;
-    const fhsaAnnualCap = 8000,
+    const fhsaAnnualCap = T.fhsa,
       fhsaLifetimeCap = 40000;
     const fhsaEligible = ctx.inputs.tenure === 'rentThenBuy' && year < futureBuy.buyYear;
     const fhsaContribA = fhsaEligible

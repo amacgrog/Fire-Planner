@@ -73,7 +73,9 @@ const path = require('path');
   // A legacy profile pays exactly what it paid before Task 2. The constants were produced by running this same evaluation on the
   // base tree (commit 3a5b7cb, Planner_US.html before Task 1) and are compared bit for bit: [single, joint, two filers] per state.
   // CA joint is 1 more than that run: the joint exemption credit was corrected from 307 to 306 (2026-10-23).
-  const LEGACY = { ny: [6151, 6105.05, 5649.5], pa: [5595.9, 6180.8, 5655.799999999999], ca: [6020.53, 5943.38, 5507.780000000001],
+  // CA moved to its final 2026 schedules (2026-12-23), worked by hand from the FTB schedules: the state tax of each case falls by 71.45 (one
+  // return, 55,000: 1,186.53 to 1,115.08), 78.78 (joint, 73,000: 579.38 to 500.60) and 57.04 (two returns: 39.39 and 17.65 less).
+  const LEGACY = { ny: [6151, 6105.05, 5649.5], pa: [5595.9, 6180.8, 5655.799999999999], ca: [5949.08, 5864.6, 5450.74],
     wa: [5074, 5444, 4919], co: [5947.4, 5488, 5462.4] };
   const legacyNow = await page.evaluate(() => {
     const T = window.__test_tax;

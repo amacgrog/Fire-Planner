@@ -1,12 +1,15 @@
 // Adds the Social Security unusual-assumption warnings
 
 import { UNUSUAL_RANGES } from '../../../shared/core/inputs/estimates.js';
-import { fraText, SS_EARNINGS_TEST_2026, ssBeforeRetirementCase, ssSurvivorBeforeRetirementCase } from '../../core/income/social-security.js';
+import { fraText, ssBeforeRetirementCase, ssSurvivorBeforeRetirementCase } from '../../core/income/social-security.js';
+import { figures } from '../../core/tax/year-tables.js';
 import { storeContext } from '../../core/projection/store-context.js';
 
   // The earnings-test sentence after "the benefit starts at ...", shared by the own and the survivor warnings.
-  const earningsTestText = () =>
-    ' Social Security would withhold $1 of benefit for every $2 of wages over $' + SS_EARNINGS_TEST_2026.lower.toLocaleString('en-US') + ' (2026 figure; $1 for every $3 over $' + SS_EARNINGS_TEST_2026.higher.toLocaleString('en-US') + ' in the year full retirement age is reached) until that age; the planner does not model the earnings test, so it pays the full benefit while wages continue. The months withheld come back as a higher monthly benefit from full retirement age.';
+  const earningsTestText = () => {
+    const T = figures(storeContext({ withPlan: false }));
+    return ' Social Security would withhold $1 of benefit for every $2 of wages over $' + T.earningsTest.lower.toLocaleString('en-US') + ' (' + T.year + ' figure; $1 for every $3 over $' + T.earningsTest.higher.toLocaleString('en-US') + ' in the year full retirement age is reached) until that age; the planner does not model the earnings test, so it pays the full benefit while wages continue. The months withheld come back as a higher monthly benefit from full retirement age.';
+  };
   export function addSocialSecurityWarnings() {
     ['A', 'B'].forEach((p) =>
       UNUSUAL_RANGES.push({

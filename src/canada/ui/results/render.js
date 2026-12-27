@@ -13,6 +13,8 @@ import { monthYear } from '../../../shared/core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { balanceValue } from '../../../shared/core/format/charts.js';
+import { dollarCaption } from '../../../shared/core/format/year-text.js';
+import { tableYearFor } from '../../core/tax/year-tables.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { renderCppClaiming } from './cpp-claiming.js';
 import { renderPlanOptimizer } from './plan-optimizer.js';
@@ -113,11 +115,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     const currentInvestable =
       state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
     renderNestEggTiles(storeContext(), selected, currentInvestable);
-    document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province);
-    document.getElementById('viewCaption').textContent =
-      mode === 'real'
-        ? 'Values shown in inflation-adjusted 2026 dollars.'
-        : 'Future nominal dollars; expenses rise with inflation each year.';
+    document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province, tableYearFor(CURRENT_YEAR));
+    document.getElementById('viewCaption').textContent = dollarCaption(mode, tableYearFor(CURRENT_YEAR));
     updateChartXAxisButtons();
     if (!light || !isDeferredChartView()) renderChartView(selected);
     renderTable(selected);

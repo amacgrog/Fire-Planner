@@ -1006,8 +1006,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const iraOn = iraTradA + iraTradB > 0 && (coveredA || coveredB) && testCtl.iraPhaseoutOff !== true;
       let iraRangeA = null, iraRangeB = null;
       if (iraOn) {
-        if (iraTradA > 0) iraRangeA = iraRange(filing, coveredA, coveredB, twoReturns, limitFactor);
-        if (iraTradB > 0) iraRangeB = iraRange(filing, coveredB, coveredA, twoReturns, limitFactor);
+        if (iraTradA > 0) iraRangeA = iraRange(ctx, filing, coveredA, coveredB, twoReturns, limitFactor);
+        if (iraTradB > 0) iraRangeB = iraRange(ctx, filing, coveredB, coveredA, twoReturns, limitFactor);
       }
       const iraLimited = iraRangeA !== null || iraRangeB !== null;
       // IRC 408A(c)(3): the Roth IRA dollars asked for (rothAskA/B, the contributions' Roth IRA slots) are held to the income limit
@@ -1016,7 +1016,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // rebuilt at each pass start from the *Full values.
       const rothAskA = acctContrib.roth[0], rothAskB = acctContrib.roth[2],
         rothOn = rothAskA + rothAskB > 0 && testCtl.rothLimitOff !== true,
-        rothRange = rothOn ? rothIraRange(filing, twoReturns, limitFactor) : null,
+        rothRange = rothOn ? rothIraRange(ctx, filing, twoReturns, limitFactor) : null,
         traditionalContribFull = traditionalContrib, rothContribFull = rothContrib,
         iraPass = iraOn || rothOn;
       let rothOverA = 0, rothOverB = 0, rothMagi = 0;

@@ -265,9 +265,11 @@ async function engineTax(browser, isoDate, income, overrides = {}) {
   // $80,000 income, default own-home mortgage (interest below the standard deduction).
   // 2026: deduction 16,100 + 2,050 + senior (6,000 - 6% x 5,000 = 5,700) = 23,850.
   near(await engineTax(browser, '2026-06-15T12:00:00Z', 80000), refTax(80000 - 23850, SINGLE), 'engine tax year 2026');
-  near(await engineTax(browser, '2028-06-15T12:00:00Z', 80000), refTax(80000 - 23850, SINGLE), 'engine tax year 2028');
-  // 2029: the senior deduction is gone: deduction 18,150.
-  near(await engineTax(browser, '2029-06-15T12:00:00Z', 80000), refTax(80000 - 18150, SINGLE), 'engine tax year 2029');
+  // A plan from 2028 reads the 2027 figures (Rev. Proc. 2026-35): deduction 16,600 + 2,100 + 5,700 = 24,400, taxable 55,600:
+  // 10% x 12,800 + 12% x 39,225 + 22% x 3,575 = 1,280 + 4,707 + 786.50.
+  near(await engineTax(browser, '2028-06-15T12:00:00Z', 80000), 6773.5, 'engine tax year 2028');
+  // 2029: the senior deduction is gone: deduction 18,700, taxable 61,300: 5,987 + 22% x 9,275 (2,040.50).
+  near(await engineTax(browser, '2029-06-15T12:00:00Z', 80000), 8027.5, 'engine tax year 2029');
   // Itemizing: $150,000 income, $600,000 loan at 7% (under the debt limit), $5,000 property tax.
   //   itemized = 5,000 + first-year interest; senior = 6,000 - 6% x 75,000 = 1,500.
   const interest600 = firstYearInterest(600000, 0.07, 30);

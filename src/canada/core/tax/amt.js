@@ -2,11 +2,10 @@
 
   // Form T691 (2025, canada.ca, read 2026-12-26). Adjusted taxable income counts a capital gain in full and a dividend at the amount
   // received; the minimum is 20.5% of what is over the basic exemption, less half of the non-refundable credits. The exemption is the
-  // start of the fourth federal bracket (177,882 in 2025), 181,440 in 2026, indexed. Left out: half of the CPP deductions added back
+  // start of the fourth federal bracket (177,882 in 2025; `amtExemption` in year-tables.js), indexed. Left out: half of the CPP deductions added back
   // (at most about $90 of tax), and Quebec's own minimum tax
   // (PLACEHOLDER 4, docs/canada-figures-to-check.md).
   export const AMT_RATE = 0.205;
-  export const AMT_EXEMPTION = 181440;
   export const AMT_CREDIT_SHARE = 0.5;
   export const AMT_CARRY_YEARS = 7;
   // The part of a grossed-up eligible dividend that was not received (T691 line 85).

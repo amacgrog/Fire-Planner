@@ -167,7 +167,8 @@ it('the thresholds do not move: the bracket ceiling and a year-0 bracket fill ar
   const w = await world();
   await w.setState({ ...LADDER, fedRateChangePct: 20, fedRateChangeYear: 2026 });
   const { bracketCeilingReal } = await w.load('us/core/tax/federal-rules.js');
-  c.expect([bracketCeilingReal(22, 'mfj'), bracketCeilingReal(12, 'single'), bracketCeilingReal(24, 'hoh')]).toStrictEqual([211400, 50400, 201750]);
+  const ctx = await w.ctx();
+  c.expect([bracketCeilingReal(ctx, 22, 'mfj'), bracketCeilingReal(ctx, 12, 'single'), bracketCeilingReal(ctx, 24, 'hoh')]).toStrictEqual([211400, 50400, 201750]);
 });
 
 // The same couple with a 40,000 pension each from 62 (ordinary income over the deduction every year) and no conversions.

@@ -1,5 +1,7 @@
 // BENEFIT_RULES: the Canada income-tested benefit programs as data rows
 
+import { tableYearFor } from '../tax/year-tables.js';
+
   // ---- Income-tested benefits (7L) ----
   // One row per program; evaluators in benefitsFor read these by kind. Pure literals between the
   // begin and end markers (scripts/gen-benefit-rules.js evaluates the block). Amounts are annual
@@ -38,7 +40,8 @@
       verified: { amounts: 'primary', ageFactor: 'primary' },
       indexing: { quarterlyCpi: true },
       dependsOn: [],
-      // UPDATE FOR 2027: the recommended amount is the October to December 2026 maximum and changes every quarter.
+      // UPDATE WHEN PUBLISHED: the recommended amount is the October to December 2026 maximum and changes every quarter (canada.ca gives
+      // 0.4 percent for January 2027; its table still showed 762.50 on 2026-12-23).
       recommendedMonthly: 762.5,
       ageFactors: [{ from: 75, factor: 1.1 }],
       notes: 'The OAS inputs stay: enter the 65 to 74 amount in todays dollars (2026 maximum 762.50 a month, recommended default; prorate for partial residence; raise it yourself for a deferral, 0.6 percent per month up to 36 percent at 70). The planner applies the 10 percent increase from age 75 (ESDC maximum 838.75; the ratio 75 plus to 65 to 74 is exactly 1.10 in every quarter checked since July 2022 and 1.00 before). Quarterly CPI indexation is approximated by annual plan inflation.',
@@ -660,3 +663,77 @@
     },
   };
   // BENEFIT_RULES:end
+  // The fields that change for a plan that starts in 2027: the benefit year that starts in 2027. Every program without a row here had no
+  // 2027 figure published on 2026-12-23 and keeps its latest one. Pure literals (scripts/gen-benefit-rules.js reads this block too).
+  // BENEFIT_CHANGES_2027:begin
+  export const BENEFIT_CHANGES_2027 = {
+    cgeb: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      adult: 457,
+      spouse: 457,
+      eligibleDependant: 457,
+      child: 240,
+      singleParentExtra: 240,
+      singleSupplement: { max: 240, rate: 0.02, from: 11865 },
+      reduction: { rate: 0.05, from: 47639 },
+      notes: 'CRA indexation page (index 2.6 percent): the amounts from July 2027.',
+    },
+    ccb: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      amounts: [{ maxAge: 5, amount: 8369 }, { maxAge: 17, amount: 7062 }],
+      reduction: {
+        from1: 39231,
+        from2: 85001,
+        rate1: [0.07, 0.135, 0.19, 0.23],
+        base2: [3204, 6179, 8696, 10527],
+        rate2: [0.032, 0.057, 0.08, 0.095],
+      },
+      notes: 'CRA indexation page (index 2.6 percent): the amounts from July 2027.',
+    },
+    qcfa: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-23',
+      perChild: { max: 3165, min: 1259 },
+      singleParentSupplement: { max: 1111, min: 444 },
+      from: { twoParent: 62169, oneParent: 45328 },
+      notes: 'Finance Quebec 2027 parameters (index 3.15 percent). The income where the minimum is reached is not in that document and keeps its earlier value.',
+    },
+    qcsol: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      qst: { basic: 374, spouse: 374, livingAlone: 177 },
+      housing: { couple: 935, singleOrParent: 769, child: 163 },
+      reductionFrom: 44555,
+      notes: 'Finance Quebec 2027 parameters, July 2027 to June 2028.',
+    },
+    qcwp: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-23',
+      situations: {
+        alone: { rate: 0.116, threshold: 13132 },
+        coupleNoKids: { rate: 0.116, threshold: 20334 },
+        singleParent: { rate: 0.3, threshold: 13132 },
+        coupleKids: { rate: 0.25, threshold: 20334 },
+      },
+      notes: 'Finance Quebec 2027 parameters: maxima 1,244.91 / 1,941.14 / 3,219.60 / 4,183.50, the same rates and work income exclusions.',
+    },
+  };
+  // BENEFIT_CHANGES_2027:end
+
+  // load-time: builds the 2027 rows from the two literal tables above; reads nothing else
+  const BENEFIT_RULES_2027 = {
+    ...BENEFIT_RULES,
+    ...Object.fromEntries(Object.entries(BENEFIT_CHANGES_2027).map(([id, changes]) => [id, { ...BENEFIT_RULES[id], ...changes }])),
+  };
+  // The program rows a run reads, by the plan's first year (as `figures`). The GIS and OAS rows are the same in both: their readers
+  // (gisAnnual, gisEmploymentExemption, oasAgeFactor) read BENEFIT_RULES directly.
+  export function benefitRules(ctx) {
+    return tableYearFor(ctx.taxYear) >= 2027 ? BENEFIT_RULES_2027 : BENEFIT_RULES;
+  }

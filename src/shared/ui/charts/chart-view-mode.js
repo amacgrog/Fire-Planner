@@ -1,5 +1,6 @@
 // Sets the chart view and the chart mode
 
+import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { CHART_GROUPS } from '../../core/format/charts.js';
 import { assignChartView, assignLastProjectionView, assignLogScale } from '../../core/chart-prefs.js';
 import { assignMode, mode } from '../../core/store.js';
@@ -39,7 +40,7 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('nominalBtn').classList.toggle('active', mode === 'nominal');
     document.getElementById('realBtn').setAttribute('aria-checked', mode === 'real');
     document.getElementById('nominalBtn').setAttribute('aria-checked', mode === 'nominal');
-    document.getElementById('dollarModeBtn').textContent = mode === 'real' ? '2026 dollars ▾' : 'Future dollars ▾';
+    document.getElementById('dollarModeBtn').textContent = mode === 'real' ? CURRENT_YEAR + ' dollars ▾' : 'Future dollars ▾';
     render();
     saveInputs();
   }
