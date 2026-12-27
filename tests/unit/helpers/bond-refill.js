@@ -230,7 +230,7 @@ export function bondRefillCases(isUS, c) {
     near(wr[0].bonds, target0, `${name} surplus fills the whole 3-year target in year 0 (more than one year of expenses)`);
     check(wr[0].bonds > 2 * (wr[0].expenses - wr[0].lump), `${name} surplus refill is not held to one year of expenses`);
     for (let i = 1; i < 10; i++) check(wr[i].bonds <= 3 * (wr[i].expenses - wr[i].lump) + 1, `${name} surplus refill never exceeds the bondYears target (year ${i})`);
-    // Limited by the surplus: a household with almost no surplus gets a partial reserve.
+    // Limited by the surplus: a surplus smaller than the target gets a partial reserve.
     const thin = run({ ...pensioner, pensionYearlyA: 150000, spending: 62000 });
     check(thin[0].bonds > 0, `${name} a small surplus buys some`);
     check(thin[0].bonds < 3 * (thin[0].expenses - thin[0].lump) - 1000, `${name} a small surplus cannot fill the target`);

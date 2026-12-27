@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 229;
+const NEW_COUNT = 361;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -21,6 +21,9 @@ const EARLY_CA = {
 // An invented couple, one of them retired: A has stopped at 58 and B works from 50 to 62 (year 12), so a 4-year reserve is bought in
 // years 8-11 and the first years draw on savings.
 const COUPLE = { singlePerson: false, ageA: 58, retireAgeA: 58, ageB: 50, retireAgeB: 62, rrspA: 900000, spending: 80000, bondYears: 4 };
+// An invented couple, both 50 and working, A to 60 and B to 62 (year 12): A dies at 53 (year 3), so B's pay and the savings carry the
+// years between, and the 4-year reserve is bought in years 8-11.
+const WIDOWED = { singlePerson: false, ageA: 50, retireAgeA: 60, ageB: 50, retireAgeB: 62, rrspA: 900000, spending: 80000, bondYears: 4, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 53 };
 // An invented household retired a year ago, on savings it draws on every year.
 const RETIRED = { ...EARLY_CA, ageA: 67, retireAgeA: 66, rrspA: 900000, spending: 40000 };
 
@@ -59,6 +62,12 @@ it('couple: none until the window before the last of the two retires', async () 
   noBondsFirst(await cyclesOf(COUPLE), 8, 'couple');
 });
 
+it('a partner who dies while both work: none between the death and the window before the survivor retires', async () => {
+  const cycles = await cyclesOf(WIDOWED);
+  noBondsFirst(cycles, 8, 'a death in year 3');
+  c.expect(cycles.every((x) => x.rows[11].bonds > 0)).toBe(true); // the window, years 8-11, still buys
+});
+
 it('fractional: none before the window, and none in the partly worked last year', async () => {
   const hh = { ...EARLY_CA, rrspPctA: 15, retireAgeA: 60.5, bondYears: 4 };
   const cycles = await cyclesOf(hh);
@@ -85,4 +94,15 @@ it('held and still working: a used reserve is not topped up before retirement, a
   const now = await cyclesOf(hh), before = await cyclesOf(hh, true);
   c.expect(survivors(now) >= survivors(before)).toBe(true);
   c.expect(now.map((x) => x.rows.at(-1).total)).not.toStrictEqual(before.map((x) => x.rows.at(-1).total));
+});
+
+it('held and still working: the reserve grows by no more than the bond return, from a surplus or by the refill', async () => {
+  const { HIST } = await (await world()).load('shared/core/projection/historical-data.js');
+  // The single person has a surplus every working year (34-59), the couple draws on savings in years 0-11: one case for each path.
+  for (const [label, hh, years] of [['surplus', { ...EARLY_CA, rrspPctA: 0, bondStart: 'held' }, 26], ['refill', { ...COUPLE, bondStart: 'held' }, 12]]) {
+    const bought = (x, i) => x.rows.slice(1, years).filter((r, y) => r.bonds > x.rows[y].bonds * (1 + HIST[i + y + 1][3] / 100) + 1).map((r) => r.age);
+    (await cyclesOf(hh)).forEach((x, i) => c.expect(bought(x, i), `${label}, start ${i}`).toStrictEqual([]));
+    // not vacuous: under the rule before, some working year buys
+    c.expect((await cyclesOf(hh, true)).some((x, i) => bought(x, i).length > 0), label).toBe(true);
+  }
 });
