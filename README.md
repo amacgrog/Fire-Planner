@@ -409,7 +409,7 @@ code.
 - `npm test` builds `dist/`, then runs the structural checks, the Vitest unit tests and the golden math tests
   (exact to the cent).
 - `npm run test:ui` builds and runs the Playwright UI scripts (`test_*.js` at the repo root).
-- CI (`.github/workflows/test.yml`) runs both on every push and pull request to `main` and keeps the built `dist/` as
+- CI (`.github/workflows/test.yml`) runs both, split into parallel jobs, on every push and pull request to `main` and keeps the built `dist/` as
   the `fire-planner-dist` artifact; on pushes to `main` it publishes that build to GitHub Pages.
 
 The built filenames never change; each planner shows a version badge in its header, and the history is in `git log`.
