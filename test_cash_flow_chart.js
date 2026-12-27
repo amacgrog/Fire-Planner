@@ -161,6 +161,14 @@ async function tooltipRun(browser, file) {
       const tip = await readTooltip(page);
       const tag = file + ' ' + style + ' bar ' + i;
       assert(tip.shown, tag + ': tooltip shown');
+      // The mouse outlines the bar it is on, as a finger does.
+      const mark = await page.locator('#cashFlowMark').boundingBox();
+      assert(mark, tag + ': the bar under the mouse is outlined');
+      assert(pt.x >= mark.x && pt.x <= mark.x + mark.width, tag + ': the outline is around the bar under the mouse');
+      // The tooltip leaves the neighboring bars clear.
+      const tb = await page.locator('#cashFlowTooltip').boundingBox();
+      const away = Math.max(tb.x - pt.x, pt.x - (tb.x + tb.width));
+      assert(away >= 50, tag + ': the tooltip is clear of the neighboring bars (' + away + ' px)');
       const want = expectedItems(await displayOf(page, i), style);
       assert.deepStrictEqual(tip.items.map((x) => x.key).sort(), Object.keys(want).sort(), tag + ': item keys');
       tip.items.forEach((x) => {
@@ -171,6 +179,8 @@ async function tooltipRun(browser, file) {
       if (i === convIdx) assert(tip.items.some((x) => x.key === 'conversion' && x.text.startsWith('* ')), tag + ': conversion line');
     }
   }
+  await page.mouse.move(5, 5);
+  assert(await page.locator('#cashFlowMark').isHidden(), file + ': the outline goes when the mouse leaves');
   // Future dollars: a later bar's values change and still equal the hook's display values.
   await page.click('#' + STYLE_IDS.bars);
   const late = n - 3;
