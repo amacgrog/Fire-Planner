@@ -136,5 +136,9 @@ A market scenario keeps its own sentence: W1 and W2 apply only when the history 
 
 ## Sources
 
-- https://coloradobiz.com/colorado-leads-nation-home-insurance-cost-surge/ (insurance; search excerpt, 2026-12-27; the builder opens the page)
-- https://lincolninst.edu/sites/default/files/co_january_2024_.pdf (property tax rate; search excerpt, 2026-12-27; the builder opens the page)
+Both pages were opened on the owner's computer on 2026-12-27, by the session that built Part 2. The Part 3 build could not reach either site and relies on that reading.
+
+- https://coloradobiz.com/colorado-leads-nation-home-insurance-cost-surge/ (June 10, 2026): Colorado homeowners pay "an average of $4,310 annually",
+  from LendingTree's "2026 State of Home Insurance report". It does not say which coverage or home value that assumes.
+- https://lincolninst.edu/sites/default/files/co_january_2024_.pdf, Table CO-1 (page 3): an effective rate of 0.5% for the median owner-occupied home in
+  Colorado ($1,868 on $369,900, averages for 2016-2020).

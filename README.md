@@ -5,7 +5,8 @@ Offline, single-file retirement projection tools for a couple or a single person
 network, and nothing leaves your device.
 
 The planners show projections from the assumptions you enter. They are planning estimates, not financial, tax or
-investment advice; the "Limitations & disclaimer" section in each planner lists what is and isn't modeled.
+investment advice; the "Limitations & disclaimer" section in each planner lists what is and isn't modeled. The planners were written by an AI
+(Claude) at one person's direction; the help's "How far can you trust the numbers?" page says what has been checked.
 
 MIT licensed, see [LICENSE](LICENSE).
 

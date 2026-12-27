@@ -14,7 +14,7 @@ const example = require('./scripts/landing-example.json');
 
 (async () => {
   const browser = await chromium.launch();
-  let text = '';
+  let text = '', body = '';
   for (const width of [320, 390, 768, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     const errors = [];
@@ -27,8 +27,13 @@ const example = require('./scripts/landing-example.json');
     const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.textContent));
     ok(`${width}: no text under 16px`, !small.length, small);
     text = await page.evaluate(() => document.querySelector('.sheet').innerText);
+    body = await page.evaluate(() => document.querySelector('main').innerText);
     await page.close();
   }
+  // Who wrote the planner, what the Canadian one covers, and a homeowner example that pays its property tax and insurance.
+  ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help says what that means."), body);
+  ok('the page tells Canadians what their planner covers', body.includes('The Canadian planner covers CPP, OAS, RRSPs and TFSAs. The example here is American.'), body);
+  ok('the example pays property tax and home insurance', example.propertyTax > 0 && example.homeInsurance > 0, example);
   ok('nothing on the sheet is missing', !/undefined|NaN|null|\{\{/.test(text), text);
 
   const shown = JSON.parse(/const ex = (\{.*\});/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))[1]);

@@ -35,7 +35,7 @@ Your income on the tax return before the standard or itemized deduction. Many li
 see: f-income-tax, glossary/magi
 
 ### AI = artificial intelligence
-This planner was built with an AI assistant, and AI sessions did most of its checks. The validation pages say what that means for how far to trust it.
+This planner was written by an AI, and AI sessions did its checks. The validation pages say what that means for how far to trust it.
 see: trust
 
 ### AMT = alternative minimum tax
