@@ -1,0 +1,80 @@
+// The items a new plan's owner must answer that both countries share, and the ones that may be left out
+
+// An item: { id, group, label, partner, keys, applies, counts, none, typical, valid, follow }.
+//   partner   'A', 'B' or null
+//   keys      the state keys that must all be answered
+//   applies   (s, isOpen) => whether the plan uses the item now; isOpen(key) says whether a key is unanswered
+//   counts    (s, key) => whether that key has to be answered now (a benefit's start age only with an amount)
+//   none      the values "None" writes, or null when None is not offered
+//   typical   the typical amount for a couple (one person: half), or null
+//   valid     (s) => false when a stored value cannot stand
+//   follow    a key that takes this item's value until it is answered itself, or null
+const always = () => true;
+const PARTNERS = ['A', 'B'];
+
+export function setupItem(group, label, id, more = {}) {
+  return { id, group, label, partner: null, keys: [id], applies: always, counts: always, none: null, typical: null, valid: always, follow: null, ...more };
+}
+export const zeroItem = (group, label, id, more) => setupItem(group, label, id, { none: { [id]: 0 }, ...more });
+
+// Partner B is in the plan once the couple question is answered with a couple (a single person's plan keeps B's values).
+export const inPlan = (p, s, isOpen) => p === 'A' || (!isOpen('singlePerson') && !s.singlePerson);
+// One item per partner: `make(p)` gives the item without its partner's rule.
+export function perPartner(make) {
+  return PARTNERS.map((p) => ({ ...make(p), partner: p, applies: (s, isOpen) => inPlan(p, s, isOpen) }));
+}
+// A dollar amount or a percent per partner that takes "None": the state key is `key` + the partner.
+export const partnerZero = (group, label, id, key = id, more = () => ({})) => perPartner((p) => zeroItem(group, label, key + p, { id: id + p, ...more(p) }));
+
+export function householdItems() {
+  return [
+    setupItem('Household', 'One person or a couple', 'household', { keys: ['singlePerson'] }),
+    ...perPartner((p) => setupItem('Household', 'Age', 'age' + p)),
+    ...perPartner((p) => setupItem('Work', 'Retirement age', 'retireAge' + p)),
+    ...partnerZero('Work', 'Pay', 'income'),
+    setupItem('Spending', 'Yearly spending', 'spending'),
+  ];
+}
+
+export function homeItems() {
+  const has = (...tenures) => (s, isOpen) => !isOpen('tenure') && tenures.includes(s.tenure);
+  const own = has('own'),
+    home = has('own', 'rentThenBuy');
+  const owes = (s, isOpen) => own(s, isOpen) && s.mortgage > 0;
+  return [
+    setupItem('Home', 'Own or rent', 'tenure'),
+    setupItem('Home', 'Rent', 'rent', { applies: has('rent', 'rentThenBuy') }),
+    setupItem('Home', 'Home value', 'homeValue', { applies: home }),
+    setupItem('Home', 'Purchase age', 'buyAge', { applies: has('rentThenBuy') }),
+    zeroItem('Home', 'Mortgage owed', 'mortgage', { applies: own }),
+    // With less than what is still owed, the loan would run longer and cheaper than the real one.
+    setupItem('Home', 'Original mortgage', 'mortgagePrincipal', { applies: owes, valid: (s) => s.mortgagePrincipal >= s.mortgage }),
+    setupItem('Home', 'Mortgage rate', 'mortgageRate', { applies: owes }),
+    setupItem('Home', 'Mortgage length', 'mortgageYears', { applies: owes }),
+    zeroItem('Home', 'Property tax', 'propertyTax', { applies: home }),
+    zeroItem('Home', 'Home insurance', 'homeInsurance', { applies: home }),
+    zeroItem('Home', 'Home upkeep', 'maintenance', { applies: home }),
+    setupItem('Other loans', 'Other loans', 'loans', { none: { loans: [] } }),
+  ];
+}
+
+// A public benefit: `name` + 'Monthly' and `name` + 'StartAge'. The amount alone does not answer it, and "None" answers only the amount,
+// so an amount given later asks for the start age.
+export const benefitItems = (name, label) =>
+  perPartner((p) => {
+    const amount = name + 'Monthly' + p,
+      age = name + 'StartAge' + p;
+    return setupItem('Income later', label, name + p, { keys: [amount, age], counts: (s, key) => key !== age || s[amount] > 0, none: { [amount]: 0 } });
+  });
+
+const worksForWages = (p, s) => s['income' + p] > 0 && s['age' + p] < s['retireAge' + p] && s['incomeKind' + p] !== 'self';
+
+// load-time: builds a table with this file's pure functions; reads nothing else
+// Income a plan may leave out: counted as 0 and named beside the verdict until it is added or answered "None".
+export const LEFT_OUT_ITEMS = [
+  setupItem('Income later', 'Pensions', 'pension', {
+    keys: ['pensionCoverage', 'pensionYearlyA', 'pensionYearlyB'],
+    none: { pensionCoverage: 'none', pensionYearlyA: 0, pensionYearlyB: 0 },
+  }),
+  ...PARTNERS.map((p) => zeroItem('Saving', 'Employer match', 'match' + p, { partner: p, applies: (s, isOpen) => inPlan(p, s, isOpen) && worksForWages(p, s) })),
+];
