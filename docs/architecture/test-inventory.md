@@ -494,7 +494,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `change`; an extra expense's start typed 56.3 stores 57 and its end 64.7 stores 64 (the boxes too); the MCP tool writes `ageB`
   52.5 as 53 and keeps `retireAgeB` 60.5; a plan saved with `ageA` 70.5 loads as 71 (and the retirement age with it).
 - `test_part_year_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V315 / Canada V169) — an invented plan with retireAgeA 60.5 that no
-  later retirement fixes loads and reloads, its measuring jobs on their own timers (it lifts the runner's hold): the retire answer and the "Retire 5 years later (at
+  later retirement fixes loads and reloads, its measuring jobs on their own timers (in the runner's `HOLD_OFF`): the retire answer and the "Retire 5 years later (at
   65.5)" move are read. Every wait is limited to 20 s, so a frozen page fails the script.
 - `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113, the build note
   V246 / V114) — with retireAgeA 60.5

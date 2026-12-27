@@ -28,8 +28,9 @@ import { projectionWordSteps } from './projection-verdict.js';
   // The shifts the retirement scans may use, from the partners still working: never earlier than today's age (nor more than
   // 10 years earlier), never later than maxDelay years, the age-70 cap or the year before the plan ends. Empty (hi < lo)
   // when no partner is still working. Both are whole: a retirement age may be a part-year (60.5) and keeps it when it moves, so the
-  // bounds are the whole shifts inside the limits (58 today, retiring at 60.5: from -2, at 58.5; up to 9, at 69.5). A life
-  // expectancy is read by the year the retirement falls in (retiring at 64.5 is in the year before a plan to 65 ends).
+  // bounds are the whole shifts inside the limits (58 today, retiring at 60.5: from -2, at 58.5; up to 9, at 69.5). The
+  // plan-end limit goes by the age's whole part, so a plan to 65 allows 64.5. The engine works all of that year (first retired at 65),
+  // one year past what a whole age gets; kept, since rounding down instead would leave a 60-year-old retiring at 60.5 in a plan to 61 no shift at all.
   export function retireShiftRange(base) {
     const w = workingPartners(base);
     if (!w.A && !w.B) return { lo: 0, hi: -1 };

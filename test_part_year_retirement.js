@@ -1,7 +1,7 @@
 // A plan with a part-year retirement age that no later retirement fixes loads, and opens again after a reload (CI: `npm run
 // test:ui`), both planners. The moves card's bisection never ended on such a plan (fractional shift bounds), which froze the page
 // at load; the plan was autosaved, so it could not be reopened. The measuring jobs run on their own timers here, as in a person's
-// page: the runner's hold is lifted. Every wait has a time limit, so a frozen page fails the script instead of hanging it.
+// page (tests/ui_scripts.js HOLD_OFF). Every wait has a time limit, so a frozen page fails the script instead of hanging it.
 // Invented household. Run: node test_part_year_retirement.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -36,7 +36,6 @@ const measured = () => {
       page.setDefaultTimeout(LIMIT);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.addInitScript(() => { globalThis.__testHoldGuidance = false; });
       const url = 'file://' + path.resolve(__dirname, 'dist', p.file);
       await page.goto(url);
       await within(page.evaluate(([k, v]) => localStorage.setItem(k, v), [p.key, JSON.stringify({ state: p.state, mode: 'real' })]), p.name);

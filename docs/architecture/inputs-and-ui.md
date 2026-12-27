@@ -1567,7 +1567,7 @@ still working (`retireAge > age`; `normalizeState` sets a retired partner's reti
 the partners moved (`Retire 3 years later (at A 63)`); with no partner still working the range is empty, so there is no
 retire-later move and the retire answer reads `you have already retired, so no retirement age is tested`. The shifts are whole
 years: a retirement age may be a part-year (60.5) and keeps it when it moves, so `retireShiftRange` returns the whole shifts inside the limits (`lo` rounded up, `hi`
-down; a life expectancy is read by the year the retirement falls in) and `firstTrueSteps` takes any bounds inward to whole ones. Until US V315 / Canada V169 the
+down; the plan-end limit goes by the age's whole part, so a plan to 65 allows 64.5) and `firstTrueSteps` takes any bounds inward to whole ones. Until US V315 / Canada V169 the
 bounds were fractional: with no shift that fixed the plan the bisection never ended and froze the page at load, and an age already past could be named. `shiftAge`
 drops a sum's last bits (60.1 + 5). The job is PR 2's: keyed by `impactKey` (exported from
 `guidance.js`; a chip keeps every answer, a newly chosen goal is measured), started by the full `render()` and the end of

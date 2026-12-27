@@ -58,7 +58,7 @@ it('the shift range is in whole years', async () => {
   c.expect(await range({ ageA: 60, retireAgeA: 60.5 })).toStrictEqual({ lo: 0, hi: 9 }); // 0, not -0
   c.expect(await range({ ageA: 60, retireAgeA: 69.5 })).toStrictEqual({ lo: -9, hi: 0 });
   c.expect(await range({ ageA: 40, retireAgeA: 50.5 })).toStrictEqual({ lo: -10, hi: 15 });
-  // the year before the plan ends: a plan to 65 allows a retirement during year 64
+  // the plan-end limit goes by the age's whole part: a plan to 65 allows 64.5, and the range is never empty for it
   c.expect(await range({ retireAgeA: 60.5, lifeExpectancyA: 65 })).toStrictEqual({ lo: -10, hi: 4 });
   c.expect(await range({ ageA: 60, retireAgeA: 60.5, lifeExpectancyA: 61 })).toStrictEqual({ lo: 0, hi: 0 });
   const couple = async (patch) => retireShiftRange(await w.setState({ ...COUPLE, ...patch }));
@@ -68,7 +68,7 @@ it('the shift range is in whole years', async () => {
   c.expect(await couple({ ageB: 58, retireAgeB: 58 })).toStrictEqual({ lo: -10, hi: 9 }); // B has retired: A alone
 });
 
-it('firstTrueSteps ends whatever its bounds', async () => {
+it('firstTrueSteps ends on fractional bounds', async () => {
   const w = await world();
   const { firstTrueSteps } = await w.load(MOVES);
   const run = (lo, hi, pass, known = new Map()) => {
