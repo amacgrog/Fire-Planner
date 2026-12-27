@@ -3,6 +3,7 @@
 import { clampBenefitCutPct } from './benefit-cut.js';
 import { FED_RATE_PRESET_YEAR, clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { clampRetireAgeA, clampRetireAgeB } from '../../../shared/core/inputs/clamps.js';
+import { clampCppStartAges } from '../income/cpp-oas.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../shared/core/inputs/bond-fields.js';
 
@@ -88,9 +89,9 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'rent', type: 'number' },
     { key: 'rentGrowth', type: 'number' },
     { key: 'cppMonthlyA', type: 'number' },
-    { key: 'cppStartAgeA', type: 'number', int: true },
+    { key: 'cppStartAgeA', type: 'number', int: true, resync: true, onInput: (s) => clampCppStartAges(s) },
     { key: 'cppMonthlyB', type: 'number' },
-    { key: 'cppStartAgeB', type: 'number', int: true },
+    { key: 'cppStartAgeB', type: 'number', int: true, resync: true, onInput: (s) => clampCppStartAges(s) },
     { key: 'cppLateSpouseMonthly', type: 'number' },
     { key: 'oasMonthlyA', type: 'number' },
     { key: 'oasStartAgeA', type: 'number', int: true },
@@ -134,7 +135,7 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'tenure', type: 'choice', manual: true, values: ['own', 'rent', 'rentThenBuy'], fallback: 'own', mcp: true },
     { key: 'buyCash', type: 'bool', manual: true, mcp: true },
     { key: 'buyPriceBasis', type: 'choice', manual: true, values: ['market', 'budget'], fallback: 'market', mcp: true },
-    { key: 'province', type: 'choice', sync: 'controls', resync: [], values: ['on', 'bc', 'ab', 'sk', 'mb', 'qc', 'nb', 'ns', 'pe', 'nl'], fallback: 'on', mcp: true },
+    { key: 'province', type: 'choice', sync: 'controls', resync: ['controls'], values: ['on', 'bc', 'ab', 'sk', 'mb', 'qc', 'nb', 'ns', 'pe', 'nl'], fallback: 'on', mcp: true, onChange: (s) => clampCppStartAges(s) },
     { key: 'lockedLawA', type: 'choice', sync: 'controls', resync: [], values: ['federal', 'on', 'qc', 'bc', 'ab', 'sk', 'mb', 'ns', 'nb', 'nl'], fallback: 'federal', mcp: true },
     { key: 'lockedLawB', type: 'choice', sync: 'controls', resync: [], values: ['federal', 'on', 'qc', 'bc', 'ab', 'sk', 'mb', 'ns', 'nb', 'nl'], fallback: 'federal', mcp: true },
     { key: 'cppBenefitBasisA', type: 'choice', sync: 'controls', resync: ['controls'], values: ['atClaim', 'at65'], fallback: 'atClaim', mcp: true },

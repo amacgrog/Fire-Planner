@@ -27,13 +27,13 @@ it('the maximum is the regulation\'s C / F', async () => {
   // With last year's rate (3.26%) the share at 50 is the 4.88% an insurer's 2025 table prints for federal money.
   c.expect((100 * lifMaxShare(50, 0.0326)).toFixed(2)).toBe('4.88');
   // Two payments left at 88: 1 + 1 / 1.0349. One at 89 (the year they turn 90): everything, and so from then on.
-  near(lifMaxShare(88), 1 / (1 + 1 / 1.0349), 1e-15);
-  c.expect([lifMaxShare(89), lifMaxShare(95)]).toStrictEqual([1, 1]);
+  near(lifMaxShare(88, 0.0349), 1 / (1 + 1 / 1.0349), 1e-15);
+  c.expect([lifMaxShare(89, 0.0349), lifMaxShare(95, 0.0349)]).toStrictEqual([1, 1]);
   // 17 payments at 73: fifteen years at 3.49%, then a year at 6%.
   let f = 0;
   for (let k = 0; k <= 15; k++) f += 1.0349 ** -k;
   f += 1.0349 ** -15 / 1.06;
-  near(lifMaxShare(73), 1 / f, 1e-15);
+  near(lifMaxShare(73, 0.0349), 1 / f, 1e-15);
   c.expect(lifMinShare(60, 0)).toBe(1 / 30);
   c.expect(lifMinShare(75, 0.0582)).toBe(0.0582);
 });
@@ -49,7 +49,7 @@ it('a LIRA pays nothing before its start, so the spending goes unpaid', async ()
   const rich = (await sim({ lockedA: 600000, lockedStartAgeA: 60, spending: 100000 })).rows[0];
   const w = await world();
   const { lifMaxShare } = await w.load('canada/core/accounts/locked-in.js');
-  near(rich.lifPaid, 600000 * lifMaxShare(60));
+  near(rich.lifPaid, 600000 * lifMaxShare(60, 0.0349));
   near(rich.shortfall, 100000 - (rich.lifPaid - rich.tax + rich.benefits));
 });
 

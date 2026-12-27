@@ -230,18 +230,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         break;
       }
       case 'qc': {
-        // Quebec Family Allowance: per child (plus a single-parent supplement once), linear between the reduction
-        // threshold and the income where the minimum is reached.
+        // Quebec Family Allowance: per child (plus a single-parent supplement once), the family's total
+        // less a share of the income over the threshold, down to the total minimum.
         const R = rules.qcfa;
         let m = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.maxAge) m++;
         if (m > 0) {
           const from = (couple ? R.from.twoParent : R.from.oneParent) * f,
-            to = R.to * f,
-            share = fam <= from ? 0 : fam >= to ? 1 : (fam - from) / (to - from); // 0 = maximum, 1 = minimum
-          let v = m * (R.perChild.max - (R.perChild.max - R.perChild.min) * share);
-          if (!couple) v += R.singleParentSupplement.max - (R.singleParentSupplement.max - R.singleParentSupplement.min) * share;
-          BEN.provChild = v * f;
+            most = (m * R.perChild.max + (couple ? 0 : R.singleParentSupplement.max)) * f,
+            least = (m * R.perChild.min + (couple ? 0 : R.singleParentSupplement.min)) * f;
+          BEN.provChild = Math.max(least, most - R.rate * Math.max(0, fam - from));
         }
         // Quebec Solidarity Tax Credit (QST and housing components), Finance Quebec Table 4.
         {
@@ -315,7 +313,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if (pt > 0) {
           const H = rules.mbhatc,
             S = rules.mbsstr;
-          const credit = Math.min(H.max * f, pt);
+          const over = H.assessed === null ? 0 : H.assessed.rate * Math.max(0, (profile.homeAssessed || 0) - H.assessed.from * f),
+            credit = Math.min(Math.max(0, H.max * f - over), pt);
           BEN.provCredit += credit;
           // The rebate is based on school taxes less the credit received: with the whole property tax as the proxy it is limited to what is left.
           if (ageA >= S.seniorAge || (couple && ageB >= S.seniorAge)) BEN.provSenior += Math.min(pt - credit, Math.max(0, S.max - S.rate * Math.max(0, fam - S.from)));

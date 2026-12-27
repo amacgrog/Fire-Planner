@@ -39,11 +39,13 @@ const pct = (r) => +(r * 100).toFixed(4) + '%';
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function indexingText(ix) {
+  const held = ix.pausedTo ? `; held still through ${ix.pausedTo}` : '';
+  ix = Object.fromEntries(Object.entries(ix).filter(([k]) => k !== 'pausedTo'));
   const on = Object.entries(ix).filter(([, v]) => v).map(([k]) => k.replace(/Indexed$/, ''));
   const off = Object.entries(ix).filter(([, v]) => !v).map(([k]) => k.replace(/Indexed$/, ''));
-  if (!off.length) return 'all indexed';
+  if (!off.length) return 'all indexed' + held;
   if (!on.length) return 'none indexed';
-  return `indexed: ${on.join(', ')}; not indexed: ${off.join(', ')}`;
+  return `indexed: ${on.join(', ')}; not indexed: ${off.join(', ')}${held}`;
 }
 function bpaText(b) {
   return money(b.amount) + (b.phase ? ` (reduced to ${money(b.phase.floor)} between ${money(b.phase.start)} and ${money(b.phase.end)} net income)` : '');

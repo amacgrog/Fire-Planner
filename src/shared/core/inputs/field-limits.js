@@ -20,7 +20,8 @@ import { parseMoney } from '../format/money-text.js';
     rothConvStartAge: AGE, rothConvEndAge: AGE, meltdownStartAge: AGE, meltdownEndAge: AGE,
     // Above the limit in force (70, or 75 under the switch) the field's own clamp lowers it, in the box as it is typed.
     ssStartAgeA: { min: 62, max: Infinity }, ssStartAgeB: { min: 62, max: Infinity },
-    cppStartAgeA: { min: 60, max: 70 }, cppStartAgeB: { min: 60, max: 70 }, oasStartAgeA: { min: 65, max: 70 }, oasStartAgeB: { min: 65, max: 70 },
+    // (72: Quebec's pension plan; elsewhere the field's own clamp holds it to 70)
+    cppStartAgeA: { min: 60, max: 72 }, cppStartAgeB: { min: 60, max: 72 }, oasStartAgeA: { min: 65, max: 70 }, oasStartAgeB: { min: 65, max: 70 },
     mortgageYears: TERM, buyTerm: TERM,
     returnRate: RATE, bondReturn: RATE, hysaRate: RATE, inflation: RATE, incomeGrowth: RATE, homeGrowth: RATE, rentGrowth: RATE,
     propertyTaxGrowth: RATE, homeInsuranceGrowth: RATE, medicalInflation: RATE,

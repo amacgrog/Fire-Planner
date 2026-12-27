@@ -20,7 +20,10 @@
   },
   "mutables": {
     "src/canada/core/accounts/locked-in.js": {
-      "LIF_MAX": "constant"
+      "LIF_LAWS": "constant",
+      "FACTORS": "constant",
+      "SIX_MAX": "constant",
+      "BOND_MAX": "memo"
     },
     "src/canada/core/accounts/partner-accounts.js": {
       "ROOM_OUT": "scratch"
@@ -135,7 +138,6 @@
       "CONV_TAKEN": "scratch"
     },
     "src/us/core/accounts/hsa.js": {
-      "HSA_CATCH_UP_55": "constant",
       "HSA_CONTRIB_IN": "scratch",
       "HSA_CONTRIB_OUT": "scratch",
       "HSA_YEAR_IN": "scratch",
@@ -164,6 +166,9 @@
     "src/us/core/healthcare/medicaid-rules.js": {
       "MEDICAID_RULES": "constant",
       "medicaidLimitCache": "memo"
+    },
+    "src/us/core/income/ira-deduction.js": {
+      "ROTH_IRA_WIDTH": "constant"
     },
     "src/us/core/income/contributions.js": {
       "STREAM_PLAN": "scratch",

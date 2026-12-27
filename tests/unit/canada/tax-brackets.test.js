@@ -22,7 +22,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 28970;
+const NEW_COUNT = 28967;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -210,7 +210,9 @@ it("Ontario and the provincial credits (7K)", async () => {
         f = Math.pow(1.03, yi);
       near(prov('mb', 50000, yi), prov('mb', 50000, 0), 1e-9, 'Manitoba schedule is not indexed');
       near(prov('ab', 40000 * f, yi, 0, 60, 5000 * f), f * prov('ab', 40000, 0, 0, 60, 5000), 1e-6 * f * 40000, 'AB pension amount is indexed');
-      near(prov('bc', 40000 * f, yi, 0, 60, 5000), f * prov('bc', 40000, 0, 0, 0, 0) - 0.056 * 1000, 1e-6 * f * 40000, 'BC pension amount is not indexed');
+      // British Columbia holds its amounts still to 2030, so year 7 (2033) has three years of indexing.
+      const g = Math.pow(1.03, 3);
+      near(prov('bc', 40000 * g, yi, 0, 60, 5000), g * prov('bc', 40000, 0, 0, 0, 0) - 0.056 * 1000, 1e-6 * f * 40000, 'BC pension amount is not indexed');
       near(prov('on', 60000 * f, yi, 0, 66, 0), f * prov('on', 60000, 0, 0, 66, 0), 1e-6 * f * 60000, 'ON age amount and threshold are indexed');
     }
     st.inflation = 0;
@@ -253,7 +255,8 @@ it("every province against its own table", async () => {
     st.inflation = 3;
     const yi = 7,
       f = Math.pow(1.03, yi);
-    if (code !== 'mb')
+    // (Manitoba is frozen; British Columbia is until 2030: quebec-lif-and-freeze.test.js)
+    if (code !== 'mb' && code !== 'bc')
       for (const inc of [30000, 90000, 250000])
         near(t.personTaxCA(inc * f, 0, yi), f * t.personTaxCA(inc, 0, 0), 1e-6 * f * inc, `${code} indexing at ${inc}`);
     st.inflation = 0;

@@ -12,6 +12,7 @@ import { figuresFor } from '../../core/tax/year-tables.js';
       rrspLimit: money(T.rrsp),
       tfsaLimit: money(T.tfsa),
       eiWeekly: money(T.eiWeekly),
+      lifSmall: money(T.ympe / 2),
       oasThreshold: money(T.oasRecoveryThreshold),
     });
   }

@@ -1,10 +1,7 @@
 # Canada: the 2027 figures
 
-Compiled 2026-12-26 at Canada V162, at the owner's request. **Nothing here is in the planner yet**: it still uses 2026 amounts. A first set was built on the
-branch `claude/tax-year-2027-canada` (2026-12-23) and is not merged; building or merging it needs the owner's word.
-
-**Owner decision (2026-12-26):** correct the 2026 errors (section 5) together with the 2027 figures, later, in a session where the owner can connect Chrome. Until
-then build and merge neither. Start that session with section 4 (the pages to open), then look again for what section 3 says is not published.
+Compiled 2026-12-26. **In the planner since Canada V164** (2026-12-26): sections 1, 5 and 6, with the pages of section 4 that the owner's Chrome could open. What is left is in
+[canada-figures-to-check.md](canada-figures-to-check.md).
 
 Status words: **read** = on the official page or document; **partly** = the rule or part of the figure was read, the rest is worked out or comes from a search
 summary, as the row says; **not out** = not published on 2026-12-26; **not opened** = the site refused or is not on the environment's allowed list.
@@ -20,7 +17,7 @@ summary, as the row says; **not out** = not published on 2026-12-26; **not opene
 | QPP, QPIP, Quebec EI | 6.30%, 0.430% to 106,000, 1.29% | read, same |
 | Benefits already being paid | CPP and QPP up 2.7% in January | read, canada.ca and Retraite Québec |
 | Provincial brackets and credits | The branch's `PROVINCE_CHANGES_2027`; read again, no difference | read, T4127, T4032 and TD1 for 2027; Finance Québec |
-| Alberta supplemental credit (`creditTopUp`) | 2% over 62,424 (was 61,200). **Missing on the branch** | read, T4032-AB |
+| Alberta supplemental credit (`creditTopUp`) | 2% over 62,424 (was 61,200) | read, T4032-AB |
 | Quebec family allowance, solidarity credit, work premium | The branch's rows; read again, no difference | read, Finance Québec. The work premium's rates are worked out and reproduce its maxima to the cent |
 | QPP maximums, a month | Retirement at 65: 1,578.42. Survivor: under 45 without children 759.33, 45 to 64 1,225.67, 65 and over 931.80 | read, Retraite Québec |
 | Quebec minimum tax exemption | 189,465 (2026: 183,680); the rate is 19% | read, Finance Québec. What is added back was not read |
@@ -60,11 +57,11 @@ summary, as the row says; **not out** = not published on 2026-12-26; **not opene
 | ramq.gouv.qc.ca, www.quebec.ca (not on the list) | The drug premium's rate notice |
 | PEI | No official page on LIFs was found |
 
-## 5. What the planner has wrong today (2026)
+## 5. What the planner had wrong for 2026
 
-Found on the way; none is corrected yet. The numbers are those of [canada-figures-to-check.md](canada-figures-to-check.md).
+Found on the way and corrected in V164. The numbers are those of [canada-figures-to-check.md](canada-figures-to-check.md).
 
-| # | Item | Planner | Official |
+| # | Item | Planner before V164 | Official |
 |---|---|---|---|
 | 6 | Quebec family allowance above the threshold | One line down to 107,000 for any family size | 4% of income over the threshold, on the family's total. A couple with two children at 107,000 gets 4,272, not 2,442; with three, 7,340, not 3,663 |
 | 1 | QPP survivor's pension maximum, a month | 803.54 under 65, 904.59 from 65 | Under 45 without children 719.50; 45 to 64 1,173.58; from 65 881.48 |
@@ -92,9 +89,9 @@ splits only from 65).
 | Saskatchewan | **None** (a prescribed RRIF) | 55, or earlier by the plan | Not needed | 20% |
 | Manitoba | Factor table (7.2% at 65), or last year's growth if more | Any age | 50% once from 55; **all of it from 65** | Under 40%, the balance first grown at 6% to 65 |
 | Nova Scotia | The same factor table | The plan's earliest date, or 55 | 50% of money moved in, from 55 | Under 50%, from 55 |
-| New Brunswick | 6% table, by the age reached in the year | 55 (search) | The lesser of 25% and three yearly maximums (search) | Not found |
+| New Brunswick | 6% table, by the age reached in the year | 55 (search) | The lesser of 25% and three yearly maximums (FCNB, read) | Under 40%, the balance grown at 6% to 65 (worked out: it gives the 20,475 FCNB prints for age 60 in 2024) |
 | Newfoundland and Labrador | 6% table, or last year's earnings if more | 55, or earlier by the plan | None found | Under 40% from that age; a LIRA under 10% at any age |
-| British Columbia (all from search) | 6% table, or last year's return if more | 50 | None | Under 20% before 65, under 40% from 65 |
+| British Columbia (BCFSA, read) | 6% table, or last year's return if more | 50 | None | Under 20% before 65, under 40% from 65 |
 | PEI | Not found | | | |
 
 Maximum by age on January 1, percent of the balance. The 6% table is `lifMaxShare(age, 0.06)`: it matches Newfoundland's and Alberta's printed tables, and New Brunswick's one age later.

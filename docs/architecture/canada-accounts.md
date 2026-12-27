@@ -42,7 +42,10 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 
 ## Locked-in accounts (V159, `src/canada/core/accounts/locked-in.js`)
 
-- **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (stored, not read by the engine: every law uses the federal rule).
+- **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (the pension law, a row of `LIF_LAWS`).
+- **`LIF_LAWS` (V164).** One row per law: the yearly maximum (`bond`, `six`, `factors`, `quebec`, `none`), whether last year's return can be drawn when it is more
+  (`earned`; `run.earnedA/B`, set by `growLocked` on the balance before the year's draws), the age from which all is free, the one-time unlocking and the small balance.
+  `lawMaxShare` and `smallBalance` read a row. A death moves the balance with its law, unless the survivor has a locked balance of their own.
 - **Not in the pool.** The run object `locked` holds each partner's own balance, because each has its own yearly cap; it is null without any, and the year loop then runs the
   arithmetic it ran before. A new sum of the savings adds `lockedHeld(locked)`; the rows' `traditional` includes it, with `row.locked`, `lifPaid`, `lifMinimum` and `unlocked` beside it.
 - **A year:** `lockedYearTop` (a death moves the balance; unlocking joins the RRSP pool through `shareAfter`; minimum and maximum), `growLocked`, then the draws.
@@ -53,6 +56,6 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   never taxed to a partner who had no such money. `settleLocked` takes what the LIFs paid out of them. With a mid-year or January timing, growth an emptied account missed goes
   on to the LIFs' unused room (`chargeLocked`, in the RRSP's place in `chargeTimingLoss`).
 - **Not in the bond reserve:** a LIF holds stocks only. The meltdown takes RRSP money only, though the LIF's minimum fills part of the bracket.
-- **Simplified:** the LIF starts on January 1 with a full first-year minimum; a balance inherited from a partner is not unlocked again once the survivor's own chance is used; the maximum keeps 2026's bond yield; no hardship or
+- **Simplified:** the LIF starts on January 1 with a full first-year minimum; a balance inherited from a partner is not unlocked again once the survivor's own chance is used; the maximum keeps the bond yield of the plan's first year (`lifRate`); no hardship or
   non-resident unlocking, no annuity purchase. Nothing is drawn early to use up a year's maximum.
-- Tests: `tests/unit/canada/locked-in.test.js`.
+- Tests: `tests/unit/canada/locked-in.test.js`, `quebec-lif-and-freeze.test.js` (the laws).

@@ -8,6 +8,7 @@ import { newRespRun, respYear } from '../accounts/resp.js';
 import { newSpousalRun, meltAfterRule, settleSpousal, spousalYearTop } from '../accounts/spousal.js';
 import { chargeLocked, growLocked, lockedHeld, lockedWait, lockedYearTop, newLockedRun, openLockedDraws, payFromRoom, settleLocked, timeLocked } from '../accounts/locked-in.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
+import { figures } from '../tax/year-tables.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
 import { housingForYear, requiredDistributions, retirementContributions, rrifMinPct, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
 import { benefitPrices, cppAndOasIncome, isWidowed, widowedCppYearly } from '../income/cpp-oas.js';
@@ -80,7 +81,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       tfsaShareA = openingShareA(opening.tfsaA, opening.tfsaB, singlePerson);
     const room = { rrspA: 0, rrspB: 0, tfsaA: 0, tfsaB: 0 },
       amtLotsA = [],
-      amtLotsB = [];
+      amtLotsB = [],
+      amtLotsQA = [], // (Quebec's own)
+      amtLotsQB = [];
     // Locked-in accounts (locked-in.js): each partner's own balance beside the pool, or null without any.
     const locked = newLockedRun(inputs);
     // The children's education savings (resp.js) and the spousal RRSP contributions (spousal.js), or null without any.
@@ -354,7 +357,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const pensionA = stub ? pensionPreA + (pensionFullA - pensionPreA) * share : pensionFullA,
         pensionB = stub ? pensionPreB + (pensionFullB - pensionPreB) * share : pensionFullB;
       // A widowed person's survivor's pension was paid before the start too, though their own may start with the plan.
-      const cppBeforeA = stub && !cppColA && isWidowed(inputs) ? widowedCppYearly(inputs, age, false) * benefitPrices(ctx, year, factor) : 0;
+      const cppBeforeA = stub && !cppColA && isWidowed(inputs) ? widowedCppYearly(inputs, age, false, ctx.taxYear) * benefitPrices(ctx, year, factor) : 0;
       const cppA = stub && !cppColA ? cppFullA * share + cppBeforeA * (1 - share) : cppFullA,
         cppB = stub && !cppColB ? cppFullB * share : cppFullB,
         oasGrossA = stub && !oasColA ? oasFullA * share : oasFullA,
@@ -366,7 +369,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         pensionCash = stub ? pension * share : pension;
       // A LIF's year: the freed share joins its owner's RRSP, then the minimum and the maximum are set.
       if (locked !== null) {
-        lockedYearTop(locked, inputs, { age, ageB, factor, isSurvivorPeriod, deceasedIsA, rrifMinPct });
+        lockedYearTop(locked, inputs, { age, ageB, ympe: figures(ctx).ympe * factor, lifRate: figures(ctx).lifRate, isSurvivorPeriod, deceasedIsA, rrifMinPct });
         const freed = locked.freedA + locked.freedB;
         if (freed > 0) {
           if (!singlePerson && !isSurvivorPeriod) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional, locked.freedA, locked.freedB);
@@ -471,6 +474,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         selfB,
         amtCarryA: amtLotsA.length > 0 ? amtCarryAt(amtLotsA, year) : 0,
         amtCarryB: amtLotsB.length > 0 ? amtCarryAt(amtLotsB, year) : 0,
+        amtCarryQA: amtLotsQA.length > 0 ? amtCarryAt(amtLotsQA, year) : 0,
+        amtCarryQB: amtLotsQB.length > 0 ? amtCarryAt(amtLotsQB, year) : 0,
+        homeAssessed: bal.home,
         gainHalfA: lumps.gainA * 0.5,
         gainHalfB: lumps.gainB * 0.5,
       });
@@ -520,6 +526,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       let oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
       // The minimum tax charged and the carryover used, by return, refreshed at the same places.
       let amtAddA = AMT_OUT.addA, amtAddB = AMT_OUT.addB, amtUsedA = AMT_OUT.usedA, amtUsedB = AMT_OUT.usedB;
+      let amtAddQA = AMT_OUT.addQA, amtAddQB = AMT_OUT.addQB, amtUsedQA = AMT_OUT.usedQA, amtUsedQB = AMT_OUT.usedQB;
       // `tax` above only covers wages/CPP/OAS/pension/RRIF/meltdown income
       // and is what the cash-flow waterfall below uses to size withdrawals.
       // Once taxable-brokerage gains and RRSP withdrawals are known (after
@@ -681,7 +688,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         if (ladderGain > 0) {
           totalTax = cppTax + taxFor(ctx, profile, ladderGain, meltdownAmount);
           oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
-          amtAddA = AMT_OUT.addA; amtAddB = AMT_OUT.addB; amtUsedA = AMT_OUT.usedA; amtUsedB = AMT_OUT.usedB;
+          amtAddA = AMT_OUT.addA; amtAddB = AMT_OUT.addB; amtUsedA = AMT_OUT.usedA; amtUsedB = AMT_OUT.usedB; amtAddQA = AMT_OUT.addQA; amtAddQB = AMT_OUT.addQB; amtUsedQA = AMT_OUT.usedQA; amtUsedQB = AMT_OUT.usedQB;
           totalIncome += ladderGain;
         }
       } else {
@@ -704,7 +711,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
         oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
-        amtAddA = AMT_OUT.addA; amtAddB = AMT_OUT.addB; amtUsedA = AMT_OUT.usedA; amtUsedB = AMT_OUT.usedB;
+        amtAddA = AMT_OUT.addA; amtAddB = AMT_OUT.addB; amtUsedA = AMT_OUT.usedA; amtUsedB = AMT_OUT.usedB; amtAddQA = AMT_OUT.addQA; amtAddQB = AMT_OUT.addQB; amtUsedQA = AMT_OUT.usedQA; amtUsedQB = AMT_OUT.usedQB;
         totalIncome = totalA + totalB + wd.traditionalGross + wd.taxableGainGross;
         if (lumpGains > 0) totalIncome += lumpGains * 0.5;
         bal.traditional += traditionalContrib + employerMatch;
@@ -730,6 +737,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       if (amtAddA + amtAddB + amtUsedA + amtUsedB > 0) {
         amtSettle(isSurvivorPeriod && deceasedIsA ? amtLotsB : amtLotsA, year, amtAddA, amtUsedA);
         if (couple) amtSettle(amtLotsB, year, amtAddB, amtUsedB);
+      }
+      if (amtAddQA + amtAddQB + amtUsedQA + amtUsedQB > 0) {
+        amtSettle(isSurvivorPeriod && deceasedIsA ? amtLotsQB : amtLotsQA, year, amtAddQA, amtUsedQA);
+        if (couple) amtSettle(amtLotsQB, year, amtAddQB, amtUsedQB);
       }
       // The year's income-tested benefits, at the final withdrawal. `totalTax` (and `tax` above) is net of
       // them, so the gross tax the rows report adds them back.
@@ -940,8 +951,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         row.spousalContrib = spousal.toBNow + spousal.toANow;
         if (attributed > 0) row.spousalAttributed = attributed;
       }
-      if (amtAddA + amtAddB > 0) row.amt = (amtAddA + amtAddB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);
-      if (amtUsedA + amtUsedB > 0) row.amtCredit = (amtUsedA + amtUsedB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);
+      if (amtAddA + amtAddB + amtAddQA + amtAddQB > 0) row.amt = (amtAddA + amtAddB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]) + amtAddQA + amtAddQB;
+      if (amtUsedA + amtUsedB + amtUsedQA + amtUsedQB > 0) row.amtCredit = (amtUsedA + amtUsedB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]) + amtUsedQA + amtUsedQB;
       if (assetRun !== null) {
         row.otherAssets = assetRun.held;
         row.assetBuy = assetRun.yearBuy;

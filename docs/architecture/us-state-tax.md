@@ -109,6 +109,8 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
   - `taxShareCredit.share` per column is a number or a step table of the taxable income (the base after exemptions; Ohio's joint
     filing credit, 20% / 15% / 10% / 5% by MAGI less exemptions), and the share is taken of the tax left after the nonrefundable
     credits listed before it in the row (Ohio: Schedule of Credits line 11; the evaluator context carries it as `left`).
+  - `incomeTestedCredit.perSenior.lessSocialSecurity: true`: each filer's senior amount is reduced by their own Social Security already left out (West Virginia,
+    Schedule M); it sets `needsPerPerson`. `ssCredit.fixed: true`: the credit's income limits are not indexed (Utah).
   - `incomeTestedCredit.perSenior.perReturn: true`: one amount when any filer is old enough, not one per filer (Ohio's $50 senior
     citizen credit).
   - `exemptionCredits.phaseOut.separateFloors: true`: the personal and senior credits and the dependent credits are each cut and

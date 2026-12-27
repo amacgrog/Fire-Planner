@@ -32,6 +32,13 @@
     amtExemption: 181440,
     // Weekly EI maximum: 55% of the maximum insurable earnings over 52 weeks (canada.ca).
     eiWeekly: 729,
+    // Quebec's own minimum tax: its basic exemption (Finance Quebec, AUTEN_IncomeTax2026.pdf).
+    qcAmtExemption: 183680,
+    // The federal LIF maximum's bond yield (OSFI, "Life Income Funds ...", the 2026 table).
+    lifRate: 0.0349,
+    // The Quebec Pension Plan's monthly maxima (Retraite Quebec, "Key data", read 2026-12-26): the retirement pension at 65, its base part, and
+    // the surviving spouse's pension under 45 without and with children, from 45 to 64, and from 65.
+    qpp: { retirement: 1507.65, baseMax: 1441.25, survivorYoung: 719.5, survivorParent: 1129.95, survivor45: 1173.58, survivor65: 881.48 },
   };
   // load-time: a literal data table (uses the global Infinity); reads nothing else
   export const CA_2027 = {
@@ -60,6 +67,9 @@
     fhsa: 8000,
     amtExemption: 186157, // worked out: no page states it for 2027
     eiWeekly: 749, // 55% of 70,800 / 52
+    qcAmtExemption: 189465, // Finance Quebec, AUTEN_IncomeTax2027.pdf
+    lifRate: 0.0392, // OSFI, the 2027 table
+    qpp: { retirement: 1578.42, baseMax: 1490.42, survivorYoung: 759.33, survivorParent: 1180.86, survivor45: 1225.67, survivor65: 931.8 }, // Retraite Quebec
   };
   // The set a plan starting in `taxYear` reads.
   export function figuresFor(taxYear) {
