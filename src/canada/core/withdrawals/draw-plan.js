@@ -2,6 +2,7 @@
 
 import { DRAW_LINES, DRAW_LINE_IDS, DRAW_ORDERS } from './draw-lines.js';
 import { fnv1a32 } from '../../../shared/core/format/hash.js';
+import { workingYearBondsChanged } from '../../../shared/core/projection/year-factors.js';
 
   // { v: 1, years: { <Partner A's age>: { order, line, melt } }, goal, madeFor }: `order` and `line` as the two settings, `melt` 'none' or
   // the line the RRSP meltdown fills that year. A key a year does not name follows the setting, and so does a year the plan leaves out.
@@ -23,16 +24,17 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     return ages.length > 0 && ages.every((a) => /^\d{1,3}$/.test(a) && validYear(p.years[a]));
   }
   // What a plan was made for: every input but the plan itself and the keys no projection reads. A setting newer than V154 is left out while
-  // it is off, so a plan applied before it existed still matches.
-  export function drawPlanFingerprint(inputs) {
+  // it is off, so a plan applied before it existed still matches. `goal` is the plan's: one ranked on history also counts the
+  // working-year bond rule where it changed those runs (V167), so a history plan made before it reads as made for other inputs.
+  export function drawPlanFingerprint(inputs, goal) {
     const { fiWithdrawalRate, ...read } = inputs;
-    return fingerprintOf(read);
+    return fingerprintOf(read, goal);
   }
   // Whether a plan was made for these inputs. Before V158 the fingerprint counted the FI withdrawal rate, which no projection reads.
   export function drawPlanIsFor(plan, inputs) {
-    return plan.madeFor === drawPlanFingerprint(inputs) || plan.madeFor === fingerprintOf(inputs);
+    return plan.madeFor === drawPlanFingerprint(inputs, plan.goal) || plan.madeFor === fingerprintOf(inputs, plan.goal);
   }
-  function fingerprintOf(inputs) {
+  function fingerprintOf(inputs, goal) {
     const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
@@ -47,6 +49,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     if (lockedA > 0 && lockedLawA && lockedLawA !== 'federal') rest.lockedLawA = lockedLawA;
     if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB });
     if (!inputs.singlePerson && lockedB > 0 && lockedLawB && lockedLawB !== 'federal') rest.lockedLawB = lockedLawB;
+    if ((goal === 'histSurvive' || goal === 'histWorst') && workingYearBondsChanged(inputs)) rest.bondsFromRetirement = true;
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));

@@ -2,6 +2,7 @@
 
 import { withoutInertListKeys } from '../../../shared/core/inputs/lists.js';
 import { fnv1a32 } from '../../../shared/core/format/hash.js';
+import { workingYearBondsChanged } from '../../../shared/core/projection/year-factors.js';
 
 // The JSON a stored plan's fingerprint hashes: normalizeState(s) without the stored plan, the two dismissal lists, the guidance goals
 // and the start-age switch (feedback B1: the ages carry its whole effect, and the new key would make every saved plan stale).
@@ -93,10 +94,9 @@ function fingerprintBody(inputs, history) {
   // historyPlanFingerprint only: the start-age switch counts (D27), appended after the rest.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   // First-time user fixes (2026-12-27): the bucket strategy buys no reserve bonds while somebody still works. No input changed, but the runs
-  // did, so a plan made before the rule must go stale where it runs in the bucket order (bondDrawdownPct's test) with a reserve and
-  // a partner still working. A retired household's plan, and an end-value plan outside such a scenario, stay fresh. Appended last.
-  if (rest.bondYears > 0 && (rest.ageA < rest.retireAgeA || (!rest.singlePerson && rest.ageB < rest.retireAgeB)) && bucketOrderRuns)
-    out.bondsFromRetirement = true;
+  // did, so a plan made before the rule must go stale where it runs in the bucket order (bondDrawdownPct's test) and the rule changed its
+  // runs (workingYearBondsChanged). A retired household's plan, and an end-value plan outside such a scenario, stay fresh. Appended last.
+  if (bucketOrderRuns && workingYearBondsChanged(inputs)) out.bondsFromRetirement = true;
   return out;
 }
 

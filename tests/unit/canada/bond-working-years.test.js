@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 361;
+const NEW_COUNT = 490;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -27,6 +27,12 @@ const WIDOWED = { singlePerson: false, ageA: 50, retireAgeA: 60, ageB: 50, retir
 // An invented household retired a year ago, on savings it draws on every year.
 const RETIRED = { ...EARLY_CA, ageA: 67, retireAgeA: 66, rrspA: 900000, spending: 40000 };
 
+// A draw plan's fingerprint as V154 to V156 made it: the FI withdrawal rate counted (the body of review-fixes.test.js).
+function beforeV158(fnv1a32, s) {
+  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = s;
+  const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v);
+  return String(fnv1a32(JSON.stringify(rest, sorted)));
+}
 // Every historical starting year of `patch` in a fresh world; `old` true: the rule before.
 async function cyclesOf(patch, old = false) {
   const w = await world();
@@ -66,6 +72,29 @@ it('a partner who dies while both work: none between the death and the window be
   const cycles = await cyclesOf(WIDOWED);
   noBondsFirst(cycles, 8, 'a death in year 3');
   c.expect(cycles.every((x) => x.rows[11].bonds > 0)).toBe(true); // the window, years 8-11, still buys
+  // the rule before buys earlier
+  c.expect((await cyclesOf(WIDOWED, true)).some((x) => x.rows.slice(0, 8).some((r) => r.bonds > 0))).toBe(true);
+});
+
+it('the partner who would retire last dies first: the wait is for the survivor only, so the window moves to the survivor', async () => {
+  // B (to 62, year 12) dies at 55 (year 5), so A's retirement at 60 (year 10) is the one waited for: the window is years 6-9, not 8-11.
+  const hh = { ...WIDOWED, survivorPartner: 'B', survivorDeathAge: 55 };
+  const cycles = await cyclesOf(hh);
+  noBondsFirst(cycles, 6, 'the later retiree dies');
+  c.expect(cycles.every((x) => x.rows[6].bonds > 0)).toBe(true);
+  // from year 10 on the reserve is refilled, though B would have worked to year 12: some start buys in year 10 or 11
+  const { HIST } = await (await world()).load('shared/core/projection/historical-data.js');
+  c.expect(cycles.some((x, i) => [10, 11].some((y) => x.rows[y].bonds > x.rows[y - 1].bonds * (1 + HIST[i + y][3] / 100) + 1))).toBe(true);
+  // the rule before buys before the window
+  c.expect((await cyclesOf(hh, true)).some((x) => x.rows.slice(0, 6).some((r) => r.bonds > 0))).toBe(true);
+});
+
+it("which runs the rule changed: a held reserve's and a retirement within the year's, not those of a Build plan that buys from now", async () => {
+  const same = async (patch) => JSON.stringify(await cyclesOf(patch)) === JSON.stringify(await cyclesOf(patch, true));
+  for (const hh of [EARLY_CA, COUPLE, { ...EARLY_CA, retireAgeA: 60.5 }]) c.expect(await same({ ...hh, bondBuyStart: 'now' })).toBe(true);
+  c.expect(await same({ ...EARLY_CA, bondStart: 'held' })).toBe(false);
+  c.expect(await same({ ...EARLY_CA, bondStart: 'held', bondBuyStart: 'now' })).toBe(false); // Held ignores the buy start
+  c.expect(await same({ ...EARLY_CA, retireAgeA: 34.5, incomeA: 200000, bondBuyStart: 'now' })).toBe(false); // so does a plan that retires within the year (paid enough for a surplus)
 });
 
 it('fractional: none before the window, and none in the partly worked last year', async () => {
@@ -104,5 +133,35 @@ it('held and still working: the reserve grows by no more than the bond return, f
     (await cyclesOf(hh)).forEach((x, i) => c.expect(bought(x, i), `${label}, start ${i}`).toStrictEqual([]));
     // not vacuous: under the rule before, some working year buys
     c.expect((await cyclesOf(hh, true)).some((x, i) => bought(x, i).length > 0), label).toBe(true);
+  }
+});
+
+it('an applied draw plan made for history goes stale while somebody works; every other keeps its fingerprint', async () => {
+  const w = await world();
+  const D = await w.load('canada/core/withdrawals/draw-plan.js');
+  const { fnv1a32 } = await w.load('shared/core/format/hash.js');
+  const planOf = (goal, madeFor) => ({ v: 1, goal, madeFor, years: { 70: { line: 'oas' } } });
+  // With no goal the fingerprint is the one every plan was made with before the rule; with the withdrawal rate put back it is the form before V158.
+  for (const [label, patch, stale] of [
+    ['working', {}, true],
+    ['one of a couple works', COUPLE, true],
+    ['held, the buy start left at now', { bondStart: 'held', bondBuyStart: 'now' }, true],
+    ['retires within the year, the buy start left at now', { retireAgeA: 34.5, bondBuyStart: 'now' }, true],
+    ['buys from now', { bondBuyStart: 'now' }, false],
+    ['no reserve', { bondYears: 0 }, false],
+    ['retired', RETIRED, false],
+  ]) {
+    const s = await w.setState({ ...EARLY_CA, ...patch });
+    const before = D.drawPlanFingerprint(s), old = beforeV158(fnv1a32, s);
+    c.expect(before === old, label).toBe(false);
+    for (const goal of ['histSurvive', 'histWorst']) {
+      c.expect(D.drawPlanIsFor(planOf(goal, before), s), `${goal}, ${label}`).toBe(!stale);
+      c.expect(D.drawPlanIsFor(planOf(goal, old), s), `${goal} before V158, ${label}`).toBe(!stale);
+      // applied now, it is current
+      c.expect(D.drawPlanIsFor(planOf(goal, D.drawPlanFingerprint(s, goal)), s), `${goal} applied now, ${label}`).toBe(true);
+    }
+    c.expect(D.drawPlanFingerprint(s, 'endValue'), label).toBe(before);
+    c.expect(D.drawPlanIsFor(planOf('endValue', before), s), label).toBe(true);
+    c.expect(D.drawPlanIsFor(planOf('endValue', old), s), label).toBe(true);
   }
 });

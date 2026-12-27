@@ -185,7 +185,7 @@ import { render } from './render.js';
     applyEdit('Applied plan', (s) => {
       for (const k of r.changed || []) s[k] = r.settings[k];
       // Last, after the settings: the inputs the plan is applied to.
-      if (plan !== null) plan.madeFor = drawPlanFingerprint(s);
+      if (plan !== null) plan.madeFor = drawPlanFingerprint(s, goal);
       s.drawPlan = plan;
     }, { toast: true });
     el('planOptimizerApplyBtn').hidden = true;

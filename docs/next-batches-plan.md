@@ -11118,9 +11118,10 @@ working year used is topped up from retirement on. The main projection does not 
 | 5 years, moved over 5 | 115 to 115 | 216 to 219 |
 | 4 years, kept for life | 134 to 134 | 261 to 267 |
 
-- Stored plans: the fingerprint key `bondsFromRetirement` makes a US history plan stale while somebody works and there is a reserve; an end-value plan only
-  under a bonds-first market scenario. The key is set for a Build plan that starts buying now too, whose runs did not change (H17 had
-  gated it already): such a plan reads stale once for nothing, and searching again gives it back.
+- Stored plans: the fingerprint key `bondsFromRetirement` makes a plan stale only where the rule changed its runs (`workingYearBondsChanged`,
+  `year-factors.js`): a reserve, somebody still working, and not a Build plan that buys from now (gated already by H17). It is in the
+  fingerprint of a history plan in both countries (Canada: a draw plan whose goal is `histSurvive` or `histWorst`, also in the form of
+  before V158) and, in the US, of an end-value plan under a bonds-first market scenario.
 - A partner who dies before their retirement age counts as retired from the death (the engines lower the age), so when the last one working dies, the window
   and `retiredFrom` move to the death or the survivor's own retirement.
 

@@ -260,8 +260,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   it now, it decides alone only under the test switch. A partly worked last year is a working year, and a partner's death before their retirement age
   moves `retiredFrom` to the later of the death and the survivor's retirement (`retireAgeX = min(retireAgeX, death)`). A plan retired
   from year 0 is bit-identical. The bridge's surplus top-up (`bridgeTarget`) is untouched. The test-only switch
-  `ctx.test.workingYearBonds` (US `testHooks.testWorkingYearBonds`, `assignWorkingYearBonds`) restores the rule before. A US plan made
-  before the rule goes stale through the fingerprint key `bondsFromRetirement` ([cliff-plan.md](cliff-plan.md), "Freshness"). Tests:
+  `ctx.test.workingYearBonds` (US `testHooks.testWorkingYearBonds`, `assignWorkingYearBonds`) restores the rule before. A plan ranked
+  on history before the rule goes stale through the fingerprint key `bondsFromRetirement`, where the rule changed its runs
+  (`workingYearBondsChanged`, `year-factors.js`; [cliff-plan.md](cliff-plan.md), "Freshness"; [canada-draw-plan.md](canada-draw-plan.md)). Tests:
   `tests/unit/{us,canada}/bond-working-years.test.js`. Under `'now'`, in those runs, a working year that has to draw (a couple after the first partner
   retires, a low-income year) can spend the early bonds first (a down year draws cash and bonds first), and they are bought back only
   by the last working year's top-up. The bridge-ends-in-the-ramp report reads the buy window (under `'now'`, `min(1, year /

@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 456;
+const NEW_COUNT = 525;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -67,6 +67,29 @@ it('a partner who dies while both work: none between the death and the window be
   const cycles = await cyclesOf(WIDOWED);
   noBondsFirst(cycles, 8, 'a death in year 3');
   c.expect(cycles.every((x) => x.rows[11].bonds > 0)).toBe(true); // the window, years 8-11, still buys
+  // the rule before buys earlier
+  c.expect((await cyclesOf(WIDOWED, true)).some((x) => x.rows.slice(0, 8).some((r) => r.bonds > 0))).toBe(true);
+});
+
+it('the partner who would retire last dies first: the wait is for the survivor only, so the window moves to the survivor', async () => {
+  // B (to 62, year 12) dies at 55 (year 5), so A's retirement at 60 (year 10) is the one waited for: the window is years 6-9, not 8-11.
+  const hh = { ...WIDOWED, survivorPartner: 'B', survivorDeathAge: 55 };
+  const cycles = await cyclesOf(hh);
+  noBondsFirst(cycles, 6, 'the later retiree dies');
+  c.expect(cycles.every((x) => x.rows[6].bonds > 0)).toBe(true);
+  // from year 10 on the reserve is refilled, though B would have worked to year 12: some start buys in year 10 or 11
+  const { HIST } = await (await world()).load('shared/core/projection/historical-data.js');
+  c.expect(cycles.some((x, i) => [10, 11].some((y) => x.rows[y].bonds > x.rows[y - 1].bonds * (1 + HIST[i + y][3] / 100) + 1))).toBe(true);
+  // the rule before buys before the window
+  c.expect((await cyclesOf(hh, true)).some((x) => x.rows.slice(0, 6).some((r) => r.bonds > 0))).toBe(true);
+});
+
+it("which runs the rule changed: a held reserve's and a retirement within the year's, not those of a Build plan that buys from now", async () => {
+  const same = async (patch) => JSON.stringify(await cyclesOf(patch)) === JSON.stringify(await cyclesOf(patch, true));
+  for (const hh of [EARLY, COUPLE, { ...EARLY, retireAgeA: 60.5 }]) c.expect(await same({ ...hh, bondBuyStart: 'now' })).toBe(true);
+  c.expect(await same({ ...EARLY, bondStart: 'held' })).toBe(false);
+  c.expect(await same({ ...EARLY, bondStart: 'held', bondBuyStart: 'now' })).toBe(false); // Held ignores the buy start
+  c.expect(await same({ ...EARLY, retireAgeA: 34.5, incomeA: 200000, bondBuyStart: 'now' })).toBe(false); // so does a plan that retires within the year (paid enough for a surplus)
 });
 
 it('fractional: none before the window, and none in the partly worked last year', async () => {
@@ -142,6 +165,12 @@ it('the plan fingerprints: a plan somebody still works in goes stale where the b
     ['working, no reserve', { bondYears: 0 }, false],
     ['retired', RETIRED, false],
     ['a retired couple', { ...COUPLE, retireAgeB: 50 }, false],
+    ['buys from now', { bondBuyStart: 'now' }, false],
+    ['a couple that buys from now', { ...COUPLE, bondBuyStart: 'now' }, false],
+    ['held, the buy start left at now', { bondStart: 'held', bondBuyStart: 'now' }, true],
+    ['retires within the year, the buy start left at now', { retireAgeA: 34.5, bondBuyStart: 'now' }, true],
+    // the partner still working is taken as dead already, so nobody works
+    ['the last one working is gone', { ...COUPLE, survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 50 }, false],
   ]) {
     const x = s(patch);
     c.expect(x.bondDrawdownPct, label).toBe(10); // the default: counted in the history body

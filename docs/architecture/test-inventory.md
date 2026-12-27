@@ -583,12 +583,13 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
   realized gain, never home/cash) and of `rotateIntoBondLadder`, plus engine checks of the cap and the surplus path (the US engine
   cases run under the retire-now build switch, bond reserve Step 4: their households retire now and refill from the brokerage).
-- `tests/unit/{us,canada}/bond-working-years.test.js` (Vitest, in `npm test`, 456 / 361 counted checks; first-time user fixes) — the bucket
+- `tests/unit/{us,canada}/bond-working-years.test.js` (Vitest, in `npm test`, 525 / 490 counted checks; first-time user fixes) — the bucket
   order buys no reserve bonds before `retiredFrom` outside the build window, from every historical starting year: a young saver at several
-  contribution rates (and saving more never survives fewer starts), a couple retiring years apart, a partner's death while both work, a
+  contribution rates (and saving more never survives fewer starts), a couple retiring years apart, a partner's death while both work (the
+  window follows the survivor), which runs the rule changed (Held yes, Build from now no), a
   fractional retirement (the partly worked year included), a held reserve (no working year grows it by more than the bond return, one
-  household for the surplus and one for the refill), a retired household bit-identical under `ctx.test.workingYearBonds`; US: that switch,
-  and the `bondsFromRetirement` key of both plan fingerprints.
+  household for the surplus and one for the refill), a retired household bit-identical under `ctx.test.workingYearBonds`; US: that switch;
+  the `bondsFromRetirement` key of the plan fingerprints (US: both; Canada: a history goal's, the form before V158 too).
 - `tests/unit/shared/year-end-prices.test.js` (Vitest, in `npm test`, both projects; US V295 / Canada V142) — a balance in today's dollars is divided by
   the price at the end of its year and a flow by the year's price, on standard and historical rows, in the tiles' helpers, the CSV and the analyses.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
