@@ -15,16 +15,22 @@ import { projectionWordSteps } from './projection-verdict.js';
     return { A: base.retireAgeA > base.ageA, B: !base.singlePerson && base.retireAgeB > base.ageB };
   }
 
+  // An age moved by k whole years, without the sum's last bits: 60.1 - 7 is 53.1, whatever the part-year.
+  export const shiftAge = (age, k) => Number((age + k).toFixed(10));
+
   // The retirement ages of `base` moved by k years: each partner still working moves, an already-retired partner (and a
   // single person's Partner B) keeps theirs.
   export function retireShift(base, k) {
     const w = workingPartners(base);
-    return { retireAgeA: w.A ? base.retireAgeA + k : base.retireAgeA, retireAgeB: w.B ? base.retireAgeB + k : base.retireAgeB };
+    return { retireAgeA: w.A ? shiftAge(base.retireAgeA, k) : base.retireAgeA, retireAgeB: w.B ? shiftAge(base.retireAgeB, k) : base.retireAgeB };
   }
 
   // The shifts the retirement scans may use, from the partners still working: never earlier than today's age (nor more than
   // 10 years earlier), never later than maxDelay years, the age-70 cap or the year before the plan ends. Empty (hi < lo)
-  // when no partner is still working.
+  // when no partner is still working. Both are whole: a retirement age may be a part-year (60.5) and keeps it when it moves, so the
+  // bounds are the whole shifts inside the limits (58 today, retiring at 60.5: from -2, at 58.5; up to 9, at 69.5). The
+  // plan-end limit goes by the age's whole part, so a plan to 65 allows 64.5. The engine works all of that year (first retired at 65),
+  // one year past what a whole age gets; kept, since rounding down instead would leave a 60-year-old retiring at 60.5 in a plan to 61 no shift at all.
   export function retireShiftRange(base) {
     const w = workingPartners(base);
     if (!w.A && !w.B) return { lo: 0, hi: -1 };
@@ -32,24 +38,27 @@ import { projectionWordSteps } from './projection-verdict.js';
       hi = MOVE_RULES.maxDelay;
     if (w.A) {
       lo = Math.max(lo, base.ageA - base.retireAgeA);
-      hi = Math.min(hi, MOVE_RULES.maxRetireAge - base.retireAgeA, base.lifeExpectancyA - 1 - base.retireAgeA);
+      hi = Math.min(hi, MOVE_RULES.maxRetireAge - base.retireAgeA, base.lifeExpectancyA - 1 - Math.floor(base.retireAgeA));
     }
     if (w.B) {
       lo = Math.max(lo, base.ageB - base.retireAgeB);
-      hi = Math.min(hi, MOVE_RULES.maxRetireAge - base.retireAgeB, base.lifeExpectancyB - 1 - base.retireAgeB);
+      hi = Math.min(hi, MOVE_RULES.maxRetireAge - base.retireAgeB, base.lifeExpectancyB - 1 - Math.floor(base.retireAgeB));
     }
-    return { lo, hi };
+    return { lo: Math.ceil(lo) + 0, hi: Math.floor(hi) }; // + 0: never -0
   }
 
   // The smallest k in [lo, hi] with test(k) true, or null when test(hi) is false; `test` is a generator function returning a
   // boolean and assumed monotone in k. `known` (a Map of shift -> boolean already decided) narrows the bounds first and gets
   // every shift tested here, so a caller can share it between scans. Bisects between the sentinels lo - 1 (false) and
-  // hi + 1 (true, meaning none).
+  // hi + 1 (true, meaning none), all whole: with a fractional bound the midpoint can equal `f` and the loop never ends (hi 9.5:
+  // floor((9 + 10.5) / 2) is 9), so the bounds are taken inward to whole shifts and a known shift that is not whole is ignored.
   export function* firstTrueSteps(lo, hi, known, test) {
-    let f = lo - 1,
-      t = hi + 1;
+    const first = Math.ceil(lo),
+      last = Math.floor(hi);
+    let f = first - 1,
+      t = last + 1;
     for (const [k, ok] of known) {
-      if (k < lo || k > hi) continue;
+      if (k < first || k > last || !Number.isInteger(k)) continue;
       if (ok) t = Math.min(t, k);
       else f = Math.max(f, k);
     }
@@ -64,7 +73,7 @@ import { projectionWordSteps } from './projection-verdict.js';
       if (ok) t = m;
       else f = m;
     }
-    return t <= hi ? t : null;
+    return t <= last ? t : null;
   }
 
   // The retire-later move: the smallest delay k >= 1 that fixes the plan (Short: no longer short; Tight: Comfortable), judged
