@@ -23,13 +23,13 @@ const { parseShard, shardOf } = require('./helpers/shard');
 
 const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
-const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js', 'test_part_year_retirement.js', 'test_fresh_first_visit.js']);
+const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js', 'test_part_year_retirement.js', 'test_fresh_first_visit.js', 'test_fresh_phone.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
-const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js', 'test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_typing.js']);
+const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js', 'test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_typing.js', 'test_fresh_phone.js']);
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');
 // Every script but these starts on the example couple with every input answered (tests/helpers/example-start.js), not on the blank
-// plan a person's first visit opens on: these four test that first visit, the setup and the example view.
-const EXAMPLE_START_OFF = new Set(['test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_example.js', 'test_fresh_typing.js']);
+// plan a person's first visit opens on: these five test that first visit, the setup and the example view.
+const EXAMPLE_START_OFF = new Set(['test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_example.js', 'test_fresh_typing.js', 'test_fresh_phone.js']);
 const EXAMPLE_START = path.join(__dirname, 'helpers', 'example-start.js');
 // Check mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
 // ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; a script whose file lists any key fails.

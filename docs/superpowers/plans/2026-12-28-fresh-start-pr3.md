@@ -1,6 +1,6 @@
 # Fresh Start PR 3 (Help Pages And Phone Fixes) Implementation Plan
 
-Status: **waiting for the owner's approval.** Nothing is built. Reviewed twice on 2026-12-28, by Opus and then by Fable; what changed is at the end.
+Status: **approved by the owner on 2026-12-28 with the revised recommendations; built.** Reviewed twice on 2026-12-28, by Opus and then by Fable; what changed is at the end.
 
 **Goal:** The help describes the blank first visit everywhere, and the first visit works well by touch on a phone.
 

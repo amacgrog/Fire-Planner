@@ -51,10 +51,15 @@
     if (root.getPropertyValue('--panel-max-h') !== maxH) root.setProperty('--panel-max-h', maxH);
   }
   // Where a field the panel scrolls to should land, in viewport pixels: on desktop, 30% of the way down the part of the panel
-  // below its sticky header (the search bar is the header's last part); on mobile, 30% of the viewport. The upper third
-  // rather than the center, so a field's own <small> descriptor (which can run several lines) stays on screen.
+  // below its sticky header (the search bar is the header's last part); on mobile, 30% of the viewport, and on a short
+  // screen just below the sticky stack (the status bar, the section's header and the search bar, by their heights: they may
+  // not be stuck yet). The upper third rather than the center, so a field's own <small> descriptor (which can run several
+  // lines) stays on screen.
   export function fieldLandingTop(panel) {
-    if (!panel) return window.innerHeight * 0.3;
+    if (!panel) {
+      const stack = ['#planStatusBar', '.panel-title', '.field-search-wrap'].reduce((h, sel) => h + (document.querySelector(sel)?.offsetHeight ?? 0), 0);
+      return Math.max(window.innerHeight * 0.3, stack + 10);
+    }
     const search = panel.querySelector('.field-search-wrap'),
       headerBottom = search && search.offsetParent ? search.getBoundingClientRect().bottom : panel.getBoundingClientRect().top,
       panelBottom = panel.getBoundingClientRect().bottom;

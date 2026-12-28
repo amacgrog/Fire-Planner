@@ -46,4 +46,4 @@ The law that covered your pension decides the limits, not where you live now. Pi
 
 ## Try it
 
-Open [[Savings]] and enter [[Partner A locked-in balance]], [[Partner A LIF start age]] and [[Partner A share unlocked once, %]].
+Open [[Assets]] and enter [[Partner A locked-in balance]], [[Partner A LIF start age]] and [[Partner A share unlocked once, %]].

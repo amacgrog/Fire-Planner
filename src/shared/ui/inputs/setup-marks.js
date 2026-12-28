@@ -7,6 +7,7 @@ import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
 import { answerHousehold, controlFor } from '../plans/setup-panel.js';
 import { answerInput, dropOldAgeNotes } from './answer-input.js';
+import { sectionOf } from './category-rail.js';
 import { fieldName } from './field-edit.js';
 import { isTyping, noteText } from './field-note.js';
 import { moneyText } from '../../core/format/money-text.js';
@@ -21,10 +22,12 @@ import { syncControls } from '#country/ui/seam-syncControls';
   let drawn = false;
 
   const rowOf = (el) => el.closest('.field, .range-field') ?? el;
-  // The slider's "Keep 55": answers with the value it rests on.
+  const isRetireAge = (key) => /^retireAge/.test(key);
+  const shownValue = (key) => FIELDS.find((f) => f.key === key).out(state[key]);
+  // The slider's button ("Retire at 55", "None"): answers with the value it rests on.
   function keepAsIs(key) {
     if (!isOpenKey(state, key)) return;
-    answerInput(`${fieldName(key)}: kept`, [key], () => {});
+    answerInput(`${fieldName(key)}: ${shownValue(key).replace(/^Age /, '')}`, [key], () => {});
     syncControls();
     render();
     saveInputs();
@@ -38,10 +41,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       if (el.getAttribute('aria-valuetext') === 'Not set') el.removeAttribute('aria-valuetext');
       return;
     }
-    const out = document.getElementById(key + 'Out'),
-      field = FIELDS.find((f) => f.key === key),
-      value = field.out(state[key]);
-    out.textContent = 'Not set';
+    document.getElementById(key + 'Out').textContent = 'Not set';
     el.setAttribute('aria-valuetext', 'Not set');
     if (!keep) {
       keep = document.createElement('button');
@@ -53,7 +53,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
       });
       row.append(keep);
     }
-    keep.textContent = /Pct[AB]$/.test(key) && state[key] === 0 ? 'None' : `Keep ${value}`;
+    const value = shownValue(key);
+    keep.textContent = isRetireAge(key) ? value.replace(/^Age /, 'Retire at ') : state[key] === 0 ? 'None' : value;
   }
   // A list (the state or province) starts on "Choose", an entry that goes once an answer is given.
   function syncSelect(el, open) {
@@ -165,11 +166,42 @@ import { syncControls } from '#country/ui/seam-syncControls';
       el.toggleAttribute('data-low-note', low);
     }
   }
+  // The phone's Edit inputs tiles: how many answers each section still needs ("4 needed"), each answer under the section Enter goes to.
+  // Nothing until the household question is answered, which raises the total. The tile's aria-label stays the section's name (it is read
+  // in many places), so the count is its description.
+  function countTiles(items) {
+    const counts = new Map();
+    if (!isOpenKey(state, 'singlePerson'))
+      for (const item of items) {
+        const section = sectionOf(controlFor(keysToGive(state, item)[0]));
+        counts.set(section, (counts.get(section) ?? 0) + 1);
+      }
+    for (const tile of document.querySelectorAll('#categoryRail button[data-cat]')) {
+      const n = counts.get(tile.dataset.cat),
+        id = `tileCount-${tile.dataset.cat}`;
+      let el = document.getElementById(id);
+      if (n === undefined) {
+        el?.remove();
+        tile.removeAttribute('aria-describedby');
+        continue;
+      }
+      if (!el) {
+        el = document.createElement('span');
+        el.id = id;
+        el.className = 'tile-count';
+        tile.append(el);
+        tile.setAttribute('aria-describedby', id);
+      }
+      el.textContent = `${n} needed`;
+    }
+  }
   // Part of render(), once the group lines are written: which boxes are needed or left out, and how many in each group.
   export function renderSetupMarks() {
     if (!isTracked(state) && !drawn) return;
     drawn = isTracked(state);
     noteLowOriginal();
+    const needed = neededItems(state);
+    countTiles(needed);
     const wanted = new Map(),
       groups = new Map();
     const want = (items, text) => {
@@ -184,7 +216,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         }
     };
     want(leftOutItems(state), 'Not included');
-    want(neededItems(state), 'Needed');
+    want(needed, 'Needed');
     for (const old of document.querySelectorAll('#categoryFields .setup-mark')) if (!wanted.has(old.closest('[data-setup-marked]'))) {
       old.closest('[data-setup-marked]')?.removeAttribute('data-setup-marked');
       old.remove();

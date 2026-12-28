@@ -857,9 +857,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_fresh_typing.js` — a new plan filled in key by key (both planners): typos, emptied boxes, a label clicked instead of its slider,
   "Choose" picked again, a refused age; the notes and words the setup, the sidebar and the assumptions list show; and what must not stay
   after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab).
+- `test_fresh_phone.js` — a first visit by touch (both planners, 390 x 844, 360 x 640 and 320 x 568): 16 px boxes in every section and setup step, Explore
+  waiting with its reason, Enter on every missing answer landing clear of the bars with the focus on its control, the tiles' counts, a scroll and a tap on an
+  unset slider, the setup's rows and the height of its long steps, and nothing of it on an old plan. `HEIGHTS=1` prints the step heights.
 - A blank first visit (fresh start PR 2), both planners: `test_fresh_first_visit.js` (at 390 and 1280 px every setup question left open alone, on a household that uses it: no result in
   the page, on `window`, in print, CSV or the assistant tools, then answered from its row; results taken back by an undo with every job pending, and brought back by a redo;
-  what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new), `test_fresh_setup.js` (a couple through the six steps, with the keyboard
+  what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new, one name for a box in the setup, the list, the sidebar and its search, Canada's CSV line about a left-out pension), `test_fresh_setup.js` (a couple through the six steps, with the keyboard
   and with taps, to the verdict and the two lines under it) and `test_fresh_example.js` (the example from a blank, a half-answered and a finished plan: state, history and stored text
   as they were; the landing page's 49 of 59). They share `tests/helpers/fresh-page.js` and run without the example start. Vitest, both projects:
   `tests/unit/shared/fresh-start-pr2.test.js` (typical amounts, the assumption list, the example household) and `fresh-start-verdicts.test.js` (five invented

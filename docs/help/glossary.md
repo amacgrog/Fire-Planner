@@ -447,7 +447,7 @@ Cash assistance in the US. The planner does not model it.
 see: not-modeled
 
 ### Taxable brokerage
-An ordinary investment account with no special tax rules. You can use it at any age. Dividends are taxed each year and gains when you sell.
+An ordinary investment account with no special tax rules. The Canadian planner calls it the non-registered account. You can use it at any age. Dividends are taxed each year and gains when you sell.
 see: savings, f-gains
 
 ### TD1

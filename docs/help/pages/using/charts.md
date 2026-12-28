@@ -4,7 +4,7 @@ summary: The projection, the historical and Monte Carlo tests, yearly cash flow,
 related: reading-results markets f-results market-scenario bond-reserve
 covers: mainChartCard chartCollapseBtn chartKeyBtn chartNotesBtn chartToolbarToggleBtn chartLegendBtn chartExpandBtn chartGroupProjectionBtn chartGroupHistBtn chartGroupMcBtn chartGroupCashFlowBtn chartOptionsBtn chartView1Btn chartView3Btn chartViewCagrBtn cashFlowStyleBarsBtn cashFlowStyleInOutBtn cashFlowStyleSimpleBtn chartShiftTogetherBtn chartShiftGapBtn chartGapPartnerABtn chartGapPartnerBBtn mcPaths500Btn mcPaths1000Btn mcPaths2000Btn logScaleToggle chartXAxisAgeABtn chartXAxisAgeBBtn chartXAxisYearBtn
 ---
-The chart has four views. Move over it, or touch it, to read the values.
+The chart appears once your plan has all its answers. It has four views. Move over it, or touch it, to read the values.
 
 ## Projection
 

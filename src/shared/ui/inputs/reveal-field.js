@@ -12,7 +12,8 @@ import { setMobileView } from '../layout/mobile-view.js';
   export function revealField(target) {
     const el = typeof target === 'string' ? document.getElementById(target) : target;
     if (!el) return;
-    const fieldEl = el.closest('.field, .range-field') || el;
+    // A group of buttons that answers a question (own or rent) stands for its field.
+    const fieldEl = el.closest('.field, .range-field') || el.closest('.choice') || el;
     if (fieldEl.classList.contains('field-hidden')) {
       // A search query filters this field out: end the search (field-search.js listens for the box's input).
       const box = document.getElementById('fieldSearch');
@@ -64,7 +65,7 @@ import { setMobileView } from '../layout/mobile-view.js';
       workspace.addEventListener('transitionend', onEnd);
       setTimeout(finish, 300);
     } else requestAnimationFrame(land);
-    // A control (named by its id) takes the focus itself; a .field takes it on its first control.
-    const focusable = el !== fieldEl ? el : fieldEl.querySelector('input,select,textarea');
+    // A control (named by its id, a button too) takes the focus itself; a .field takes it on its first control.
+    const focusable = el !== fieldEl || el.matches('button') ? el : fieldEl.querySelector('input,select,textarea');
     if (focusable) focusable.focus({ preventScroll: true });
   }

@@ -19,7 +19,7 @@ export const SETUP_ITEMS = [
   ...partnerZero('Savings', 'Roth IRA', 'rothIra'),
   ...partnerZero('Yearly saving', 'Yearly 401(k) saving', 'saving401k', 'k401Pct', (p) => ({ follow: 'catchupPct' + p })),
   ...partnerZero('Yearly saving', 'Yearly IRA saving', 'savingIra', 'iraPct'),
-  setupItem('Place', 'State', 'stateTax', { reads: (code) => Object.hasOwn(STATE_RULES, code) }),
+  setupItem('Place', 'State you live in', 'stateTax', { reads: (code) => Object.hasOwn(STATE_RULES, code) }),
   ...homeItems(),
   ...benefitItems('ss', 'Social Security'),
   zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: under65, typical: 32000 }),

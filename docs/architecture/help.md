@@ -46,7 +46,8 @@ An example plan (`plans.js`) has variants, rows and `claims`: a sentence with a 
 
 ## The checks
 
-- `tests/help_content.js` (plain Node): dead links, unknown labels, examples, claims, register rows without a text, inputs, controls and
+- `tests/help_content.js` (plain Node): dead links, unknown labels (a label is looked for in both planners together, so one that is wrong for one country
+  passes: read it by hand), a top bar button the page about it does not name, examples, claims, register rows without a text, inputs, controls and
   cards on no page, abbreviations without a glossary entry, anything loaded from outside, and a stale `dist/Help.html`.
 - `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the contents list.
 - `test_help.js` (root): the planners' and the landing page's links.

@@ -32,7 +32,7 @@ export function householdItems() {
     setupItem('Household', 'One person or a couple', 'household', { keys: ['singlePerson'] }),
     ...perPartner((p) => setupItem('Household', 'Age', 'age' + p)),
     ...perPartner((p) => setupItem('Work', 'Retirement age', 'retireAge' + p)),
-    ...partnerZero('Work', 'Pay', 'income'),
+    ...partnerZero('Work', 'Yearly pay', 'income'),
     setupItem('Spending', 'Yearly spending', 'spending'),
   ];
 }
@@ -49,8 +49,8 @@ export function homeItems() {
     setupItem('Home', 'Own or rent', 'tenure'),
     setupItem('Home', 'Rent', 'rent', { applies: has('rent', 'rentThenBuy') }),
     setupItem('Home', 'Home value', 'homeValue', { applies: home }),
-    setupItem('Home', 'Purchase age', 'buyAge', { applies: has('rentThenBuy') }),
-    zeroItem('Home', 'Mortgage owed', 'mortgage', { applies: own }),
+    setupItem('Home', 'Age when you buy', 'buyAge', { applies: has('rentThenBuy') }),
+    zeroItem('Home', 'Mortgage still owed', 'mortgage', { applies: own }),
     // With less than what is still owed, the loan would run longer and cheaper than the real one.
     setupItem('Home', 'Original mortgage', 'mortgagePrincipal', { applies: owes, valid: (s) => s.mortgagePrincipal >= s.mortgage }),
     setupItem('Home', 'Mortgage rate', 'mortgageRate', { applies: owes }),

@@ -7,7 +7,7 @@ Open [[Income]].
 
 ## Your main job
 
-Enter your pay **before** tax and before 401(k) or IRA contributions. Choose [[W-2]] if an employer pays you, or [[Self-employed]] to enter your profit after expenses. Self-employment changes several things: you pay both halves of Social Security and Medicare tax, you may get a business deduction, you can use a Solo 401(k), and you buy your own health insurance.
+Enter your pay **before** tax and before 401(k) or IRA contributions. If you have already retired, enter 0. Choose [[W-2]] if an employer pays you, or [[Self-employed]] to enter your profit after expenses. Self-employment changes several things: you pay both halves of Social Security and Medicare tax, you may get a business deduction, you can use a Solo 401(k), and you buy your own health insurance.
 
 [[Annual income growth]] is your yearly raise. It includes inflation. With 2.5% inflation, a 2.5% raise means your pay keeps up with prices and no more.
 

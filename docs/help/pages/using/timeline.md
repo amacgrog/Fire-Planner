@@ -8,12 +8,12 @@ Open [[Timeline]]. It is short, and it moves the answer more than almost anythin
 ## What to enter
 
 - **Starting age**: your age now, in whole years.
-- **Retirement age**: when you stop your main job. You can enter a half year, such as 60.5. The year you stop counts as a working year.
+- **Retirement age**: when you stop your main job. You can enter a half year, such as 60.5. The year you stop counts as a working year. On a new plan the slider says [[Not set]] until you move it, or press the button below it to take the age it rests on. Already retired? Use your age now.
 - **Plan finances through age**: how long the money has to last.
 
 ## How long should the plan be?
 
-Longer than feels natural. Average life expectancy is only the middle: about half of people live past it, and for a couple the plan must last for the one who lives longer. Many planners use 95. The example uses 100.
+Longer than feels natural. Average life expectancy is only the middle: about half of people live past it, and for a couple the plan must last for the one who lives longer. Many planners use 95. A new plan starts at 100.
 
 A shorter plan also gives the [Historical view](charts) more starting years to test, because each test needs enough years of data after it.
 

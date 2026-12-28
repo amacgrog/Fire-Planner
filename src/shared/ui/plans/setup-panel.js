@@ -15,7 +15,7 @@ import { continueWizard } from '../wizard.js';
 import { saveInputs } from './autosave.js';
 import { clearResults } from './clear-results.js';
 import { answersToGo, notReadyText, planReady } from './plan-ready.js';
-import { showPlanNote } from './plan-note.js';
+import { hidePlanNote, showPlanNote } from './plan-note.js';
 import { renderScenarioList } from './scenarios.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -25,6 +25,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   let unfinished = false;
   // The count the scenario card was last drawn with.
   let countShown = '';
+  // What the last refusal was about, so its note keeps the right count and goes with the last answer.
+  let refusedFor = '';
   export const comesReady = () => unfinished && planReady();
 
   // Called by each country's render() after the sidebar's part. True: the plan needs answers, the panel shows and there is nothing to work
@@ -35,6 +37,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (planReady()) {
       if (!unfinished) return false;
       unfinished = false;
+      if (refusalNote()) hidePlanNote();
       const hadFocus = panel.contains(document.activeElement);
       content.classList.remove('plan-unfinished');
       panel.hidden = true;
@@ -64,28 +67,33 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (countShown !== answersToGo()) {
       countShown = answersToGo();
       renderScenarioList();
+      const note = refusalNote();
+      if (note) note.querySelector('b').textContent = notReadyText(refusedFor);
     }
     paintPlanStatusBar(answersToGo());
     return true;
   }
 
-  // Print and Export stay reachable by keyboard and say why they do nothing (export-and-print.js shows the note).
+  // Print, Export and the phone's Explore stay reachable by keyboard and say why they do nothing (refuseUnfinished).
   function lockResultButtons(locked) {
-    for (const id of ['printReportBtn', 'exportCsvBtn']) {
+    for (const id of ['printReportBtn', 'exportCsvBtn', 'exploreBtn']) {
       const btn = $(id);
       if (locked) btn.setAttribute('aria-disabled', 'true');
       else btn.removeAttribute('aria-disabled');
       btn.title = locked ? 'There are no results yet: your plan needs a few more answers' : '';
     }
   }
+  const refusalNote = () => document.querySelector('#planNote[data-refusal]');
   // Says why, for a control whose results do not exist yet. True when it did.
   export function refuseUnfinished(what) {
     if (planReady()) return false;
     showPlanNote(notReadyText(what), { action: { label: 'Show what is missing', run: openSetupPanel } });
+    refusedFor = what;
+    document.getElementById('planNote').dataset.refusal = '';
     return true;
   }
 
-  // Shows the panel from anywhere: the status bar, Explore, a link to a card.
+  // Shows the panel from anywhere: the status bar, a link to a card.
   export function openSetupPanel() {
     setMobileView('dashboard');
     $('setupPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -245,6 +253,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
 
   export function wireSetupPanel() {
+    // The note about Explore belongs to the phone's dashboard; every screen but it shows the plan note on top.
+    document.addEventListener('phone-screen-change', () => { if (refusalNote()) hidePlanNote(); });
     $('setupStartBtn').addEventListener('click', () => $('wizardBtn').click());
     $('setupContinueBtn').addEventListener('click', () => continueWizard(keysToGive(state, neededItems(state)[0])[0]));
     $('setupImportBtn').addEventListener('click', () => $('importScenarioInput').click());

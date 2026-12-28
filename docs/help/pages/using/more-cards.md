@@ -4,6 +4,8 @@ summary: Balances by age, one year's money as a picture, the method notes, and c
 related: charts reading-results save-print-undo
 covers: timelineTableCard sankeyCard sankeyExpandBtn sankeyAge sankeyPhoneBtn sankeyOverlay sankeyCloseBtn methodologyCard limitationsCallout stateTaxNote
 ---
+These cards appear once your plan has all its answers.
+
 ## Selected retirement timeline
 
 A table of your accounts at important ages. Amounts are at the **end** of each year. Scroll sideways on a phone: the ages stay in view. For every year, use [Export CSV](save-print-undo).

@@ -4,7 +4,7 @@ summary: Put a crash, a spell of inflation or a real past market into your plan,
 related: charts bond-reserve markets guardrails
 covers: marketScenarioCard marketScenarioBanner marketScenarioRevertBtn msKindCrash msKindSpell msKindHistory msOrderBucket msOrderStandard msAddCrash msCrashAge msDrop msFallYears msRecoverYears msRecover msPreset1929 msPreset1973 msPreset2000 msPreset2008 msPreset2022 msPresetCustom msPresetShape msInflation msBondReturn msSpellAge msSpellYears msSpellInflation msSpellBond msSpellStock msSpellPreset1966 msSpellPreset2021 msSpellPresetCustom msHistStart msHistAge msHistEnd msRunBtn
 ---
-Open [[Market scenario]] from the tiles under the results, or from [[Explore]] on a phone.
+Open [[Market scenario]] from the tiles under the results, or from [[Explore]] on a phone. It needs a plan with all its answers.
 
 ## Choose a kind
 

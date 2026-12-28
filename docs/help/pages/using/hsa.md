@@ -9,7 +9,7 @@ Open [[Benefits]], then [[Medical costs and HSA]]. This group is in the US plann
 
 [[Medical care, per year]] is what your household pays for care itself: deductibles, co-pays, dentist, glasses, medicines. Enter one yearly figure for everyone, in today's dollars.
 
-**Don't count anything twice.** If these costs are in [[Annual household spending]] today, take them out there first. Then enter them here. If you'd rather leave them in your spending, leave this box at 0, but then an HSA can't pay them.
+**Don't count anything twice.** If these costs are in [[Annual household spending]] today, take them out there first. Then enter them here. If you'd rather leave them in your spending, enter 0 here, but then an HSA can't pay them.
 
 These stay in their own boxes: insurance premiums, Medicare and long-term care ([Health costs](health)).
 

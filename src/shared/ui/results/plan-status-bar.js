@@ -50,6 +50,8 @@ import { isPhone, onPhoneChange } from '../layout/phone-only.js';
   export function paintPlanStatusBar(text) {
     const textEl = document.getElementById('planStatusText');
     if (textEl) textEl.textContent = text;
+    // One line, how many answers to go: it stands in the middle of the phone's bar (CSS).
+    document.getElementById('planStatusBar')?.classList.toggle('counting', !planReady());
     const updatedEl = document.getElementById('planStatusUpdated');
     if (updatedEl && !planReady()) updatedEl.classList.remove('show'); // nothing was worked out
     else if (updatedEl && text !== planStatusLastText && planStatusLastText !== null) {

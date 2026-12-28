@@ -195,9 +195,10 @@ ones). **An unfinished plan shows no result anywhere.**
 - **Writing an answer.** A control that writes a must-answer key calls `answerInput(label, keys, fn, opts)` (`inputs/answer-input.js`), not
   `applyEdit`: the value and the record change in one undo entry. On an old plan it is `applyEdit`. An age typed past an answered retirement
   age asks for that one again, with a note; on a finished plan it moves it and says so.
-- **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a "Keep X" button; a left-out one
+- **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a button for where it rests ("Retire at 55", "None"); a left-out one
   says "Not included"; the group line counts what it needs. `syncSetup()` runs at the end of both sync functions, `renderSetupMarks()` in both
-  `render()`s. On an old plan both do nothing.
+  `render()`s. On an old plan both do nothing. The phone's Edit inputs tiles count what each section needs (`countTiles`, `.tile-count`), once the
+  household question is answered (it raises the total). The count is the tile's description: its `aria-label` stays the section's name (`sectionLabel` reads it).
 - **Typical amounts** are the `typical` of an item (US insurance before 65 and Medicare; sources in `docs/help/sources.json`). They follow the household until typed over
   or confirmed, and stay on the "Estimated" list.
 - **Under the verdict** of a new plan (`results/plan-basis-lines.js`): what is left out, with Add and None for each, and the closed "Assumptions we chose" list
@@ -225,6 +226,16 @@ An original mortgage below what is owed keeps its value and stays needed, with a
 of pay, the other saving sliders a share of the yearly maximum, and the setup's labels say which. CPP and OAS default to the amount at 65
 (`data-wizard-basis` writes the hint from the plan's own setting). Start over clears whatever is stored, by any tab (`claimStoredPlan`).
 The example keeps the dollar view and the log scale of the person's plan in `exampleVisit`.
+
+**On a phone** (fresh start PR 3, `test_fresh_phone.js`):
+- A setup field's name is in a `<span class="wizard-name">`; at 600 px and under it stands beside its box, with the hint and the quick answers below at
+  full width. A new setup field with a box needs that span, or it stacks.
+- With a touch screen the sidebar's, the setup's, the search's, the market scenario's and the withdrawal-rate boxes are 16 px: an iPhone zooms the page
+  into a smaller one.
+- Explore is dimmed (`aria-disabled`) until the plan is finished. A tap shows `refuseUnfinished`'s note, as Print and Export do; that note keeps its
+  count, and goes with the last answer or a change of screen.
+- **One name for a box:** the setup, the missing list and the sidebar use the same one. A renamed sidebar field keeps its old name in the label's
+  `data-search`, which only the field search reads.
 
 ### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 
@@ -1211,7 +1222,7 @@ field**; never write a second copy. `target` is an element id or an element. In 
 is cleared (an `input` event on `#fieldSearch`); the field's section becomes `openSection` (saved); **every** ancestor
 `details.group` is opened (a field under Spending changes needs two); `setMobileView('inputs')` (the phone's section
 screen); the field flashes (`flash-highlight`, 2.6 s), lands at `fieldLandingTop()` (30% of the way down the panel below
-the search bar; 30% of the viewport on the phone) and takes the focus (`preventScroll`). The landing waits one frame, or,
+the search bar; on the phone 30% of the viewport, or 10 px below the status bar, the section's header and the search bar when that is lower) and takes the focus (`preventScroll`), a button too (Own, the loans' Add). The landing waits one frame, or,
 when the jump opened a closed docked panel, for the column's `transitionend` (300 ms at most); it is an absolute
 `scrollTo`, not `scrollBy` (a relative scroll during another smooth scroll adds to that scroll's destination), and it is
 skipped when the field is no longer displayed a frame later (a card link left its screen). Callers: the review walk

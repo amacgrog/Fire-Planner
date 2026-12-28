@@ -4,11 +4,14 @@ summary: Common surprises and what is behind them.
 related: reading-results trust save-print-undo
 covers: helpToastClose
 ---
+### I see no results
+The plan still needs answers. The page lists them: press [[Enter]] beside one, or [[Continue setup]] to go through them in order. **None** and 0 are answers too.
+
 ### The verdict changed and I don't know why
 Open the arrow beside **Undo**. It lists your last changes. Go back one at a time.
 
 ### A box won't take my number
-It keeps the old number and says why underneath. Usually the value is outside the range: a loan term in months, or a Social Security start age under 62.
+It says why underneath, and keeps the number it had. A box you never answered stays empty. Usually the value is outside the range: a loan term in months, or a Social Security start age under 62.
 
 ### My plan is gone
 The planner keeps it in one browser on one device. Look in the browser you used before, and at the same address or file. If you have an [exported file](scenarios), import it. If not, it can't be recovered.

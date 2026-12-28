@@ -7,7 +7,7 @@ Open [[Profile]].
 
 ## One person or two
 
-Tick [[Single-person plan]] if you plan alone. Otherwise the planner calls you **Partner A** and **Partner B**. It doesn't matter who is which, but most ages on the page are Partner A's.
+A new plan first asks [[Who is this plan for?]] Choose [[One person]] or [[A couple]]. To change it later, tick or untick [[Single-person plan]]. For a couple, the planner calls you **Partner A** and **Partner B**. It doesn't matter who is which, but most ages on the page are Partner A's.
 
 ## How you file
 

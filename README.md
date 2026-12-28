@@ -167,11 +167,11 @@ keep separate data; use scenario export and import to move a plan between copies
 
 **Ease of use**
 - A first visit starts blank, with a short welcome: enter your numbers, see an example, or import a saved plan. No result shows until every needed
-  answer is in; until then the page lists what is missing, each with a link to its box and, where it fits, "None" or a sourced typical amount
+  answer is in; until then the page lists what is missing, each with a link to its box (on a phone the Edit inputs tiles count them too) and, where it fits, "None" or a sourced typical amount
   (US: insurance before 65 and Medicare). Nothing is filled in for you without saying so, and a half-finished plan is saved in the browser and picked up again.
 - "See an example" shows a made-up household with its results (US: the one on the landing page). Your own plan and its undo history are kept aside while you look.
 - Under the verdict of a new plan: what you left out for now (a pension, an employer match), with Add and None, and a list of the assumptions the planner chose,
-  each with a link to change it.
+  each with a link to change it. In Canada a left-out pension is also noted in the printed report and the CSV, since GIS may then show too high.
 - On a plan saved before this, while any of the example's numbers are left in it, a line under the verdict names them, with "Enter yours" and "They are right".
 - A guided setup in six steps (you and your pay, what you have saved, what you put away each year, your home, income and costs later, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, what each still misses, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each a name on a rail down the left edge: Profile, Timeline, Income, Spending,

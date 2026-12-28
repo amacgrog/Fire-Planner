@@ -34,6 +34,15 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
   for (const m of read('src/shared/ui/layout/help-links.js').matchAll(/: '([a-z0-9-]+)'/g)) if (!model.pages.some((p) => p.id === m[1])) errors.push(`help-links.js names the page ${m[1]}, which does not exist`);
   for (const f of ['src/us/index.html', 'src/canada/index.html']) for (const m of read(f).matchAll(/Help\.html#([\w/-]+)/g)) if (!html.includes(` id="${m[1]}"`)) errors.push(`${f} links to Help.html#${m[1]}, which does not exist`);
 
+  // A page about a top bar button uses the button's own name.
+  const topbar = ['src/us/index.html', ...fs.readdirSync(path.join(ROOT, 'src/shared/partials')).map((f) => `src/shared/partials/${f}`)].map(read).join('\n');
+  for (const id of ['wizardBtn', 'exampleBtn', 'resetBtn', 'printReportBtn', 'exportCsvBtn', 'undoBtn']) {
+    const name = new RegExp(`id="${id}"[^>]*>[^<\\p{L}]*([^<]+)<`, 'u').exec(topbar)?.[1].trim();
+    const page = model.pages.find((p) => p.covers.includes(id));
+    if (!name || !page) errors.push(`the button ${id} or the page about it was not found`);
+    else if (!page.body.includes(`[[${name}]]`)) errors.push(`${page.id}: covers ${id} and does not name [[${name}]]`);
+  }
+
   const known = new Set(model.glossary.flatMap((g) => `${g.term} ${g.full ?? ''}`.split(/[\s/,()]+/)).concat(model.glossary.map((g) => g.term)));
   for (const country of ['us', 'canada']) {
     for (const [word, n] of abbreviations(readPage(ROOT, country), model.dyn[country])) {

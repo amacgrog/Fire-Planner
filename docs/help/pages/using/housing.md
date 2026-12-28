@@ -3,13 +3,13 @@ title: Housing
 summary: Owning, renting, or renting now and buying later.
 related: home-equity loans f-loans-home other-assets
 ---
-Open [[Housing]] and choose [[Own]], [[Rent]] or [[Rent → Buy]].
+Open [[Housing]] and choose [[Own]], [[Rent]] or [[Rent → Buy]]. On a new plan nothing is chosen, and the boxes appear once you do.
 
 ## If you own
 
 Enter what the home would sell for today, then the running costs: property tax, insurance, and upkeep. Upkeep is easy to underestimate. A common rule of thumb is 1% of the home's value a year, but an older house can need more.
 
-With a mortgage, enter what you **first borrowed**, what you **still owe**, the rate, and the **original** term. The planner needs all four to find your real payment. Compare the pay-off date it shows with your statement.
+With a mortgage, enter what you **first borrowed**, what you **still owe**, the rate, and the **original** term. The planner needs all four to find your real payment. What you first borrowed can't be less than what you still owe: the plan asks for it again if it is. Compare the pay-off date it shows with your statement.
 
 ## If you rent
 
@@ -32,8 +32,8 @@ You can't model selling your home at a given age here. To test a move, save a [s
 
 ## Common mistakes
 
-- **Entering the balance as the original loan.** The payment comes out too low.
-- **Leaving property tax and insurance at 0** because they are part of your monthly payment. Enter them here, and leave them out everywhere else.
+- **Entering what you still owe as the original mortgage.** The payment comes out too low.
+- **Entering 0 for property tax and insurance** because they are part of your monthly payment. Enter them here, and leave them out everywhere else.
 - **Counting on the home** to pay for retirement while also planning to live in it.
 
 ::: inputs group="Housing" /

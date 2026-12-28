@@ -4,7 +4,7 @@ import { hadSavedState } from '../plans/saved-plan.js';
 import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { keyboardUp, syncPlanStatusOffsets } from './layout-metrics.js';
 import { planReady } from '../plans/plan-ready.js';
-import { openSetupPanel } from '../plans/setup-panel.js';
+import { openSetupPanel, refuseUnfinished } from '../plans/setup-panel.js';
 import { quietContent } from './card-layout.js';
 import { render } from '#country/ui/seam-render';
 
@@ -266,7 +266,12 @@ import { render } from '#country/ui/seam-render';
     if (workspace) workspace.dataset.mobileView = start === 'dashboard' ? 'dashboard' : 'inputs';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
     // On the card screen (the bar shows there too) Explore is a step back to the screen under the card, as "‹ Explore" is.
-    document.getElementById('exploreBtn')?.addEventListener('click', () => (phoneScreen === 'card' ? back('explore') : showPhoneScreen('explore')));
+    document.getElementById('exploreBtn')?.addEventListener('click', () => {
+      // On an unfinished plan the panel is what already shows: the note above it says why nothing opens.
+      if (refuseUnfinished('there is anything to explore')) window.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (phoneScreen === 'card') back('explore');
+      else showPhoneScreen('explore');
+    });
     document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('cardBackBtn')?.addEventListener('click', () => back('explore'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));

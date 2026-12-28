@@ -2,6 +2,7 @@
 
 import { balanceValue, displayValue } from '../../core/format/charts.js';
 import { mode } from '../../core/store.js';
+import { leftOutNote, leftOutText } from '../results/plan-basis-lines.js';
 import { currentMarketScenarioText } from '../results/market-scenario-banner.js';
 import { flushRender } from '../results/render-scheduler.js';
 import { refuseUnfinished } from './setup-panel.js';
@@ -27,6 +28,7 @@ import { csvColumns } from '#country/ui/seam-csvColumns';
       csv = (exampleVisit === null ? [] : [quoted('Example household, not your plan')])
         .concat(scenarioText === null ? [] : [quoted(`Market scenario on: ${scenarioText}`)])
         .concat(movePreview === null ? [] : [quoted(`Previewing a change: ${movePreview.label}. Not saved.`)])
+        .concat(leftOutNote() === '' ? [] : [quoted(`Left out: ${leftOutText()}.${leftOutNote()}`)])
         .concat([columns.map((col) => `"${col.label.replaceAll('"', '""')}"`).join(',')])
         .concat(rows.map((row, i) => columns.map((col) => cell(col, row, i)).join(',')))
         .join('\n'),

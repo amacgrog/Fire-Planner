@@ -9,6 +9,8 @@ Open [[Income]], then [[Retirement contributions]].
 
 They set a **share of the yearly limit**, not a share of your pay. 100% on the 401(k) slider means the full {{limit.deferral}} allowed in {{year}}. If you save $12,250, set it to 50%.
 
+The guide behind [[Get started]] asks the same thing with three buttons: [[The maximum]], [[Part of it]] and [[None]].
+
 The planner raises the limits with inflation every year. It adds the extra amounts from age 50 only if [[catch-up contribution]] is above 0.
 
 ## Enter yours
@@ -28,7 +30,7 @@ Contributing somewhat less usually helps, because you avoid the penalty. Cutting
 
 ## Common mistakes
 
-- **Leaving every slider at 100%.** That is how the example is set, and a new plan keeps it until you change it. Few people save the full limit.
+- **Choosing the maximum when you save less.** Few people save the full limit. A plan saved before the planner opened blank may still have every slider at 100%, as the old example did.
 - **Entering the match as a share of your contribution** (50%) instead of a share of your pay (3%).
 - **Forgetting that contributions stop** when you retire. That is automatic.
 

@@ -52,6 +52,7 @@ export { newRunContext } from './src/shared/core/projection/run-context.js';
 export { storeRunContext, ownPlanFor } from './src/us/core/cliff-plan/planning.js';
 export { DYN } from './src/us/core/inputs/dyn.js';
 export { defaults } from './src/us/core/inputs/defaults.js';
+export { SETUP_ITEMS } from './src/us/core/inputs/setup-items.js';
 import { addChildrenList } from './src/us/ui/inputs/dynamic-lists.js';
 addChildrenList();
 import { normalizeState } from './src/us/ui/inputs/normalize-state.js';
