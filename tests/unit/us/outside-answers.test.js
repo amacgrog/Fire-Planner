@@ -58,10 +58,10 @@ describe('outside answers', () => {
     c.expect(count(state, (s) => s.gap <= 500)).toBeGreaterThanOrEqual(913);
     // Per state: the fewest of its 24 households within $100, and the largest gap allowed.
     const LIMITS = {
-      al: [14, 836], ar: [19, 295], az: [24, 1], ca: [24, 49], co: [21, 1475], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [7, 889],
-      ia: [24, 37], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 201], me: [13, 4942], mi: [24, 1], mn: [19, 406],
-      mo: [17, 335], ms: [18, 5881], mt: [24, 17], nc: [24, 1], nd: [24, 1], ne: [24, 16], nj: [17, 1514], nm: [24, 1], ny: [24, 2], oh: [14, 389],
-      ok: [24, 1], or: [23, 251], pa: [24, 1], ri: [18, 1971], sc: [21, 351], ut: [24, 36], va: [13, 350], vt: [0, 620], wi: [12, 517], wv: [23, 115],
+      al: [14, 836], ar: [19, 295], az: [24, 1], ca: [24, 49], co: [21, 1474], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [7, 889],
+      ia: [24, 37], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 200], me: [13, 4942], mi: [24, 1], mn: [19, 406],
+      mo: [17, 335], ms: [18, 5880], mt: [24, 17], nc: [24, 1], nd: [24, 1], ne: [24, 16], nj: [17, 1514], nm: [24, 1], ny: [24, 2], oh: [14, 389],
+      ok: [24, 0], or: [23, 251], pa: [24, 1], ri: [18, 1971], sc: [21, 351], ut: [24, 36], va: [13, 350], vt: [0, 620], wi: [12, 517], wv: [23, 115],
     };
     for (const [st, [near, worst]] of Object.entries(LIMITS)) {
       const gaps = state.filter((s) => s.st === st).map((s) => s.gap);

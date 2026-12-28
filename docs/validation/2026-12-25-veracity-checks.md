@@ -38,7 +38,7 @@ An AI session did this work. It is not an independent audit, and no person with 
   [2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf) on
   2026-12-25 (the state's sites are blocked for a session): it confirms the rule, and its worked example is one of the tests.
 - **Result.** All 12 couples match PolicyEngine to the dollar (7 before; the other five paid $611 to $1,255 too much). In the 960-household run only five
-  Delaware couples moved. That run gives the outside program all investments on one spouse, so a gap stays there that is not an error of the planner.
+  Delaware couples moved. That run gives the outside program all investments on one spouse, so a gap stays there that is not an error of the planner. (Split since 2026-12-28: all 24 Delaware households match.)
 - **Left out:** rental income inside the limit (the planner has no such input), the larger limits for military pensions, and a new test of years
   lived in Delaware (three; five for people who move there from 2027), which the planner assumes is met.
 

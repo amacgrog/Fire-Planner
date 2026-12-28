@@ -1,7 +1,8 @@
 // Do the named causes explain the state tax gaps? Per state, the planner's own rules plus the rules it leaves out (or minus the one
 // it has wrong), against PolicyEngine: node state-causes.mjs [state ...], in the folder with hh.json, pe_0.json, pe_1.json
 // (policyengine_check.py 0 and 1) and the two _nopremium files. Prints per state how many of 24 households are within $5 before and
-// after, and what is left over $5. It shows where a gap comes from, not who is right: that is in ../2026-12-28-state-tax-by-state.md.
+// after, and what is left over $5. Several corrections use PolicyEngine's own amounts (ar, dc, me, mt, ut, vt).
+// It shows where a gap comes from, not who is right: that is in ../2026-12-28-state-tax-by-state.md.
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
 ensureUsConditions();
@@ -42,6 +43,7 @@ const fica = (w) => Math.min(w, 184500) * 0.062 + w * 0.0145;
 const low = (h) => Math.min(h.wageA, h.wageB);
 const bands = (income, table) => table.reduce((t, [from, rate], i) => t + Math.max(0, Math.min(income, table[i + 1]?.[0] ?? Infinity) - from) * rate, 0);
 const schedule = (st, income, col) => bands(income, STATE_RULES[st].tax.columns[col]);
+// Not a test of the premium or of a state's limits on it, only of how much of the gap it is:
 // PolicyEngine's tax with the Medicare Part B premium it charges everyone from 65, less its tax without it.
 const premium = (h) => PE[h.i] - PE_NO_PREMIUM[h.i];
 
@@ -63,7 +65,8 @@ const CAUSES = {
   },
   ca(h) { // the exemption credits shrink by the federal AGI, not the state's
     const steps = (x) => Math.max(0, Math.ceil((x - pick(h, 260778, 521561)) / 2500)), credits = pick(h, 1, 2) + seniors(h);
-    return tax(h) + 6 * credits * (steps(agi(h)) - steps(agi(h) - h.fp_ss));
+    const left = (x) => credits * Math.max(0, 158 - 6 * steps(x));
+    return tax(h) + left(agi(h) - h.fp_ss) - left(agi(h));
   },
   co: (h) => tax(h, agi(h) >= 300000 ? -(16100 * pick(h, 1, 2) + pick(h, 2050, 1650) * seniors(h) - pick(h, 1000, 2000)) : 0), // deductions over $1,000 a person added back
   dc(h) { // no standard deduction for whoever itemizes on the federal return (here: a District tax above the federal standard deduction);
@@ -72,9 +75,9 @@ const CAUSES = {
     return tax(h, itemizes ? -(pick(h, 15000, 30000) + extra) : pick(h, 300, 650), (r) => { r.federalConformity.seniorDeduction = false; });
   },
   hi(h) { // no more than 7.25% on long-term gains (PolicyEngine: of taxable income over $48,000 / $96,000; the 2025 form says $24,000 / $48,000); a second $1,144 from 65; the food credit
-    const more = 1144 * seniors(h), g = Math.min(h.gain, Math.max(0, taxable(h, more) - pick(h, 48000, 96000))), income = agi(h) - h.fp_ss - h.pensionA;
-    const each = [[15000, 200], [20000, 170], [25000, 140], [30000, 110], [40000, pick(h, 0, 90)], [50000, pick(h, 0, 70)]].findLast(([from]) => income >= from)?.[1] ?? 220;
-    return Math.min(tax(h, more), tax(h, more + g) + 0.0725 * g) - (income < pick(h, 40000, 60000) ? each * pick(h, 1, 2) : 0);
+    const more = 1144 * seniors(h), g = Math.min(h.gain, Math.max(0, taxable(h, more) - pick(h, 48000, 96000)));
+    const each = [[15000, 200], [20000, 170], [25000, 140], [30000, 110], [40000, pick(h, 0, 90)], [50000, pick(h, 0, 70)]].findLast(([from]) => agi(h) >= from)?.[1] ?? 220;
+    return Math.min(tax(h, more), tax(h, more + g) + 0.0725 * g) - (agi(h) < pick(h, 40000, 60000) ? each * pick(h, 1, 2) : 0);
   },
   ia: (h) => (h.ageA >= 65 && !h.joint && h.wageA + h.gain + h.qdiv + h.int <= 24000 ? 0 : tax(h)), // no tax for a single person from 65 with $24,000 or less
   id: (h) => tax(h) + premium(h),
@@ -111,11 +114,13 @@ const CAUSES = {
     return tax(h, used - planned + (h.wageA + h.wageB <= 3000 ? Math.min(room, Math.max(0, own - used)) : 0)) + premium(h);
   },
   oh(h) { // both spouses need $500 of income other than investments for the joint credit; the exemption by income; the $200 retirement credit
+    // (PolicyEngine gives it for withdrawals at any age; the state only for retirement income)
     const income = agi(h) - h.fp_ss, each = income <= 40000 ? 2400 : income <= 80000 ? 2150 : 1900, n = pick(h, 1, 2);
     const t = tax(h, (each - 2150) * n, (r) => { if (h.wageB < 500) r.credits = r.credits.filter((c) => c.kind !== 'taxShareCredit'); });
     const retired = h.pensionA + h.trad, credit = income - each * n < 100000 ? (retired > 8000 ? 200 : retired > 5000 ? 130 : retired > 3000 ? 80 : retired > 1500 ? 50 : retired > 500 ? 25 : 0) : 0;
     return Math.max(0, t - credit - (income - each * n < 30000 ? 20 * n : 0));
   },
+  // One household, set by hand: it shows the size, not a rule.
   or: (h) => tax(h, h.ageA === 46 && h.trad === 38000 ? -2860 : 0), // PolicyEngine gives this one person a health insurance credit larger than the federal tax, so there is none to deduct
   ri(h) { // the standard deduction and the exemptions end between $261,000 and $290,800, a fifth at a time
     const lost = Math.min(1, 0.2 * Math.ceil(Math.max(0, agi(h) - 261000) / 7450));

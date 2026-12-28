@@ -17,7 +17,7 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 
 ## What is an estimate
 
-- **State tax.** Against one outside program, 71% of 960 test households came within $5 a year, 83% within $100, and 95% within $500. How good it is depends on your state: 13 states agree fully, and in Maine the planner's tax can be thousands of dollars too low. [Find your state](state-tax).
+- **State tax.** Against one outside program, 71% of 960 test households came within $5 a year, 83% within $100, and 95% within $500. How good it is depends on your state: in 13 states every test household agreed with that program (which doesn't prove both right), and in Maine the planner's tax can be thousands of dollars too low. [Find your state](state-tax).
 - **Later years.** The planner takes today's law and raises it with inflation. Congress and the states will change it.
 - **Success rates.** They assume markets like those of the US record. In a test with two households, each point a year less from stocks took 5 to 10 points off the Monte Carlo rate. The [charts](charts) show the same test for your own plan. The return you enter isn't used in these rates. Any change draws new random paths, though, so the Monte Carlo rate can still move by a point or two.
 - **Your inputs.** Spending and the investment return matter far more than any tax detail. Try a return one point lower and see.
