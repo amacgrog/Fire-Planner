@@ -20,10 +20,10 @@ import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
-  // homeDrawAge, savingsReturn, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
+  // homeDrawAge, homeFillsGaps, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
   // contributions, budget, scenarioText, retiring }; budget = yearlyBudget of the run's rows; contributions = contributionDraws of the run's rows up to the first run-out age; whileWorking = somebody still works in the
   // year the savings (or the money) run out; returnRate is the
-  // plan's own, for the history line; savingsReturn = some savings are held in a year from the home's first on (locked money that opens, an inheritance, pay); debtLeft (today's dollars, 0 with none) and
+  // plan's own, for the history line; homeFillsGaps = homeOnlyFillsGaps of the run; debtLeft (today's dollars, 0 with none) and
   // debtExceedsAssets are projectionVerdict's (feedback B5); shown = displayRoom(room), byHistory = the historical rate alone set the
   // word (historySetsWord). depletedAge is Partner A's age; scale is ageScale(state), the one partner's scale the sentence's ages
   // are on. Assigned only in this module.
@@ -76,7 +76,7 @@ import { stateContextFor } from './state-context.js';
       cutPct,
       depletedAge: selected.depletedAge || null,
       homeDrawAge: v.homeDrawAge,
-      savingsReturn: v.homeDrawAge !== null && selected.rows.some((r) => r.age >= v.homeDrawAge && r.investable > 1),
+      homeFillsGaps: v.homeDrawAge !== null && homeOnlyFillsGaps(selected.rows, v.homeDrawAge),
       whileWorking: stillWorkingAt(selected.rows, runOutAge),
       // Canada: the money still locked in when the other savings end (null without any).
       locked: lockedThen(selected, state, v.homeDrawAge ?? (selected.depletedAge || null)),
@@ -150,11 +150,16 @@ import { stateContextFor } from './state-context.js';
     const free = v.locked === null ? '' : 'available ';
     // Follows the sentence that says when the savings run out.
     const working = v.whileWorking ? " That is while you are still working: what comes in doesn't cover what goes out." : '';
-    const savingsEnd = `your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}.${working}`;
+    const lastYear = onHome && v.homeDrawAge + v.scale.shift === v.scale.end;
+    const savingsEnd = `your ${free}savings run out ${lastYear ? `during the plan's last year, ${end}` : `at ${scaledAgeText(v.scale, v.homeDrawAge)}`}.${working}`;
     // When history alone set the word, the sentence says the margin is the average market's, and how often history ran out.
     const market = v.byHistory ? ' in an average market' : '';
-    // homeDrawAge is only the first year the home pays: with savings again later, or pay still coming in, it does not carry every year from then on.
-    const fromHome = v.savingsReturn || v.whileWorking ? `Your home's value then fills the gaps, and your plan lasts through ${end}` : `From then on you live off your home's value, through ${end}`;
+    // homeDrawAge is only the first year the home pays, and it may pay little: the sentence claims a life off the home only when it carries one.
+    const fromHome = lastYear
+      ? "Your home's value covers the rest"
+      : v.homeFillsGaps || v.whileWorking
+        ? `Your home's value then fills the gaps, and your plan lasts through ${end}`
+        : `From then on you live off your home's value, through ${end}`;
     const lasts = onHome ? `${savingsEnd} ${fromHome}` : `your money lasts through ${end}${market}`;
     let text;
     if (v.guardrails) {
@@ -253,12 +258,21 @@ import { stateContextFor } from './state-context.js';
     if (gauge) gauge.hidden = !(gaugePinned || gaugeHover);
   }
 
+  // Whether the home only fills gaps from its first year on, rather than being lived off: some savings are held again (locked money
+  // that opens, an inheritance), or it pays under a third of the average year's costs and tax, the rest coming from benefits and pensions.
+  function homeOnlyFillsGaps(rows, homeDrawAge) {
+    const years = rows.filter((r) => r.age >= homeDrawAge);
+    if (years.some((r) => r.investable > 1)) return true;
+    const share = (r) => (r.expenses + r.tax > 0 ? r.homeWithdrawn / (r.expenses + r.tax) : 0);
+    return years.reduce((sum, r) => sum + share(r), 0) / years.length < 1 / 3;
+  }
+
   // The status bar's text from the verdict: the word, the room (or when it runs out, when the home takes over, or the guardrail cut), the historical share
   // (left out when the history line has to explain it: shortButHeldUp).
   function statusBarText(v) {
     const parts = [v.byHistory ? `${WORDS[v.word]} (history)` : WORDS[v.word]],
       onHome = v.homeDrawAge !== null && !v.depletedAge;
-    if (onHome) parts.push(`${v.locked === null ? '' : 'available '}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}, then the home`);
+    if (onHome) parts.push(`${v.locked === null ? '' : 'available '}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}, ${v.homeFillsGaps || v.whileWorking ? 'home fills the gaps' : 'then the home'}`);
     if (v.depletedAge) parts.push(`runs out at ${scaledAgeText(v.scale, v.depletedAge)}`);
     else if (v.guardrails) parts.push(v.cutPct === 0 ? 'no guardrail cuts' : `cuts up to ${v.cutPct}%`);
     else if (onHome) {

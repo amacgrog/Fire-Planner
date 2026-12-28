@@ -352,11 +352,19 @@ async function runEarly(browser, file) {
   const retired = { spending: 60000, ageA: 60, retireAgeA: 60, incomeA: 0, tenure: 'own', homeValue: 1500000, lifeExpectancyA: 95 };
   const ages = /^Retired now, your savings run out at age 6\d\. /;
   const heir = await open({ ...retired, oneTimeIncome: [{ name: 'Inheritance', amount: 900000, age: 70, type: 'inheritance' }] }, 'tight');
-  assert(ages.test(heir.text) && heir.text.includes("Your home's value then fills the gaps, and your plan lasts through age 95. ") && !heir.text.includes('From then on'), file + ': savings that come back: ' + heir.text);
+  assert(ages.test(heir.text) && heir.text.includes("Your home's value then fills the gaps, and your plan lasts through age 95. ") && !heir.text.includes('From then on') && /, home fills the gaps/.test(heir.bar), file + ': savings that come back: ' + heir.text + ' / ' + heir.bar);
+  // Benefits pay most of the costs: nobody lives off the home, so neither the sentence nor the bar says it.
+  const pensioner = { ...retired, spending: 32000, ageA: 70, retireAgeA: 70, homeValue: 500000, trad401kA: 0, rothIraA: 0, rrspA: 0, tfsaA: 0, taxable: 0, cash: 3000,
+    ...(file === 'Planner_US.html' ? { ssMonthlyA: 3300, ssStartAgeA: 70 } : { cppMonthlyA: 1700, spending: 24000 }) };
+  const small = await open(pensioner, 'tight');
+  assert(/^Retired now, your savings run out at age \d+\. Your home's value then fills the gaps, and your plan lasts through age 95\. /.test(small.text) && /, home fills the gaps/.test(small.bar), file + ': the home pays a small share: ' + small.text + ' / ' + small.bar);
+  // The savings end in the plan's last year: no "from then on".
+  const last = await open({ ...pensioner, spending: 60000, lifeExpectancyA: 71, cash: 60000 }, 'tight');
+  assert(/^Retired now, your savings run out during the plan's last year, age 71\. Your home's value covers the rest\. /.test(last.text), file + ': the last year: ' + last.text);
   if (file === 'Planner_Canada.html') {
     // Locked-in money that opens later: the bar says "available" as the sentence does.
     const lif = await open({ ...retired, lockedA: 400000, lockedStartAgeA: 66 }, 'tight');
-    assert(/your available savings run out at age 6\d\. Your home's value then fills the gaps/.test(lif.text) && /^Tight · available savings run out at age 6\d, then the home/.test(lif.bar), file + ': locked-in money: ' + lif.text + ' / ' + lif.bar);
+    assert(/your available savings run out at age 6\d\. Your home's value then fills the gaps/.test(lif.text) && /^Tight · available savings run out at age 6\d, home fills the gaps/.test(lif.bar), file + ': locked-in money: ' + lif.text + ' / ' + lif.bar);
   }
   // The near miss: the money runs out in the first retired year. And the same household already retired, at 67.
   const near = await open({ spending: atRetirement });

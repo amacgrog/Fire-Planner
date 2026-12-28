@@ -39,7 +39,9 @@ import { NEST_EGG_LEAVES_OUT } from '#country/ui/seam-NEST_EGG_LEAVES_OUT';
     document.getElementById('fiRetireAge').textContent = !works ? '' : age !== null ? `Age ${age}` : 'Beyond plan horizon';
     document.getElementById('fiRetireAgeSub').textContent = !works
       ? ''
-      : age !== null
-        ? `If ${oneStopped ? 'you both worked and saved' : 'you keep working and saving'}. Your verdict may allow retiring sooner.`
-        : `Not reached by your plan’s life expectancy, even if ${oneStopped ? 'you both worked and saved' : 'you keep working and saving'}. Your verdict may still allow retiring.`;
+      : savings >= eggs.retirement.total
+        ? 'Your savings already cover it.'
+        : age !== null
+          ? `If ${oneStopped ? 'you both worked and saved' : 'you keep working and saving'}. Your verdict may allow retiring sooner.`
+          : `Not reached by your plan’s life expectancy, even if ${oneStopped ? 'you both worked and saved' : 'you keep working and saving'}. Your verdict may still allow retiring.`;
   }

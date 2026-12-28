@@ -219,8 +219,14 @@ async function run(browser, file) {
   check(JSON.stringify(await ageTile()) === '[true,""]', 'the age tile is hidden once both are retired: ' + JSON.stringify(await ageTile()));
   await setField('retireAgeB', String(ages.retireAgeB));
   await page.evaluate(() => window.__test_flushRender());
+  // The $3M above already covers the nest egg: nothing to keep working for, and no "sooner".
+  const covered = await page.evaluate(() => document.getElementById('fiRetireAgeSub').textContent);
+  check(covered === 'Your savings already cover it.', 'the age tile when savings already cover the nest egg: ' + covered);
+  await setField('taxable', '100000');
+  await page.evaluate(() => window.__test_flushRender());
   const half = await page.evaluate(() => [document.getElementById('fiRetireAgeTile').hidden, document.getElementById('fiRetireAgeSub').textContent]);
   check(half[0] === false && /if you both worked and saved\./i.test(half[1]), 'one partner retired: the run has both working, and the line says so: ' + JSON.stringify(half));
+  await setField('taxable', '3000000');
   await retireAt(false);
   check((await ageTile())[0] === false && /^(Age \d+|Beyond)/.test((await ageTile())[1]), 'and back when they work again');
 
