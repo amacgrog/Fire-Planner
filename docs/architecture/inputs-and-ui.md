@@ -1348,7 +1348,7 @@ saved: every load starts on the dashboard, a first visit included.
   under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count. A
   **dimmed** tile (D7: a card whose `hidden` attribute is set, read from the attribute, never from client rects, since `main` is not
   displayed on Explore) has `aria-disabled="true"` and `.explore-tile-off`, its card's `cardWhen(e)` as its line ("Not shown
-  with your current inputs" with none), stays focusable and does nothing on a tap; in the example (`#workspace.example-mode`)
+  with your current inputs" with none) and stays focusable; in the example (`#workspace.example-mode`)
   Fill these in next is dimmed with "Once you enter your numbers" (Goals works there). A tap on a dimmed tile says why in a line under its
   row (`sayWhyOff`), with a button to the section that turns the card on. While Explore shows, `refreshExploreLines()`
   rewrites each tile's line and dimmed state **in place** (no rebuild: the focused tile and the pop-up's opener stay connected)
