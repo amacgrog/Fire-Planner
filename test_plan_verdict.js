@@ -50,7 +50,7 @@ async function run(browser, file) {
   // W1 and W4 on the untouched example: the history line, and the nest egg's share of today's savings.
   await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
   assert.strictEqual(await page.locator('#planVerdictHist').textContent(), PLANNERS[file].hist, file + ': the example\'s history line');
-  assert.strictEqual(await page.locator('#fireNumberFunded').textContent(), `You have ${PLANNERS[file].share}% of it today`, file + ': the nest egg\'s share');
+  assert.strictEqual(await page.locator('#fireNumberFunded').textContent(), `you have ${PLANNERS[file].share}% today`, file + ': the nest egg\'s share');
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the other three are the pre-Step-6 settings
   if (file === 'Planner_US.html') {
     await page.evaluate((pre) => { window.__test_editState((s) => Object.assign(s, pre)); window.__test_syncControls(); }, PRE_STEP6_BOND);
@@ -142,6 +142,8 @@ async function run(browser, file) {
       return { home: window.__test_planVerdict().homeDrawAge, green: parseFloat(/var\(--green\) ([\d.]+)%/.exec(el.innerHTML)[1]), you: parseFloat(el.querySelector('.gauge-marker').style.left) };
     });
     assert(g.home !== null && g.green < g.you, file + ': the gauge is not green at a spending that needs the home: ' + JSON.stringify(g));
+    // It names the most that keeps the home, the figure of the sentence, not the most the home pays for.
+    assert(/^\$0most that keeps your home: \$[\d.]+Kyou: \$[\d.]+K$/.test(await page.locator('#planVerdictGauge').textContent()), file + ': the gauge\'s labels on the home: ' + (await page.locator('#planVerdictGauge').textContent()));
     await setField('spending', v0.spending + v0.room);
     const run = await page.evaluate(() => { const s = window.__test_planVerdict(); return { home: s.homeDrawAge, gone: s.depletedAge, end: window.fireProjectionRows.at(-1).investable, age: window.__test_getState().ageA, ageB: window.__test_getState().ageB }; });
     assert(run.gone === null && run.home !== null && run.end < 1, file + ': the edge plan ends on the home: ' + JSON.stringify(run));
@@ -149,10 +151,13 @@ async function run(browser, file) {
     assert.strictEqual(await attr(), 'tight', file + ': a plan that spends the home is Tight');
     await page.evaluate(() => window.__test_flushGuidance());
     assert((await page.locator('#movesHead').textContent()).startsWith(`Tight in the projection: your savings run out at ${at} and your home pays the rest.`), file + ': the moves head: ' + (await page.locator('#movesHead').textContent()));
-    assert((await text()).includes(`but only by spending your home's value: your savings run out at ${at}.`), file + ': the home takes over: ' + (await text()));
-    assert(/; to keep your home, spend about \$[\d.]+K? less/.test(await text()), file + ': the cut that keeps the home: ' + (await text()));
+    const retiring = await page.evaluate(() => window.__test_planVerdict().retiring);
+    assert((await text()).startsWith(`${retiring}, your savings run out at ${at}. From then on you live off your home's value, through B's age 100. To keep your home, spend about $`), file + ': the home takes over: ' + (await text()));
+    assert(/ less a year \(today's dollars\)\.$/.test(await text()) && !/more a year|room to spend/.test(await text()), file + ': the cut that keeps the home, and no room offered: ' + (await text()));
     assert.deepStrictEqual(await page.locator('#lastsLabel, #lastsTo, #lastsSub').allTextContents(), ['Investments run out at', at, 'Then your home pays the rest'], file + ': the tile');
-    assert((await bar()).includes(`spends the home from ${at}`), file + ': the bar: ' + (await bar()));
+    assert((await bar()).startsWith(`Tight · savings run out at ${at}, then the home`) && !/room/.test(await bar()), file + ': the bar: ' + (await bar()));
+    await histArrived();
+    assert(/\), counting your home · /.test(await page.locator('#planVerdictHist').textContent()), file + ': the history line counts the home: ' + (await page.locator('#planVerdictHist').textContent()));
     await setField('spending', v0.spending);
   }
 
@@ -340,9 +345,32 @@ async function runEarly(browser, file) {
   // With a home, the sentence follows the savings, not the later end of the money.
   const h = await open({ spending: 45000, tenure: 'own', homeValue: 400000 });
   assert(/your savings run out at age \d+\. That is while you are still working: [^.]+\. Then your home pays, and your money runs out at age \d+\. You would/.test(h.text), file + ': the home pays after a working-year end: ' + h.text);
-  // A home worth enough pays to the end: the sentence follows the clause that says when the savings run out.
+  // A home worth enough pays to the end: the sentence follows the clause that says when the savings run out, and with pay still coming in the home only fills the gaps.
   const lasts = await open({ spending: 45000, tenure: 'own', homeValue: 3000000 }, 'tight');
-  assert(/^Retiring at 60, your money lasts through age 100, but only by spending your home's value: your savings run out at age (3[4-9]|[45]\d)\. /.test(lasts.text) && lasts.text.includes('.' + WORKING + ' You could spend'), file + ': lasts on the home after a working-year end: ' + lasts.text);
+  assert(/^Retiring at 60, your savings run out at age (3[4-9]|[45]\d)\. /.test(lasts.text) && lasts.text.includes('.' + WORKING + " Your home's value then fills the gaps, and your plan lasts through age 100. ") && /(To keep your home, spend about \$[\d.]+K? less a year \(today's dollars\)|No spending cut alone keeps your home out of it)\.$/.test(lasts.text), file + ': lasts on the home after a working-year end: ' + lasts.text);
+  // Savings that come back (an inheritance at 70): the home does not pay every year from then on, so the sentence does not say it.
+  const retired = { spending: 60000, ageA: 60, retireAgeA: 60, incomeA: 0, tenure: 'own', homeValue: 1500000, lifeExpectancyA: 95 };
+  const ages = /^Retired now, your savings run out at age 6\d\. /;
+  const heir = await open({ ...retired, oneTimeIncome: [{ name: 'Inheritance', amount: 900000, age: 70, type: 'inheritance' }] }, 'tight');
+  assert(ages.test(heir.text) && heir.text.includes("Your home's value then fills the gaps, and your plan lasts through age 95. ") && !heir.text.includes('From then on') && /, home fills the gaps/.test(heir.bar), file + ': savings that come back: ' + heir.text + ' / ' + heir.bar);
+  // Benefits pay most of the costs: nobody lives off the home, so neither the sentence nor the bar says it.
+  const pensioner = { ...retired, spending: 32000, ageA: 70, retireAgeA: 70, homeValue: 500000, trad401kA: 0, rothIraA: 0, rrspA: 0, tfsaA: 0, taxable: 0, cash: 3000,
+    ...(file === 'Planner_US.html' ? { ssMonthlyA: 3300, ssStartAgeA: 70 } : { cppMonthlyA: 1700, spending: 24000 }) };
+  const small = await open(pensioner, 'tight');
+  assert(/^Retired now, your savings run out at age \d+\. Your home's value then fills the gaps, and your plan lasts through age 95\. /.test(small.text) && /, home fills the gaps/.test(small.bar), file + ': the home pays a small share: ' + small.text + ' / ' + small.bar);
+  // The savings end in the plan's last year: no "from then on".
+  const last = await open({ ...pensioner, spending: 60000, lifeExpectancyA: 71, cash: 60000 }, 'tight');
+  assert(/^Retired now, your savings run out during the plan's last year, age 71\. Your home's value covers the rest\. /.test(last.text) && /, home covers the rest/.test(last.bar), file + ': the last year: ' + last.text + ' / ' + last.bar);
+  // An HSA left when the savings end is not savings that come back: the home still pays most of every year.
+  if (file === 'Planner_US.html') {
+    const hsa = await open({ ...pensioner, ageA: 66, retireAgeA: 66, cash: 60000, spending: 50000, homeValue: 2500000, ssMonthlyA: 1000, ssStartAgeA: 67, hsaEnabled: true, hsaBalanceA: 30000 }, 'tight');
+    assert(/From then on you live off your home's value/.test(hsa.text) && /, then the home/.test(hsa.bar), file + ': an HSA left over: ' + hsa.text + ' / ' + hsa.bar);
+  }
+  if (file === 'Planner_Canada.html') {
+    // Locked-in money that opens later: the bar says "available" as the sentence does.
+    const lif = await open({ ...retired, lockedA: 400000, lockedStartAgeA: 66 }, 'tight');
+    assert(/your available savings run out at age 6\d\. Your home's value then fills the gaps/.test(lif.text) && /^Tight · available savings run out at age 6\d, home fills the gaps/.test(lif.bar), file + ': locked-in money: ' + lif.text + ' / ' + lif.bar);
+  }
   // The near miss: the money runs out in the first retired year. And the same household already retired, at 67.
   const near = await open({ spending: atRetirement });
   assert(near.text.startsWith('Retiring at 60, your money runs out at age 60. You would need'), file + ': retired when it runs out: ' + near.text);

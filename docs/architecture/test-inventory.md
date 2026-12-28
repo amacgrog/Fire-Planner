@@ -1001,11 +1001,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
   Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): three tiles in one row (two to a row at 320), `.metrics-primary` 200 px or
   less, a row's tiles the same height; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
-  `.metric-rest`, and shows `#fireNumberFunded` reading "You have N% of it today" on up to three lines, none cut (at 320, 360, 375 and 390); each
+  `.metric-rest`, and shows `#fireNumberLeavesOut` ("Leaves out Social Security", Canada "CPP and OAS") on up to three lines, none cut (at 320, 360, 375 and 390); each
   kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
   a tap on `#fireNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
-  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after the row, the tiles' width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("You have N% of it today · liquid
-  assets only"), `#fireNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
+  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after the row, the tiles' width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("Leaves out Social Security and
+  pensions; the verdict counts them"), `.metric-basis` ("… · you have N% today") and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
   the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click (unconditional, 3 s timeout) on the rate box and on its info button
   (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fireNumber` with the tile still open (5.3); tile 3 opens and tile
   2 closes with its parts back after its `strong` in order, the detail right after tile 3; a second tap closes it (5.4); Enter on
@@ -1234,7 +1234,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   room is the edge of what lasts (base + room lasts, base + room + 1000 does not), the Short sentence, the unfixable case
   (US, no gauge), the retirement ages wording, the guardrails sentence (and the bar's guardrail text), the historical line and
   the status bar, a market scenario (no history in the verdict), the spending gauge (pin, labels, mobile width), no gauge with a
-  spending tier, the Tight that history alone sets (feedback B4: `returnRate` 10 and `spending` 66000 give the "in an average
+  spending tier, a plan that lasts on the home (the savings' end first, the cut that keeps the home, no room offered, the bar, the history
+  line, the gauge's label; savings that come back; Canada: locked-in money), the Tight that history alone sets (feedback B4: `returnRate` 10 and `spending` 66000 give the "in an average
   market ... runs out in N of the T" sentence and `Tight (history)` in the bar, the sentence dimmed while a newer backtest is
   pending, mobile width; `returnRate` 7 gives small room with weak history, which keeps the plain sentence), the gauge pin not
   leaking from a Short plan, no `#shortfallBanner` left (the moves card replaced it), a card at its minimum that outlives the

@@ -27,6 +27,8 @@ it('historyLine: all of them, or the percent rounded down', async () => {
   // 40 of 41 is 97.56%
   expect(historyLine({ failed: 1, total: 41, span: '1928–1968', word: 'comfortable', returnRate: 7 }))
     .toStrictEqual({ text: 'Held up in 97% of 41 past starting years (1928–1968)', link: 'see the bad ones' });
+  expect(historyLine({ failed: 14, total: 39, span: '1928–1966', word: 'tight', returnRate: 7, onHome: true }).text)
+    .toBe('Held up in 64% of 39 past starting years (1928–1966), counting your home');
   expect(historyLine({ failed: 41, total: 41, span: '1928–1968', word: 'short', returnRate: 7 }))
     .toStrictEqual({ text: 'Held up in 0% of 41 past starting years (1928–1968)', link: 'see the bad ones' });
 });

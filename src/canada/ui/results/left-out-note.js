@@ -1,4 +1,4 @@
-// What this country adds to the line about income left out, and the question about a pension before a found plan is applied
+// What this country adds to the line about income left out, the question about a pension before a found plan is applied, and what the rule-of-thumb nest egg leaves out
 
 import { LEFT_OUT_ITEMS } from '../../../shared/core/inputs/setup-common-items.js';
 import { leftOutItems, pensionLeftOutFor } from '../../../shared/core/inputs/setup-record.js';
@@ -31,3 +31,5 @@ import { controlFor, giveNone } from '../../../shared/ui/plans/setup-panel.js';
     none.focus();
     return true;
   }
+  // What the rule-of-thumb nest egg does not count, for its tile: the part a closed tile on the phone shows, and the rest.
+  export const NEST_EGG_LEAVES_OUT = ['Leaves out CPP and OAS', ', plus pensions; the verdict counts them'];

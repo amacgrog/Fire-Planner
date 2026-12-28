@@ -73,10 +73,14 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     if (type) return document.getElementById(`${type[1]}TraditionalBtn${type[2]}`);
     return document.getElementById({ filingStatus: 'mfjBtn', buyCash: 'buyMortgageBtn' }[key] ?? key);
   }
+  // How the home pays once the savings are gone (takeHomeEquity), for a household that owns one or will: a rule, so it has no field to change.
+  const HOME_RULE = "If your savings run out: the plan spends your home's value, less the mortgage, a year at a time. It counts no selling costs, tax, loan interest or rent.";
   function paintAssumptions() {
     const box = document.getElementById('planVerdictAssumptions'),
-      rows = assumptionKeys(state).map((key) => [key, ...assumptionText(key)]),
-      shown = JSON.stringify(rows);
+      keys = assumptionKeys(state),
+      rows = keys.map((key) => [key, ...assumptionText(key)]),
+      homeRule = keys.length > 0 && state.tenure !== 'rent',
+      shown = JSON.stringify([rows, homeRule]);
     box.hidden = rows.length === 0;
     if (box.dataset.shown === shown) return;
     box.dataset.shown = shown;
@@ -87,6 +91,11 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
         return li;
       }),
     );
+    if (homeRule) {
+      const li = document.createElement('li');
+      li.textContent = HOME_RULE;
+      box.querySelector('ul').append(li);
+    }
   }
   // An unfinished plan keeps neither line.
   export function wireBasisLines() {

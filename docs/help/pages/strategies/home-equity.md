@@ -26,7 +26,8 @@ For many people the home is their largest asset. You can't spend it a little at 
 ## How the planner does it
 
 - When all your other money is gone, it spends the home's value, less the mortgage, year by year. It is a simple stand-in for selling or borrowing.
-- The verdict then says at what age your savings ran out, and is Tight at best. It also gives your spending room with and without the home.
+- The verdict then starts with the age your savings run out, is Tight at best, and says how much less to spend to keep the home. When your savings last on their own, it gives your spending room with and without the home.
+- The “Held up in …” line counts a past starting year that lasted by spending the home. For a plan like that it says “counting your home”.
 - “Investable” savings never include the home.
 
 **It leaves out** the cost of selling, tax on the home's gain, and what a reverse mortgage or home equity loan would cost. You also go on living there without rent. So treat a plan that spends the home as **too hopeful**.

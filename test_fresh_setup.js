@@ -123,6 +123,8 @@ async function walk(browser, P, way, viewport, touch) {
   ok(`${at}: the income left out is named under it`, /Left out for now: pensions, employer match\. Leaving out income/.test(left), left);
   await page.evaluate(() => { const d = document.getElementById('planVerdictAssumptions'); d.open = true; });
   ok(`${at}: so are the assumptions, each with its link`, (await page.locator('#planVerdictAssumptions li button').count()) >= 14);
+  const homeRule = await page.evaluate(() => [window.__test_getState().tenure, [...document.querySelectorAll('#planVerdictAssumptions li')].filter((li) => li.textContent.startsWith("If your savings run out: the plan spends your home's value")).length]);
+  ok(`${at}: and how the home pays, for an owner only`, homeRule[1] === (homeRule[0] === 'rent' ? 0 : 1), homeRule);
   // "None" for one of them takes it off the line.
   await page.locator('#planVerdictLeft').getByRole('button', { name: 'None: Pensions' }).click();
   ok(`${at}: None takes an item off the line`, !/pensions/i.test(await page.textContent('#planVerdictLeft')) && !(await get(page)).setupRecord.skipped.includes('pension'));
