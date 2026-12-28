@@ -221,7 +221,13 @@ import { syncControls } from '#country/ui/seam-syncControls';
         pressed = false;
       });
       el.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Home' || e.key === 'End' || e.key.startsWith('Arrow') || e.key.startsWith('Page')) queueMicrotask(() => setTimeout(() => keepAsIs(key), 0));
+        if (e.key === 'Enter' || e.key === ' ') keepAsIs(key);
+        else if (e.key === 'Home' || e.key === 'End' || e.key.startsWith('Arrow') || e.key.startsWith('Page')) {
+          // A key that moves the slider answers through its `input`. One that cannot (it is at its end) answers with where it rests, unless
+          // something else has moved it by then.
+          const shown = state[key];
+          setTimeout(() => { if (state[key] === shown) keepAsIs(key); }, 0);
+        }
       });
     }
   }

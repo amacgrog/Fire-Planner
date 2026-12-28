@@ -51,6 +51,24 @@ async function sidebar(browser, P) {
   await page.keyboard.type('45');
   await page.keyboard.press('Tab');
   ok(`${P.name}: and takes the right age`, (await get(page)).ageA === 45 && !(await open(page, 'ageA')) && (await page.inputValue('#ageA')) === '45');
+  // Enter answers at once, with the value on screen; an arrow key that cannot move the slider answers only if nothing moved it meanwhile.
+  const keys = await page.evaluate(() => {
+    const el = document.getElementById('retireAgeA'), isOpen = () => window.__test_getState().setupRecord.open.includes('retireAgeA');
+    const press = (key) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    press('ArrowRight');
+    window.__test_editState((s) => { s.retireAgeA = 68; });
+    return new Promise((done) => setTimeout(() => {
+      const late = isOpen();
+      window.__test_editState((s) => { s.retireAgeA = 55; });
+      window.__test_showState();
+      press('Enter');
+      const atOnce = !isOpen();
+      window.__test_editState((s) => { s.setupRecord = { ...s.setupRecord, open: [...s.setupRecord.open, 'retireAgeA'] }; });
+      window.__test_showState();
+      done([late, atOnce]);
+    }, 50));
+  });
+  ok(`${P.name}: a key press never answers with a value it did not show`, keys[0] && keys[1], keys);
   // The slider itself, clicked where it rests, is an answer; then an age that is refused on the way.
   await page.click('#retireAgeA');
   ok(`${P.name}: a click on the slider answers it`, !(await open(page, 'retireAgeA')));
