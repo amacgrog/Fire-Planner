@@ -6,9 +6,10 @@ import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
 import { closeEdit } from '../../core/edits.js';
 import { isOpenKey, isTracked } from '../../core/inputs/setup-record.js';
+import { savings, shownKey } from '../../core/inputs/saving-kind.js';
 import { FIELD_LIMITS } from '../../core/inputs/field-limits.js';
 import { moneyText } from '../../core/format/money-text.js';
-import { answerInput } from './answer-input.js';
+import { answerInput, noteRaisedAge } from './answer-input.js';
 import { fieldEditLabel } from './field-edit.js';
 import { held, settle } from './field-note.js';
 import { saveInputs } from '../plans/autosave.js';
@@ -21,13 +22,18 @@ import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
   const syncFns = { controls: () => syncControls(), contrib: () => syncContributionControls() };
-  // What a refused text puts back besides its own value: an edit of an age can move a retirement age.
-  const answersNow = () => (isTracked(state) ? { setupRecord: state.setupRecord, retireAgeA: state.retireAgeA, retireAgeB: state.retireAgeB } : null);
+  // What a refused text puts back besides its own value: an edit of an age can move a retirement age, and one of a contribution's box puts
+  // that box in use.
+  const answersNow = () => ({
+    ...(isTracked(state) ? { setupRecord: state.setupRecord, retireAgeA: state.retireAgeA, retireAgeB: state.retireAgeB } : {}),
+    ...Object.fromEntries(savings().map(({ mode }) => [mode, state[mode]])),
+  });
   export function wireFieldListeners() {
     FIELDS.filter((field) => field.type === 'number').forEach((field) => {
       const id = field.key;
       const limit = FIELD_LIMITS[id];
-      const shownValue = () => (isOpenKey(state, id) ? null : document.getElementById(id).classList.contains('money') ? moneyText(state[id]) : String(state[id]));
+      const shownValue = () => (isOpenKey(state, id) || shownKey(state, id) !== id ? null : // null too for a saving's box not in use
+         document.getElementById(id).classList.contains('money') ? moneyText(state[id]) : String(state[id]));
       document.getElementById(id).addEventListener('input', (e) => {
         // Text that cannot be used (empty, out of range) leaves the plan at the value before this edit; leaving the box says so.
         const refused = held(e.target, limit, state[id], answersNow());
@@ -54,6 +60,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
           // A half-typed first answer stays as typed: the plan holds only a placeholder to write there.
           if (isOpenKey(state, id) && e.target.value !== typed) e.target.value = typed;
         }
+        noteRaisedAge(id, value);
         scheduleRender(e.target);
         saveInputs();
         if (field.syncAfter === 'contrib') syncContributionControls();

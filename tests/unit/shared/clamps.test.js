@@ -24,4 +24,10 @@ describe('retire-age clamps', () => {
     expect(st.retireAgeB).toBe(70);
     expect(store.state.retireAgeB).toBe(75);
   });
+  it('past 70 the clamp gives the age now, as a load does', async () => {
+    const w = await world();
+    const clamps = await w.load('shared/core/inputs/clamps.js');
+    const st = { ageA: 72, retireAgeA: 62, ageB: 75, retireAgeB: 80 };
+    expect([clamps.clampRetireAgeA(st), clamps.clampRetireAgeB(st)]).toStrictEqual([72, 75]);
+  });
 });

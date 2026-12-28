@@ -16,7 +16,8 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   results are the pooled engine's to the cent.
 - **Room (canada.ca, read 2026-12-26).** `rrspForPartner` / `tfsaForPartner` fill the scratch `ROOM_OUT`; `room` in the year loop carries what is unused.
   An entered room (`rrspRoomA`, ...) is the whole of it in year 0; 0 is "not entered". New RRSP room is 18% of this year's earned income (the law:
-  last year's) up to the limit, less the employer match. The slider is a share of the room this pay opens; `*CatchUp*` comes on top. No RRSP
+  last year's) up to the limit, less the employer match. The slider is a share of the room this pay opens, or (V180, `rrspModeA/B` `'pay'`)
+  `rrspPayPctA/B` is a percent of pay held to that room; `*CatchUp*` comes on top either way, so a percent of pay never reaches unused room. No RRSP
   contribution or match after 71. TFSA room grows every year, and a withdrawal opens the same room the next year.
 - **Meltdown.** Each partner fills the bracket from their own RRSP, after their RRIF minimum, on balances already marked down in a losing year (the money leaves
   after the year's growth). The TFSA takes it while that partner has room; the rest goes to the non-registered account at full cost
@@ -24,7 +25,7 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   checked, and a crash could deposit more than the RRSP held.
 - **Known gaps.** With a withdrawal timing other than the year's end, a contribution's part-year growth joins the pool, not its owner's share. A match
   larger than the room is deposited in full. The pension-split solver is not symmetric in the partners (before V152 too), and the meltdown reads its result.
-- Tests: `tests/unit/canada/partner-accounts.test.js`, `reserve-meltdown.test.js`.
+- Tests: `tests/unit/canada/partner-accounts.test.js`, `rrsp-percent-of-pay.test.js`, `reserve-meltdown.test.js`.
 
 ## Spousal RRSP and RESP (V161, `spousal.js`, `resp.js`)
 

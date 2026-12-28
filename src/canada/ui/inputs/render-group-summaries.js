@@ -1,5 +1,7 @@
 // The one-line summaries on the collapsed sidebar groups
 
+import { savingShort } from '../../../shared/core/format/saving-text.js';
+import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { lockedTotal } from '../../core/accounts/locked-in.js';
@@ -25,9 +27,7 @@ import { state } from '../../../shared/core/store.js';
     const freqPerYear = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12 };
 
     // Timeline: retirement ages + life expectancy.
-    const retireText = state.singlePerson || state.retireAgeA === state.retireAgeB
-      ? `Retire ${state.retireAgeA}`
-      : `Retire ${state.retireAgeA}/${state.retireAgeB}`;
+    const retireText = retireShort(state, (a) => `Retire ${a}`, (a, b) => (a === b ? `Retire ${a}` : `Retire ${a}/${b}`));
     const planToText = state.singlePerson || state.lifeExpectancyA === state.lifeExpectancyB
       ? `plan to ${state.lifeExpectancyA}`
       : `plan to ${state.lifeExpectancyA}/${state.lifeExpectancyB}`;
@@ -46,7 +46,7 @@ import { state } from '../../../shared/core/store.js';
     // choice and no mega backdoor equivalent in Canada.
     setGroupState(
       'retireContribGroupState',
-      `${state.rrspPctA}% RRSP · ${state.tfsaPctA}% TFSA`,
+      `${savingShort(state, 'rrspPctA', 'RRSP')} · ${state.tfsaPctA}% TFSA`,
     );
 
     // Pre-retirement healthcare: combined premium (converted to a monthly

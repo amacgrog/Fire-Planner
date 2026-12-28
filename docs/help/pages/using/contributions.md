@@ -5,18 +5,22 @@ related: traditional-or-roth backdoor-roth mega-backdoor-roth savings f-contribu
 ---
 Open [[Income]], then [[Retirement contributions]].
 
-## How the sliders work
+## Two ways to say it
 
-They set a **share of the yearly limit**, not a share of your pay. 100% on the 401(k) slider means the full {{limit.deferral}} allowed in {{year}}. If you save $12,250, set it to 50%.
+**As you know it.** For the 401(k), the percent of pay on your payslip. For the IRA, dollars a year. The planner shows what that comes to and the most allowed: 10% of $85,000 is “About $8,500 a year”. If you ask for more than the limit, it uses the limit and says so.
 
-The guide behind [[Get started]] asks the same thing with three buttons: [[The maximum]], [[Part of it]] and [[None]].
+**As a share of the yearly limit.** 100% means the full {{limit.deferral}} a 401(k) allows in {{year}}, whatever you earn. Choose this if you always save the maximum: it follows the limit every year.
 
-The planner raises the limits with inflation every year. It adds the extra amounts from age 50 only if [[catch-up contribution]] is above 0.
+The guide behind [[Get started]] asks with three buttons: [[The maximum]], [[Part of it]] and [[None]]. Part of it takes the percent of pay or the dollars. In the inputs, the two buttons above each box switch between the two ways and keep this year's dollars about the same. A plan you saved earlier keeps its share of the limit until you switch.
+
+The planner raises the limits with inflation every year. IRA dollars are today's dollars and rise with them. A percent of pay follows your pay.
+
+**From age 50** the limits are higher. A percent of pay runs on into the extra amount by itself. A share of the limit uses it only if [[catch-up contribution]] is above 0.
 
 ## Enter yours
 
-1. Divide what you put into your 401(k) this year by the limit. Set [[401(k) contribution]] to that share.
-2. Do the same for your IRA. Its limit is {{limit.ira}} in {{year}}, or {{limit.ira50}} from age 50.
+1. Under [[Partner A 401(k) is set as]], choose [[Percent of pay]] and copy the percent from your payslip into [[Partner A 401(k), percent of pay]]. Leave your employer's match out. If you save the maximum, choose [[Share of the limit]] and 100% instead.
+2. Under [[Partner A IRA is set as]], choose [[Dollars a year]] and type what you put in under [[Partner A IRA, dollars a year]]. The limit is {{limit.ira}} in {{year}}, or {{limit.ira50}} from age 50.
 3. Choose [[Traditional]] or [[Roth]] for each. [Which is better?](traditional-or-roth)
 4. Enter your employer's match as a share of **your pay**. If they add 50 cents per dollar up to 6% of pay, and you save at least 6%, that is 3. A line under the box shows it in dollars, and warns you above 15%.
 
@@ -26,10 +30,15 @@ The planner raises the limits with inflation every year. It adds the extra amoun
 
 Traditional contributions lower your tax now. Roth contributions lower it later. Either way, what you save reduces what you have to live on this year. If your contributions are more than you can afford after spending, the planner takes the shortfall from your other savings. If those run short, that means the retirement accounts themselves, which can cost a 10% penalty before 59½. A line under the verdict then names the ages at which this happens.
 
-Contributing somewhat less usually helps, because you avoid the penalty. Cutting much further can make your money run out sooner, because you also give up the tax savings, now or later. Move the slider and watch the age under [[Investments last through]]. In Canada there is no such penalty, and [contributing less may not help](reading-results).
+Contributing somewhat less usually helps, because you avoid the penalty. Cutting much further can make your money run out sooner, because you also give up the tax savings, now or later. Change the amount and watch the age under [[Investments last through]]. In Canada there is no such penalty, and [contributing less may not help](reading-results).
+
+## If you are self-employed
+
+The percent is of your profit. The planner caps it with the [limits for a Solo 401(k)](f-contributions).
 
 ## Common mistakes
 
+- **Reading a share of the limit as a percent of pay.** At $85,000, 10% of pay is $8,500, but 10% of the limit is only {{limit.deferral.tenth}}.
 - **Choosing the maximum when you save less.** Few people save the full limit. A plan saved before the planner opened blank may still have every slider at 100%, as the old example did.
 - **Entering the match as a share of your contribution** (50%) instead of a share of your pay (3%).
 - **Forgetting that contributions stop** when you retire. That is automatic.

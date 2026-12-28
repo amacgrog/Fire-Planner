@@ -27,7 +27,7 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 - **In the US,** when the line names penalties, contributing somewhat less usually helps, because you avoid them. Cutting much further can make your money run out sooner: you also give up the tax savings, now for a traditional account or later for a Roth. Without penalties, contributing less may not help.
 - **In Canada,** there is no early-withdrawal penalty. Money taken from an RRSP is taxed, but the contribution is deducted. So contributing less may not help, and can make your money run out sooner. The line only explains what the plan does.
 
-To compare, move a contribution slider and watch the age under [[Investments last through]].
+To compare, change a contribution and watch the age under [[Investments last through]].
 
 ## The figures below it
 

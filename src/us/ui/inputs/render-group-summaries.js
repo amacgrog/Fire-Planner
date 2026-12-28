@@ -1,5 +1,7 @@
 // The one-line summaries on the collapsed sidebar groups (US fields)
 
+import { savingShort } from '../../../shared/core/format/saving-text.js';
+import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
 import { state } from '../../../shared/core/store.js';
@@ -27,9 +29,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     const freqPerYear = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12 };
 
     // Timeline: retirement ages + life expectancy.
-    const retireText = state.singlePerson || state.retireAgeA === state.retireAgeB
-      ? `Retire ${state.retireAgeA}`
-      : `Retire ${state.retireAgeA}/${state.retireAgeB}`;
+    const retireText = retireShort(state, (a) => `Retire ${a}`, (a, b) => (a === b ? `Retire ${a}` : `Retire ${a}/${b}`));
     const planToText = state.singlePerson || state.lifeExpectancyA === state.lifeExpectancyB
       ? `plan to ${state.lifeExpectancyA}`
       : `plan to ${state.lifeExpectancyA}/${state.lifeExpectancyB}`;
@@ -48,7 +48,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     // mega backdoor clause when enabled.
     const typeName = (v) => (v === 'roth' ? 'Roth' : 'Traditional');
     const k401Types = state.singlePerson || state.k401TypeA === state.k401TypeB ? typeName(state.k401TypeA) : `${typeName(state.k401TypeA)}/${typeName(state.k401TypeB)} (A/B)`;
-    let contribText = `${state.k401PctA}% 401(k) · ${k401Types}`;
+    let contribText = `${savingShort(state, 'k401PctA', '401(k)')} · ${k401Types}`;
     if (state.megaBackdoor) contribText += ', mega backdoor on';
     setGroupState('retireContribGroupState', contribText);
 

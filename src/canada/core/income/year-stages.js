@@ -273,10 +273,10 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       rrspLimit = T.rrsp * limitFactor,
       tfsaLimit = T.tfsa * limitFactor,
       first = year === 0;
-    rrspForPartner({ wage: wageA, match: matchA, moreEarned: moreEarnedA, rate: pct(inputs.rrspPctA), catchUp: inputs.rrspCatchUpA * factor, carried: room.rrspA, entered: first ? inputs.rrspRoomA : 0, limit: rrspLimit, age, share });
+    rrspForPartner({ wage: wageA, match: matchA, moreEarned: moreEarnedA, rate: pct(inputs.rrspPctA), payRate: inputs.rrspModeA === 'pay' ? pct(inputs.rrspPayPctA) : -1, catchUp: inputs.rrspCatchUpA * factor, carried: room.rrspA, entered: first ? inputs.rrspRoomA : 0, limit: rrspLimit, age, share });
     const rrspContribA = ROOM_OUT.contrib;
     room.rrspA = ROOM_OUT.left;
-    rrspForPartner({ wage: wageB, match: matchB, moreEarned: moreEarnedB, rate: pct(inputs.rrspPctB), catchUp: inputs.rrspCatchUpB * factor, carried: room.rrspB, entered: first ? inputs.rrspRoomB : 0, limit: rrspLimit, age: ageB, share });
+    rrspForPartner({ wage: wageB, match: matchB, moreEarned: moreEarnedB, rate: pct(inputs.rrspPctB), payRate: inputs.rrspModeB === 'pay' ? pct(inputs.rrspPayPctB) : -1, catchUp: inputs.rrspCatchUpB * factor, carried: room.rrspB, entered: first ? inputs.rrspRoomB : 0, limit: rrspLimit, age: ageB, share });
     const rrspContribB = ROOM_OUT.contrib;
     room.rrspB = ROOM_OUT.left;
     tfsaForPartner({ wage: wageA, rate: pct(inputs.tfsaPctA), catchUp: inputs.tfsaCatchUpA * factor, carried: room.tfsaA, entered: first ? inputs.tfsaRoomA : 0, limit: tfsaLimit, share });

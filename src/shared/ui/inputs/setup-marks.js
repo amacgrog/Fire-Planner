@@ -9,6 +9,7 @@ import { answerHousehold, controlFor } from '../plans/setup-panel.js';
 import { answerInput, dropOldAgeNotes } from './answer-input.js';
 import { sectionOf } from './category-rail.js';
 import { fieldName } from './field-edit.js';
+import { syncSavingKinds } from './saving-kinds.js';
 import { isTyping, noteText } from './field-note.js';
 import { syncContributionControls } from './sync-contribution-controls.js';
 import { moneyText } from '../../core/format/money-text.js';
@@ -18,7 +19,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
 
   const TENURE_BUTTONS = ['ownBtn', 'rentBtn', 'buyLaterBtn'];
   // The keys the setup or its left-out lines ask for (a function: the tables are other modules').
-  const setupKeys = () => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].flatMap((item) => item.keys);
+  const setupKeys = () => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].flatMap((item) => (item.by === null ? item.keys : [...item.keys, item.by.key]));
   // Whether the marks were drawn: a plan without a record that follows one needs them taken off once.
   let drawn = false;
 
@@ -122,6 +123,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Written after every sync of the controls: a box not answered yet is empty, whatever placeholder the plan holds for it.
   export function syncSetup() {
     dropOldAgeNotes();
+    syncSavingKinds();
     if (!isTracked(state) && !drawn) return;
     for (const key of setupKeys()) {
       const open = isOpenKey(state, key),

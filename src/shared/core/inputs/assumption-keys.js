@@ -2,6 +2,7 @@
 
 import { defaults } from '#country/core/seam-defaults';
 import { ESTIMATE_GATED_GROUPS } from '#country/core/seam-ESTIMATE_GATED_GROUPS';
+import { shownKey } from './saving-kind.js';
 import { allOpenKeys, isTracked } from './setup-record.js';
 
 const couple = (s) => !s.singlePerson;
@@ -10,6 +11,7 @@ const renter = (s) => s.tenure !== 'own';
 const buying = (s) => s.tenure === 'rentThenBuy';
 const under65 = (s) => s.ageA < 65 || (couple(s) && s.ageB < 65);
 const always = () => true;
+const saves = (s, key) => s[shownKey(s, key)] > 0;
 
 // load-time: a table of keys and this file's own functions
 // In the order they are listed. A key the country lacks is skipped. Every key has a control in the sidebar (tests/field_registry.js holds
@@ -39,10 +41,10 @@ const ASSUMPTIONS = [
   ['roth401kBasisPctA', (s) => s.roth401kA > 0],
   ['roth401kBasisPctB', (s) => couple(s) && s.roth401kB > 0],
   ['dividendYield', (s) => s.taxable > 0],
-  ['k401TypeA', (s) => s.k401PctA > 0],
-  ['k401TypeB', (s) => couple(s) && s.k401PctB > 0],
-  ['iraTypeA', (s) => s.iraPctA > 0],
-  ['iraTypeB', (s) => couple(s) && s.iraPctB > 0],
+  ['k401TypeA', (s) => saves(s, 'k401PctA')],
+  ['k401TypeB', (s) => couple(s) && saves(s, 'k401PctB')],
+  ['iraTypeA', (s) => saves(s, 'iraPctA')],
+  ['iraTypeB', (s) => couple(s) && saves(s, 'iraPctB')],
   ['ssBenefitBasisA', (s) => s.ssMonthlyA > 0],
   ['ssBenefitBasisB', (s) => couple(s) && s.ssMonthlyB > 0],
   ['cppBenefitBasisA', (s) => s.cppMonthlyA > 0],

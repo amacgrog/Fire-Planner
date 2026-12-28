@@ -22,6 +22,7 @@ import { state } from '../../core/store.js';
       id: item.id,
       label: itemName(state, item),
       keys: item.keys,
+      ...(item.by === null ? {} : { orKey: item.by.key }),
       onPageOnly: item.keys.some((key) => !writes.includes(key)),
     }));
   }

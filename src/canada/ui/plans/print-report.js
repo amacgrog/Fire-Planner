@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { isWidowed } from '../../core/income/cpp-oas.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
@@ -80,9 +81,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const resultsTable = kv([
       [
         'Retirement age(s)',
-        state.singlePerson
-          ? `Age ${state.retireAgeA}`
-          : `Partner A: ${state.retireAgeA} · Partner B: ${state.retireAgeB}`,
+        retireShort(state, (a) => `Age ${a}`, (a, b) => `Partner A: ${a} · Partner B: ${b}`),
       ],
       [
         retirement.firstYearEnd ? 'Investable assets at the end of the first retired year' : 'Investable assets at retirement',

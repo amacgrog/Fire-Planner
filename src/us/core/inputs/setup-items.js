@@ -1,6 +1,7 @@
 // The items a new US plan's owner must answer, in the setup's order
 
-import { benefitItems, homeItems, householdItems, inPlan, partnerZero, setupItem, zeroItem } from '../../../shared/core/inputs/setup-common-items.js';
+import { benefitItems, homeItems, householdItems, inPlan, partnerZero, saving, setupItem, zeroItem } from '../../../shared/core/inputs/setup-common-items.js';
+import { ssEstimateAnswer } from './ss-estimate.js';
 import { STATE_RULES } from '../tax/state-rules.js';
 
 const under65 = (s, isOpen) => ['A', 'B'].some((p) => inPlan(p, s, isOpen) && (isOpen('age' + p) || s['age' + p] < 65));
@@ -17,11 +18,11 @@ export const SETUP_ITEMS = [
   ...partnerZero('Savings', 'Traditional IRA', 'tradIra'),
   ...partnerZero('Savings', 'Roth 401(k)', 'roth401k'),
   ...partnerZero('Savings', 'Roth IRA', 'rothIra'),
-  ...partnerZero('Yearly saving', 'Yearly 401(k) saving', 'saving401k', 'k401Pct', (p) => ({ follow: 'catchupPct' + p })),
-  ...partnerZero('Yearly saving', 'Yearly IRA saving', 'savingIra', 'iraPct'),
+  ...saving('Yearly 401(k) saving', 'saving401k', 'k401Pct', { mode: 'k401Mode', kind: 'pay', key: 'k401PayPct' }, (p) => ({ follow: 'catchupPct' + p })),
+  ...saving('Yearly IRA saving', 'savingIra', 'iraPct', { mode: 'iraMode', kind: 'dollars', key: 'iraYearly' }),
   setupItem('Place', 'State you live in', 'stateTax', { reads: (code) => Object.hasOwn(STATE_RULES, code) }),
   ...homeItems(),
-  ...benefitItems('ss', 'Social Security'),
+  ...benefitItems('ss', 'Social Security', ssEstimateAnswer),
   zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: under65, typical: 32000 }),
   zeroItem('Health', 'Medicare costs', 'medicareYearly', { typical: 10000 }),
   zeroItem('Health', 'Medical care you pay yourself', 'medicalCare'),

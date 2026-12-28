@@ -22,6 +22,13 @@ import { noteText } from './field-note.js';
     }
   }
 
+  // Partner `key`'s retirement age was typed or dragged below their age now, so the clamp raised it: both its boxes say why.
+  export function noteRaisedAge(key, given) {
+    if (!RETIRE_AGES.includes(key) || isOpenKey(state, key) || !(given < state[key])) return;
+    ageNotes.set(key, holds(key));
+    for (const el of boxesOf(key)) noteText(el, `Already retired: the plan counts from the age now, ${state[key]}.`);
+  }
+
   // What settleMovedAges() compares with, taken before an edit of `keys`.
   function agesBefore(keys) {
     const before = { ready: isReady(state) };

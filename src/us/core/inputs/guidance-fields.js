@@ -86,7 +86,7 @@
       'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'lifeExpectancyA', 'lifeExpectancyB', 'pensionStartAgeA', 'pensionStartAgeB',
       'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'marriageAgeA', 'rothConvStartAge', 'rothConvEndAge', 'mortgageYears', 'buyTerm',
     ],
-    rate: ['mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'profitSharingPctA', 'profitSharingPctB'],
+    rate: ['k401PayPctA', 'k401PayPctB', 'mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'profitSharingPctA', 'profitSharingPctB'],
     share: [
       'basisRatio', 'survivorSpendingPct', 'buyDownPct', 'roth401kBasisPctA', 'roth401kBasisPctB',
       'k401PctA', 'k401PctB', 'iraPctA', 'iraPctB', 'megaPctA', 'megaPctB', 'heirsTaxPct',

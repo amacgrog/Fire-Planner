@@ -1,0 +1,182 @@
+// UI check (CI: `npm run test:ui`): contributions as people know them, the rough Social Security estimate and the age of somebody already
+// retired, in both planners. In the setup "Part of it" takes a percent of pay (the US IRA: dollars a year) and says the dollars and the most
+// allowed; an old plan keeps its share of the limit; the sidebar's two buttons keep the dollars, change the projection and undo; the
+// estimate is offered, never filled in; and a retirement age below the age now reads the same before and after a reload.
+// The clock is held in 2027: the limits and the benefit formula are that year's (25,500; IRA 7,500; an estimate of 3,050).
+//   node test_fresh_savings.js
+const { chromium } = require('playwright');
+const { PLANNERS, SIZES, reporter, openPlanner } = require('./tests/helpers/fresh-page.js');
+const { ok, done } = reporter('test_fresh_savings');
+
+const OWN = {
+  US: { main: 'k401PctA', mode: 'k401ModeA', key: 'k401PayPctA', most: '$25,500', capped: 25500, group: 'retireContribGroupState', name: '401(k)' },
+  Canada: { main: 'rrspPctA', mode: 'rrspModeA', key: 'rrspPayPctA', most: '$15,300', capped: 15300, group: null, name: 'RRSP' },
+};
+const wiz = (key) => '#wizard' + key[0].toUpperCase() + key.slice(1);
+const get = (page) => page.evaluate(() => window.__test_getState());
+const fill = async (page, id, value) => { await page.fill(id, String(value)); await page.locator(id).blur(); };
+// A browser context whose date is held, so the year's figures do not change under the test.
+async function contextOf(browser, viewport) {
+  const context = await browser.newContext({ viewport });
+  await context.clock.setFixedTime(new Date('2027-02-01T12:00:00'));
+  return context;
+}
+const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+
+async function setup(browser, P, viewport) {
+  const o = OWN[P.name], at = `${P.name}, setup at ${viewport.width}`;
+  const page = await openPlanner(browser, P, { context: await contextOf(browser, viewport), ok, label: at });
+  const box = page.locator(`[data-setup-saving="${o.main}"]`);
+  const note = () => box.locator('.wizard-saving-note').textContent();
+  await page.click('#setupStartBtn');
+  await page.click('#wizardOneBtn');
+  for (const [id, v] of [['AgeA', 34], ['RetireAgeA', 60], ['IncomeA', 85000]]) await fill(page, '#wizard' + id, v);
+  await page.click('#wizardNextBtn');
+  await page.click('#wizardNextBtn');
+
+  await box.locator('[data-saving="part"]').click();
+  ok(`${at}: Part of it asks for a percent of pay, blank`, (await page.isVisible(wiz(o.key))) && !(await page.isVisible(wiz(o.main))) && (await page.inputValue(wiz(o.key))) === '');
+  ok(`${at}: nothing is answered by opening it`, (await get(page)).setupRecord.open.includes(o.main));
+  await fill(page, wiz(o.key), 10);
+  let s = await get(page);
+  ok(`${at}: 10 is 10% of pay`, s[o.mode] === 'pay' && s[o.key] === 10 && !s.setupRecord.open.includes(o.main), [s[o.mode], s[o.key]]);
+  ok(`${at}: and says the dollars and the most allowed`, (await note()) === `About $8,500 a year. The most allowed is ${o.most}.`, await note());
+  await fill(page, wiz(o.key), 40);
+  ok(`${at}: over the limit it says the plan uses the limit`, (await note()) === `That is about $34,000 a year. The most allowed is ${o.most}, so the plan uses that.`, await note());
+  ok(`${at}: no sideways scroll`, !(await wide(page)));
+  await fill(page, wiz(o.key), '');
+  ok(`${at}: an emptied box keeps the last percent and says so`, (await get(page))[o.key] === 40 && (await box.locator('.field-note').count()) === 1);
+  await box.locator('[data-saving="100"]').click();
+  s = await get(page);
+  ok(`${at}: The maximum follows the limit`, s[o.mode] === 'limit' && s[o.main] === 100 && /at today's pay$/.test(await note()), [s[o.mode], s[o.main]]);
+  await box.locator('[data-saving="part"]').click();
+  ok(`${at}: Part of it again is blank, without the old note, and says what still counts`, (await page.inputValue(wiz(o.key))) === '' && (await box.locator('.field-note').count()) === 0 && (await note()) === 'Still the maximum until you fill in this box.', await note());
+  await box.locator('[data-saving="0"]').click();
+  s = await get(page);
+  ok(`${at}: None is 0`, s[o.mode] === 'limit' && s[o.main] === 0);
+
+  if (P.name === 'US') {
+    const ira = page.locator('[data-setup-saving="iraPctA"]');
+    await ira.locator('[data-saving="part"]').click();
+    await fill(page, '#wizardIraYearlyA', 3000);
+    s = await get(page);
+    ok(`${at}: part of an IRA is dollars a year`, s.iraModeA === 'dollars' && s.iraYearlyA === 3000 && (await ira.locator('.wizard-saving-note').textContent()) === 'About $3,000 a year. The most allowed is $7,500.', await ira.innerText());
+    ok(`${at}: Social Security is not filled in`, s.setupRecord.open.includes('ssMonthlyA'));
+    await page.click('#wizardNextBtn');
+    await page.click('#wizardNextBtn');
+    await page.locator('[data-setup-quick="ssA"]').getByRole('button', { name: /rough estimate/i }).click();
+    s = await get(page);
+    ok(`${at}: the estimate button writes the amount at full retirement age`, s.ssMonthlyA === 3050 && s.ssBenefitBasisA === 'pia' && s.setupRecord.typical.includes('ssMonthlyA') && s.setupRecord.open.includes('ssStartAgeA'), [s.ssMonthlyA, s.ssBenefitBasisA]);
+    const said = await page.textContent('#wizardSsEstimateNoteA');
+    ok(`${at}: and says it is rough, what it assumes and where the real one is`, /^Rough estimate/.test(said) && /from 22 to 60 at about today's pay/.test(said) && said.includes('ssa.gov/myaccount'), said);
+    ok(`${at}: no sideways scroll with it`, !(await wide(page)));
+  }
+  await page.context().close();
+}
+
+// A finished plan from before the percent of pay.
+async function oldPlan(browser, P) {
+  const o = OWN[P.name], at = `${P.name}, an old plan`;
+  const plan = { singlePerson: true, ageA: 40, retireAgeA: 60, incomeA: 85000, spending: 40000, matchA: 0, [o.main]: 50, taxable: 100000, ...(P.name === 'US' ? { ssMonthlyA: 2000, catchupPctA: 0, stateTax: 'tx' } : {}) };
+  const context = await contextOf(browser, SIZES[1]);
+  const page = await openPlanner(browser, P, { context, store: JSON.stringify({ state: plan, mode: 'real' }), ok, label: at });
+  await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+  await page.evaluate((id) => window.__test_revealField(id), o.main);
+  const paid = () => page.evaluate(() => { window.__test_flushRender(); return Math.round(window.fireProjectionRows[0].contributions); });
+  let s = await get(page);
+  ok(`${at}: keeps its share of the limit`, s[o.mode] === 'limit' && s[o.main] === 50 && (await page.isVisible('#' + o.main)) && !(await page.isVisible('#' + o.key)), [s[o.mode], s[o.main]]);
+  const before = await paid();
+  await page.click(`#${o.mode}OwnBtn`);
+  s = await get(page);
+  const same = await paid();
+  ok(`${at}: switching keeps the dollars about the same`, s[o.mode] === 'pay' && Math.abs(same - before) < 50 && before > 1000, [before, same, s[o.key]]);
+  ok(`${at}: and swaps the box`, !(await page.isVisible('#' + o.main)) && (await page.isVisible('#' + o.key)));
+  await fill(page, '#' + o.key, 40);
+  const capped = await paid();
+  ok(`${at}: a percent changes the projection, up to the limit`, capped - before === Math.round(o.capped - o.capped / 2), [before, capped]);
+  ok(`${at}: the sidebar says so too`, (await page.locator(`#${o.key}Field .match-amount`).textContent()).endsWith('so the plan uses that.'));
+  await page.click('#undoBtn');
+  ok(`${at}: undo takes back the percent`, (await get(page))[o.key] === s[o.key], (await get(page))[o.key]);
+  await page.click('#undoBtn');
+  s = await get(page);
+  ok(`${at}: and the switch`, s[o.mode] === 'limit' && s[o.main] === 50 && (await paid()) === before && (await page.isVisible('#' + o.main)));
+  // The setup shows the share it was given in, and offers the percent of pay.
+  const box = page.locator(`[data-setup-saving="${o.main}"]`);
+  await page.click('#wizardBtn');
+  await page.click('#wizardNextBtn');
+  await page.click('#wizardNextBtn');
+  const hint = () => box.locator('.wizard-saving-note').textContent();
+  ok(`${at}: the setup shows the share with its dollars and the way to the percent`, (await page.inputValue(wiz(o.main))) === '50' && (await page.isVisible(wiz(o.main))) && !(await page.isVisible(wiz(o.key))) && /^About \$[\d,]+ a year at today's pay\. Press Part of it to enter a percent of pay\.$/.test(await hint()), await hint());
+  await box.locator('[data-saving="part"]').click();
+  ok(`${at}: which changes nothing until it is filled in`, (await page.isVisible(wiz(o.key))) && (await page.inputValue(wiz(o.key))) === '' && (await hint()) === 'Still 50% of the maximum until you fill in this box.' && (await paid()) === before, await hint());
+  await fill(page, wiz(o.key), 10);
+  ok(`${at}: then it is a percent of pay`, (await get(page))[o.mode] === 'pay' && (await hint()) === `About $8,500 a year. The most allowed is ${o.most}.`, await hint());
+  await page.click('#wizardCloseBtn');
+
+  if (P.name === 'US') {
+    await page.evaluate(() => { window.__test_revealField('ssMonthlyA'); });
+    ok(`${at}: the estimate is only offered`, (await get(page)).ssMonthlyA === 2000);
+    await page.click('#ssEstimateBtnA');
+    s = await get(page);
+    ok(`${at}: the button replaces the amount`, s.ssMonthlyA === 3050 && s.ssBenefitBasisA === 'pia', [s.ssMonthlyA, s.ssBenefitBasisA]);
+    await page.click('#undoBtn');
+    s = await get(page);
+    ok(`${at}: one undo brings both back`, s.ssMonthlyA === 2000 && s.ssBenefitBasisA !== 'pia', [s.ssMonthlyA, s.ssBenefitBasisA]);
+  }
+  await context.close();
+}
+
+// Switching before the pay is known asks again; a refused text in a box not in use claims nothing; the search finds the row that is shown.
+async function edges(browser, P) {
+  const o = OWN[P.name], at = `${P.name}, edges`;
+  const page = await openPlanner(browser, P, { context: await contextOf(browser, SIZES[1]), ok, label: at });
+  await page.click('#setupStartBtn');
+  await page.click('#wizardOneBtn');
+  await page.click('#wizardNextBtn');
+  await page.click('#wizardNextBtn');
+  const box = page.locator(`[data-setup-saving="${o.main}"]`);
+  await box.locator('[data-saving="100"]').click();
+  await box.locator('[data-saving="part"]').click();
+  await fill(page, wiz(o.key), 200);
+  const refused = await box.locator('.field-note').textContent();
+  ok(`${at}: a refused percent does not claim to be in use`, /you typed 200/.test(refused) && !/Still using/.test(refused) && (await get(page))[o.main] === 100, refused);
+  await box.locator('[data-saving="100"]').click();
+  await page.click('#wizardCloseBtn');
+  await page.evaluate((id) => window.__test_revealField(id), o.main);
+  ok(`${at}: answered before the switch`, !(await get(page)).setupRecord.open.includes(o.main));
+  await page.click(`#${o.mode}OwnBtn`);
+  ok(`${at}: a switch with no pay yet asks again`, (await get(page)).setupRecord.open.includes(o.main) && (await page.inputValue('#' + o.key)) === '', await page.inputValue('#' + o.key));
+  await page.click(`#${o.mode}LimitBtn`);
+  await page.fill('#fieldSearch', 'percent of pay');
+  await page.locator('.field-search-result').first().click();
+  ok(`${at}: a search for the hidden box lands on its two buttons`, await page.evaluate((id) => document.activeElement.id === id, o.mode + 'LimitBtn'), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)));
+  await page.context().close();
+}
+
+async function retired(browser, P) {
+  const at = `${P.name}, already retired`;
+  const page = await openPlanner(browser, P, { context: await contextOf(browser, SIZES[1]), ok, label: at });
+  await page.click('#setupStartBtn');
+  await page.click('#wizardCoupleBtn');
+  for (const [id, v] of [['AgeA', 68], ['RetireAgeA', 62], ['AgeB', 66], ['RetireAgeB', 60]]) await fill(page, '#wizard' + id, v);
+  const ages = async () => { const s = await get(page); return [s.ageA, s.retireAgeA, s.ageB, s.retireAgeB].join(); };
+  const typed = await ages();
+  ok(`${at}: a retirement age in the past counts from now at once`, typed === '68,68,66,66', typed);
+  ok(`${at}: and the box says why`, /Already retired: the plan counts from the age now, 66\./.test(await page.locator('#wizardRetireAgeB').locator('..').innerText()));
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__test_getState === 'function');
+  ok(`${at}: a reload changes nothing`, (await ages()) === typed, await ages());
+  await page.context().close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  await Promise.all(PLANNERS.map(async (P) => {
+    for (const size of SIZES) await setup(browser, P, size);
+    await oldPlan(browser, P);
+    await retired(browser, P);
+    await edges(browser, P);
+  }));
+  await browser.close();
+  done();
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -6,13 +6,14 @@ related: contributions hsa traditional-or-roth mega-backdoor-roth f-roth
 
 ::: formula id="plan-limits" title="Into a 401(k)" source="n-2026-66 irc-401" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
-your own = your percentage × the limit   (at most your pay)
-catch-up = your percentage × the catch-up for your age
+as a share of the limit:  your own = your percentage × the limit   (at most your pay)
+                          catch-up = your percentage × the catch-up for your age
+as a percent of pay:      your own = your percentage × pay   (at most the limit, with the catch-up for your age)
 employer = match % × pay + profit sharing % × pay
 ```
 ::: table name="limits" /
 
-The limits rise with inflation. Your sliders are a share **of the limit**, not of your pay. If you earned over {{limit.rothcatchup}} at the job (in {{year}}), catch-up money must be Roth. The planner looks at this year's pay for that; the law looks at last year's.
+The limits rise with inflation, and so does an IRA amount set in dollars a year. If you earned over {{limit.rothcatchup}} at the job (in {{year}}), catch-up money must be Roth. The planner looks at this year's pay for that; the law looks at last year's.
 
 ::: example id="limits" /
 :::

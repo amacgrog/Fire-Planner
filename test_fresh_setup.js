@@ -77,10 +77,10 @@ async function walk(browser, P, way, viewport, touch) {
   const accounts = await page.evaluate(() => [...document.querySelectorAll('[data-setup-saving]')].filter((e) => e.getClientRects().length).map((e) => e.dataset.setupSaving));
   ok(`${at}: no choice is made for the person`, (await page.locator('[data-saving].active').count()) === 0);
   await way.press(page, `[data-setup-saving="${accounts[0]}"] [data-saving="part"]`);
-  await way.type(page, `[data-setup-saving="${accounts[0]}"] input`, 50);
+  await way.type(page, `[data-setup-saving="${accounts[0]}"] .wizard-part:not([hidden]) input`, 5);
   for (const key of accounts.slice(1)) await way.press(page, `[data-setup-saving="${key}"] [data-saving="100"]`);
   const share = await get(page);
-  ok(`${at}: a part is kept as typed and the rest at the maximum`, share[accounts[0]] === 50 && accounts.slice(1).every((k) => share[k] === 100), accounts.map((k) => share[k]));
+  ok(`${at}: a part is kept as typed and the rest at the maximum`, share[accounts[0].replace('Pct', 'PayPct')] === 5 && share[accounts[0].replace('Pct', 'Mode')] === 'pay' && accounts.slice(1).every((k) => share[k] === 100), accounts.map((k) => share[k]));
   ok(`${at}: a chosen saving says what it is a year`, /^About \$[\d,]+ a year at today's pay$/.test(await page.textContent(`[data-setup-saving="${accounts[1]}"] .wizard-saving-note`)));
   await next();
 

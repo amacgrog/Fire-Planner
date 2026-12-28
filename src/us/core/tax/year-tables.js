@@ -22,6 +22,9 @@
     ctcPerChild: 2200,
     ctcRefundableCap: 1700,
     wageBase: 184500, // SSA
+    // The Social Security benefit formula's bend points for workers first eligible in the year, dollars a month: the Federal Register
+    // notice of November 3, 2025 (2025-19763), read through a search on 2026-12-28 (ssa.gov and the notice were not opened).
+    bendPoints: [1286, 7749],
     earningsTest: { lower: 24480, higher: 65160 }, // SSA
     // IRS Notice 2025-67 and News Release IR-2025-111.
     limits: {
@@ -71,6 +74,9 @@
     ctcPerChild: 2300,
     ctcRefundableCap: 1800,
     wageBase: 192300, // IRS Publication 15 (2027), https://www.irs.gov/pub/irs-pdf/p15.pdf, read 2026-12-23
+    // The Federal Register notice of October 26, 2026 (2026-21796), read through a search on 2026-12-28, and checked by hand: 180 and 1,085 x the
+    // 2025 average wage 72,800.33 / the 1977 one 9,779.44 = 1,339.96 and 8,076.98.
+    bendPoints: [1340, 8077],
     // SSA, https://www.ssa.gov/oact/cola/rtea.html, read 2026-12-26.
     earningsTest: { lower: 25560, higher: 67920 },
     // IRS Notice 2026-66, https://www.irs.gov/pub/irs-drop/n-26-66.pdf, read 2026-12-23 (each key's section: the 2026 set).

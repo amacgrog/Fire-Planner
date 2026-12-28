@@ -9022,3 +9022,15 @@ A plan with a retirement age such as 60.5 that no later retirement fixed never f
   could read "Retire 4.5 years later", and 60.1 could read "Retire 4.999999999999993 years later" (`shiftAge`).
 - *Testing an endless loop*: a cap on a generator's steps misses a loop that yields nothing; `tests/unit/helpers/endless-loop.js` watches the map it reads.
 Detail: `docs/architecture/inputs-and-ui.md` (the moves card and the goal answers).
+
+## Contributions as people know them, a rough benefit and the retired age (2026-12-28; US V326, Canada V180)
+
+- *Contributions*: "Part of it" in the setup asked for a share of the maximum, so 10% typed from a payslip at $85,000 saved $2,450 instead of $8,500. It is now
+  a percent of pay (401(k), RRSP) or dollars a year (IRA), held to the limit. Old plans keep the share: 1,200 random plans gave the same
+  rows, history and seeds before and after.
+- *Choices*: a percent of pay runs on into the catch-up by itself; a self-employed partner's is a percent of the profit; IRA dollars are today's
+  dollars; an RRSP percent never reaches unused room (the catch-up amount does).
+- *The retired age*: 62 typed as the retirement age at 68 was stored as typed and read "Retiring at 62"; the load raised it to 68. Only an edit of
+  the age ran the clamp, never an edit of the retirement age. Both do now, the box says why, and the verdict, summaries, scenarios and
+  report say "Retired now". Past 70 the clamp gave 70 where the load gives the age; it now gives the age.
+Detail: `docs/architecture/inputs-and-ui.md` (the setup record), `us-accounts.md`, `canada-accounts.md`, `us-social-security.md`.

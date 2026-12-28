@@ -3,7 +3,15 @@ title: Social Security benefits
 summary: How the start age, a spouse and a death change what is paid.
 related: claiming-age benefits survivor f-social-security-tax
 ---
-The planner doesn't work out your benefit from your pay. You enter the amount from your Social Security statement.
+You enter the amount from your Social Security statement. If you don't have it, a button gives a rough estimate.
+
+::: formula id="ss-estimate" title="The rough estimate" source="cfr-404 fr-bend" row="" gap="The formula was tested with hand figures. The career it assumes is a guess, so the result can be far from your real benefit." who="session"
+```
+average monthly pay = today's pay (at most {{wagebase}}) × years of work, at most 35 ÷ 35 ÷ 12
+full amount = 90% of the first {{ss.bend1}} + 32% up to {{ss.bend2}} + 15% of the rest
+```
+Years of work run from age 22 to your retirement age. The result is the amount at full retirement age, in today's dollars, rounded to $50. Self-employed pay counts at 92.35%. With less than ten years of work there is no estimate.
+:::
 
 ::: formula id="full-age" title="Full retirement age" source="ssa-poms" row="Housing, loans, pay, Social Security, withdrawals, inherited accounts"
 ```

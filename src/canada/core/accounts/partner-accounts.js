@@ -32,11 +32,12 @@
   export const ROOM_OUT = { contrib: 0, left: 0 };
   // `rate` is the slider's share of the room this year's own pay opens; `catchUp` is the extra dollars taken from unused room; `share` is
   // the part of the year a stub year 0 covers (the contribution is returned for the whole year, the room is used at its share).
-  export function rrspForPartner({ wage, match, moreEarned, rate, catchUp, carried, entered, limit, age, share }) {
+  // `payRate` (an RRSP set as a percent of pay, else -1) replaces `rate`: that part of the pay, up to the room it opens.
+  export function rrspForPartner({ wage, match, moreEarned, rate, payRate = -1, catchUp, carried, entered, limit, age, share }) {
     const ownRoom = Math.max(0, Math.min(wage * 0.18, limit) - match),
       newRoom = moreEarned > 0 ? Math.max(0, Math.min((wage + moreEarned) * 0.18, limit) - match) : ownRoom,
       room = entered > 0 ? Math.max(0, entered - match) : carried + newRoom;
-    ROOM_OUT.contrib = age > RRSP_LAST_AGE || !(wage > 0) ? 0 : Math.min(wage, room, ownRoom * rate + catchUp);
+    ROOM_OUT.contrib = age > RRSP_LAST_AGE || !(wage > 0) ? 0 : Math.min(wage, room, (payRate >= 0 ? Math.min(wage * payRate, ownRoom) : ownRoom * rate) + catchUp);
     ROOM_OUT.left = room - ROOM_OUT.contrib * share;
     return ROOM_OUT;
   }

@@ -1,7 +1,8 @@
 // The panel that stands in for the results while the plan still needs answers: the welcome, then the list of what is missing
 
 import { loanMissing } from '../../core/income/spending-and-loans.js';
-import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
+import { answerEstimate, answerNone, answerTypical, estimateFor, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
+import { shownKey } from '../../core/inputs/saving-kind.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
 import { moneyText } from '../../core/format/money-text.js';
@@ -112,10 +113,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
         box = i < 0 ? null : document.querySelector(`#loanFields [data-dyn-i="${i}"][data-dyn-k="${loanMissing(state, i)}"]`);
       return box ?? document.querySelector('#loanFields [data-dyn-add]') ?? $('loanFields');
     }
-    return $(key);
+    return $(shownKey(state, key));
   }
   // An answer given by a button: one edit, then everything redrawn.
-  function answerBy(label, write) {
+  export function answerBy(label, write) {
     let done = false;
     answerInput(label, [], (s) => {
       done = write(s);
@@ -161,6 +162,9 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const typical = typicalAmount(state, item);
     if (typical !== null)
       list.push({ label: `Use typical: ${moneyText(typical)}`, name: `Use typical for ${name}: ${moneyText(typical)} a year`, run: () => answerBy(`${name}: typical, ${moneyText(typical)}`, (s) => answerTypical(s, item.id)) });
+    const estimate = estimateFor(state, item);
+    if (estimate !== null)
+      list.push({ label: `Rough estimate: ${moneyText(estimate.amount)}`, name: `Use a rough estimate for ${name}: ${moneyText(estimate.amount)} a month`, run: () => answerBy(`${name}: a rough estimate, ${moneyText(estimate.amount)}`, (s) => answerEstimate(s, item.id)) });
     if (/^oasMonthly/.test(amount))
       list.push({ label: `Full amount: ${moneyText(defaults[amount])}`, name: `Full amount for ${name}: ${moneyText(defaults[amount])} a month`, run: () => answerFull(amount, defaults[amount], name) });
     return list;
@@ -189,6 +193,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       buttons.append(button('Enter', `Enter ${rest}`, () => revealField(controlFor(give[0])), null));
       for (const { label, name: full, run } of quickAnswers(item)) buttons.append(button(label, full, run, li));
       if (typicalAmount(state, item) !== null) text.append(small(typicalText(item)));
+      if (isOpenKey(state, item.keys[0]) && estimateFor(state, item) !== null) text.append(small("The estimate takes a career at about today's pay"));
     }
     li.append(text, buttons);
     return li;

@@ -25,6 +25,8 @@ import { dismissEstimateField } from './inputs/estimate-badges.js';
 import { copyNote, noteText } from './inputs/field-note.js';
 import { refreshMoneyPreviews } from './inputs/money-format.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
+import { savingLine } from './inputs/match-note.js';
+import { savingOf, setTheirWay } from '../core/inputs/saving-kind.js';
 import { yearlySaving } from '#country/core/seam-yearlySaving';
 import { defaults } from '#country/core/seam-defaults';
 import { render } from '#country/ui/seam-render';
@@ -229,13 +231,22 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const key = box.dataset.setupSaving,
       open = isOpenKey(state, key),
       value = state[key],
-      part = partOpen.has(key) || (!open && value > 0 && value < 100);
+      by = savingOf(key),
+      theirs = by !== null && setTheirWay(state, by),
+      share = !open && !theirs && value > 0 && value < 100,
+      // A plan from before the percent of pay keeps its share of the maximum, in the box it was given in, until Part of it is pressed again.
+      oldShare = by !== null && share && !partOpen.has(key),
+      part = partOpen.has(key) || share || (!open && theirs);
     for (const btn of box.querySelectorAll('[data-saving]')) press(btn, btn.dataset.saving === 'part' ? part : !open && !part && value === Number(btn.dataset.saving));
-    box.querySelector('.wizard-part').hidden = !part;
+    for (const el of box.querySelectorAll('.wizard-part')) el.hidden = !part || (by !== null && ('byShare' in el.dataset) !== oldShare);
     const note = box.querySelector('.wizard-saving-note'),
       known = !isOpenKey(state, 'income' + key.slice(-1)) && !isOpenKey(state, 'age' + key.slice(-1)),
-      yearly = open || value === 0 || !known ? null : yearlySaving(state, key, value),
-      text = yearly === null ? '' : `About ${moneyText(Math.round(yearly / 100) * 100)} a year at today's pay`;
+      yearly = open || theirs || value === 0 || !known ? null : yearlySaving(state, key, value),
+      dollars = yearly === null ? '' : `About ${moneyText(Math.round(yearly / 100) * 100)} a year at today's pay`,
+      other = by !== null && by.kind === 'pay' ? 'a percent of pay' : 'dollars a year';
+    let text = theirs ? savingLine(by) : dollars;
+    if (oldShare) text += `${text ? '. ' : ''}Press Part of it to enter ${other}.`;
+    else if (by !== null && !theirs && part) text = open ? '' : value === 0 ? 'Still none until you fill in this box.' : `Still ${value === 100 ? 'the maximum' : `${value}% of the maximum`} until you fill in this box.`;
     if (note.textContent !== text) note.textContent = text;
   }
   // None, Use typical and Full amount beside a box, or None and Add for the loans, which the sidebar holds.
@@ -308,9 +319,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.querySelectorAll('input[data-wizard-mirror]').forEach((el) => {
       const key = el.dataset.wizardMirror,
         pension = /^pensionYearly/.test(key),
+        by = savingOf(key),
+        unused = by !== null && by.key === key && !setTheirWay(state, by),
         out = isTracked(state) && state.setupRecord.skipped.includes(pension ? 'pension' : key),
         paid = !pension || pensionPays(key.slice(-1)) ? state[key] : 0;
-      el.value = isOpenKey(state, key) || (out && !(pension && paid > 0)) ? '' : paid;
+      el.value = isOpenKey(state, key) || unused || (out && !(pension && paid > 0)) ? '' : paid;
     });
     syncWizardChoices();
   }
@@ -350,11 +363,15 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         if (btn.dataset.saving === 'part') {
           partOpen.add(key);
           syncSaving(box);
-          box.querySelector('input').focus();
+          box.querySelector('.wizard-part:not([hidden]) input').focus();
           return;
         }
         partOpen.delete(key);
+        // A refused text's note belongs to the box left behind, here and in the inputs.
+        for (const el of box.querySelectorAll('.wizard-part input'))
+          for (const each of [el, document.getElementById(el.dataset.wizardMirror)]) noteText(each, '');
         drive(key, btn.dataset.saving);
+        syncWizardMirrors(); // the other box is no longer in use, so it is blank
         syncWizardChoices();
         paintWarning();
       });
@@ -416,6 +433,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
         if (note) wizardEl.value = real.value;
         copyNote(wizardEl, note);
+        if (savingOf(key) !== null) syncWizardMirrors();
+        refreshMoneyPreviews();
         // The example's own value, chosen on purpose (not left by a refused entry), is the person's answer.
         if (!note && !isTracked(state) && EXAMPLE_GROUPS.some((g) => g.ids.includes(real.id)) && isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
         syncWizardChoices();
