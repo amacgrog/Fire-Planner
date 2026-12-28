@@ -233,8 +233,12 @@ The example keeps the dollar view and the log scale of the person's plan in `exa
 - With a touch screen the sidebar's, the setup's, the search's, the market scenario's and the withdrawal-rate boxes are 16 px: an iPhone zooms the page
   into a smaller one.
 - **The setup has history entries** (`pushSetupEntry`, `mobile-view.js`): one when it opens and one for each Next, so the back gesture goes back a step, or closes it from
-  the first (`stepThroughHistory`, `wizard.js`). Closing takes them away (`dropSetupEntries`). `history.go()` lands later, so an entry pushed right after one waits for it.
+  the first or the one it was opened at (`stepThroughHistory`, `wizard.js`). Closing takes them away (`dropSetupEntries`). A touch screen gets them at every width. A step
+  forward onto a setup entry while the setup is closed, or past its last one while it is open, is refused. `history.go()` lands later, so every change goes through `run()`,
+  which does them in order. A reload steps back over the entries of the page before it.
 - A pension typed in the setup sets `pensionCoverage` from the amounts (`coverPension`); a 0 where no pension is covered answers nothing for the other partner.
+  A one-person plan's pension stays covered when the plan becomes a couple's (`answerHousehold`), unless it was a couple's with that cover before. While one partner's
+  pension is paid and the other's is not answered, the left-out lines name only the other (`pensionLeftOutFor`), and None there keeps the first.
 - Explore is dimmed (`aria-disabled`) until the plan is finished. A tap shows `refuseUnfinished`'s note, as Print and Export do; that note keeps its
   count, and goes with the last answer or a change of screen.
 - **One name for a box:** the home value, the mortgage boxes and Canada's non-registered account have the same name in the setup, the missing list and the

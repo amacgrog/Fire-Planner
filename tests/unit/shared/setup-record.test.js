@@ -367,4 +367,22 @@ describe('the setup record', () => {
     t.type(zero, { pensionYearlyB: 0 });
     expect(named(zero)).toBe(false);
   });
+
+  it('names only the partner whose pension nobody answered for, and None for them keeps the other', async () => {
+    const t = await setup();
+    const s = t.answered({ singlePerson: false, pensionCoverage: 'a', pensionYearlyA: 9000, pensionYearlyB: 0 });
+    s.setupRecord.skipped = ['pension'];
+    const pension = t.leftOutItems(s).find((i) => i.id === 'pension');
+    expect(t.pensionLeftOutFor(s)).toBe('B');
+    expect(t.itemName(s, pension)).toBe("Partner B's pension");
+    expect(t.pensionLeftOutFor({ ...s, pensionCoverage: 'none' })).toBe(null);
+    expect(t.pensionLeftOutFor({ ...s, singlePerson: true })).toBe(null);
+    expect(t.pensionLeftOutFor({ ...s, pensionCoverage: 'both', pensionYearlyB: 5000 })).toBe(null);
+    expect(t.pensionLeftOutFor({ ...s, pensionCoverage: 'both', pensionYearlyA: 0, pensionYearlyB: 5000 })).toBe('A');
+    t.answerNone(s, 'pension');
+    expect([s.pensionCoverage, s.pensionYearlyA, t.leftOut(s).includes('pension')]).toStrictEqual(['a', 9000, false]);
+    // An old plan has no record: nothing is left out.
+    const { setupRecord, ...old } = s;
+    expect(t.pensionLeftOutFor(old)).toBe(null);
+  });
 });

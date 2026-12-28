@@ -412,10 +412,162 @@ async function setupByTouch(browser, P) {
   await ctx.close();
 }
 
+// The back and forward gestures around the setup, and what a pension's cover does when the household changes (review findings).
+async function setupEdges(browser, P) {
+  const visit = async (viewport, patch) => {
+    const ctx = await phoneContext(browser, viewport ?? SCREENS[0]),
+      page = await openPlanner(browser, P, { context: ctx, ok, label: P.name });
+    if (patch) {
+      await finishedPlan(page, RECORD);
+      await page.evaluate((x) => { window.__test_replaceState({ ...window.__test_getState(), ...x }); window.__test_showState(); }, patch);
+      await page.waitForTimeout(150);
+    }
+    return page;
+  };
+  const at = (page) => page.evaluate(() => ({
+    step: document.getElementById('wizardOverlay').classList.contains('open') ? Number(document.getElementById('wizardStepNote').textContent.match(/Step (\d)/)[1]) : 0,
+    screen: document.getElementById('appBody').dataset.phoneScreen, depth: history.state?.depth, setup: history.state?.setup ?? 0,
+  }));
+  const go = async (page, way) => { await page.evaluate((n) => history.go(n), way === 'forward' ? 1 : -1); await page.waitForTimeout(200); };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const next = async (page, n) => { for (let i = 0; i < n; i++) await page.tap('#wizardNextBtn'); };
+  const open = async (page) => { await page.evaluate(() => document.getElementById('wizardBtn').click()); await page.waitForTimeout(50); };
+  const addLoans = async (page) => {
+    await page.locator('[data-setup-quick="loans"]').getByRole('button', { name: /^(Add|Change)/ }).tap();
+    await page.waitForTimeout(150);
+    await settled(page);
+  };
+  const HOME = { step: 0, screen: 'dashboard', depth: 0, setup: 0 };
+  let s;
+
+  await Promise.all([
+    (async () => { // forward
+      const page = await visit();
+      await page.tap('#setupStartBtn');
+      await next(page, 2);
+      await page.tap('#wizardXBtn');
+      await page.waitForTimeout(150);
+      await page.evaluate(() => document.getElementById('setupExampleBtn').click());
+      await page.evaluate(() => window.__test_editState((x) => { x.spending = 12345; window.__test_showState(); }));
+      await go(page, 'forward');
+      s = await at(page);
+      ok(`${P.name}: a forward gesture does not end the example`, same(s, HOME) && (await page.isVisible('#exampleBanner')) && (await page.evaluate(() => window.__test_getState().spending)) === 12345, s);
+      await page.context().close();
+    })(),
+    (async () => { // forward onto the loans, Start over, reload
+      const page = await visit();
+      await page.tap('#setupStartBtn');
+      await next(page, 3);
+      await addLoans(page);
+      await page.tap('#panelBackBtn');
+      await page.waitForTimeout(150);
+      await go(page, 'forward');
+      s = await at(page);
+      ok(`${P.name}: a forward gesture from the setup keeps it open`, s.step === 4 && s.setup === 4, s);
+      await go(page, 'back');
+      ok(`${P.name}: and the next back is one step`, (await at(page)).step === 3, await at(page));
+      await next(page, 1);
+      await page.tap('#wizardBackBtn');
+      await page.tap('#wizardBackBtn');
+      await next(page, 2);
+      s = await at(page);
+      ok(`${P.name}: the Back button leaves no extra entries`, s.step === 4 && s.setup === 4, s);
+      await addLoans(page);
+      page.once('dialog', (d) => d.accept());
+      await page.evaluate(() => document.getElementById('resetBtn').click());
+      await page.waitForTimeout(150);
+      ok(`${P.name}: Start over takes the way back to the setup away`, /All sections/.test(await page.textContent('#panelBackBtn')));
+      await go(page, 'back');
+      s = await at(page);
+      ok(`${P.name}: and a back gesture does not open it again`, same(s, HOME), s);
+      await page.evaluate(() => document.getElementById('wizardBtn').click());
+      await next(page, 3);
+      await page.reload();
+      await page.waitForFunction(() => history.state?.depth === 0, null, { timeout: 3000 }).catch(() => {});
+      ok(`${P.name}: a reload part way leaves no entries behind`, same(await at(page), HOME), await at(page));
+      await page.evaluate(() => { document.getElementById('wizardBtn').click(); document.getElementById('wizardXBtn').click(); document.getElementById('wizardBtn').click(); document.getElementById('wizardXBtn').click(); });
+      await page.waitForTimeout(300);
+      ok(`${P.name}: opened and closed twice at once, the page stays`, same(await at(page), HOME), await at(page));
+      await page.evaluate(() => { document.getElementById('wizardBtn').click(); document.getElementById('wizardXBtn').click(); document.getElementById('wizardBtn').click(); for (let i = 0; i < 2; i++) document.getElementById('wizardNextBtn').click(); });
+      await page.waitForTimeout(300);
+      s = await at(page);
+      ok(`${P.name}: quick Nexts each get their entry`, s.step === 3 && s.setup === 3, s);
+      await page.context().close();
+    })(),
+    (async () => { // sideways, then upright
+      const page = await visit({ width: 844, height: 390 });
+      await page.tap('#setupStartBtn');
+      await next(page, 3);
+      await go(page, 'back');
+      ok(`${P.name}: back goes back a step on a phone held sideways`, (await at(page)).step === 3, await at(page));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await go(page, 'back');
+      ok(`${P.name}: and after turning it upright`, (await at(page)).step === 2, await at(page));
+      await page.setViewportSize({ width: 844, height: 390 });
+      await next(page, 2);
+      ok(`${P.name}: the loans' hint names no button that is not there`, !(await page.locator('#wizardLoansName .phone-words').isVisible()));
+      await addLoans(page);
+      s = await at(page);
+      ok(`${P.name}: sideways, the loans take the setup's entries away`, s.step === 0 && s.depth === 0, s);
+      await page.context().close();
+    })(),
+    (async () => { // pensions
+      const page = await visit(null, { singlePerson: true, pensionCoverage: 'none', pensionYearlyA: 8000, pensionYearlyB: 0 });
+      const plan = () => page.evaluate(() => { const x = window.__test_getState(); return [x.pensionCoverage, x.pensionYearlyA, x.pensionYearlyB, x.setupRecord?.skipped.includes('pension')].join(); });
+      const left = () => page.textContent('#planVerdictLeft');
+      await open(page);
+      await page.tap('#wizardCoupleBtn');
+      await page.tap('#wizardXBtn');
+      await page.evaluate(() => window.__test_flushRender());
+      ok(`${P.name}: only the other partner's pension is said to be left out`, (await plan()) === 'a,8000,0,true' && /Left out for now: Partner B's pension/.test(await left()) && !/pensions/i.test(await left()), [await plan(), await left()]);
+      await page.locator('#planVerdictLeft').getByRole('button', { name: "None: Partner B's pension" }).click();
+      ok(`${P.name}: None for them keeps the one the plan pays`, (await plan()) === 'a,8000,0,false', await plan());
+      for (const old of [false, true]) {
+        await page.evaluate((o) => { const x = { ...window.__test_getState(), singlePerson: false, pensionCoverage: 'none', pensionYearlyA: 8000 }; if (o) delete x.setupRecord; window.__test_replaceState(x); window.__test_showState(); }, old);
+        await open(page);
+        await page.tap('#wizardOneBtn');
+        await page.tap('#wizardCoupleBtn');
+        ok(`${P.name}: a pension turned off stays off through One person and back${old ? ', old plan' : ''}`, (await plan()).startsWith('none,8000'), await plan());
+        await next(page, 4);
+        await page.tap('#wizardPensionYearlyA');
+        await page.keyboard.press('Control+A');
+        await page.keyboard.press('Backspace');
+        await page.evaluate(() => document.activeElement.blur());
+        ok(`${P.name}: emptying its box keeps the stored amount${old ? ', old plan' : ''}`, (await plan()).startsWith('none,8000'), await plan());
+        await page.tap('#wizardXBtn');
+        await page.waitForTimeout(150);
+      }
+      await page.context().close();
+    })(),
+    (async () => { // what the match and the Social Security lines say while something is not answered
+      const page = await visit(null, { singlePerson: false });
+      // The setup fills its lines as it opens.
+      const set = async (keys, more = {}) => {
+        await page.evaluate(([o, m]) => { document.getElementById('wizardXBtn').click(); window.__test_replaceState({ ...window.__test_getState(), ...m, setupRecord: { open: o, skipped: ['matchA'], typical: [] } }); window.__test_showState(); }, [keys, more]);
+        await page.waitForTimeout(100);
+        await open(page);
+      };
+      await set(['retireAgeA'], { ageA: 70, retireAgeA: 70, incomeA: 90000 });
+      ok(`${P.name}: an unanswered retirement age is not given as the reason`, /enter the age now and the retirement age in step 1/.test(await page.textContent('[data-match-note="A"]')), await page.textContent('[data-match-note="A"]'));
+      if (P.name === 'US') {
+        const basis = { ssMonthlyA: 1000, ssMonthlyB: 3000, ssStartAgeA: 67, ssStartAgeB: 67, ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia', ageA: 50, ageB: 50 };
+        const line = () => page.textContent('[data-wizard-basis-note="A"]');
+        await set([], basis);
+        ok('US: the check line counts the spousal part once all is known', /as a spouse/.test(await line()), await line());
+        for (const key of ['ssStartAgeB', 'ageA', 'ageB']) {
+          await set([key], basis);
+          ok(`US: no check line while ${key} is not answered`, (await line()) === '', await line());
+        }
+      }
+      await page.context().close();
+    })(),
+  ]);
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(SCREENS.flatMap((viewport) => PLANNERS.map(async (P) => { await finished(browser, P, viewport); await firstVisit(browser, P, viewport); })));
-  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P)]));
+  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P), setupEdges(browser, P)]));
   await browser.close();
   done();
 })().catch((e) => {

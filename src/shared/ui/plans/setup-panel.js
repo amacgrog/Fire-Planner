@@ -1,6 +1,6 @@
 // The panel that stands in for the results while the plan still needs answers: the welcome, then the list of what is missing
 
-import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, typicalAmount } from '../../core/inputs/setup-record.js';
+import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
 import { moneyText } from '../../core/format/money-text.js';
@@ -148,7 +148,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
       amount = item.keys[0],
       list = [];
     if (!always && item.none !== null && !isOpenKey(state, Object.keys(item.none)[0])) return list;
-    if (item.none !== null) list.push({ label: 'None', name: `None: ${name}`, run: () => giveNone(item) });
+    const other = item.id === 'pension' ? pensionLeftOutFor(state) : null;
+    if (item.none !== null) list.push({ label: other === null ? 'None' : `None for Partner ${other}`, name: `None: ${name}`, run: () => giveNone(item) });
     const typical = typicalAmount(state, item);
     if (typical !== null)
       list.push({ label: `Use typical: ${moneyText(typical)}`, name: `Use typical for ${name}: ${moneyText(typical)} a year`, run: () => answerBy(`${name}: typical, ${moneyText(typical)}`, (s) => answerTypical(s, item.id)) });
@@ -188,10 +189,14 @@ import { syncControls } from '#country/ui/seam-syncControls';
     el.textContent = text;
     return el;
   }
+  // What a couple's pension cover was when the plan was made one person's: switched back untouched, it stays as it was.
+  let coupleHad = null;
   export function answerHousehold(single) {
     answerInput(single ? 'One person' : 'A couple', ['singlePerson'], (s) => {
       // One person's pension is paid whatever the coverage says; a couple's only when it names the partner.
-      if (!single && s.singlePerson && s.pensionYearlyA > 0) s.pensionCoverage = { none: 'a', b: 'both' }[s.pensionCoverage] ?? s.pensionCoverage;
+      const has = `${s.pensionCoverage} ${s.pensionYearlyA}`;
+      if (single && !s.singlePerson) coupleHad = has;
+      if (!single && s.singlePerson && s.pensionYearlyA > 0 && has !== coupleHad) s.pensionCoverage = { none: 'a', b: 'both' }[s.pensionCoverage] ?? s.pensionCoverage;
       s.singlePerson = single;
     });
     syncControls();

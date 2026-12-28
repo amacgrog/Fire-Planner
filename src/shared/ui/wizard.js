@@ -1,7 +1,7 @@
 // The setup (Get started): its steps, its boxes and buttons, and closing it
 
 import { beginGroup, endGroup } from '../core/edits.js';
-import { moneyText } from '../core/format/money-text.js';
+import { moneyText, parseMoney } from '../core/format/money-text.js';
 import { LEFT_OUT_ITEMS } from '../core/inputs/setup-common-items.js';
 import { isOpenKey, isTracked, neededItems } from '../core/inputs/setup-record.js';
 import { simulate } from '../core/projection/simulate.js';
@@ -42,8 +42,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // The step an Add button left from, which Continue setup comes back to; and whether the results were there when the setup opened.
   let leftFrom = null;
   let readyAtOpen = true;
-  // The history entry of the setup that is current, as last seen (pushSetupEntry counts them from 1).
+  // How many history entries the setup has (pushSetupEntry), and the step it was opened at: one entry for that step and one for each after it.
   let entry = 0;
+  let openedAt = 1;
+  // The step the loans' Add left, while its section is a screen over the setup's entries.
+  let awayFrom = null;
   // load-time: creates an empty Set; reads nothing
   // Each saving question whose "Part of it" was pressed, by its state key: its percent box shows while the stored share is still 0 or 100.
   const partOpen = new Set();
@@ -173,7 +176,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // The sidebar's check line: what the amount pays from the start age.
     document.querySelectorAll('[data-wizard-basis-note]').forEach((el) => {
       const p = el.dataset.wizardBasisNote;
-      el.textContent = isOpenKey(state, 'ssStartAge' + p) ? '' : document.getElementById('ssBasisNote' + p).textContent;
+      const known = (q) => !isOpenKey(state, 'age' + q) && !isOpenKey(state, 'ssStartAge' + q),
+        other = p === 'A' ? 'B' : 'A',
+        spouse = !state.singlePerson && state['ssMonthly' + other] > 0;
+      el.textContent = known(p) && (!spouse || known(other)) ? document.getElementById('ssBasisNote' + p).textContent : '';
     });
     const household = isOpenKey(state, 'singlePerson') ? null : state.singlePerson;
     press(document.getElementById('wizardOneBtn'), household === true);
@@ -191,6 +197,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if ((p === 'B' && single) || itemOf('match' + p).applies(state, (key) => isOpenKey(state, key))) return '';
     const who = single ? 'Employer match' : `Employer match, Partner ${p}`;
     if (isOpenKey(state, 'income' + p)) return `${who}: enter the yearly pay in step 1 and this asks for it.`;
+    const work = state['income' + p] > 0 && state['incomeKind' + p] !== 'self';
+    if (work && (isOpenKey(state, 'age' + p) || isOpenKey(state, 'retireAge' + p))) return `${who}: enter the age now and the retirement age in step 1 and this asks for it.`;
     if (!(state['income' + p] > 0)) return `${who}: not asked, because the yearly pay in step 1 is $0.`;
     if (state['incomeKind' + p] === 'self') return `${who}: not asked, because the pay is from self-employment.`;
     return `${who}: not asked, because the retirement age in step 1 is not after the age now.`;
@@ -266,13 +274,21 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     leftFrom = wizardStep;
     closeWizard();
     // The section is a screen over the setup's entry, whichever screen the setup was opened from.
-    if (isPhone() && phoneScreen !== 'dashboard') showPhoneScreen('dashboard', { push: false, focus: false });
+    if (!isPhone()) {
+      dropSetupEntries();
+      revealField(controlFor(item.keys[0]));
+      return;
+    }
+    if (phoneScreen !== 'dashboard') showPhoneScreen('dashboard', { push: false, focus: false });
+    awayFrom = wizardStep;
     revealField(controlFor(item.keys[0]));
     offerSetupReturn(() => history.back());
   }
   // A new plan has no step to come back to.
   export function forgetSetupStep() {
     leftFrom = null;
+    awayFrom = null;
+    offerSetupReturn(null);
   }
   // The panel's Continue setup: the step an Add left from, else the one asking for `key`.
   export function continueWizard(key) {
@@ -280,6 +296,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (step === null) return openWizardAt(key);
     document.getElementById('wizardBtn').click();
     showStep(step);
+    openedAt = step;
   }
   function showStep(step) {
     wizardStep = step;
@@ -312,6 +329,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const step = stepOf(id);
     if (step === 0) return;
     showStep(step);
+    openedAt = step;
     const box = wizardSteps[step - 1].querySelector(`[data-wizard-mirror="${id}"], [data-setup-keys~="${id}"], [data-setup-saving="${id}"], [data-setup-quick="${id}"]`),
       saving = box.closest('[data-setup-saving]'),
       target = saving ?? box;
@@ -384,6 +402,12 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
           }
           return;
         }
+        // A stored pension the plan does not pay shows as $0 here: only an amount replaces it.
+        if (/^pensionYearly/.test(key) && !pensionPays(key.slice(-1)) && state[key] > 0 && !(parseMoney(e.target.value) > 0)) {
+          syncWizardMirrors();
+          refreshMoneyPreviews();
+          return;
+        }
         const real = drive(key, e.target.value);
         if (/^pensionYearly/.test(key)) coverPension(key);
         // What the plan now holds: a slider's nearest step, or the $0 an emptied box counts as.
@@ -440,6 +464,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       if (!wizardOverlay.classList.contains('open') && !reopening) {
         pushSetupEntry();
         entry = 1;
+        openedAt = 1;
       }
       wizardOverlay.classList.add('open');
       syncWizardMirrors();
@@ -449,35 +474,41 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     });
     onSetupStepBack(stepThroughHistory);
     document.getElementById('wizardNextBtn').addEventListener('click', () => {
-      pushSetupEntry();
-      entry++;
+      // After a Back button the entry of this step is still there.
+      if (entry < wizardStep + 2 - openedAt) {
+        pushSetupEntry();
+        entry++;
+      }
       showStep(Math.min(wizardSteps.length, wizardStep + 1));
     });
     document.getElementById('wizardBackBtn').addEventListener('click', () => {
       showStep(Math.max(1, wizardStep - 1));
+      openedAt = Math.min(openedAt, wizardStep);
     });
   }
-  // The phone's back gesture (or a forward one) while the setup is open: a step back, or closed from the first step or from the one it was
-  // opened at. With the setup closed, an entry of its own is the way back from the section an Add opened.
+  // A step through the history (the back gesture). With the setup open: a step back, or closed from the first step or from the one it was
+  // opened at. With it closed, only the way back from the section an Add opened reaches one of its entries; a step forward onto one is refused.
   let reopening = false;
-  function stepThroughHistory(now, showScreen) {
-    const forward = now > entry;
+  function stepThroughHistory({ entry: now, forward, blocked, showUnder }) {
     if (!wizardOverlay.classList.contains('open')) {
-      if (now === 0) return false;
-      const step = leftFrom ?? wizardStep;
-      showScreen();
-      entry = now;
+      if (now === 0) return null;
+      if (forward || blocked || awayFrom === null || exampleVisit) return 'refused';
+      const step = awayFrom;
+      showUnder();
       reopening = true;
       document.getElementById('wizardBtn').click();
       reopening = false;
+      entry = now;
       showStep(step);
-      return true;
+      openedAt = Math.max(1, step - now + 1);
+      return 'taken';
     }
+    if (forward && now === 0) return 'refused';
     entry = now;
     if (forward) showStep(Math.min(wizardSteps.length, wizardStep + 1));
     else if (now === 0 || wizardStep === 1) dismissWizard();
     else showStep(wizardStep - 1);
-    return true;
+    return 'taken';
   }
   // Left without Done: a new plan lands where Save and close does, any other plan goes back to what opened the setup.
   function dismissWizard() {
