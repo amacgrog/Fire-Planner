@@ -6,7 +6,7 @@ import { moneyText } from '../../../shared/core/format/money-text.js';
 import { ownName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 import { answerBy } from '../../../shared/ui/plans/setup-panel.js';
-import { renderLastWork, wireLastWork } from './ss-last-work.js';
+import { renderBestYears, wireBestYears } from './ss-best-years.js';
 import { ssEstimate } from '../../core/inputs/ss-estimate.js';
 
   const itemOf = (p) => SETUP_ITEMS.find((item) => item.id === 'ss' + p);
@@ -34,8 +34,8 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
   export function renderSsEstimate() {
     for (const p of ['A', 'B']) {
       const e = estimateFor(state, itemOf(p)),
-        // The last job's boxes say it all while they show.
-        text = renderLastWork(p) ? '' : lineFor(p);
+        // The best years' boxes say it all when they are the only way, or gave the amount.
+        text = renderBestYears(p) ? '' : lineFor(p);
       document.getElementById('ssEstimateBtn' + p).hidden = e === null;
       if (e !== null) document.getElementById('ssEstimateBtn' + p).textContent = `Use a rough estimate: ${moneyText(e.amount)}`;
       for (const el of [document.getElementById('ssEstimateNote' + p), document.getElementById('wizardSsEstimateNote' + p)]) {
@@ -45,7 +45,7 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
     }
   }
   export function wireSsEstimate() {
-    wireLastWork();
+    wireBestYears();
     for (const p of ['A', 'B'])
       document.getElementById('ssEstimateBtn' + p).addEventListener('click', () => answerBy(ownName(`Partner ${p} Social Security: a rough estimate`, state.singlePerson), (s) => answerEstimate(s, 'ss' + p)));
   }

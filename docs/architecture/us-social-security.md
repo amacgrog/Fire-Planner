@@ -176,14 +176,15 @@ gives none. Pay and bend points of the same year put the answer in today's dolla
 - Its line sits under the button at the panel's full width (V327: beside it, it took eight lines, and on a phone it covered the setup's buttons).
 - The line is worked out again on each render. When the pay or ages have moved since, the amount stays, and a plan with a setup record
   says so. A plan from before the record does not hold where its amount came from, so there only the button's own amount shows the difference.
-- **Main job over (V329):** `ss-last-work.js` fills the `[data-last-work]` blocks (sidebar and setup) with two boxes, the last yearly pay in today's
-  dollars and the age that job ended, and its own button. They show while the partner has no main pay, or a retirement age that is reached (then the pay box starts
-  from the plan's pay, and `ssEstimate` without `last` gives none: a retirement age is never below the age now, so the plan does not hold the end).
-  Income streams do not matter: somebody retired can still work, and that pay is not counted. The partner also has an age, is not collecting, and has no amount or
-  an estimated one. What is typed lives in that module only, never in `state`: no default, seed, fingerprint, autosave or export holds it, and a reload
-  or loading a scenario (`plan-loaded`) empties the boxes. `ssEstimate(s, p, { pay, to })` does the sum; `answerEstimate(s, id, given)` writes it like the other estimate. The boxes have no
-  `id`, so the field guards and the snapshot's controls do not count them. Pay of an earlier year typed as it was then gives too low an amount: the
-  label asks for today's dollars.
+- **Best earning years (V329):** `ss-best-years.js` fills the `[data-best-years]` folds (sidebar and setup): "Did you earn more in the past?", the typical
+  pay of the best earning years in today's dollars, the age they ended, and a button of its own. Offered once age and pay (with pay, the retirement age) are
+  answered, while the partner is not collecting and has no amount or an estimated one; folded beside the ordinary button, open when that has nothing to go
+  on: no pay, or a retirement age that is reached (it is never below the age now, so the plan does not hold when work ended; the pay box then starts from the plan's pay).
+- **The sum:** `ssEstimate(s, p, { pay, to })` counts that pay from 22 to `to`, then the pay in the plan (`payAt`: the main job until the retirement age, and
+  `wages` / `self` income streams at their ages, all to 70), and takes the best 35 years. Years between `to` and now count at today's pay. Income changes and
+  a stream's growth are left out. The pay typed counts in full, also for a self-employed person; the plan's own `self` pay at 0.9235.
+- What is typed lives in that module only, never in `state`: no default, seed, fingerprint, autosave or export holds it, and a reload or loading a scenario
+  (`plan-loaded`) empties the boxes. The boxes have no `id`, so the field guards and the snapshot's controls do not count them.
 - **Bend points:** ssa.gov refused automated reading, so both years rest on Federal Register notices seen in a search; 2027's was worked out by hand too.
 - Canada has none (proposed, not built): CPP turns on the years worked and on the enhancement phased in from 2019, so it needs its own rules.
 

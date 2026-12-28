@@ -276,7 +276,7 @@ keep separate data; use scenario export and import to move a plan between copies
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
 - US: a rough Social Security estimate on a button (V326), from your pay and ages with the real benefit formula. It assumes a career at about
-  today's pay, says so, and is never filled in by itself. For somebody whose main job is over it asks for the last yearly pay and the age that job ended (V329).
+  today's pay, says so, and is never filled in by itself. Somebody who used to earn more, or is retired, can give the pay of their best earning years and the age those ended (V329).
 - The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the first plan year's ranges); the
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible

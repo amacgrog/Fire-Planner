@@ -1,4 +1,4 @@
-// The main job's last pay and the age it ended: two boxes for a rough Social Security estimate of somebody whose main job is over
+// The best earning years: their pay and the age they ended, two boxes for a rough Social Security estimate of somebody who used to earn more
 
 import { answerEstimate, isOpenKey, isTracked } from '../../../shared/core/inputs/setup-record.js';
 import { moneyText, parseMoney } from '../../../shared/core/format/money-text.js';
@@ -6,41 +6,50 @@ import { ownName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 import { answerBy } from '../../../shared/ui/plans/setup-panel.js';
 import { attachMoneyPreview } from '../../../shared/ui/inputs/money-format.js';
-import { ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
+import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
 
   // What was typed, as text. It serves the button only: not in the plan, not stored, and no projection reads it. Plain text in the page,
-  // so a reload empties the boxes and keeps the amount. A pay of null is untouched: the box shows the pay in the plan, if there is one.
+  // so a reload empties the boxes and keeps the amount. A pay of null is untouched: for somebody retired the box shows the pay in the plan.
   const typed = { A: { pay: null, to: '' }, B: { pay: null, to: '' } };
   // The amount the button wrote last: a plan from before the setup record does not hold where its amount came from.
   const wrote = { A: null, B: null };
+  // Whether the boxes were the only way to an estimate at the last render: they open when that becomes so, and are folded otherwise.
+  const alone = { A: false, B: false };
   const HINT = 'Used for this estimate only, and not saved.';
-  const hosts = (p) => document.querySelectorAll(`[data-last-work="${p}"]`);
+  const hosts = (p) => document.querySelectorAll(`[data-best-years="${p}"]`);
 
   const isMarked = (p) => isTracked(state) && state.setupRecord.typical.includes('ssMonthly' + p);
-  // No main pay, or a retirement age that is reached. Other work (an income stream) does not matter: somebody retired can still work.
-  const mainJobOver = (p) =>
-    !isOpenKey(state, 'income' + p) && (!(state['income' + p] > 0) || (!isOpenKey(state, 'retireAge' + p) && state['retireAge' + p] <= state['age' + p]));
-  const textOf = (p) => ({ pay: typed[p].pay ?? (state['income' + p] > 0 ? moneyText(state['income' + p]) : ''), to: typed[p].to });
+  const retiredWithPay = (p) => state['income' + p] > 0 && state['retireAge' + p] <= state['age' + p];
+  const textOf = (p) => ({ pay: typed[p].pay ?? (retiredWithPay(p) ? moneyText(state['income' + p]) : ''), to: typed[p].to });
   function forget(p) {
     typed[p] = { pay: null, to: '' };
     wrote[p] = null;
   }
-  // Offered to somebody whose age is known, with the main job over and not collecting yet, while there is no amount or only an estimated one.
+  // Offered once the age and the pay are answered (with pay, the retirement age too), to somebody not collecting yet, while there is no
+  // amount or only an estimated one.
   function offered(p) {
     const key = 'ssMonthly' + p,
-      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || state[key] === wrote[p]));
-    return waiting && mainJobOver(p) && !isOpenKey(state, 'age' + p) && state['ssCollecting' + p] !== true;
+      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || state[key] === wrote[p])),
+      answered = !isOpenKey(state, 'age' + p) && !isOpenKey(state, 'income' + p) && !(state['income' + p] > 0 && isOpenKey(state, 'retireAge' + p));
+    return waiting && answered && state['ssCollecting' + p] !== true;
+  }
+  function bestOf(p) {
+    const { pay, to } = textOf(p);
+    return pay.trim() === '' || to.trim() === '' ? null : { pay: parseMoney(pay), to: Number(to) };
   }
   function answerOf(p) {
-    const { pay, to } = textOf(p);
-    return pay.trim() === '' || to.trim() === '' ? null : ssEstimateAnswer(state, p, { pay: parseMoney(pay), to: Number(to) });
+    const best = bestOf(p);
+    return best === null ? null : ssEstimateAnswer(state, p, best);
   }
   // The line under the boxes: what the amount in the plan rests on, or why there is no button.
   function lineFor(p, e) {
-    if (e !== null && state['ssMonthly' + p] === e.amount && state['ssBenefitBasis' + p] === 'pia' && !isOpenKey(state, 'ssMonthly' + p))
-      return `Assumes work from 22 to ${Math.floor(Number(typed[p].to))} at about that pay.`;
+    if (e !== null && state['ssMonthly' + p] === e.amount && state['ssBenefitBasis' + p] === 'pia' && !isOpenKey(state, 'ssMonthly' + p)) {
+      const best = bestOf(p),
+        { from, to, after } = ssEstimate(state, p, best);
+      return `Assumes about ${moneyText(best.pay)} a year from ${from} to ${to}${after ? ', then the pay in the plan' : ''}.`;
+    }
     if (e === null && typed[p].to.trim() !== '') {
-      if (Number(typed[p].to) > state['age' + p]) return `The main job can't have ended after the age now, ${state['age' + p]}.`;
+      if (Number(typed[p].to) > state['age' + p]) return `Those years can't end after the age now, ${state['age' + p]}.`;
       if (parseMoney(textOf(p).pay) > 0) return 'Too little work: a benefit takes ten years, counted here from 22.';
     }
     return isMarked(p) ? 'A rough estimate. Use the amount on your statement when you can.' : HINT;
@@ -54,7 +63,7 @@ import { ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
         line = host.querySelector('.range-note');
       for (const box of host.querySelectorAll('input')) if (box !== document.activeElement && box.value !== shown[box.dataset.last]) box.value = shown[box.dataset.last];
       btn.hidden = e === null;
-      if (e !== null) btn.textContent = `Use a rough estimate: ${moneyText(e.amount)}`;
+      if (e !== null) btn.textContent = `Use this estimate: ${moneyText(e.amount)}`;
       // Not while the age is being typed: "6" on the way to "60" is no mistake.
       const typing = host.contains(document.activeElement) && document.activeElement.matches('input') && e === null;
       // The line keeps the room of its longest text (styles.css), so leaving a box moves no button below from under a press.
@@ -62,26 +71,31 @@ import { ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
       if (line.textContent !== now) line.textContent = now;
     }
   }
-  // Part of render(): whether the boxes show for partner `p`.
-  export function renderLastWork(p) {
-    const show = offered(p);
-    // A main job in the plan, or a new plan: what was typed for somebody retired is no longer about them.
-    if (!mainJobOver(p)) forget(p);
+  // Part of render(). Whether the line under the other button has nothing to add: the boxes are the only way, or gave the amount.
+  export function renderBestYears(p) {
+    const show = offered(p),
+      only = show && ssEstimate(state, p) === null;
+    if (isOpenKey(state, 'income' + p)) forget(p);
     for (const host of hosts(p)) {
       host.hidden = !show;
-      host.setAttribute('aria-label', ownName(`Partner ${p} Social Security: a rough estimate`, state.singlePerson));
+      if (only !== alone[p]) host.open = only || typed[p].to !== '';
+      host.setAttribute('aria-label', ownName(`Partner ${p} Social Security: the best earning years`, state.singlePerson));
     }
+    alone[p] = only;
     paint(p);
-    return show;
+    return only || (show && wrote[p] !== null && wrote[p] === state['ssMonthly' + p]);
   }
-  function box(p, key, label) {
+  function box(p, key, text, note = '') {
     const wrap = document.createElement('label'),
+      label = document.createElement('span'),
       input = document.createElement('input');
     input.type = key === 'pay' ? 'text' : 'number';
     input.dataset.last = key;
     input.autocomplete = 'off';
     if (key === 'pay') input.className = 'money';
     else Object.assign(input, { min: '18', max: '100', step: '1' });
+    label.textContent = text;
+    if (note !== '') label.append(Object.assign(document.createElement('small'), { textContent: note }));
     wrap.append(label, input);
     if (key === 'pay') attachMoneyPreview(input);
     input.addEventListener('input', () => {
@@ -91,15 +105,15 @@ import { ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
     for (const type of ['change', 'blur']) input.addEventListener(type, () => setTimeout(() => paint(p)));
     return wrap;
   }
-  export function wireLastWork() {
+  export function wireBestYears() {
     // Another plan is about somebody else.
     document.addEventListener('plan-loaded', () => ['A', 'B'].forEach(forget));
     for (const p of ['A', 'B'])
       for (const host of hosts(p)) {
-        const intro = document.createElement('p'),
+        const intro = document.createElement('summary'),
           btn = document.createElement('button'),
           line = document.createElement('small');
-        intro.textContent = 'Main job over? Two answers give a rough estimate.';
+        intro.textContent = p === 'A' ? 'Did you earn more in the past?' : 'Did Partner B earn more in the past?';
         btn.type = 'button';
         btn.className = 'btn-card';
         btn.addEventListener('click', () => {
@@ -110,7 +124,6 @@ import { ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
         });
         line.className = 'range-note';
         line.setAttribute('role', 'status');
-        host.setAttribute('role', 'group');
-        host.append(intro, box(p, 'pay', "Last yearly pay, in today's dollars"), box(p, 'to', 'Age that job ended'), btn, line);
+        host.append(intro, box(p, 'pay', `Typical yearly pay in ${p === 'A' ? 'your' : 'their'} best earning years`, "In today's dollars"), box(p, 'to', 'Age those years ended'), btn, line);
       }
   }

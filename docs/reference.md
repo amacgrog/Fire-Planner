@@ -9049,11 +9049,12 @@ Five fixes after a review of the built pages as a new user. No projection of an 
   counted as working and the plan gave them an employer's health cover. So such a new plan can show higher health costs than when 55 was typed.
 Detail: `docs/architecture/inputs-and-ui.md` (the setup record; the yearly budget).
 
-## A rough benefit without pay, and one person's CSV (2026-12-28; US V329, Canada V182)
+## A rough benefit from the best earning years, and one person's CSV (2026-12-28; US V329, Canada V182)
 
-- *Already retired (US)*: the rough Social Security estimate needed pay, so somebody retired got none, and one with the old pay still in the plan was
-  counted as working until now. Two boxes now ask for the last yearly pay and the age the main job ended (owner: somebody retired can still work, so
-  work on the side does not hide them). They serve the button only and are not stored, so no plan, seed or fingerprint changes.
+- *Best earning years (US)*: the rough Social Security estimate knew only today's pay: nothing for somebody retired, and far too little for somebody on a
+  smaller income after a career. Two boxes now ask for the typical pay of the best earning years and the age they ended; the plan's pay counts after
+  them. They serve the button only and are not stored, so no plan, seed or fingerprint changes. Owner: side income can be somebody's main job, so
+  neither "retired" nor "main job" is the question; when to claim is a separate one.
 - *CSV*: a single person's file had seven columns too many: six blank ones for Partner B (two in Canada) and "Any partner working", the same as
   "Working". They are left out (US 67 columns to 60, Canada 57 to 54). A couple's file is unchanged.
 Detail: `docs/architecture/us-social-security.md` (the rough estimate), `inputs-and-ui.md` (CSV export).

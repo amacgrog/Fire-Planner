@@ -10,7 +10,7 @@ You enter the amount from your Social Security statement. If you don't have it, 
 average monthly pay = today's pay (at most {{wagebase}}) × years of work, at most 35 ÷ 35 ÷ 12
 full amount = 90% of the first {{ss.bend1}} + 32% up to {{ss.bend2}} + 15% of the rest
 ```
-Years of work run from age 22 to your retirement age. The result is the amount at full retirement age, in today's dollars, rounded to $50. Self-employed pay counts at 92.35%. With less than ten years of work there is no estimate. If your main job is over, your last pay and the age it ended take the place of today's pay and your retirement age. With no main pay in the plan, the last pay counts in full: if you were self-employed, type 92.35% of your profit.
+Years of work run from age 22 to your retirement age. The result is the amount at full retirement age, in today's dollars, rounded to $50. Self-employed pay counts at 92.35%. With less than ten years of work there is no estimate. If you give your best earning years, their pay counts from 22 to the age they ended, and the pay in your plan counts for the years after, up to 70. The best 35 years make the average. The pay you type counts in full: if you were self-employed, type 92.35% of your profit.
 :::
 
 ::: formula id="full-age" title="Full retirement age" source="ssa-poms" row="Housing, loans, pay, Social Security, withdrawals, inherited accounts"

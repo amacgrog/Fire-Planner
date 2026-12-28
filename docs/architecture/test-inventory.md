@@ -859,7 +859,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
 - `test_fresh_savings.js` — contributions as people know them (both planners): "Part of it" as a percent of pay or dollars in the setup, the line
-  with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button, and its two boxes for somebody without pay (US); a retirement age in the
+  with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button, and its two boxes for the best earning years (US); a retirement age in the
   past reads the same before and after a reload. With it: `tests/unit/shared/saving-kind.test.js` (old plans keep their share, seed and
   fingerprint), `retired-age.test.js`, `tests/unit/us/percent-of-pay.test.js` (the amounts, the benefit formula) and
   `tests/unit/canada/rrsp-percent-of-pay.test.js`.

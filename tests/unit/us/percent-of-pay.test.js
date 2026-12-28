@@ -93,7 +93,7 @@ it('the rough estimate: a career from 22 at today\'s pay', async () => {
   const base = await w.setState({ singlePerson: true, ageA: 34, retireAgeA: 60, incomeA: 85000, ssCollectingA: false });
   const at = (patch) => ssEstimate({ ...base, ...patch }, 'A');
   // 85,000 / 12 = 7,083; 1,157.40 + 0.32 x 5,797 = 3,012.44
-  expect(at({})).toStrictEqual({ monthly: 3000, from: 22, to: 60 });
+  expect(at({})).toStrictEqual({ monthly: 3000, from: 22, to: 60, after: false });
   // 23 of 35 years: 85,000 x 23 / 35 / 12 = 4,654; 1,157.40 + 1,077.76 = 2,235.16
   expect(at({ retireAgeA: 45 }).monthly).toBe(2250);
   // Pay counts up to the wage base: 184,500 / 12 = 15,375; 3,225.56 + 0.15 x 7,626 = 4,369.46
@@ -102,22 +102,30 @@ it('the rough estimate: a career from 22 at today\'s pay', async () => {
   expect(at({ incomeKindA: 'self' }).monthly).toBe(2850);
   expect([at({ incomeA: 0 }), at({ retireAgeA: 31, ageA: 30 }), at({ ssCollectingA: true })]).toStrictEqual([null, null, null]);
   expect(ssEstimateAnswer(base, 'A').set).toStrictEqual({ ssMonthlyA: 3000, ssBenefitBasisA: 'pia' });
-  // Without pay in the plan: the last job's pay and the age work stopped. 70,000 x 35 / 35 / 12 = 5,833; 1,157.40 + 0.32 x 4,547 = 2,612.44
-  const retired = { incomeA: 0, ageA: 63, retireAgeA: 63 },
-    last = (pay, to, patch) => ssEstimate({ ...base, ...retired, ...patch }, 'A', { pay, to });
-  expect(last(70000, 60)).toStrictEqual({ monthly: 2600, from: 22, to: 60 });
+  // The best earning years, without pay in the plan: 70,000 x 35 / 35 / 12 = 5,833; 1,157.40 + 0.32 x 4,547 = 2,612.44
+  const retired = { incomeA: 0, ageA: 63, retireAgeA: 63, incomeSources: [] },
+    best = (pay, to, patch) => ssEstimate({ ...base, ...retired, ...patch }, 'A', { pay, to });
+  expect(best(70000, 60)).toStrictEqual({ monthly: 2600, from: 22, to: 60, after: false });
   // 28 of 35 years: 70,000 x 28 / 35 / 12 = 4,666; 1,157.40 + 0.32 x 3,380 = 2,239
-  expect(last(70000, 50).monthly).toBe(2250);
+  expect(best(70000, 50).monthly).toBe(2250);
   // no pay, no age, under ten years, after the age now, already collecting
-  expect([last(0, 60), last(NaN, 60), last(70000, NaN), last(70000, 31), last(70000, 64), last(70000, 60, { ssCollectingA: true })]).toStrictEqual([null, null, null, null, null, null]);
-  // the plan's own pay kind belongs to its own pay
-  expect(last(70000, 60, { incomeKindA: 'self' }).monthly).toBe(2600);
-  // retired with the old pay still in the plan: only with the age it ended; 28 years as above, and a self-employed pay counts at 92.35%
+  expect([best(0, 60), best(NaN, 60), best(70000, NaN), best(70000, 31), best(70000, 64), best(70000, 60, { ssCollectingA: true })]).toStrictEqual([null, null, null, null, null, null]);
+  // retired with the old pay still in the plan: only with the age it ended, and that pay is not counted again
   expect(ssEstimate({ ...base, ageA: 63, retireAgeA: 63 }, 'A')).toBe(null);
-  expect(last(70000, 50, { incomeA: 70000 }).monthly).toBe(2250);
-  // 70,000 x 0.9235 x 28 / 35 / 12 = 4,309; 1,157.40 + 0.32 x 3,023 = 2,124.76
-  expect(last(70000, 50, { incomeA: 70000, incomeKindA: 'self' }).monthly).toBe(2100);
-  expect(ssEstimateAnswer({ ...base, ...retired }, 'A', { pay: 70000, to: 60 })).toStrictEqual({ amount: 2600, set: { ssMonthlyA: 2600, ssBenefitBasisA: 'pia' }, needs: ['ageA'] });
+  expect(best(70000, 50, { incomeA: 70000 })).toStrictEqual({ monthly: 2250, from: 22, to: 50, after: false });
+  // Then the pay in the plan: 28 years at 90,000 and the best 7 of the years at 25,000 (50 to 66): 2,695,000 / 35 / 12 = 6,416; 1,157.40 + 0.32 x 5,130 = 2,799
+  expect(best(90000, 50, { incomeA: 25000, retireAgeA: 67 })).toStrictEqual({ monthly: 2800, from: 22, to: 50, after: true });
+  // against 25,000 all along: 2,083; 1,157.40 + 0.32 x 797 = 1,412.44
+  expect(ssEstimate({ ...base, ageA: 63, retireAgeA: 67, incomeA: 25000 }, 'A').monthly).toBe(1400);
+  // Side income entered as a stream counts the same way, self-employed at 92.35% (23,087.50): 2,681,612.5 / 35 / 12 = 6,384; 2,788.76
+  const side = { name: '', owner: 'A', kind: 'self', amount: 25000, startAge: 60, endAge: 69, growth: 0 };
+  expect(best(90000, 50, { incomeSources: [side] })).toStrictEqual({ monthly: 2800, from: 22, to: 50, after: true });
+  // not income that is not from work, nor the partner's
+  expect(best(90000, 50, { incomeSources: [{ ...side, kind: 'other' }] }).after).toBe(false);
+  expect(best(90000, 50, { singlePerson: false, incomeSources: [{ ...side, owner: 'B' }] }).after).toBe(false);
+  // later pay above the "best" one replaces it: 28 years at 20,000 and 17 at 60,000: (17 x 60,000 + 18 x 20,000) / 35 / 12 = 3,285; 1,157.40 + 0.32 x 1,999 = 1,797
+  expect(best(20000, 50, { incomeA: 60000, retireAgeA: 67 }).monthly).toBe(1800);
+  expect(ssEstimateAnswer({ ...base, ...retired }, 'A', { pay: 70000, to: 60 }).set).toStrictEqual({ ssMonthlyA: 2600, ssBenefitBasisA: 'pia' });
   // The other tax year's figures: 1,206 + 0.32 x (7,083 - 1,340) = 3,043.76
   w.setTaxYear(2027);
   expect(at({}).monthly).toBe(3050);
