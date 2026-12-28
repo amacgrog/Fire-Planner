@@ -173,7 +173,8 @@ A button, never filled in by itself, in the setup and under `#ssMonthlyA/B` (`sr
 tax year's `bendPoints`, as if earned from age 22 to the retirement age, 35 years at most of 35 counted; under ten years, no pay or already collecting
 gives none. Pay and bend points of the same year put the answer in today's dollars. It writes the amount, to $50, with the basis `'pia'`.
 - **Rough in both directions:** pay that rose faster than average wages, late starts and gaps make it too high; a career that paid more than now, too low.
-- The line under the box is worked out again on each render. When the pay or ages have moved since, the amount stays, and a plan with a setup record
+- Its line sits under the button at the panel's full width (V327: beside it, it took eight lines, and on a phone it covered the setup's buttons).
+- The line is worked out again on each render. When the pay or ages have moved since, the amount stays, and a plan with a setup record
   says so. A plan from before the record does not hold where its amount came from, so there only the button's own amount shows the difference.
 - **Bend points:** ssa.gov refused automated reading, so both years rest on Federal Register notices seen in a search; 2027's was worked out by hand too.
 - Canada has none (proposed, not built): CPP turns on the years worked and on the enhancement phased in from 2019, so it needs its own rules.

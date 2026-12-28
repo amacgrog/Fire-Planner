@@ -68,11 +68,15 @@ async function setup(browser, P, viewport) {
     s = await get(page);
     ok(`${at}: the estimate button writes the amount at full retirement age`, s.ssMonthlyA === 3050 && s.ssBenefitBasisA === 'pia' && s.setupRecord.typical.includes('ssMonthlyA') && s.setupRecord.open.includes('ssStartAgeA'), [s.ssMonthlyA, s.ssBenefitBasisA]);
     const said = await page.textContent('#wizardSsEstimateNoteA');
-    ok(`${at}: and says it is rough, what it assumes and where the real one is`, /^Rough estimate/.test(said) && /from 22 to 60 at about today's pay/.test(said) && said.includes('ssa.gov/myaccount'), said);
+    ok(`${at}: and says what it assumes, with where the real one is above it`, said === "Assumes work from 22 to 60 at about today's pay." && (await page.textContent('label[for="wizardSsMonthlyA"]')).includes('ssa.gov/myaccount'), said);
+    ok(`${at}: the line is under the buttons`, await under(page, '[data-setup-quick="ssA"]', '#wizardSsEstimateNoteA'));
     ok(`${at}: no sideways scroll with it`, !(await wide(page)));
   }
   await page.context().close();
 }
+
+// Whether `below` starts where `above` ends, or lower: neither covers the other.
+const under = (page, above, below) => page.evaluate(([a, b]) => document.querySelector(b).getBoundingClientRect().top >= document.querySelector(a).getBoundingClientRect().bottom, [above, below]);
 
 // A finished plan from before the percent of pay.
 async function oldPlan(browser, P) {
@@ -117,6 +121,7 @@ async function oldPlan(browser, P) {
     await page.evaluate(() => { window.__test_revealField('ssMonthlyA'); });
     ok(`${at}: the estimate is only offered`, (await get(page)).ssMonthlyA === 2000);
     await page.click('#ssEstimateBtnA');
+    ok(`${at}: its line is under it, as wide as the panel`, (await under(page, '#ssEstimateBtnA', '#ssEstimateNoteA')) && (await page.locator('#ssEstimateNoteA').evaluate((el) => el.offsetWidth === el.parentNode.clientWidth)));
     s = await get(page);
     ok(`${at}: the button replaces the amount`, s.ssMonthlyA === 3050 && s.ssBenefitBasisA === 'pia', [s.ssMonthlyA, s.ssBenefitBasisA]);
     await page.click('#undoBtn');

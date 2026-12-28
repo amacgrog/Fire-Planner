@@ -160,7 +160,7 @@ its lists.
 - **The items.** `SETUP_ITEMS` (each country's `core/inputs/setup-items.js`, built with `setup-common-items.js`) and `LEFT_OUT_ITEMS` (shared). An
   item is needed when it applies to the plan now and one of its keys is open, or its value cannot stand (an original mortgage below what is
   owed). `isReady(s)` is "nothing is needed".
-- **Without pay** (US V327 / Canada V181). The retirement age and the yearly saving apply only to somebody `everPaid(p, s, isOpen)`: a main pay, an income
+- **Without pay** (US V328 / Canada V181). The retirement age and the yearly saving apply only to somebody `everPaid(p, s, isOpen)`: a main pay, an income
   change or a second job with pay, or a pay not answered yet. Both engines work every contribution out from the saver's own main pay, so the answers changed
   nothing. The retirement age does count without pay: a partner left "working" gets an employer's health cover nobody has. So while it is open
   and there is no pay, `restRetireAges` (in `answerKeys`) keeps it at the age now, which is "retired" (on a load too, `reopenUnread`); pay given later puts it back where a new
@@ -434,7 +434,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
-  **The yearly budget** (US V327 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
+  **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
   `#planVerdictBudget` above the next one, "About $12,000 a year is left over after tax, costs and saving, and the plan invests it. …" or "Your
   tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …". It is money in less
   money out of the first full working year, read from the run's own row (what goes into cash and the taxable account, or comes out of the
@@ -455,7 +455,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   forced and come off first; an inherited account drawn as the last resort counts. A year with a one-time expense (Canada's RESP
   contributions, inside `lumpExpense`, are not one), another asset bought, the rent-then-buy purchase or a death does not count.
   The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
-- **Partner A in a one-person plan** (US V327 / Canada V181; `core/format/partner-text.js`): a field's label goes through `ownName(label, singlePerson)` where
+- **Partner A in a one-person plan** (US V328 / Canada V181; `core/format/partner-text.js`): a field's label goes through `ownName(label, singlePerson)` where
   a result, the guidance, a warning or an undo entry shows it ("Your Social Security / month"), a CSV column or report row through `bareName`
   ("Age"). A new place that prints a field's label does the same (`test_fresh_budget.js` scans the results, the report and the CSV).
 - **Deferred rendering** (`src/shared/ui/results/render-scheduler.js`, responsiveness PR B). A typed field's `input` event

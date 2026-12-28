@@ -26,7 +26,7 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
     if (open) return '';
     const { from, to } = ssEstimate(state, p);
     if (state['ssMonthly' + p] === e.amount && state['ssBenefitBasis' + p] === 'pia')
-      return `Rough estimate at full retirement age: it takes work from ${from} to ${to} at about today's pay. Replace it with the amount from ssa.gov/myaccount when you can.`;
+      return `Assumes work from ${from} to ${to} at about today's pay.`;
     return marked ? 'A rough estimate made from other pay or ages. Press the button to work it out again.' : '';
   }
   // Part of render().

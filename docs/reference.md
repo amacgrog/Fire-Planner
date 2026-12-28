@@ -9035,7 +9035,7 @@ Detail: `docs/architecture/inputs-and-ui.md` (the moves card and the goal answer
   report say "Retired now". Past 70 the clamp gave 70 where the load gives the age; it now gives the age.
 Detail: `docs/architecture/inputs-and-ui.md` (the setup record), `us-accounts.md`, `canada-accounts.md`, `us-social-security.md`.
 
-## A first-time user's budget (2026-12-28; US V327, Canada V181)
+## A first-time user's budget (2026-12-28; US V328, Canada V181)
 
 Five fixes after a review of the built pages as a new user. No projection of an old plan changed. Built from the owner's list; items 4, 5, 7 and 8 of it are not built.
 - *Leftover pay*: the page said the projection assumes you "keep saving what you entered", while it also invests whatever pay is left over. A
