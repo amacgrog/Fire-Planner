@@ -11,7 +11,7 @@ Enter what is taken from **each paycheck** for health insurance, and how often y
 
 ## Retired and under 65
 
-1. Enter the **full** yearly premium for the household, before any help, in [[Annual pre-65 health insurance premium]]. If you don't know it yet, **Use typical** in the guide or in the list of missing answers fills in {{typical.pre65}} for a couple and half of that for one person: the average for someone aged 60, **before any subsidy**.
+1. Enter the **full** yearly premium for the household, before any help, in [[Annual pre-65 health insurance premium]]. If you don't know it yet, on a new plan **Use typical** in the guide or in the list of missing answers fills in {{typical.pre65}} for a couple and half of that for one person: the average for someone aged 60, **before any subsidy**.
 2. Tick [[Model ACA premium subsidy]] if you'll buy on the marketplace. It is off to begin with. The planner then works out the credit from your income each year.
 3. Leave [[Assume enhanced ACA subsidies return]] off unless you want to test a change in the law.
 
@@ -21,7 +21,7 @@ With low income you may get [Medicaid](term:medicaid) instead. That depends on y
 
 ## From 65
 
-[[Annual Medicare Part B/D + supplement cost]] is for the whole household. **Use typical** fills in {{typical.medicare}} for a couple and half of that for one person: Part B, a drug plan and a supplement. Half is charged to each partner from 65. Higher incomes pay a [surcharge](term:irmaa), which the planner adds itself. It uses your income from **two years earlier**. If you are 63 or older now, tick [[I know my income from the last two years]] and enter it.
+[[Annual Medicare Part B/D + supplement cost]] is for the whole household. On a new plan, **Use typical** fills in {{typical.medicare}} for a couple and half of that for one person: Part B, a drug plan and a supplement. Half is charged to each partner from 65. Higher incomes pay a [surcharge](term:irmaa), which the planner adds itself. It uses your income from **two years earlier**. If you are 63 or older now, tick [[I know my income from the last two years]] and enter it.
 
 ## Long-term care
 

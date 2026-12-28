@@ -43,6 +43,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
       .forEach((el) => (el.hidden = !!state.singlePerson));
     document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'A age';
     document.getElementById('ageAHead').title = state.singlePerson ? '' : "Partner A's age";
+    document.getElementById('taxableHead').textContent = 'Non-registered'; // the shared table's US word
     document.getElementById('ageBHead').hidden = !!state.singlePerson;
     // The rate preset's button removes any change (a negative one too).
     const rateOn = state.fedRateChangePct !== 0;

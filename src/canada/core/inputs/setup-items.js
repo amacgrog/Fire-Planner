@@ -12,7 +12,7 @@ export const SETUP_ITEMS = [
   ...partnerZero('Savings', 'TFSA', 'tfsa'),
   ...partnerZero('Yearly saving', 'Yearly RRSP saving', 'savingRrsp', 'rrspPct'),
   ...partnerZero('Yearly saving', 'Yearly TFSA saving', 'savingTfsa', 'tfsaPct'),
-  setupItem('Place', 'Province or territory you live in', 'province'),
+  setupItem('Place', 'Province you live in', 'province'),
   ...homeItems(),
   ...benefitItems('cpp', 'CPP'),
   ...benefitItems('oas', 'OAS'),

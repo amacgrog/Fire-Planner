@@ -5,7 +5,7 @@ related: reading-results trust save-print-undo
 covers: helpToastClose
 ---
 ### I see no results
-The plan still needs answers. The page lists them: press [[Enter]] beside one, or [[Continue setup]] to go through them in order. **None** and 0 are answers too.
+The plan still needs answers. On a blank plan, press [[Enter your numbers]]. After the first answer the page lists what is missing: press [[Enter]] beside one, or [[Continue setup]] to go through them in order. **None** and 0 are answers too.
 
 ### The verdict changed and I don't know why
 Open the arrow beside **Undo**. It lists your last changes. Go back one at a time.

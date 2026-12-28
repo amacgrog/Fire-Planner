@@ -10,6 +10,7 @@ import { answerInput, dropOldAgeNotes } from './answer-input.js';
 import { sectionOf } from './category-rail.js';
 import { fieldName } from './field-edit.js';
 import { isTyping, noteText } from './field-note.js';
+import { syncContributionControls } from './sync-contribution-controls.js';
 import { moneyText } from '../../core/format/money-text.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { render } from '#country/ui/seam-render';
@@ -29,6 +30,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (!isOpenKey(state, key)) return;
     answerInput(`${fieldName(key)}: ${shownValue(key).replace(/^Age /, '')}`, [key], () => {});
     syncControls();
+    syncContributionControls(); // a saving slider's figure is written there
     render();
     saveInputs();
   }

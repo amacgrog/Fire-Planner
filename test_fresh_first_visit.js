@@ -1,7 +1,7 @@
 // UI check (CI: `npm run test:ui`): a first visit starts blank and shows no result until every needed answer is in. For each question of the
 // setup's table, on a household that uses it, leaving only that one open leaves no result anywhere (the page, window, print, CSV, the status
 // bar, both assistant tools), and answering it brings the results. Then: results taken back by an undo with every background job pending,
-// what is stored and when, two tabs, Start over, an unreadable save, an old plan that shows nothing new, one name for each box, and the
+// what is stored and when, two tabs, Start over, an unreadable save, an old plan that shows nothing new, one name for each renamed box, and the
 // CSV's line about a pension left out.
 //   node test_fresh_first_visit.js
 const { chromium } = require('playwright');

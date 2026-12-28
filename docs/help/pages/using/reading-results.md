@@ -4,7 +4,7 @@ summary: The verdict, the figures under it, the suggestions, and what each one m
 related: start charts f-results trust more-cards
 covers: planVerdict exampleEnterBtn exampleRightBtn movesCard goalsEditBtn guidanceCard reviewEstimatesBtn guidanceMoreBtn unusualAssumptionsBanner moreResultsCard planStatusBar goalsDialog goalsCloseBtn movePreviewBanner movePreviewKeepBtn movePreviewRevertBtn reviewNavNext reviewNavClose unusualToastBtn unusualToastClose
 ---
-The results show once your plan has every answer it needs. Until then the page lists what is missing.
+The results show once your plan has every answer it needs. Until then, once you have started, the page lists what is missing.
 
 ## The verdict
 

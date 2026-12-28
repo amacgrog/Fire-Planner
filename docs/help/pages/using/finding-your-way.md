@@ -14,10 +14,10 @@ The strip of icons on the left holds the inputs, in eleven sections: [[Profile]]
 
 The results come first. Two buttons stay at the bottom:
 
-- [[Edit inputs]] opens a grid of the sections. On a new plan, each tile says how many answers it still needs. Inside a section, **‹** and **›** go to the next one, and [[Results]] takes you back.
+- [[Edit inputs]] opens a grid of the sections. On a new plan, once you have said whether it is for one person or a couple, a tile says how many answers its section still needs. Inside a section, **‹** and **›** go to the next one, and [[Results]] takes you back.
 - [[Explore]] opens a grid of the tools and tables, once your plan has all its answers. A dimmed tile says what has to be on before it shows.
 
-The **⋯** button at the top holds [[Get started]], [[See an example]], light or dark, the dollar view, [[Print report]], [[Export CSV]] and [[Start over]]. Your phone's back gesture works on every screen.
+The **⋯** button at the top holds [[Get started]], [[See an example]], light or dark, the dollar view, [[Print report]], [[Export CSV]], [[Help]] and [[Start over]]. Your phone's back gesture works on every screen.
 
 ## Find a box by name
 

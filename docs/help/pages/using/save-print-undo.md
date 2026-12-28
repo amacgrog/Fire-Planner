@@ -18,7 +18,7 @@ Every change is kept in this browser, on this device, also while the plan is onl
 
 [[Undo]] takes back the last change. The arrow beside it lists the last 50: click one to go back to just before it. [[Redo]] is in the same list. Ctrl+Z and Ctrl+Y work too (Cmd+Z and Cmd+Shift+Z on a Mac). The list is lost when you reload the page.
 
-Print and Export CSV need a finished plan. While answers are missing, they are dimmed and say how many.
+Print and Export CSV need a finished plan. While answers are missing, they are dimmed. Press one to see how many.
 
 ## Print
 

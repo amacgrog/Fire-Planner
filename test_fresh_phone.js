@@ -111,7 +111,6 @@ async function firstVisit(browser, P, viewport) {
   ok(`${at}: a tap on Explore says why, in view`, note !== null && /needs \d+ more answers before/.test(note.text) && note.inView, note);
 
   await boxSizes(page, `${at}, blank`);
-  if (await page.locator('#planNote .plan-note-close').count()) await page.tap('#planNote .plan-note-close');
 
   // Everything open, a homeowner couple: the setup's boxes are measured, then its long steps.
   await page.tap('#setupStartBtn');
@@ -210,6 +209,26 @@ async function finished(browser, P, viewport) {
   // The last answer gives Explore back, takes the counts off and removes the note about what was missing.
   await tapExplore(page);
   await finishedPlan(page, RECORD);
+  // Two answers to go: the note follows the count, goes with a change of screen, and goes with the last answer.
+  const noteText = () => page.evaluate(() => document.getElementById('planNote')?.textContent ?? '');
+  await page.evaluate((r) => {
+    window.__test_replaceState({ ...window.__test_getState(), setupRecord: { ...r, open: ['spending', 'cash'] } });
+    window.__test_showState();
+  }, RECORD);
+  await tapExplore(page);
+  ok(`${at}: the note counts two`, /needs 2 more answers before/.test(await noteText()), await noteText());
+  await page.tap('#editInputsBtn');
+  ok(`${at}: the note goes with a change of screen`, (await noteText()) === '', await noteText());
+  await page.tap('#gridBackBtn');
+  await tapExplore(page);
+  await page.locator('#setupRows [data-item="cash"]').getByRole('button', { name: /None/ }).tap();
+  ok(`${at}: the note follows the count`, /needs 1 more answer before/.test(await noteText()), await noteText());
+  await page.evaluate(() => {
+    const st = window.__test_getState();
+    window.__test_replaceState({ ...st, setupRecord: { ...st.setupRecord, open: [] } });
+    window.__test_showState();
+  });
+  ok(`${at}: the note goes with the last answer`, (await noteText()) === '', await noteText());
   const after = () => page.evaluate(() => ({ dim: document.getElementById('exploreBtn').hasAttribute('aria-disabled'), counts: [...document.querySelectorAll('.tile-count')].map((e) => e.textContent).join(''), note: document.getElementById('planNote')?.textContent ?? '' }));
   let s = await after();
   ok(`${at}: Explore works, no counts, no stale note`, !s.dim && s.counts === '' && !/more answers? before/.test(s.note), s);
@@ -223,7 +242,7 @@ async function finished(browser, P, viewport) {
 
   // The setup's long steps with every box showing.
   await page.evaluate(() => {
-    const st = window.__test_getState();
+    const st = { ...window.__test_getState() };
     for (const k of ['roth401kA', 'roth401kB', 'rothIraA', 'rothIraB']) if (k in st) st[k] = 20000;
     for (const k of ['k401PctA', 'k401PctB', 'iraPctA', 'iraPctB', 'rrspPctA', 'rrspPctB', 'tfsaPctA', 'tfsaPctB']) if (k in st) st[k] = 30;
     window.__test_replaceState(st);
@@ -244,7 +263,7 @@ async function finished(browser, P, viewport) {
   // An old plan has no record: nothing new on it.
   await page.evaluate(() => {
     document.getElementById('wizardXBtn').click();
-    const st = window.__test_getState();
+    const st = { ...window.__test_getState() };
     delete st.setupRecord;
     window.__test_replaceState(st);
     window.__test_showState();
@@ -254,9 +273,45 @@ async function finished(browser, P, viewport) {
   await ctx.close();
 }
 
+// The phone held sideways leaves the least room: every box still shows, and a saving slider answered with its button shows its figure.
+async function sideways(browser, P) {
+  const ctx = await phoneContext(browser, { width: 740, height: 360 }),
+    page = await openPlanner(browser, P, { context: ctx, ok, label: P.name });
+  await findControls(page);
+  await page.evaluate(() => {
+    window.__test_replaceState({ ...window.__test_getState(), singlePerson: false, setupRecord: { ...window.__test_getState().setupRecord, open: window.__test_getState().setupRecord.open.filter((k) => k !== 'singlePerson') } });
+    window.__test_showState();
+  });
+  const hidden = [];
+  const items = await page.evaluate(() => [...document.querySelectorAll('#setupRows .setup-row')].map((r) => r.dataset.item));
+  for (const id of items) {
+    await page.locator(`#setupRows [data-item="${id}"]`).getByRole('button', { name: /^Enter/ }).tap();
+    await page.waitForTimeout(40);
+    await settled(page);
+    const r = await page.evaluate(() => {
+      const b = document.activeElement.getBoundingClientRect();
+      let top = 0;
+      for (const sel of ['#planStatusBar', '.panel-title', '.field-search-wrap']) top = Math.max(top, document.querySelector(sel).getBoundingClientRect().bottom);
+      return { top: b.top - top, room: (document.getElementById('sectionNav').getClientRects()[0]?.top ?? innerHeight) - b.bottom };
+    });
+    if (r.top < 0 || r.room < 0) hidden.push({ id, ...r });
+    await page.evaluate(() => window.__test_openSection(null));
+  }
+  ok(`${P.name} 740x360: Enter shows every box`, items.length > 20 && hidden.length === 0, hidden);
+  // A saving slider's None shows at once.
+  const key = P.name === 'US' ? 'k401PctA' : 'rrspPctA';
+  await page.locator(`#setupRows [data-item="${P.name === 'US' ? 'saving401kA' : 'savingRrspA'}"]`).getByRole('button', { name: /^Enter/ }).tap();
+  await settled(page);
+  await page.locator(`.range-field:has(#${key}) > .keep-btn`).tap();
+  const shown = await page.locator(`#${key}Out`).textContent();
+  ok(`${P.name}: a saving slider answered with its button shows its figure`, shown !== '' && shown !== 'Not set', shown);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(SCREENS.flatMap((viewport) => PLANNERS.map(async (P) => { await finished(browser, P, viewport); await firstVisit(browser, P, viewport); })));
+  await Promise.all(PLANNERS.map((P) => sideways(browser, P)));
   await browser.close();
   done();
 })().catch((e) => {

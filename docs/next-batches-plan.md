@@ -11167,8 +11167,11 @@ its revised recommendations). No `defaults` value, projection or row changed.
 - **Long steps**, everything open, before and after, px at 390: US step 2 1,726 to 1,271, step 5 1,544 to 1,307; Canada step 5 1,780 to 1,504. At 320: US step 2
   1,897 to 1,514, Canada step 5 1,981 to 1,777. No step was split (owner). A first layout with the hint in the name's column was longer than before at 360 px.
 - **Names (owner):** the sidebar took the setup's: Home value, Mortgage still owed, Original mortgage, Mortgage length; Canada's Taxable brokerage is
-  Non-registered account. Old plans see them too. The field search still finds the old names.
+  Non-registered account, also in the tooltips, the method notes, the timeline table and the report. Old plans see them too. The field search still finds the old names.
 - **CSV (owner):** Canada's opens with a line while a pension is left out. The year table does not: the verdict above it says it.
+- **Reviews (Opus, Fable):** the badges were not bumped, six Canadian texts still said taxable, nine help sentences were untrue for a blank or an old plan, the note's
+  checks could not fail, and a saving slider answered "None" went on saying "Not set" (since PR 2). All fixed. Not reproduced: a box landing off the screen on a
+  phone held sideways; `test_fresh_phone.js` holds it for every box at 740 x 360.
 - **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
 
 ## Verification backlog (primary sources, to do at the end)
