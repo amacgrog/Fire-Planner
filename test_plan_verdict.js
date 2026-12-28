@@ -360,7 +360,12 @@ async function runEarly(browser, file) {
   assert(/^Retired now, your savings run out at age \d+\. Your home's value then fills the gaps, and your plan lasts through age 95\. /.test(small.text) && /, home fills the gaps/.test(small.bar), file + ': the home pays a small share: ' + small.text + ' / ' + small.bar);
   // The savings end in the plan's last year: no "from then on".
   const last = await open({ ...pensioner, spending: 60000, lifeExpectancyA: 71, cash: 60000 }, 'tight');
-  assert(/^Retired now, your savings run out during the plan's last year, age 71\. Your home's value covers the rest\. /.test(last.text), file + ': the last year: ' + last.text);
+  assert(/^Retired now, your savings run out during the plan's last year, age 71\. Your home's value covers the rest\. /.test(last.text) && /, home covers the rest/.test(last.bar), file + ': the last year: ' + last.text + ' / ' + last.bar);
+  // An HSA left when the savings end is not savings that come back: the home still pays most of every year.
+  if (file === 'Planner_US.html') {
+    const hsa = await open({ ...pensioner, ageA: 66, retireAgeA: 66, cash: 60000, spending: 50000, homeValue: 2500000, ssMonthlyA: 1000, ssStartAgeA: 67, hsaEnabled: true, hsaBalanceA: 30000 }, 'tight');
+    assert(/From then on you live off your home's value/.test(hsa.text) && /, then the home/.test(hsa.bar), file + ': an HSA left over: ' + hsa.text + ' / ' + hsa.bar);
+  }
   if (file === 'Planner_Canada.html') {
     // Locked-in money that opens later: the bar says "available" as the sentence does.
     const lif = await open({ ...retired, lockedA: 400000, lockedStartAgeA: 66 }, 'tight');
