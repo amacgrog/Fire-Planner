@@ -283,24 +283,24 @@
  },
  "surfaces": {
   "std default": {
-   "textHash": "a4746954805eb975",
-   "textLength": 32999,
+   "textHash": "e5d93af549d5abd3",
+   "textLength": 33283,
    "projectionHash": "7a047fb70257e770",
    "rowsHash": "63e6ce1e7c563f14",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "0739972e957d4889",
-   "textLength": 32847,
+   "textHash": "2c876e7609c43d63",
+   "textLength": 32993,
    "projectionHash": "fe3668a275be287c",
    "rowsHash": "d957a247c5ca96d9",
    "histSuccess": "94%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "b6e2ed64c2e830d5",
-   "textLength": 34509,
+   "textHash": "e2cb7e7619668299",
+   "textLength": 34655,
    "projectionHash": "6eb58e6093a2c0b9",
    "rowsHash": "fdf239cd7d014484",
    "histSuccess": "56%",
@@ -1137,12 +1137,11 @@
    ],
    "hiddenNowVisible": [
     "movesCard",
-    "planVerdictContrib",
     "planVerdictGauge"
    ],
    "hiddenNowHidden": [],
-   "domHash": "7f236ad6ce18",
-   "reloadDomHash": "7f236ad6ce18",
+   "domHash": "b1ea6eda956c",
+   "reloadDomHash": "b1ea6eda956c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1160,12 +1159,11 @@
    ],
    "hiddenNowVisible": [
     "movesCard",
-    "planVerdictContrib",
     "planVerdictGauge"
    ],
    "hiddenNowHidden": [],
-   "domHash": "754a626314c2",
-   "reloadDomHash": "754a626314c2",
+   "domHash": "0d97f76a3d57",
+   "reloadDomHash": "0d97f76a3d57",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3015,8 +3013,7 @@
    ],
    "hiddenNowVisible": [
     "cppWidowedField",
-    "movesCard",
-    "planVerdictContrib"
+    "movesCard"
    ],
    "hiddenNowHidden": [
     "ageBHead",
@@ -3025,8 +3022,8 @@
     "rrspPctBField",
     "survivorGroup"
    ],
-   "domHash": "12fdf3744c91",
-   "reloadDomHash": "12fdf3744c91",
+   "domHash": "784b35d36c98",
+   "reloadDomHash": "784b35d36c98",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []

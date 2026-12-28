@@ -160,6 +160,11 @@ its lists.
 - **The items.** `SETUP_ITEMS` (each country's `core/inputs/setup-items.js`, built with `setup-common-items.js`) and `LEFT_OUT_ITEMS` (shared). An
   item is needed when it applies to the plan now and one of its keys is open, or its value cannot stand (an original mortgage below what is
   owed). `isReady(s)` is "nothing is needed".
+- **Without pay** (US V327 / Canada V181). The retirement age and the yearly saving apply only to somebody `everPaid(p, s, isOpen)`: a main pay, an income
+  change or a second job with pay, or a pay not answered yet. Both engines work every contribution out from the saver's own main pay, so the answers changed
+  nothing. The retirement age does count without pay: a partner left "working" gets an employer's health cover nobody has. So while it is open
+  and there is no pay, `restRetireAges` (in `answerKeys`) keeps it at the age now, which is "retired" (on a load too, `reopenUnread`); pay given later puts it back where a new
+  plan's rests and asks again. The setup hides the saving boxes and says why (`matchNote`, `[data-retire-note]`).
 - **Benefits.** The amount alone does not answer Social Security, CPP or OAS. "None" answers only the amount, so an amount given later asks for
   the start age.
 - **Two boxes, one question (US V326 / Canada V180).** An item with `by` = `{ mode, kind, key }` (the 401(k), IRA and RRSP savings) can be answered as
@@ -211,6 +216,12 @@ ones). **An unfinished plan shows no result anywhere.**
   is in the list there is no None (it would delete the row).
 - **The employer match in dollars** (`inputs/match-note.js`, `core/format/match-text.js`, `yearlyMatch`): a line under the sidebar's and the setup's
   box, with a warning past 15% of pay ("50% up to 6%" is 3, not 50). Drawn beside `renderSetupMarks()`, on old plans too.
+- **A yearly cost per month** (`renderMonthlyNotes`, same file; `core/format/budget-text.js`): under yearly spending, home insurance and home upkeep, in
+  the sidebar and the setup. Spending under a tenth of the pay still earned and under $15,000 also gets a warning, "This box is for a whole
+  year: …". Both lines are the planner's own, not sourced figures. No pay, no warning.
+- **A press that moves its own button** (`inputs/press-then-leave.js`, wired to `#wizardModal`). Leaving a box runs its `change`, which can show a row
+  or a note and push the button below it away between press and release, so the click fell on nothing. The press now keeps the box, and the click
+  leaves it before the button's own listener runs. Test such a button with a tap at fixed coordinates: Playwright's `tap()` waits for it to rest.
 - **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a button for where it rests ("Retire at 55", "None"); a left-out one
   says "Not included"; the group line counts what it needs. `syncSetup()` runs at the end of both sync functions, `renderSetupMarks()` in both
   `render()`s. On an old plan both do nothing. The phone's Edit inputs tiles count what each section needs (`countTiles`, `.tile-count`), once the
@@ -423,6 +434,14 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
+  **The yearly budget** (US V327 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
+  `#planVerdictBudget` above the next one, "About $12,000 a year is left over after tax, costs and saving, and the plan invests it. …" or "Your
+  tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …". It is money in less
+  money out of the first full working year, read from the run's own row (what goes into cash and the taxable account, or comes out of the
+  savings), in today's dollars, under $500 not said. The tax is the row's own, with what a short year's draws cost. A stub year, a year with a one-off, the year
+  a partner's pay stops, and a year whose tax is not only the pay's (an RMD, an inherited account's payout, a Roth conversion, an RRSP meltdown, stock sold to build bonds: `taxedBesidesPay`) are passed over; past
+  the third row there is no line. "Your income" when something besides pay comes in. When it says the pay falls short, the contributions'
+  line below says only what that costs in penalties. Both are hidden under a market scenario. `setupWarning(run)` gives the same two lines to the setup, the budget only once `planReady()`.
   **Contributions paid for by withdrawals** (W6; `contributionDraws(rows, inputs)`, `core/analysis/contribution-draws.js`): the line
   `#planVerdictContrib` under the history line, "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because
   pay doesn't cover both. Early-withdrawal penalties in those years come to about $42K. Try lower contributions." (the penalty over $500 in
@@ -436,6 +455,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   forced and come off first; an inherited account drawn as the last resort counts. A year with a one-time expense (Canada's RESP
   contributions, inside `lumpExpense`, are not one), another asset bought, the rent-then-buy purchase or a death does not count.
   The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
+- **Partner A in a one-person plan** (US V327 / Canada V181; `core/format/partner-text.js`): a field's label goes through `ownName(label, singlePerson)` where
+  a result, the guidance, a warning or an undo entry shows it ("Your Social Security / month"), a CSV column or report row through `bareName`
+  ("Age"). A new place that prints a field's label does the same (`test_fresh_budget.js` scans the results, the report and the CSV).
 - **Deferred rendering** (`src/shared/ui/results/render-scheduler.js`, responsiveness PR B). A typed field's `input` event
   (number fields in `field-listeners.js`, list-row boxes in `dynamic-list-editing.js`, the safe-withdrawal-rate box in
   `headline-tiles.js`) calls `scheduleRender(el)`, which waits for a pause (150 ms still for a range slider, 400 ms without a
@@ -1576,7 +1598,7 @@ of an account that holds something), what you put away each year (`[data-setup-s
 "What are you trying to decide?". Loans are entered in the sidebar: Add leaves the setup, and the panel's Continue setup, the phone's Back to setup (`offerSetupReturn`) and its back gesture come back to
 that step (`continueWizard`). `[data-setup-quick]` holds an item's quick answers. Next is never blocked; steps 1 to 5 offer a quiet "Save and close", step 6 "Done",
 which lands on the list while something is missing, on the verdict the first time the results show, and else as below. The one figure it works out is the
-contribution warning (`paintWarning`, `contributionWarning(run)`). Every input names the sidebar control
+budget and contribution lines (`paintWarning`, `setupWarning(run)`). Every input names the sidebar control
 it proxies in `data-wizard-mirror`, so the mirrors, the value sync in `syncControls` and the step count are all markup, not lists in code.
 On the home step `#wizardTenure` clicks the real Own / Rent / Buy later button, a field with `data-wizard-when` shows only for the
 housing it names (`loan`: an owner with a mortgage left), and the state or province list opens on a "Choose (the example: ...)" line while

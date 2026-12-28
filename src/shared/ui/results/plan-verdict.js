@@ -5,6 +5,8 @@ import { failedYearsText, historyLine, shortButHeldUp, stillWorkingAt, successPe
 import { compact } from '../../core/format/numbers.js';
 import { retiringText } from '../../core/format/retire-text.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
+import { budgetText } from '../../core/format/budget-text.js';
+import { yearlyBudget } from '../../core/analysis/yearly-budget.js';
 import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
 import { displayRoom, historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
@@ -19,7 +21,7 @@ import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
   // homeDrawAge, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
-  // contributions, scenarioText, retiring }; contributions = contributionDraws of the run's rows up to the first run-out age; whileWorking = somebody still works in the
+  // contributions, budget, scenarioText, retiring }; budget = yearlyBudget of the run's rows; contributions = contributionDraws of the run's rows up to the first run-out age; whileWorking = somebody still works in the
   // year the savings (or the money) run out; returnRate is the
   // plan's own, for the history line; debtLeft (today's dollars, 0 with none) and
   // debtExceedsAssets are projectionVerdict's (feedback B5); shown = displayRoom(room), byHistory = the historical rate alone set the
@@ -88,6 +90,7 @@ import { stateContextFor } from './state-context.js';
       returnRate: state.returnRate,
       // The years after the run-out are left out: there is nothing left then for lower contributions to protect.
       contributions: contributionDraws(selected.rows.filter((r) => r.age <= runOutAge), state),
+      budget: yearlyBudget(selected.rows, state),
       scenarioText,
       retiring: retiringText(state),
     };
@@ -106,19 +109,25 @@ import { stateContextFor } from './state-context.js';
 
   // The line for contributions paid for by withdrawals (first-time user fixes, W6): `d` is contributionDraws' { from, to, penalty }.
   // Only a penalty (the US) makes lower contributions worth advising. For a couple the ages are on the verdict's scale, whose partner is named once: "From B's age 36 to 59".
-  function contributionsText(scale, d) {
+  // `told`: the budget line above it says already that the pay does not cover it all, so only the penalty is left to say ('' without one).
+  function contributionsText(scale, d, told) {
     const one = d.from === d.to,
-      when = one ? `At ${scaledAgeText(scale, d.from)}` : `From ${scaledAgeText(scale, d.from)} to ${d.to + scale.shift}`,
-      penalty = d.penalty > 500 ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} come to about ${compact(d.penalty)}. Try lower contributions.` : '';
-    return `${when} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${penalty}`;
+      ages = `${scaledAgeText(scale, d.from)}${one ? '' : ` to ${d.to + scale.shift}`}`,
+      cost = `come to about ${compact(d.penalty)}. Try lower contributions.`,
+      costly = d.penalty > 500;
+    if (told) return costly ? `Early-withdrawal penalties ${one ? 'at' : 'from'} ${ages} ${cost}` : '';
+    return `${one ? 'At' : 'From'} ${ages} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${costly ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} ${cost}` : ''}`;
   }
 
-  // The same line for the setup, from one projection of the plan as typed so far: '' without such years.
-  export function contributionWarning(run) {
+  // The same lines for the setup, from one projection of the plan: '' without anything to say. The yearly budget is a result, so it waits for
+  // a finished plan; the contributions' line is there as soon as what it rests on is.
+  export function setupWarning(run) {
     const end = run.depletedAge || Infinity,
-      d = contributionDraws(run.rows.filter((r) => r.age <= end), state);
-    return d === null ? '' : contributionsText(ageScale(state), d);
+      d = contributionDraws(run.rows.filter((r) => r.age <= end), state),
+      budget = planReady() ? yearlyBudget(run.rows, state) : null;
+    return [budgetText(budget), d === null ? '' : contributionsText(ageScale(state), d, isShort(budget))].filter(Boolean).join(' ');
   }
+  const isShort = (budget) => budget !== null && budget.amount < 0;
 
   // Paints the verdict block from lastVerdict and the historical rate; computes nothing.
   export function paintPlanVerdict() {
@@ -178,9 +187,12 @@ import { stateContextFor } from './state-context.js';
     }
     document.getElementById('planVerdictHist').innerHTML = hist;
     // Not inside a market scenario: the scenario, not the plan, may be what the pay does not cover.
-    const contrib = document.getElementById('planVerdictContrib');
-    contrib.hidden = v.contributions === null || v.scenarioText !== null;
-    contrib.textContent = contrib.hidden ? '' : contributionsText(v.scale, v.contributions);
+    const lines = v.scenarioText !== null ? ['', ''] : [budgetText(v.budget), v.contributions === null ? '' : contributionsText(v.scale, v.contributions, isShort(v.budget))];
+    ['planVerdictBudget', 'planVerdictContrib'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.textContent = lines[i];
+      el.hidden = lines[i] === '';
+    });
   }
 
   // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it (or to the
@@ -324,7 +336,7 @@ import { stateContextFor } from './state-context.js';
       gaugePinned = false;
       document.getElementById('planVerdictGauge')?.remove();
       document.getElementById('planVerdict').dataset.verdict = '';
-      for (const id of ['planVerdictWord', 'planVerdictText', 'planVerdictHist', 'planVerdictContrib']) document.getElementById(id).textContent = '';
+      for (const id of ['planVerdictWord', 'planVerdictText', 'planVerdictHist', 'planVerdictBudget', 'planVerdictContrib']) document.getElementById(id).textContent = '';
     });
     const box = document.getElementById('planVerdict');
     const onRoom = (e) => e.target.closest?.('.verdict-room');

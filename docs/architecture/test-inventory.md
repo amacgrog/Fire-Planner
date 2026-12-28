@@ -607,6 +607,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/contribution-draws.test.js` (Vitest, in `npm test`, both projects, counted: 47 US / 45 Canada; first-time user fixes, W6) —
   `contributionDraws` on hand-made rows: the ages and the summed penalty, today's dollars, a dollar or less, retirement (part-way too, either
   partner), one-off costs, forced payouts, a LIF, the FHSA, a death; and on engine rows the rent-then-buy year and (US) an inherited IRA.
+- `tests/unit/shared/yearly-budget.test.js` (Vitest, in `npm test`, both projects, counted: 53 US / 51 Canada) — `yearlyBudget` on the engines' own rows (left over is what
+  goes into savings, missing is what comes out of them; the years passed over, one taxed on more than pay included; one earner; other income), the sentences and thresholds of
+  `budget-text.js`, and `partner-text.js`.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
 - `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 43 US / 25 Canada; fractional-age
@@ -863,6 +866,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   "Choose" picked again, a refused age; the notes and words the setup, the sidebar and the assumptions list show; and what must not stay
   after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab);
   a blank loan that answers nothing, the match in dollars, the verdict clear of the top bar after Done, the timeline table's account names.
+- `test_fresh_budget.js` — what a first-time user is told about a plan that does not add up (both planners, at 390 and 1280 px): the yearly budget line under the
+  verdict and on the setup's last step, against the projection's own row; the amounts per month and the warning; a press at fixed coordinates, by
+  finger and mouse, on a button that leaving the box above it moves; no retirement age or saving asked without pay, until pay is given; no
+  "Partner A" in a one-person plan's results, guidance, report or CSV. In `SHOW_ALL_OFF` and `EXAMPLE_START_OFF`.
 - `test_fresh_phone.js` — a first visit by touch (both planners, 390 x 844, 360 x 640 and 320 x 568): 16 px boxes in every section and setup step, Explore
   waiting with its reason, Enter on every missing answer landing clear of the bars with the focus on its control, the tiles' counts, a scroll and a tap on an
   unset slider, the setup's rows and the height of its long steps, no counts and a working Explore on an old plan, at 740 x 360 Enter on every box, and the setup by touch: the back gesture through its steps, the way back from the loans, the pension boxes, the match line and
@@ -1205,7 +1212,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/helpers/hold-guidance.js` (`node -r`) into every script but its `HOLD_OFF` ones (`test_guidance.js`,
   `test_guidance_answers.js`, `test_part_year_retirement.js` and two `test_fresh_*.js`, whose checks are about the jobs themselves): it wraps Playwright's `launch` so every context the
   script opens sets `globalThis.__testHoldGuidance = true` before the page runs, and the two guidance jobs wait for the script's
-  `__test_flushGuidance()` instead of running on their timers. In the same way it preloads `tests/helpers/show-all-sections.js` into every script but its `SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_phone_first_screen.js` and four `test_fresh_*.js`, which test the real section filter and the phone's real start): every input section is displayed, so a fill or click on a field outside the open section does not wait its 30 s timeout; a single-script run of any other root script needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`. A script that fails with a 30 s timeout on a sidebar field is fixed in the script, not by adding it to `SHOW_ALL_OFF`. The runner also preloads `tests/helpers/check-state-writes.js` into every
+  `__test_flushGuidance()` instead of running on their timers. In the same way it preloads `tests/helpers/show-all-sections.js` into every script but its `SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_phone_first_screen.js` and six `test_fresh_*.js`, which test the real section filter and the phone's real start): every input section is displayed, so a fill or click on a field outside the open section does not wait its 30 s timeout; a single-script run of any other root script needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`. A script that fails with a 30 s timeout on a sidebar field is fixed in the script, not by adding it to `SHOW_ALL_OFF`. The runner also preloads `tests/helpers/check-state-writes.js` into every
   script (the `HOLD_OFF` ones too): it sets `globalThis.__testCheckStateWrites = true` in each context, so the edit module's
   `absorbOutsideWrites` logs and throws `state written outside applyEdit: <keys>` (after absorbing it), counts the keys, and writes
   `$STATE_WRITES_DIR/<script>.json`; after the run the runner prints `state writes outside applyEdit:` with one line

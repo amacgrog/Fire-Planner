@@ -1,5 +1,6 @@
 // The guidance card: goal chips, the fields worth filling in next, and the background job that measures them
 
+import { ownName } from '../../core/format/partner-text.js';
 import { IMPACT_RULES, fieldImpact, impactSetup, shownImpact } from '../../core/analysis/field-impact.js';
 import { compact } from '../../core/format/numbers.js';
 import { withoutInertListKeys } from '../../core/inputs/lists.js';
@@ -82,6 +83,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   }
 
   // A field's name as the sidebar shows it: the label's own text plus its no-wrap last word, never the info button's text.
+  // In a one-person plan without "Partner A".
   function fieldLabel(id) {
     const label = document.querySelector(`label[for="${id}"]`);
     if (!label) return id;
@@ -93,7 +95,7 @@ import { storeContext } from '#country/core/seam-storeContext';
           if (c.nodeType === Node.TEXT_NODE) text += c.textContent;
         });
     });
-    return text.trim() || id;
+    return ownName(text.trim(), state.singlePerson) || id;
   }
 
   // The counted ids a person can see (no [hidden] ancestor), and of those the ones in the goals' scope that can get a figure,
@@ -198,7 +200,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   }
 
   function whyText(r) {
-    if (r.reason !== null) return r.reason;
+    if (r.reason !== null) return ownName(r.reason, state.singlePerson);
     if (r.impact !== null) return `about ±${compact(r.impact)}/yr on your spending room`;
     if (shown.setup === null) return 'effect not measured';
     return job !== null ? 'measuring…' : 'not measured yet';

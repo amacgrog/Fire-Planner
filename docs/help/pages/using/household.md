@@ -11,9 +11,9 @@ A new plan first asks [[Who is this plan for?]] Choose [[One person]] or [[A cou
 
 ## How you file
 
-- [[MFJ]] means married filing jointly: one tax return for both of you.
+- [[Married filing jointly]] (MFJ) means one tax return for both of you.
 - [[Two single filers]] is for a couple who aren't married. Each of you files alone.
-- [[Start single, then file MFJ]] is for a couple who will marry. Enter Partner A's age in that year.
+- [[Start single, then file jointly]] is for a couple who will marry. Enter Partner A's age in that year.
 
 The planner has no “married filing separately”. A person with a child who qualifies is treated as head of household automatically.
 

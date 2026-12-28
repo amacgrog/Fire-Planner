@@ -9034,3 +9034,19 @@ Detail: `docs/architecture/inputs-and-ui.md` (the moves card and the goal answer
   the age ran the clamp, never an edit of the retirement age. Both do now, the box says why, and the verdict, summaries, scenarios and
   report say "Retired now". Past 70 the clamp gave 70 where the load gives the age; it now gives the age.
 Detail: `docs/architecture/inputs-and-ui.md` (the setup record), `us-accounts.md`, `canada-accounts.md`, `us-social-security.md`.
+
+## A first-time user's budget (2026-12-28; US V327, Canada V181)
+
+Five fixes after a review of the built pages as a new user. No projection of an old plan changed. Built from the owner's list; items 4, 5, 7 and 8 of it are not built.
+- *Leftover pay*: the page said the projection assumes you "keep saving what you entered", while it also invests whatever pay is left over. A
+  single person with $85,000 of pay and $30,000 of spending puts in about $10,000 a year more than they typed. The verdict now says how much,
+  from the run's own row, and says a shortfall as plainly.
+- *A month's figure in a yearly box*: $3,500 read as Comfortable with a huge margin. The monthly amount is shown and a warning comes under a tenth of the
+  pay and $15,000. Both lines are the planner's own.
+- *A tap that did nothing*: typing in Roth IRA and tapping "None in the ones left blank" shows the Roth basis row on leaving the box, which moved the button
+  59 to 100 px between press and release. Fixed for every button in the setup.
+- *Questions without pay*: no retirement age and no yearly saving asked. The unasked retirement age is the age now: with the slider's 55 a partner without pay
+  counted as working and the plan gave them an employer's health cover. So such a new plan can show higher health costs than when 55 was typed.
+- *Not built*: a rough Social Security amount for somebody already retired. It needs two answers, the last pay and the age work stopped, in the setup and
+  the sidebar.
+Detail: `docs/architecture/inputs-and-ui.md` (the setup record; the yearly budget).

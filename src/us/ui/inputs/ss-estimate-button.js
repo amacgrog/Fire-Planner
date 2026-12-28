@@ -3,6 +3,7 @@
 import { answerEstimate, estimateFor, isOpenKey } from '../../../shared/core/inputs/setup-record.js';
 import { SETUP_ITEMS } from '../../core/inputs/setup-items.js';
 import { moneyText } from '../../../shared/core/format/money-text.js';
+import { ownName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 import { answerBy } from '../../../shared/ui/plans/setup-panel.js';
 import { ssEstimate } from '../../core/inputs/ss-estimate.js';
@@ -15,8 +16,10 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
       open = isOpenKey(state, 'ssMonthly' + p),
       marked = state.setupRecord?.typical.includes('ssMonthly' + p) === true;
     if (e === null) {
+      // Without pay the retirement age is not asked for, so there is nothing to wait for.
+      const noPay = !isOpenKey(state, 'income' + p) && !(state['income' + p] > 0);
       if (!open) return marked ? 'A rough estimate made from other pay or ages. Use the amount on your statement.' : '';
-      return ['income', 'age', 'retireAge'].some((k) => isOpenKey(state, k + p))
+      return !noPay && ['income', 'age', 'retireAge'].some((k) => isOpenKey(state, k + p))
         ? 'Once the pay and the ages are in, a button here gives a rough estimate.'
         : 'There is no pay or too little work in the plan to estimate from: use the amount on your statement.';
     }
@@ -41,5 +44,5 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
   }
   export function wireSsEstimate() {
     for (const p of ['A', 'B'])
-      document.getElementById('ssEstimateBtn' + p).addEventListener('click', () => answerBy(`Partner ${p} Social Security: a rough estimate`, (s) => answerEstimate(s, 'ss' + p)));
+      document.getElementById('ssEstimateBtn' + p).addEventListener('click', () => answerBy(ownName(`Partner ${p} Social Security: a rough estimate`, state.singlePerson), (s) => answerEstimate(s, 'ss' + p)));
   }
