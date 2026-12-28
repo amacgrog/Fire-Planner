@@ -78,6 +78,111 @@ async function setup(browser, P, viewport) {
 // Whether `below` starts where `above` ends, or lower: neither covers the other.
 const under = (page, above, below) => page.evaluate(([a, b]) => document.querySelector(b).getBoundingClientRect().top >= document.querySelector(a).getBoundingClientRect().bottom, [above, below]);
 
+// Somebody who used to earn more (US): two boxes give a rough Social Security estimate, in the setup and the sidebar. They are not in the plan.
+async function bestYears(browser, P, size) {
+  const at = `${P.name}, no pay at ${size.width}`;
+  const page = await openPlanner(browser, P, { viewport: size, ok, label: at });
+  await page.click('#setupStartBtn');
+  await page.click('#wizardCoupleBtn');
+  for (const [id, v] of [['AgeA', 63], ['AgeB', 60], ['IncomeA', 0], ['IncomeB', 50000], ['RetireAgeB', 65], ['Spending', 40000]]) await fill(page, '#wizard' + id, v);
+  for (let i = 0; i < 4; i++) await page.click('#wizardNextBtn');
+  const inSetup = (p) => page.locator(`#wizardStep5 [data-best-years="${p}"]`), a = inSetup('A'), btn = a.locator('button'), line = a.locator('.range-note');
+  ok(`${at}: open for the one without pay, folded for the one with it`, (await a.locator('input').first().isVisible()) && (await inSetup('B').isVisible()) && !(await inSetup('B').locator('input').first().isVisible()) && !(await btn.isVisible()));
+  ok(`${at}: worded for each`, (await a.locator('summary').textContent()) === 'Did you earn more in the past?' && (await inSetup('B').locator('summary').textContent()) === 'Did Partner B earn more in the past?');
+  ok(`${at}: no second line about the missing pay`, !(await page.isVisible('#wizardSsEstimateNoteA')));
+  const before = await get(page);
+  await fill(page, '#wizardStep5 [data-best-years="A"] [data-last="pay"]', 70000);
+  await fill(page, '#wizardStep5 [data-best-years="A"] [data-last="to"]', 64);
+  await page.waitForFunction(() => /after the age now/.test(document.querySelector('#wizardStep5 [data-best-years="A"] .range-note').textContent));
+  ok(`${at}: a stop after the age now gives none, and says so`, (await line.textContent()) === "Those years can't end after the age now, 63." && !(await btn.isVisible()));
+  await fill(page, '#wizardStep5 [data-best-years="A"] [data-last="to"]', 60);
+  ok(`${at}: the button shows the amount`, /^Use this estimate: \$2,[67]\d0$/.test(await btn.textContent()), await btn.textContent());
+  ok(`${at}: the boxes change nothing in the plan`, JSON.stringify(await get(page)) === JSON.stringify(before));
+  ok(`${at}: no sideways scroll`, !(await wide(page)));
+  await btn.click();
+  let s = await get(page);
+  const amount = Number((await btn.textContent()).replace(/\D/g, ''));
+  ok(`${at}: pressing it writes the amount, marked as an estimate`, s.ssMonthlyA === amount && s.ssBenefitBasisA === 'pia' && s.setupRecord.typical.includes('ssMonthlyA') && s.incomeA === 0 && s.retireAgeA === before.retireAgeA, [s.ssMonthlyA, s.ssBenefitBasisA]);
+  ok(`${at}: and says what it assumes`, (await line.textContent()) === 'Assumes about $70,000 a year from 22 to 60.', await line.textContent());
+  ok(`${at}: the sidebar's boxes hold the same`, (await page.locator('#inputPanel [data-best-years="A"] [data-last="pay"]').inputValue()) === '$70,000');
+  // Pay in the plan counts after those years.
+  await page.evaluate(() => { document.getElementById('wizardCloseBtn').click(); window.__test_editState((x) => { x.incomeA = 25000; x.retireAgeA = 67; x.setupRecord.open = x.setupRecord.open.filter((k) => k !== 'retireAgeA'); }); window.__test_showState(); window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
+  const side = page.locator('#inputPanel [data-best-years="A"]');
+  await side.evaluate((el) => { el.open = true; });
+  await fill(page, '#inputPanel [data-best-years="A"] [data-last="to"]', 50);
+  await side.locator('button').click();
+  ok(`${at}: then the pay in the plan`, (await side.locator('.range-note').textContent()) === 'Assumes about $70,000 a year from 22 to 50, then the pay in the plan.' && !(await page.isVisible('#ssEstimateNoteA')), await side.locator('.range-note').textContent());
+  ok(`${at}: beside the button for today's pay, which gives less`, (await page.isVisible('#ssEstimateBtnA')) && Number((await page.textContent('#ssEstimateBtnA')).replace(/\D/g, '')) < (await get(page)).ssMonthlyA);
+  ok(`${at}: no sideways scroll in the sidebar`, !(await wide(page)));
+  // An amount of the person's own ends it.
+  await fill(page, '#ssMonthlyA', 2100);
+  ok(`${at}: gone once the real amount is in`, !(await side.isVisible()));
+  await page.context().close();
+}
+
+// The same boxes in a finished plan from before the setup record, in the sidebar, and one saved plan after another.
+async function bestYearsOldPlan(browser, P) {
+  const at = `${P.name}, no pay in an old plan`;
+  const plan = { singlePerson: false, ageA: 63, ageB: 60, retireAgeA: 63, retireAgeB: 65, incomeA: 0, incomeB: 90000, spending: 40000, taxable: 900000, ssMonthlyA: 0, ssMonthlyB: 0, stateTax: 'tx' };
+  const context = await contextOf(browser, SIZES[1]);
+  const page = await openPlanner(browser, P, { context, store: JSON.stringify({ state: plan, mode: 'real' }), ok, label: at });
+  await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); window.__test_revealField('ssMonthlyA'); });
+  const side = page.locator('#inputPanel [data-best-years="A"]'), pay = '#inputPanel [data-best-years="A"] [data-last="pay"]', to = '#inputPanel [data-best-years="A"] [data-last="to"]';
+  // A press on a button below, straight from a box whose line changes on leaving it.
+  await fill(page, pay, 70000);
+  await page.fill(to, '25');
+  await page.locator('#ssEstimateBtnB').scrollIntoViewIfNeeded();
+  const spot = await page.locator('#ssEstimateBtnB').boundingBox();
+  await page.mouse.move(spot.x + 20, spot.y + spot.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  ok(`${at}: leaving a box moves no button from under a press`, (await get(page)).ssMonthlyB > 0, (await get(page)).ssMonthlyB);
+  ok(`${at}: and says why there is none`, (await side.locator('.range-note').textContent()).startsWith('Too little work'));
+  await fill(page, to, 60);
+  await side.locator('button').click();
+  const first = (await get(page)).ssMonthlyA;
+  ok(`${at}: the button writes the amount`, first > 2000);
+  await fill(page, to, 50);
+  await page.evaluate(() => window.__test_revealField('spending'));
+  await fill(page, '#spending', 42000);
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
+  ok(`${at}: the boxes stay while the estimate is put right`, await side.isVisible());
+  await side.locator('button').click();
+  ok(`${at}: which writes the new one`, (await get(page)).ssMonthlyA < first);
+  await page.click('#undoBtn');
+  ok(`${at}: undo brings the first back, with the boxes`, (await get(page)).ssMonthlyA === first && (await side.isVisible()));
+  // The ordinary button's amount can still be put right by the best years.
+  ok(`${at}: still offered beside the other button's amount`, await page.isVisible('#inputPanel [data-best-years="B"]'));
+  // Retired with a job on the side: still offered.
+  await page.evaluate(() => { window.__test_editState((x) => { x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
+  ok(`${at}: shown again at 0`, await side.isVisible());
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeSources = [{ name: '', owner: 'A', kind: 'self', amount: 80000, startAge: 63, endAge: 70, growth: 0 }]; }); window.__test_showState(); window.__test_flushRender(); });
+  ok(`${at}: also for somebody retired who still works on the side`, await side.isVisible());
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeSources = []; }); window.__test_showState(); window.__test_flushRender(); });
+  // A main pay with a retirement age that is reached: the last pay is filled in from it, the age is asked, and the ordinary button is gone.
+  await page.evaluate(() => { document.dispatchEvent(new CustomEvent('plan-loaded')); window.__test_editState((x) => { x.incomeA = 80000; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });
+  ok(`${at}: retired with the old pay still in the plan`, (await side.isVisible()) && (await page.inputValue(pay)) === '$80,000' && !(await side.locator('button').isVisible()) && !(await page.isVisible('#ssEstimateBtnA')), [await page.inputValue(pay)]);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeKindA = 'self'; }); window.__test_showState(); window.__test_flushRender(); });
+  ok(`${at}: self-employed pay is filled in as the part that counts`, (await page.inputValue(pay)) === '$73,880', [await page.inputValue(pay)]);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeKindA = 'wages'; }); window.__test_showState(); window.__test_flushRender(); });
+  await fill(page, to, 50);
+  // The example is somebody else; what was typed is there again on the way back.
+  await page.evaluate(() => document.getElementById('exampleBtn').click());
+  const there = await page.inputValue(to);
+  await page.evaluate(() => document.getElementById('exampleBackBtn').click());
+  ok(`${at}: the example has boxes of its own`, there === '' && (await page.inputValue(to)) === '50', [there, await page.inputValue(to)]);
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
+  await side.locator('button').click();
+  ok(`${at}: counts the work up to the age typed`, (await get(page)).ssMonthlyA > 2000 && (await get(page)).incomeA === 80000 && (await side.locator('.range-note').textContent()) === 'Assumes about $80,000 a year from 22 to 50.', (await get(page)).ssMonthlyA);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeA = 0; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });
+  // Another plan, another person.
+  await fill(page, pay, 70000);
+  await page.evaluate(() => { document.getElementById('saveScenarioBtn').click(); document.querySelector('[data-load]').click(); window.__test_flushRender(); });
+  ok(`${at}: a loaded plan starts with empty boxes`, (await page.inputValue(pay)) === '' && (await page.inputValue(to)) === '', [await page.inputValue(pay)]);
+  await context.close();
+}
+
 // A finished plan from before the percent of pay.
 async function oldPlan(browser, P) {
   const o = OWN[P.name], at = `${P.name}, an old plan`;
@@ -178,6 +283,8 @@ async function retired(browser, P) {
   const browser = await chromium.launch();
   await Promise.all(PLANNERS.map(async (P) => {
     for (const size of SIZES) await setup(browser, P, size);
+    if (P.name === 'US') for (const size of SIZES) await bestYears(browser, P, size);
+    if (P.name === 'US') await bestYearsOldPlan(browser, P);
     await oldPlan(browser, P);
     await retired(browser, P);
     await edges(browser, P);

@@ -30,7 +30,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   by it, year-0 slots equal to the opening balances grown, slots adding up to the row pools, Partner B empty for a single
   person; 29 checks) and the Playwright script `test_export_report.js` (both planners: the file name names the dollar view,
   the column and row counts, Year index and Calendar year, Net assets against the run's rows in today's and future dollars,
-  Partner B blank for a single person, the US per-account traditional columns adding up to the household column, the Canada
+  no Partner B columns for a single person (both), the US per-account traditional columns adding up to the household column, the Canada
   RRSP/TFSA labels; the report's two tables, the cash-flow table balancing within $1 a row on its cells' unrounded values,
   lifetime taxes and today's balances; no sideways scroll at 390 px).
 - Guidance goals (dashboard guidance PR 2, task 1): `tests/unit/shared/guidance-goals.test.js` (both projects: the `guidanceGoals` default and guard, the seed and fingerprint leaving it out, the goal tables naming real fields, the scope rules (single drops the survivor goal and partner B, gated fields wait for their feature), `criticalRows`, a goal making its fields countable estimates).
@@ -861,7 +861,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
 - `test_fresh_savings.js` — contributions as people know them (both planners): "Part of it" as a percent of pay or dollars in the setup, the line
-  with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button; a retirement age in the
+  with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button, and its two boxes for the best earning years (US); a retirement age in the
   past reads the same before and after a reload. With it: `tests/unit/shared/saving-kind.test.js` (old plans keep their share, seed and
   fingerprint), `retired-age.test.js`, `tests/unit/us/percent-of-pay.test.js` (the amounts, the benefit formula) and
   `tests/unit/canada/rrsp-percent-of-pay.test.js`.

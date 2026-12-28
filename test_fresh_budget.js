@@ -210,7 +210,7 @@ async function names(browser, P) {
   ok(`${at}: the guidance says "Your"`, /Your /.test(found.guidance), found.guidance);
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
   const head = require('fs').readFileSync(await download.path(), 'utf8').split('\n').find((l) => l.includes('Calendar year'));
-  ok(`${at}: nor in the CSV's columns`, !/Partner A/.test(head) && /"?Age"?,/.test(head), head);
+  ok(`${at}: nor in the CSV's columns, which have none for a Partner B`, !/partner/i.test(head) && /"?Age"?,/.test(head), head);
   if (P.name === 'US') ok(`${at}: the filing status is spelled out`, (await page.textContent('#mfjBtn')) === 'Married filing jointly');
   await page.context().close();
 }

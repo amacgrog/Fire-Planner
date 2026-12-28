@@ -1,6 +1,6 @@
 // UI check (CI: `npm run test:ui`) of the CSV export and the printed report, both planners: the file name names the dollar view,
 // every row has the header's cell count, Year index and Calendar year count up, Net assets matches the run's rows in today's
-// and future dollars, Partner B's cells are blank for a single person, the US per-account traditional columns add up to the
+// and future dollars, a single person's file has no Partner B columns, the US per-account traditional columns add up to the
 // household traditional column (no bonds, no inherited accounts), Canada's labels are RRSP/TFSA; the report has the
 // cash-flow table (money in equals money out within $1 a row, on the cells' unrounded values), lifetime taxes and today's
 // balances; and a phone-width page does not scroll sideways.
@@ -107,12 +107,13 @@ async function us(browser) {
   check(csv.name === 'outlast-annual-projection-future-dollars.csv', 'file name names future dollars: ' + csv.name);
   check(Number(csv.rows[k][net]) === cents(rows[k].total), `row ${k} Net assets is the nominal row total: ${csv.rows[k][net]} vs ${cents(rows[k].total)}`);
 
-  // A single person: Partner B's cells are blank.
+  // A single person: no column for Partner B or for "any partner".
   await setState(page, base, { singlePerson: true, filingStatus: 'single' });
   csv = await exportCsv(page);
   const bCols = csv.header.filter((h) => h.startsWith('Partner B')).map(csv.col);
-  check(bCols.length === 6, 'six Partner B columns: ' + bCols.length);
-  check(csv.rows.every((r) => bCols.every((i) => r[i] === '')), 'Partner B cells are blank for a single person');
+  check(bCols.length === 0 && !csv.header.some((h) => /partner/i.test(h)), 'no partner columns for a single person: ' + csv.header.filter((h) => /partner/i.test(h)).join(' | '));
+  check(csv.header.length === 60 && csv.rows.every((r) => r.length === 60), '67 columns less seven: ' + csv.header.length);
+  check(csv.header.slice(0, 5).join('|') === 'Calendar year|Year index|Age|Working|Wages', 'the first columns: ' + csv.header.slice(0, 5).join('|'));
 
   // The report.
   await setState(page, base, {});
@@ -144,6 +145,10 @@ async function canada(browser) {
   check(csv.header.length === 57, '57 columns: ' + csv.header.length);
   check(csv.rows.length === n && csv.rows.every((r) => r.length === csv.header.length), 'one full row per projection year');
   check(csv.header.includes('RRSP/RRIF (household)') && csv.header.includes('TFSA (household)'), 'RRSP and TFSA columns');
+  await page.evaluate(() => { window.__test_editState((x) => { x.singlePerson = true; }); window.__test_showState(); window.__test_flushRender(); });
+  const one = await exportCsv(page);
+  check(one.header.length === 54 && !one.header.some((h) => /partner/i.test(h)) && one.rows.every((r) => r.length === 54), 'a single person: 57 columns less three, none for a partner: ' + one.header.length);
+  await page.evaluate(() => { window.__test_editState((x) => { x.singlePerson = false; }); window.__test_showState(); window.__test_flushRender(); });
   check(!csv.header.some((h) => /Roth|401\(k\)|Social Security/.test(h)), 'no US labels: ' + csv.header.filter((h) => /Roth|401|Social/.test(h)).join(', '));
   const rep = await report(page);
   check(rep.tables === 2 && rep.rows === n, 'two tables, a cash-flow row per year');

@@ -159,9 +159,10 @@ export function estimateFor(s, item) {
   const e = item.estimate?.(s) ?? null;
   return e === null || e.needs.some((key) => isOpenKey(s, key)) ? null : e;
 }
-export function answerEstimate(s, id) {
+// `given`: an estimate worked out from something the plan does not hold (a last pay), in place of the item's own.
+export function answerEstimate(s, id, given = null) {
   const item = SETUP_ITEMS.find((i) => i.id === id),
-    e = estimateFor(s, item);
+    e = given ?? estimateFor(s, item);
   if (e === null) return false;
   Object.assign(s, e.set);
   const [key] = item.keys;
