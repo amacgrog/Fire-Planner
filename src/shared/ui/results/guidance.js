@@ -370,6 +370,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   export function wireGuidance() {
     // The plan stopped being complete: the job and what is on the card go.
     document.addEventListener('plan-unfinished', () => {
+      paintChips(); // the goals of a plan just left (the example's) are not this one's
       job = null;
       gen++;
       for (const id of ['guidanceList', 'guidanceCount', 'guidanceOtherList', 'guidanceOtherSummary']) document.getElementById(id).textContent = '';

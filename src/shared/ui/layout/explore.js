@@ -5,7 +5,8 @@ import { state } from '../../core/store.js';
 import { openGoalsDialog } from '../results/goals-dialog.js';
 import { setGuidanceListOpen } from '../results/guidance.js';
 import { cardEntries, cardLine, cardWhen, placeCards } from './card-layout.js';
-import { cardScreenId, closeCardScreen, phoneScreen, showCardScreen } from './mobile-view.js';
+import { cardScreenId, closeCardScreen, phoneScreen, showCardScreen, showPhoneScreen } from './mobile-view.js';
+import { sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { isPhone } from './phone-only.js';
 
   // The screen itself (#exploreScreen, phoneScreen 'explore', its history entry, its back button and its focus) is
@@ -17,8 +18,8 @@ import { isPhone } from './phone-only.js';
   // changing the preference (the CSS of .phone-card-shown). Layout is not on the phone (no tile; the inputs grid hides it).
   // A card whose `hidden` attribute is set (a conditional card that is absent: the overlay and the comparison with nothing
   // compared, the bracket search with the ladder off, ...) gives a dimmed tile (aria-disabled, the card's data-card-when as
-  // its line; a tap does nothing). In example mode (#workspace.example-mode, where the guidance card is hidden by CSS) Goals
-  // and Fill these in next are dimmed the same way.
+  // its line; a tap says why under its row, with a button to the section that turns it on). In example mode (#workspace.example-mode,
+  // where CSS leaves the guidance card its goals only) Fill these in next is dimmed the same way.
   // The tiles are built on every arrival (paintExplore; the card preferences change none of them); every change while Explore
   // shows (a render, the guidance job, a goal, the pop-up's close, a Reset from the top bar) rewrites the lines and the dimmed
   // state in place (refreshExploreLines), so the focused tile and the pop-up's opener stay connected.
@@ -44,6 +45,8 @@ import { isPhone } from './phone-only.js';
   // The cards that are never a tile: the main chart is the dashboard itself, More results is not a tool.
   const NOT_TILES = ['mainChartCard', 'moreResultsCard'];
   const EXAMPLE_LINE = 'Once you enter your numbers';
+  // The section that turns a card on.
+  const TURNED_ON_IN = { rothOptimizerCard: 'strategy', scenarioCompareCard: 'scenarios', overlayCard: 'scenarios' };
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function exampleMode() {
@@ -71,7 +74,7 @@ import { isPhone } from './phone-only.js';
   // A tile's { name, line, off } now; null for a card key that no longer has a tile.
   function tileInfo(key) {
     if (key === 'goals' || key === 'fill') {
-      const off = exampleMode();
+      const off = key === 'fill' && exampleMode();
       return { name: key === 'goals' ? 'Goals' : 'Fill these in next', off, line: off ? EXAMPLE_LINE : key === 'goals' ? goalsLine() : fillLine() };
     }
     const e = cardEntries().find((x) => x.id === key);
@@ -128,12 +131,47 @@ import { isPhone } from './phone-only.js';
       const line = tile.querySelector('.explore-line');
       if (line && line.textContent !== info.line) line.textContent = info.line;
       setOff(tile, info.off);
+      if (!info.off) grid.querySelector(`.explore-note[data-for="${tile.dataset.explore}"]`)?.remove();
     }
   }
 
-  // A tap on a tile (a dimmed one does nothing).
+  // Why a dimmed tile opens nothing, and the button to what turns it on.
+  function whyOff(key) {
+    if (key === 'fill') return { text: "Every box of the example is filled in. This list is for your own plan." };
+    const section = TURNED_ON_IN[key];
+    if (section === 'scenarios' && exampleMode()) return { text: 'Scenarios are saved copies of your own plan, so the example has none to compare.' };
+    return { text: `${tileInfo(key).line}.`, section };
+  }
+  // Said in a line under the tile's row, so that no gap opens in the grid.
+  function sayWhyOff(tile) {
+    const grid = document.getElementById('exploreTiles'),
+      key = tile.dataset.explore,
+      { text, section } = whyOff(key),
+      row = [...grid.querySelectorAll(':scope > .explore-tile')].filter((t) => t.offsetTop === tile.offsetTop),
+      note = document.createElement('div');
+    grid.querySelector('.explore-note')?.remove();
+    note.className = 'callout explore-note';
+    note.dataset.for = key;
+    note.setAttribute('role', 'status');
+    row[row.length - 1].after(note);
+    note.append(text);
+    if (section) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'link-btn';
+      go.textContent = `Open ${sectionLabel(section)}`;
+      go.addEventListener('click', () => {
+        setOpenSection(section, { openLone: true });
+        showPhoneScreen('section');
+      });
+      note.append(' ', go);
+    }
+    note.scrollIntoView({ block: 'nearest' });
+  }
+  // A tap on a tile.
   function act(tile) {
-    if (tile.getAttribute('aria-disabled') === 'true') return;
+    if (tile.getAttribute('aria-disabled') === 'true') return sayWhyOff(tile);
+    document.querySelector('.explore-note')?.remove();
     const key = tile.dataset.explore;
     if (key === 'goals') {
       openGoalsDialog(tile);

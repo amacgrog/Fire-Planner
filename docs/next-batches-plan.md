@@ -11181,6 +11181,8 @@ its revised recommendations). No `defaults` value, projection or row changed.
   couple; the match and Social Security lines spoke from unanswered boxes. All fixed, with checks in `setupEdges` (`test_fresh_phone.js`).
 - **Cash-flow diagram, phone turned (owner's phone test, V323 / V177):** opened from Explore and turned past 820 px, the full-screen diagram vanished and the page under
   it stayed locked, because the crossing closed its card. Older than this PR. The card now stays while the diagram is open (`turnDiagram`, `test_fresh_phone.js`).
+- **Explore in the example household (owner's phone test, V323 / V177):** Goals was switched off there and a dimmed tile ignored a tap. Goals now works in the example (on a
+  desktop too: the chips alone of the guidance card), and a dimmed tile says why, with a button to the section that turns it on (`sayWhyOff`, `explore.js`).
 - **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
 
 ## Verification backlog (primary sources, to do at the end)

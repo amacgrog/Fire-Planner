@@ -564,6 +564,47 @@ async function setupEdges(browser, P) {
   ]);
 }
 
+// Every tile of Explore answers a finger in the example household: it opens something or says why not (the owner's phone test).
+async function exampleExplore(browser, P) {
+  const page = await openPlanner(browser, P, { context: await phoneContext(browser, SCREENS[0]), ok, label: P.name });
+  await page.evaluate(() => document.getElementById('setupExampleBtn').click());
+  await page.tap('#exploreBtn');
+  // A finger: Playwright's own tap waits for a dimmed tile to be enabled.
+  const tap = async (key) => {
+    const tile = page.locator(`[data-explore="${key}"]`);
+    await tile.scrollIntoViewIfNeeded();
+    const b = await tile.boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout(150);
+  };
+  const screen = () => page.evaluate(() => document.getElementById('appBody').dataset.phoneScreen);
+  await tap('goals');
+  ok(`${P.name}: Goals opens in the example`, await page.isVisible('#goalsDialog'));
+  await page.locator('#goalsDialog').getByRole('button', { name: 'When can I retire?' }).tap();
+  await page.tap('#goalsCloseBtn');
+  ok(`${P.name}: and counts the goal`, /1 chosen/.test(await page.textContent('[data-explore="goals"]')));
+  for (const key of await page.$$eval('[data-explore]', (list) => list.map((t) => t.dataset.explore).filter((k) => k !== 'goals'))) {
+    const off = (await page.getAttribute(`[data-explore="${key}"]`, 'aria-disabled')) === 'true';
+    await tap(key);
+    const note = await page.locator('.explore-note').allTextContents();
+    ok(`${P.name}: ${key} ${off ? 'says why it opens nothing' : 'opens its card'}`, off ? (await screen()) === 'explore' && note.length === 1 && note[0].length > 20 : (await screen()) === 'card' && (await page.locator('.phone-card-shown').isVisible()), { off, note, screen: await screen() });
+    if (!off) await page.tap('#cardBackBtn');
+    await page.waitForTimeout(100);
+  }
+  await tap('rothOptimizerCard');
+  await page.locator('.explore-note').getByRole('button', { name: 'Open Strategy' }).tap();
+  await page.waitForTimeout(150);
+  ok(`${P.name}: and its button opens the section that turns it on`, (await screen()) === 'section' && /Strategy/.test(await page.textContent('#panelSectionTitle')) && /Explore/.test(await page.textContent('#panelBackBtn')), await screen());
+  await page.tap('#sectionResultsBtn');
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__test_flushGuidance?.());
+  ok(`${P.name}: the goal is answered on the results`, /When can I retire\?/.test(await page.textContent('#goalAnswers')));
+  await page.tap('#exampleBackBtn');
+  await page.waitForTimeout(150);
+  ok(`${P.name}: and it is not picked in the person's own plan`, !/true|retire/.test(await page.evaluate(() => [...document.querySelectorAll('#guidanceGoals .guidance-chip[aria-pressed="true"]')].map((b) => b.textContent).join())));
+  await page.context().close();
+}
+
 // The cash-flow diagram from the example household, full screen, with the phone turned (the owner's phone test): it stays, and the page
 // under it answers once it is closed. With the browser's own full screen and without it (an iPhone).
 async function turnDiagram(browser, P, own) {
@@ -620,7 +661,7 @@ async function turnDiagram(browser, P, own) {
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(SCREENS.flatMap((viewport) => PLANNERS.map(async (P) => { await finished(browser, P, viewport); await firstVisit(browser, P, viewport); })));
-  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P), setupEdges(browser, P), turnDiagram(browser, P, true), turnDiagram(browser, P, false)]));
+  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P), setupEdges(browser, P), turnDiagram(browser, P, true), turnDiagram(browser, P, false), exampleExplore(browser, P)]));
   await browser.close();
   done();
 })().catch((e) => {

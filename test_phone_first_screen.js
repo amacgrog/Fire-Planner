@@ -835,10 +835,10 @@ async function check3(browser, file) {
   if (await goalsShown(page)) await page.keyboard.press('Escape');
   await closePage(context, errors, `${file}, 3.1-3.6`);
 
-  // 3.7 Example mode: no "Goals ✎".
+  // 3.7 Example mode: "Goals ✎" works there too.
   ({ context, page, errors } = await openPhone(browser, file));
   await page.evaluate(() => document.getElementById('exampleBtn').click());
-  ok('3.7 example mode: #goalsEditRow is not displayed', !(await shown(page, '#goalsEditRow')));
+  ok('3.7 example mode: #goalsEditRow is displayed, the rest of the guidance card is not', (await shown(page, '#goalsEditRow')) && !(await shown(page, '#guidanceCard')));
   await closePage(context, errors, `${file}, 3.7`);
 
   // 3.8 Crossing 820 px with the pop-up open closes it and gives the card its chips back.
@@ -1544,27 +1544,26 @@ async function check7(browser, file) {
   await closePage(context, errors, `${file}, 7.1 320`);
 
   // 7.2 No page overflow, the controls inside, after endExample and in example mode: one page per mode, resized through the
-  // widths (all phone widths: no 820 px crossing). Every control is displayed but "Goals ✎" in example mode.
+  // widths (all phone widths: no 820 px crossing). Every control is displayed in both.
   const CONTROLS_72 = ['#topbarMoreBtn', '#undoBtn', '#chartExpandBtn', '#goalsEditBtn', '.metrics-primary > .metric:nth-child(1)', '.metrics-primary > .metric:nth-child(2)', '.metrics-primary > .metric:nth-child(3)'];
   for (const mode of ['example', 'ended']) {
     ({ context, page, errors } = await openPhone(browser, file, { width: WIDTHS_72[0][0], height: WIDTHS_72[0][1] }));
     if (mode === 'ended') await endExample(page);
     else await page.evaluate(() => document.getElementById('exampleBtn').click());
-    const skip = mode === 'example' ? ['#goalsEditBtn'] : [];
     for (const [w, h] of WIDTHS_72) {
       await page.setViewportSize({ width: w, height: h });
       await until(page, (ww) => window.innerWidth === ww, w);
       await settle(page);
       const ov = await overflow(page);
       ok(`7.2 ${mode}, ${w}×${h}: no page overflow`, !ov, await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })));
-      const bad = await page.evaluate(({ sels, skip }) => sels.filter((s) => !skip.includes(s)).map((s) => {
+      const bad = await page.evaluate((sels) => sels.map((s) => {
         const el = document.querySelector(s);
         if (!el) return { s, missing: true };
         if (!el.checkVisibility()) return { s, notDisplayed: true };
         const r = el.getBoundingClientRect();
         return r.left >= 0 && r.right <= window.innerWidth ? null : { s, left: r.left, right: r.right, win: window.innerWidth };
-      }).filter(Boolean), { sels: CONTROLS_72, skip });
-      ok(`7.2 ${mode}, ${w}×${h}: the ⋯, Undo, the expand button,${mode === 'ended' ? ' Goals' : ''} and the four tiles are displayed and inside the window`, bad.length === 0, bad);
+      }).filter(Boolean), CONTROLS_72);
+      ok(`7.2 ${mode}, ${w}×${h}: the ⋯, Undo, the expand button, Goals and the four tiles are displayed and inside the window`, bad.length === 0, bad);
     }
     await closePage(context, errors, `${file}, 7.2 ${mode}`);
   }
@@ -1968,18 +1967,18 @@ async function check9(browser, file) {
   ok('9.8 back at 390: the dashboard', await screenIs(page, 'dashboard'));
   await closePage(context, errors, `${file}, 9.1-9.8`);
 
-  // 9.9 Example mode: Goals and Fill these in next dimmed; then Reset while Explore shows.
+  // 9.9 Example mode: Goals works, Fill these in next is dimmed and says why; then Reset while Explore shows.
   ({ context, page, errors } = await openPhone(browser, file));
   await page.evaluate(() => document.getElementById('exampleBtn').click());
   const example = await page.evaluate(() => document.getElementById('workspace').classList.contains('example-mode'));
   onIt = await openExplore(page);
   list = await tiles(page);
   const ex = (k) => list.find((t) => t.key === k) || {};
-  ok('9.9 example mode: Goals and Fill these in next dimmed, "Once you enter your numbers"',
-    example && onIt && ex('goals').off && ex('fill').off && ex('goals').line === 'Once you enter your numbers' && ex('fill').line === 'Once you enter your numbers', { example, list });
-  await clickTile(page, 'goals');
+  ok('9.9 example mode: Fill these in next dimmed, "Once you enter your numbers", Goals not',
+    example && onIt && !ex('goals').off && ex('fill').off && ex('fill').line === 'Once you enter your numbers', { example, list });
+  await clickTile(page, 'fill');
   await settle(page);
-  ok('9.9 a tap on the dimmed Goals tile opens nothing', !(await goalsShown(page)) && (await page.evaluate(() => window.__test_inputSection().phone)) === 'explore');
+  ok('9.9 a tap on the dimmed tile says why, and opens nothing', /This list is for your own plan/.test(await page.textContent('.explore-note')) && (await page.evaluate(() => window.__test_inputSection().phone)) === 'explore');
   ok('9.9 example mode: the card tiles in order', JSON.stringify(list.map((t) => t.key)) === JSON.stringify(KEYS[file]), list.map((t) => t.key));
   await cardTilesMatch(page, '9.9 example mode', list);
   await tapShown(page, '#exploreBackBtn');
