@@ -13,12 +13,13 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 
 - **Money adds up.** In about 348,000 years of random households, no dollar appeared or vanished.
 - **Federal income tax.** With the amounts of 2026, in 1,224 ordinary households all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 came within $1 of at least one of them. The amounts of {{year}} were read from the official documents and the same rules use them, but the comparison was not run again for {{year}}. [Where each figure comes from](figure-sources).
-- **Simple whole plans.** For eleven households in Texas, two other planners ended close to this one, apart from differences whose cause is known.
+- **Simple whole plans.** For eleven households in Texas, two other planners ended close to this one, apart from differences whose cause is known. Plans with fixed Roth conversions, or run through real market years, ended close to one of them too, apart from one with very large conversions.
 
 ## What is an estimate
 
-- **State tax.** Against one outside program, 61% of 960 test households came within $5, 77% within $100, and 92% within $500. It is [simplified on purpose](state-tax).
+- **State tax.** Against one outside program, 68% of 960 test households came within $5, 80% within $100, and 93% within $500. It is [simplified on purpose](state-tax).
 - **Later years.** The planner takes today's law and raises it with inflation. Congress and the states will change it.
+- **Success rates.** They assume markets like those of the US record. In a test with two households, each point a year less from stocks took 5 to 10 points off the Monte Carlo rate. The return you enter isn't used in these rates. Any change draws new random paths, though, so the Monte Carlo rate can still move by a point or two.
 - **Your inputs.** Spending and the investment return matter far more than any tax detail. Try a return one point lower and see.
 
 ## Small errors we know about

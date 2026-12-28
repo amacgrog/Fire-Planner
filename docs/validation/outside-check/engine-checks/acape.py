@@ -15,4 +15,9 @@ o={}
 for v in ['aca_ptc','aca_ptc_before_filing_gate','aca_magi','aca_magi_fraction','tax_unit_fpg','is_medicaid_eligible','is_basic_health_program_eligible','is_aca_ptc_eligible']:
     try:o[v]=np.array(s.calculate(v,2026,map_to='tax_unit')).astype(float).tolist()
     except Exception as e:print(v,repr(e)[:80])
+# how many of the household's adults (not its children) are on Medicaid; people come in the order they were added: A, B, children
+m=np.array(s.calculate('is_medicaid_eligible',2026)).astype(float).tolist();k=0;o['medicaid_adults']=[]
+for h in hh:
+    a=1+int(h['cpl']);o['medicaid_adults'].append(sum(m[k:k+a]));k+=a+h['kids']
+assert k==len(m)
 json.dump(o,open('acape.json','w'))
