@@ -96,12 +96,14 @@ async function walk(browser, P, way, viewport, touch) {
   await next();
 
   await blanks(5);
-  // Pensions are entered in the sidebar: Add leaves, Continue setup comes back to this step.
-  await way.press(page, '[data-setup-quick="pension"] button:last-child');
-  ok(`${at}: Add leaves for the sidebar`, !(await page.locator('#wizardOverlay').evaluate((e) => e.classList.contains('open'))) && (await page.evaluate(() => /^pension/.test(document.activeElement.id))), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)));
+  // Loans are entered in the sidebar: Add leaves, Continue setup comes back to the step it left.
+  await way.press(page, '#wizardBackBtn');
+  await way.press(page, '[data-setup-quick="loans"] button:last-child');
+  ok(`${at}: Add leaves for the sidebar`, !(await page.locator('#wizardOverlay').evaluate((e) => e.classList.contains('open'))) && (await page.evaluate(() => document.activeElement.closest('#loanFields') !== null)), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)));
   if (touch) await page.evaluate(() => document.getElementById('mobileDashboardTab')?.click());
   await page.evaluate(() => document.getElementById('setupContinueBtn').click());
-  ok(`${at}: Continue setup comes back to step 5`, (await heading(page)).startsWith('Step 5 of 6'), await heading(page));
+  ok(`${at}: Continue setup comes back to step 4`, (await heading(page)).startsWith('Step 4 of 6'), await heading(page));
+  await next();
   for (const quick of await page.evaluate(() => [...document.querySelectorAll('[data-wizard-step]:not([hidden]) [data-setup-quick]')].filter((e) => e.getClientRects().length && e.dataset.setupQuick !== 'pension').map((e) => e.dataset.setupQuick))) {
     const box = page.locator(`[data-setup-quick="${quick}"]`);
     if ((await box.locator('button').count()) === 0 || !(await box.isVisible())) continue;

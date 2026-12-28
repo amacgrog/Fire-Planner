@@ -565,15 +565,13 @@ async function suite(browser, file) {
   ok('4. Results goes from a section to the dashboard', (await screen(page)).phone === 'dashboard');
   await page.waitForFunction(() => history.state && history.state.fp === 'dashboard', null, { timeout: 3000 }).catch(() => {});
   ok('4. ... and the history is on the dashboard entry, so one more back does not return to the section', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
-  // The wizard open: back changes no screen.
+  // The wizard open: back closes it, over the screen it was opened from.
   await page.click('#editInputsBtn');
   await page.evaluate(() => document.getElementById('wizardBtn').click());
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
   await page.goBack();
-  // The history did step back (to the dashboard's entry); the screen did not follow.
-  const stepped = await until(page, () => history.state && history.state.fp === 'dashboard');
-  ok('4. with the wizard open, back changes no screen', stepped && (await screen(page)).phone === 'grid', { stepped });
-  await page.keyboard.press('Escape');
+  const closed = await until(page, () => history.state && history.state.fp === 'grid' && document.getElementById('wizardModal').getClientRects().length === 0);
+  ok('4. with the wizard open, back closes it and changes no screen', closed && (await screen(page)).phone === 'grid', { closed });
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length === 0);
   await page.click('#gridBackBtn');
   ok('4. (the grid\'s back arrow after that still lands on the dashboard)', (await screen(page)).phone === 'dashboard');

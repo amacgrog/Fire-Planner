@@ -232,6 +232,9 @@ The example keeps the dollar view and the log scale of the person's plan in `exa
   full width. A new setup field with a box needs that span, or it stacks.
 - With a touch screen the sidebar's, the setup's, the search's, the market scenario's and the withdrawal-rate boxes are 16 px: an iPhone zooms the page
   into a smaller one.
+- **The setup has history entries** (`pushSetupEntry`, `mobile-view.js`): one when it opens and one for each Next, so the back gesture goes back a step, or closes it from
+  the first (`stepThroughHistory`, `wizard.js`). Closing takes them away (`dropSetupEntries`). `history.go()` lands later, so an entry pushed right after one waits for it.
+- A pension typed in the setup sets `pensionCoverage` from the amounts (`coverPension`); a 0 where no pension is covered answers nothing for the other partner.
 - Explore is dimmed (`aria-disabled`) until the plan is finished. A tap shows `refuseUnfinished`'s note, as Print and Export do; that note keeps its
   count, and goes with the last answer or a change of screen.
 - **One name for a box:** the home value, the mortgage boxes and Canada's non-registered account have the same name in the setup, the missing list and the
@@ -1546,7 +1549,7 @@ jurisdictions. `test_info_tips.js` 6d checks its place and its limits.
 `#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, a step passed is `done`, or `gaps` while it still misses something, said
 in words for a screen reader too; not clickable). Both planners have six steps: you and your pay (one person or a couple first), what you have saved ("None for the rest"; the basis
 of an account that holds something), what you put away each year (`[data-setup-saving]`: the maximum, a part, none), where you live, income and costs later, and
-"What are you trying to decide?". Loans and pensions are entered in the sidebar: Add leaves the setup, and the panel's Continue setup comes back to
+"What are you trying to decide?". Loans are entered in the sidebar: Add leaves the setup, and the panel's Continue setup, the phone's Back to setup (`offerSetupReturn`) and its back gesture come back to
 that step (`continueWizard`). `[data-setup-quick]` holds an item's quick answers. Next is never blocked; steps 1 to 5 offer a quiet "Save and close", step 6 "Done",
 which lands on the list while something is missing, on the verdict the first time the results show, and else as below. The one figure it works out is the
 contribution warning (`paintWarning`, `contributionWarning(run)`). Every input names the sidebar control

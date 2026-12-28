@@ -27,9 +27,15 @@ import { render } from '#country/ui/seam-render';
   // that opened it (the focus goes back there).
   let cardShown = null;
   let cardTile = null;
+  // Goes back to the setup: set while a section shows that the setup's Add button opened, and its back button does this instead.
+  let setupReturn = null;
+  export function offerSetupReturn(fn) {
+    setupReturn = fn;
+    paintBackName();
+  }
   function paintBackName() {
     const el = document.querySelector('#panelBackBtn .panel-back-name');
-    const name = sectionFrom === 'explore' ? 'Explore' : 'All sections';
+    const name = setupReturn ? 'Back to setup' : sectionFrom === 'explore' ? 'Explore' : 'All sections';
     if (el && el.textContent !== name) el.textContent = name;
   }
   // The history entries this module pushes are { fp: screen, depth, over, load }: depth counts this module's entries under and
@@ -69,6 +75,7 @@ import { render } from '#country/ui/seam-render';
     if (screen === phoneScreen) return;
     const from = phoneScreen;
     phoneScreen = screen;
+    if (from === 'section') setupReturn = null;
     if (screen === 'section') {
       sectionFrom = from === 'explore' || from === 'card' ? 'explore' : 'grid';
       paintBackName();
@@ -149,6 +156,27 @@ import { render } from '#country/ui/seam-render';
   export function closeCardScreen() {
     if (phoneScreen === 'card') back('explore');
   }
+  // The setup's own entries, so that the back gesture goes back a step in it instead of leaving the page: one when it opens and one
+  // for each Next. `setup` counts them; the rest is the entry of the screen the setup covers.
+  // A step back asked of the browser lands later: an entry pushed before it would be the one it steps back from, so it waits.
+  let stepping = false,
+    waiting = false;
+  function stepHistory(n) {
+    stepping = true;
+    history.go(n);
+  }
+  export function pushSetupEntry() {
+    if (!phone()) return;
+    waiting = stepping;
+    if (waiting) return;
+    const st = ownState();
+    history.pushState({ fp: phoneScreen, depth: (st?.depth ?? 0) + 1, over: st?.over, load: loadToken, setup: (st?.setup ?? 0) + 1 }, '');
+  }
+  // The setup closed over the screen it was opened from: its entries go. (Closed for the dashboard, back() has taken them with the rest.)
+  export function dropSetupEntries() {
+    const n = ownState()?.setup;
+    if (n) stepHistory(-n);
+  }
   // A step back by a button or by code: show the target now, then bring the history into line. history.go(0) reloads the
   // page, so it is never called.
   function back(target) {
@@ -159,9 +187,9 @@ import { render } from '#country/ui/seam-render';
     // The grid and Explore: one step back from a screen shown over them (`over`), else the entry is rewritten in place,
     // keeping its depth (a section reached by a jump from the dashboard, perhaps over entries a crossing of 820 px left).
     if (target === 'grid' || target === 'explore') {
-      if (st.over === target) history.go(-1);
+      if (st.over === target) stepHistory(-1);
       else history.replaceState({ fp: target, depth: st.depth, over: st.over, load: loadToken }, '');
-    } else if (target === 'dashboard' && st.depth > 0) history.go(-st.depth);
+    } else if (target === 'dashboard' && st.depth > 0) stepHistory(-st.depth);
   }
   // The internal switch every caller uses: 'dashboard', or 'inputs' (a section's screen when one is open, else the grid).
   export function setMobileView(view) {
@@ -251,6 +279,11 @@ import { render } from '#country/ui/seam-render';
     const want = phone() ? 'manual' : 'auto';
     if (history.scrollRestoration !== want) history.scrollRestoration = want;
   }
+  // The setup's answer to a step through the history (wizard.js): true when it took it. `entry` is the setup entry now current, 0 for none.
+  let setupStepBack = () => false;
+  export function onSetupStepBack(fn) {
+    setupStepBack = fn;
+  }
   export function wirePhoneInputs() {
     loadToken = Math.random().toString(36).slice(2);
     syncScrollRestoration();
@@ -275,7 +308,7 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('cardBackBtn')?.addEventListener('click', () => back('explore'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
-    document.getElementById('panelBackBtn')?.addEventListener('click', () => back(sectionFrom));
+    document.getElementById('panelBackBtn')?.addEventListener('click', () => (setupReturn ? setupReturn() : back(sectionFrom)));
     document.getElementById('sectionResultsBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('sectionPrevBtn')?.addEventListener('click', () => stepSection(-1));
     document.getElementById('sectionNextBtn')?.addEventListener('click', () => stepSection(1));
@@ -297,8 +330,17 @@ import { render } from '#country/ui/seam-render';
       if (phone() && phoneScreen === 'section') back(sectionFrom);
     });
     window.addEventListener('popstate', (e) => {
+      stepping = false;
+      if (waiting) {
+        // The screen it went to already shows, with the setup over it.
+        waiting = false;
+        pushSetupEntry();
+        return;
+      }
+      const own = e.state && e.state.load === loadToken ? e.state : null;
+      if (phone() && setupStepBack(own?.setup ?? 0, () => showPhoneScreen(own.fp, { push: false, focus: false }))) return;
       if (!phone() || modalShowing()) return;
-      let target = e.state && e.state.load === loadToken ? e.state.fp : 'dashboard';
+      let target = own ? own.fp : 'dashboard';
       if (target === 'section' && !openSection) target = 'grid';
       // A forward step onto a card entry this module left (no card is shown any more): skipped, back to the entry under it
       // (Explore's), which shows the screen.

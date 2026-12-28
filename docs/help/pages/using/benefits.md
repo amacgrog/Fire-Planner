@@ -23,7 +23,7 @@ If you enter both partners' amounts at full retirement age, the planner also add
 
 ## Pensions
 
-A new plan leaves pensions out until you add them, and says so under the verdict. For a couple, first say who has one under [[Pension coverage]]. Enter the yearly amount in today's dollars and the age it starts. The planner raises pensions with inflation every year. **Many private pensions don't rise.** If yours is fixed, enter it as an [income stream](income) with 0% growth instead.
+A new plan leaves pensions out until you add them, and says so under the verdict. In the guide, type the amount beside the partner who has it. In the inputs, a couple first says who has one under [[Pension coverage]]. Enter the yearly amount in today's dollars and the age it starts. The planner raises pensions with inflation every year. **Many private pensions don't rise.** If yours is fixed, enter it as an [income stream](income) with 0% growth instead.
 
 ## What if benefits are cut?
 

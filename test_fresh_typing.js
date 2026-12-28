@@ -117,8 +117,7 @@ async function setup(browser, P) {
   ok(`${P.name}: an emptied percent keeps the one given`, (await get(page))[key] === 20 && (await box.locator('input').inputValue()) === '20', (await get(page))[key]);
   // An Add leaves a step to come back to, but not into another plan.
   await page.click('#wizardNextBtn');
-  await page.click('#wizardNextBtn');
-  await page.click('[data-setup-quick="pension"] button:last-child');
+  await page.click('[data-setup-quick="loans"] button:last-child');
   page.once('dialog', (d) => d.accept());
   await page.click('#resetBtn');
   await page.click('#setupStartBtn');

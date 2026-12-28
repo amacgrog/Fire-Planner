@@ -23,8 +23,10 @@ Have these to hand. A rough figure is fine for a first try.
 1. Press [[Enter your numbers]]. Later, the same guide is behind [[Get started]] in the top bar. On a phone, tap **⋯** first.
 2. Go through the six steps: you and your pay, what you have saved, what you put away each year, your home, income and costs later, then what you want to decide.
 3. Give every question an answer. **None** counts as one. In the US planner, two health costs have a typical amount to use.
-4. Stop whenever you like with [[Save and close]]. The page lists what is still missing, and [[Continue setup]] picks up there.
-5. On the last step, tick your goals, then press [[Done]].
+4. In the US planner, say whether a Social Security amount is the one at your start age or at full retirement age: ssa.gov shows both.
+5. On a phone, the back gesture goes back one step. Other loans open in the inputs: press **Back to setup** there to carry on.
+6. Stop whenever you like with [[Save and close]]. The page lists what is still missing, and [[Continue setup]] picks up there.
+7. On the last step, tick your goals, then press [[Done]].
 
 You can also fill in the boxes at the side yourself. The ones marked **Needed** are what the results wait for.
 

@@ -859,7 +859,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab).
 - `test_fresh_phone.js` — a first visit by touch (both planners, 390 x 844, 360 x 640 and 320 x 568): 16 px boxes in every section and setup step, Explore
   waiting with its reason, Enter on every missing answer landing clear of the bars with the focus on its control, the tiles' counts, a scroll and a tap on an
-  unset slider, the setup's rows and the height of its long steps, no counts and a working Explore on an old plan, and at 740 x 360 Enter on every box. `HEIGHTS=1` prints the step heights.
+  unset slider, the setup's rows and the height of its long steps, no counts and a working Explore on an old plan, at 740 x 360 Enter on every box, and the setup by touch: the back gesture through its steps, the way back from the loans, the pension boxes, the match line and
+  which Social Security amount was entered. `HEIGHTS=1` prints the step heights.
 - A blank first visit (fresh start PR 2), both planners: `test_fresh_first_visit.js` (at 390 and 1280 px every setup question left open alone, on a household that uses it: no result in
   the page, on `window`, in print, CSV or the assistant tools, then answered from its row; results taken back by an undo with every job pending, and brought back by a redo;
   what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new, one name for the five renamed boxes in the setup, the list, the sidebar and its search, Canada's CSV line about a left-out pension), `test_fresh_setup.js` (a couple through the six steps, with the keyboard

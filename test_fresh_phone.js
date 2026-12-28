@@ -9,10 +9,11 @@ const { ok, done } = reporter('test_fresh_phone');
 const SCREENS = [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }];
 const RECORD = { open: [], skipped: ['pension', 'matchA', 'matchB'], typical: [] };
 const NEEDED = { US: { before: 20, couple: 29 }, Canada: { before: 17, couple: 25 } };
-// The height of the steps' content with every box showing, when each name stood over its box (2026-12-28).
+// The most a step's content may be with every box showing: its height when each name stood over its box (2026-12-28). US step 5 has since
+// gained the pension boxes and which Social Security amount was entered.
 const OLD_STEPS = {
-  390: { US: { 2: 1726, 5: 1544 }, Canada: { 5: 1780 } },
-  360: { US: { 2: 1814, 5: 1591 }, Canada: { 5: 1841 } },
+  390: { US: { 2: 1726, 5: 1700 }, Canada: { 5: 1780 } },
+  360: { US: { 2: 1814, 5: 1830 }, Canada: { 5: 1841 } },
   320: { US: { 2: 1897 }, Canada: { 5: 1981 } },
 };
 const TYPES = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]), select';
@@ -257,7 +258,7 @@ async function finished(browser, P, viewport) {
     });
     return out;
   });
-  for (const [step, old] of Object.entries(OLD_STEPS[viewport.width][P.name])) ok(`${at}: step ${step} is shorter than it was`, heights[step] < old, { now: heights[step], old });
+  for (const [step, old] of Object.entries(OLD_STEPS[viewport.width][P.name])) ok(`${at}: step ${step} stays short`, heights[step] < old, { now: heights[step], old });
   if (process.env.HEIGHTS) console.log(at, JSON.stringify(heights));
 
   // An old plan has no record: nothing new on it.
@@ -308,10 +309,102 @@ async function sideways(browser, P) {
   await ctx.close();
 }
 
+// The setup on a phone: the back gesture steps back in it and never leaves the page, the loans' Add has a way back, and what it asks.
+async function setupByTouch(browser, P) {
+  const ctx = await phoneContext(browser, SCREENS[0]),
+    page = await openPlanner(browser, P, { context: ctx, ok, label: P.name }),
+    US = P.name === 'US';
+  const step = () => page.evaluate(() => (document.getElementById('wizardOverlay').classList.contains('open') ? Number(document.getElementById('wizardStepNote').textContent.match(/Step (\d)/)[1]) : 0));
+  const depth = () => page.evaluate(() => ({ depth: history.state?.depth, setup: history.state?.setup }));
+  const back = async () => { await page.goBack(); await page.waitForTimeout(80); };
+  const next = async (n = 1) => { for (let i = 0; i < n; i++) await page.tap('#wizardNextBtn'); };
+  const type = async (id, value) => { await page.tap('#' + id); await page.keyboard.press('Control+A'); await page.keyboard.type(String(value)); await page.evaluate(() => document.activeElement.blur()); };
+  const get = () => page.evaluate(() => window.__test_getState());
+
+  await page.tap('#setupStartBtn');
+  await page.tap('#wizardCoupleBtn');
+  await next(2);
+  ok(`${P.name}: a partner with no pay yet is not forgotten`, /Partner B: enter the yearly pay in step 1/.test(await page.textContent('[data-match-note="B"]')) && (await page.isVisible('[data-match-note="B"]')));
+  await back();
+  ok(`${P.name}: back goes back one step`, (await step()) === 2, await step());
+  await page.goForward();
+  await page.waitForTimeout(80);
+  ok(`${P.name}: forward goes on again`, (await step()) === 3, await step());
+  await back();
+  await back();
+  ok(`${P.name}: and to the first`, (await step()) === 1, await step());
+  for (const p of ['A', 'B']) { await type('wizardAge' + p, 45); await type('wizardRetireAge' + p, 60); }
+  await type('wizardIncomeA', 100000);
+  await type('wizardIncomeB', 0);
+  await next(2);
+  ok(`${P.name}: no pay says why no match is asked`, /Partner B: not asked, because the yearly pay in step 1 is \$0/.test(await page.textContent('[data-match-note="B"]')) && !(await page.isVisible('#wizardMatchB')));
+  await page.tap('#wizardBackBtn');
+  await page.tap('#wizardBackBtn');
+  await type('wizardIncomeB', 90000);
+  await next(2);
+  ok(`${P.name}: with pay the match is asked for both`, (await page.isVisible('#wizardMatchA')) && (await page.isVisible('#wizardMatchB')) && !(await page.isVisible('[data-match-note="B"]')));
+  await type('wizardMatchB', 4);
+  ok(`${P.name}: and kept`, (await get()).matchB === 4 && !(await get()).setupRecord.skipped.includes('matchB'));
+
+  // The loans' Add: Back to setup, and the gesture, come back to the step.
+  await next();
+  for (const [name, go] of [['Back to setup', () => page.tap('#panelBackBtn')], ['the back gesture', () => page.goBack()]]) {
+    await page.locator('[data-setup-quick="loans"]').getByRole('button', { name: /^Add/ }).tap();
+    await page.waitForTimeout(80);
+    await settled(page);
+    ok(`${P.name}: the loans' section offers the way back`, (await step()) === 0 && /Back to setup/.test(await page.textContent('#panelBackBtn')) && (await page.isVisible('#panelBackBtn')));
+    await go();
+    await page.waitForTimeout(150);
+    ok(`${P.name}: ${name} returns to the step`, (await step()) === 4, await step());
+  }
+
+  // Pensions are typed here, and paid.
+  await next();
+  const pension = async () => { const s = await get(); return [s.pensionCoverage, s.pensionYearlyA, s.pensionYearlyB, s.setupRecord.skipped.includes('pension')].join(); };
+  ok(`${P.name}: the pension boxes start blank, no start age`, (await page.inputValue('#wizardPensionYearlyA')) === '' && !(await page.isVisible('#wizardPensionStartAgeA')));
+  await type('wizardPensionYearlyB', 0);
+  ok(`${P.name}: a 0 for one partner settles nothing for the other`, (await pension()) === 'none,0,0,true', await pension());
+  await type('wizardPensionYearlyB', 12000);
+  ok(`${P.name}: Partner B's pension is covered`, (await pension()) === 'b,0,12000,false' && (await page.isVisible('#wizardPensionStartAgeB')) && !(await page.isVisible('#wizardPensionStartAgeA')), await pension());
+  await type('wizardPensionStartAgeB', 62);
+  await type('wizardPensionYearlyA', 8000);
+  ok(`${P.name}: and Partner A's with it`, (await pension()) === 'both,8000,12000,false' && (await get()).pensionStartAgeB === 62, await pension());
+  await type('wizardPensionYearlyB', 0);
+  ok(`${P.name}: a 0 takes one off`, (await pension()) === 'a,8000,0,false', await pension());
+  await page.locator('[data-setup-quick="pension"]').getByRole('button', { name: /^None/ }).tap();
+  ok(`${P.name}: None takes both off`, (await pension()) === 'none,0,0,false' && !(await page.isVisible('#wizardPensionStartAgeA')), await pension());
+
+  if (US) {
+    ok('US: no basis is asked before an amount', !(await page.isVisible('#wizardSsBenefitBasisA')));
+    for (const p of ['A', 'B']) {
+      await type('wizardSsMonthly' + p, 2000);
+      ok(`US: which amount it is is asked for ${p}, and says what is in use`, (await page.isVisible('#wizardSsBenefitBasis' + p)) && /At the start age/.test(await page.locator(`#wizardSsBenefitBasis${p} option:checked`).textContent()));
+      await page.selectOption('#wizardSsBenefitBasis' + p, 'pia');
+      ok(`US: no check line before the start age ${p}`, (await page.textContent(`[data-wizard-basis-note="${p}"]`)) === '');
+      await type('wizardSsStartAge' + p, 62);
+      ok(`US: the full retirement age amount is adjusted, and the check line says to what ${p}`, (await get())['ssBenefitBasis' + p] === 'pia' && /\$1,400 a month, 70% of your amount at full retirement age/.test(await page.textContent(`[data-wizard-basis-note="${p}"]`)), await page.textContent(`[data-wizard-basis-note="${p}"]`));
+    }
+  }
+  ok(`${P.name}: the setup does not scroll sideways`, await page.evaluate(() => { const m = document.getElementById('wizardModal'); return m.scrollWidth <= m.clientWidth; }));
+
+  // Closing takes the setup's entries with it, so the next gesture is not swallowed.
+  await page.tap('#wizardCloseBtn');
+  await page.waitForTimeout(200);
+  ok(`${P.name}: Save and close leaves no entry behind`, (await step()) === 0 && (await depth()).depth === 0 && (await page.isVisible('#setupPanel')), await depth());
+  await page.tap('#setupContinueBtn');
+  const at = await step();
+  await back();
+  ok(`${P.name}: back closes a setup continued at step ${at}`, at > 0 && (await step()) === 0 && (await depth()).depth === 0, await depth());
+  await page.tap('#editInputsBtn');
+  await back();
+  ok(`${P.name}: the tiles' back gesture works as before`, (await page.evaluate(() => document.getElementById('appBody').dataset.phoneScreen)) === 'dashboard');
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(SCREENS.flatMap((viewport) => PLANNERS.map(async (P) => { await finished(browser, P, viewport); await firstVisit(browser, P, viewport); })));
-  await Promise.all(PLANNERS.map((P) => sideways(browser, P)));
+  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P)]));
   await browser.close();
   done();
 })().catch((e) => {
