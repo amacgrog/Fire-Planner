@@ -209,7 +209,7 @@ constant in the function; page text writes it as `[[name]]` (`wireYearText`), ne
   for that flush: `tests/ui_scripts.js` sets it in every root script's pages (`tests/helpers/hold-guidance.js`, preloaded) except
   its `HOLD_OFF` scripts (`test_guidance.js`, `test_guidance_answers.js`, `test_part_year_retirement.js`, two of the `test_fresh_*.js`), so a held script that reads guidance without the flush
   reads it unmeasured. The US claiming card (`#claimingCard`) is a third job under the same hold: a test that reads it calls
-  `__test_flushClaimSearch()` after `__test_flushRender()`. The Canada plan optimizer and start-age searches are held too (`__test_flushPlanSearch()`, `__test_flushCppClaiming()`). The US rows can change
+  `__test_flushClaimSearch()` after `__test_flushRender()`. The Canada plan optimizer and start-age searches are held too (`__test_flushPlanSearch()`, `__test_flushCppClaiming()`), and so are both planners' lower-return rates under the Historical and Monte Carlo rates (`__test_flushLowerReturns()`). The US rows can change
   in the deferred pass too (the cliff plan's bracket search runs there: `searchPending()`), so a test that dispatches `input` and
   reads rows calls `__test_flushRender()` first. The one exception is a list row's `name` box (a `text` field): its `input` listener
   writes the state, the row header and the autosave without rendering, and its `change` renders only while `#sankeyCard` is open,

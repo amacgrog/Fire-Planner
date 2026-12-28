@@ -148,7 +148,7 @@ keep separate data; use scenario export and import to move a plan between copies
   solid, dashed and dotted, so they differ without color; the dashed upright lines mark each partner's retirement, or "Both retire", and, when the home pays after the savings,
   "Savings run out", or in Canada "Available savings run out" while money is still locked in), a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
   500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history; the home's value
-  follows each run's inflation.
+  follows each run's inflation. Under both success rates: the rate had stocks returned 1, 2 or 3 points less every year.
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,
   In / out and Simple; the chosen style is remembered between visits. In / out splits spending into housing, healthcare, loans,
   everyday spending and other expenses; the tooltip lists them (and each loan and expense) in In / out and Bars + lines. Both planners.
@@ -276,7 +276,7 @@ keep separate data; use scenario export and import to move a plan between copies
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
 - US: a rough Social Security estimate on a button (V326), from your pay and ages with the real benefit formula. It assumes a career at about
-  today's pay, says so, and is never filled in by itself. Somebody who used to earn more, or is retired, can give the pay of their best earning years and the age those ended (V329).
+  today's pay, says so, and is never filled in by itself. Somebody who used to earn more, or is retired, can give the pay of their best earning years and the age those ended (V331).
 - The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the first plan year's ranges); the
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible

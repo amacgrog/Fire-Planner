@@ -1257,6 +1257,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the field's `change` and the idle pauses draw them exactly as a full render does (typing: nothing until 400 ms after the last
   keystroke, restarted by each, the deferred pass 50 ms later; a slider: the light render at 150 ms, the deferred at 250 ms); a
   full render clears a pending pass.
+  `test_lower_returns.js` (both planners) checks the rates at 1, 2 and 3 points less a year under the Historical and Monte Carlo rates against
+  runs made in the test, that a changed plan or path count keeps no old rate, the job's own timers, an unfinished plan and 390 px;
+  `tests/unit/shared/lower-returns.test.js` checks `lowerReturnSteps` itself, and that with nothing taken off it gives the views' own rates.
   `test_plan_optimizer.js` (US, Batch 5 step 4a) checks the plan card (`src/us/ui/results/plan-optimizer.js`; hooks
   `__test_optimizePlan(objective)`, `__test_applyStoredPlan(result)`, `__test_clearStoredPlan()`, `__test_planOptimizerCard()`):
   the card has no lifetime-cost goal (V234: a check pins it; the history goals have their own script, `test_plan_optimizer_history.js`); sections 1 and 3 store a legacy `lifetimeCost` plan through the hook and check its status line and the card's end-value search with it in use. On SINGLE52 of `tests/unit/us/plan-search.test.js` (lifetimeCost; sections 1 and 3 turn the per-year conversion sizing off with `__test_setConversionSizing(false)`, as that test does, since SINGLE52's sized base beats every unsized trial), loaded through the autosave, the hook's lifetimeCost search shows a gain and four

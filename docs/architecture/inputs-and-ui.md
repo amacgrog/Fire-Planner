@@ -352,6 +352,12 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   MCP and `normalizeState` share their value lists.
   The `pensionCoverage` row (`#pensionCoverageField`) carries `data-partner-b`: a single person never sees it, and the engine pays
   Partner A's pension for a single person whatever the stored value (`pension-income.js`, the US cliff-plan solver).
+- **The lower-return rates** (`src/shared/ui/charts/lower-returns.js`, US V330 / Canada V183) under the Historical and Monte Carlo rates: the
+  same starting years or paths with 1, 2 and 3 points off each year's stock return (`lowerReturnSteps`, `simulate.js`; the plan, bonds and
+  inflation stay). A sliced job (30 ms), started by `renderChartView`, held by `__testHoldGuidance` and run to its end by
+  `__test_flushLowerReturns()`; it stops when its card goes stale, the view changes or the plan is unfinished. Finished rates are kept by the
+  identity of the view's own cached result, so a changed plan never shows an old rate; the job
+  runs on its own copy of the inputs, because an edit writes the store's in place before any render.
 - `render()` — the "redraw everything" function called after every input
   change. Expensive collapsible results (Roth/RRSP bracket
   optimizer, cash-flow Sankey) are only computed when their card is open,
@@ -833,7 +839,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `{ label, value(row, i), money }`. The writer runs `flushRender()` first (a pending deferred pass can change the US rows),
   converts every `money` column to the dollar view on screen (`displayValue`), rounds it to the cent, quotes every header, and
   names the file for the view (`...-todays-dollars.csv` / `...-future-dollars.csv`; Canada's stem starts `fire-planner-canada-`).
-  A single-person plan has no Partner B columns and no "Any partner working" (V329 / V182; blank before); an optional row field the row lacks is 0. Under a market scenario the
+  A single-person plan has no Partner B columns and no "Any partner working" (V331 / V184; blank before); an optional row field the row lacks is 0. Under a market scenario the
   first line is `Market scenario on: ...`; while a move is previewed (Try), a line `Previewing a change: <label>. Not saved.`
   follows it, and the print report carries the same note as a `pr-meta` line under the scenario's.
 - **US per-account balances** come from one extra run, `simulateWithAccountLog(storeContext())` (the `accountLog` option in

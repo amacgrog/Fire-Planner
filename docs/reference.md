@@ -9049,7 +9049,7 @@ Five fixes after a review of the built pages as a new user. No projection of an 
   counted as working and the plan gave them an employer's health cover. So such a new plan can show higher health costs than when 55 was typed.
 Detail: `docs/architecture/inputs-and-ui.md` (the setup record; the yearly budget).
 
-## A rough benefit from the best earning years, and one person's CSV (2026-12-28; US V329, Canada V182)
+## A rough benefit from the best earning years, and one person's CSV (2026-12-28; US V331, Canada V184)
 
 - *Best earning years (US)*: the rough Social Security estimate knew only today's pay: nothing for somebody retired, and far too little for somebody on a
   smaller income after a career. Two boxes now ask for the typical pay of the best earning years and the age they ended; the plan's pay counts after
