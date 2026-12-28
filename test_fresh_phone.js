@@ -564,10 +564,63 @@ async function setupEdges(browser, P) {
   ]);
 }
 
+// The cash-flow diagram from the example household, full screen, with the phone turned (the owner's phone test): it stays, and the page
+// under it answers once it is closed. With the browser's own full screen and without it (an iPhone).
+async function turnDiagram(browser, P, own) {
+  const name = `${P.name}, ${own ? 'the browser\'s full screen' : 'no full screen of the browser\'s'}`,
+    ctx = await phoneContext(browser, SCREENS[0]);
+  if (!own) await ctx.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+  const page = await openPlanner(browser, P, { context: ctx, ok, label: name });
+  await page.evaluate(() => document.getElementById('setupExampleBtn').click());
+  const turn = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(400); };
+  const open = async () => {
+    await page.tap('#exploreBtn');
+    await page.tap('[data-explore="sankeyCard"]');
+    await page.tap('#sankeyPhoneBtn');
+    await page.waitForTimeout(300);
+  };
+  const look = () => page.evaluate(() => {
+    const o = document.getElementById('sankeyOverlay'), r = o.getBoundingClientRect(), hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    return {
+      full: r.width === innerWidth && r.height === innerHeight && o.contains(hit), bars: o.querySelectorAll('svg:not([hidden]) rect[data-col]').length > 0,
+      open: !o.hidden, screen: document.getElementById('appBody').dataset.phoneScreen, card: document.getElementById('sankeyCard').open,
+      free: !document.body.classList.contains('chart-scroll-locked') && !document.fullscreenElement && !!hit && hit !== document.documentElement && !o.contains(hit), depth: history.state?.depth,
+    };
+  });
+  let s;
+  await open();
+  for (const [how, w, h] of [['upright', 390, 844], ['sideways', 844, 390], ['upright again', 390, 844], ['sideways again', 915, 412], ['and back', 390, 844]]) {
+    await turn(w, h);
+    s = await look();
+    ok(`${name}: the full-screen diagram shows ${how}`, s.full && s.bars, s);
+  }
+  await page.tap('#sankeyCloseBtn');
+  await page.waitForTimeout(200);
+  s = await look();
+  ok(`${name}: closed upright, its card shows and can be used`, !s.open && s.free && s.screen === 'card' && s.card, s);
+  await page.tap('#cardBackBtn');
+  await page.waitForTimeout(200);
+  ok(`${name}: its way back leads to Explore`, (await look()).screen === 'explore');
+  await page.tap('#exploreBackBtn');
+  await page.waitForTimeout(200);
+  await open();
+  await turn(844, 390);
+  await page.tap('#sankeyCloseBtn');
+  await page.waitForTimeout(700);
+  s = await look();
+  ok(`${name}: closed sideways, the page can be used and shows the card`, !s.open && s.free && s.screen === 'dashboard' && s.card && s.depth === 0 && (await page.locator('#sankeyPhoneBtn').isVisible()), s);
+  await turn(390, 844);
+  s = await look();
+  ok(`${name}: and turned upright after it`, s.free && s.screen === 'dashboard', s);
+  await page.tap('#editInputsBtn');
+  ok(`${name}: a tap works there`, (await look()).screen === 'grid');
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(SCREENS.flatMap((viewport) => PLANNERS.map(async (P) => { await finished(browser, P, viewport); await firstVisit(browser, P, viewport); })));
-  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P), setupEdges(browser, P)]));
+  await Promise.all(PLANNERS.flatMap((P) => [sideways(browser, P), setupByTouch(browser, P), setupEdges(browser, P), turnDiagram(browser, P, true), turnDiagram(browser, P, false)]));
   await browser.close();
   done();
 })().catch((e) => {

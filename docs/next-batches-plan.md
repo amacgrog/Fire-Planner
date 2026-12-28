@@ -11159,7 +11159,7 @@ recommendations). See "A blank first visit" in `docs/architecture/inputs-and-ui.
 - **Differs from the plan:** Canada's CSV and timeline table do not repeat that GIS may be too high; the verdict and the printed report do.
 - Left for PR 3: the help's other pages, the landing page's sentence and the phone test fixes.
 
-**PR 3, the phone, the names and the help (US V322, Canada V176).** Plan `docs/superpowers/plans/2026-12-28-fresh-start-pr3.md` (owner approved 2026-12-28, with
+**PR 3, the phone, the names and the help (US V323, Canada V177).** Plan `docs/superpowers/plans/2026-12-28-fresh-start-pr3.md` (owner approved 2026-12-28, with
 its revised recommendations). No `defaults` value, projection or row changed.
 
 - **Phone test** by touch in the emulated browser at 390, 360 and 320 px; a real phone, its keyboard and Safari were not tried. What it found and what changed:
@@ -11179,6 +11179,8 @@ its revised recommendations). No `defaults` value, projection or row changed.
 - **Review of those setup changes (Opus):** a couple with one pension covered was told pensions were left out (now only the other partner's); a forward gesture ended the
   example; turning the phone, a reload part way and Start over from the loans left wrong or dead back gestures; a pension turned off came back through One person and A
   couple; the match and Social Security lines spoke from unanswered boxes. All fixed, with checks in `setupEdges` (`test_fresh_phone.js`).
+- **Cash-flow diagram, phone turned (owner's phone test, V323 / V177):** opened from Explore and turned past 820 px, the full-screen diagram vanished and the page under
+  it stayed locked, because the crossing closed its card. Older than this PR. The card now stays while the diagram is open (`turnDiagram`, `test_fresh_phone.js`).
 - **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
 
 ## Verification backlog (primary sources, to do at the end)

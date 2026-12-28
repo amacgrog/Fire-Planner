@@ -551,7 +551,7 @@ import { render } from '#country/ui/seam-render';
   // A card must not move while the chart is expanded, while the browser's fullscreen element is inside a card, or while the
   // Sankey overlay is up: moving an element that holds the fullscreen element exits fullscreen. The chart's collapse and the
   // overlay's close each call placeCards() to catch up.
-  function expandedNow() {
+  export function expandedNow() {
     if (document.getElementById('mainChartCard')?.classList.contains('chart-expanded')) return true;
     if (document.fullscreenElement?.closest('.result-card')) return true;
     const overlay = document.getElementById('sankeyOverlay');

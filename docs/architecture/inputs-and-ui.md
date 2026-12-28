@@ -624,7 +624,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   ✕, Escape and a `fullscreenchange` out of fullscreen close it (its own listeners, guarded by its own `open` flag);
   closing hides it, unlocks the page, puts the year block back, redraws the card and returns focus to the button that
   opened it, after the fullscreen exit resolves (while the overlay is the fullscreen element the rest of the page is
-  inert and `focus()` there does nothing). Tab is kept inside the dialog. The layout is read from the overlay's own size
+  inert and `focus()` there does nothing). A phone turned across 820 px with it open keeps the card screen under it (`expandedNow`,
+  `layout-listeners.js`), or the overlay would vanish with its card while the page stayed locked; closed over 820 px, the card is shown on the
+  dashboard instead (`revealCard`). Tab is kept inside the dialog. The layout is read from the overlay's own size
   at every draw (`redrawSankeyOverlay()`, which `renderSankey` calls after the card, so the slider, a render and the card's rAF-throttled `resize` redraw reach it: turning a phone re-lays it out without
   closing): a desktop draws `#sankeyFullSvg` in five columns at the wrap's size up to 2600 x 1400 px (centred; font
   `clamp(round(width / 120), 14, 18)`, `nodeW` three quarters of it, `minBand` 5) and fans it out (`spread: 0.65`, `layoutSankey`'s `box.spread` / `box.hubCol`: the scale is cut
