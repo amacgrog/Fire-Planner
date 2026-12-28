@@ -607,7 +607,7 @@
       #guidanceCard[data-none]:not([data-open])>.guidance-other.guidance-other:not([hidden]){display:block}
     }
     /* The phone's headline tiles (A6): two to a row and compact (the kicker's short name by ::before, the figure, at most the
-       "You have N% of it today" line, which wraps); a ▾ says a tile opens. A tap opens #metricDetail (headline-tiles.js), a full-width row of its own
+       "Leaves out Social Security" line, which wraps); a ▾ says a tile opens. A tap opens #metricDetail (headline-tiles.js), a full-width row of its own
        between the grid's rows holding the tile's sub lines and rate box: the tiles never move. The open tile and the row share
        the --blue border and a notch on the row's top edge points at the tile (--notch-x, set by the script). After the 520 px
        rules by source order. */

@@ -119,7 +119,7 @@ async function run(browser, file) {
   // --- Dashboard tiles
   const tiles = await page.$$eval('.metrics-primary .metric .kicker', (n) => n.map((x) => x.textContent.trim()));
   check(tiles.length === 3, 'three primary tiles (got ' + tiles.length + ')');
-  check(/Investable at retirement/.test(tiles[0]) && /Nest egg for your retirement/i.test(tiles[1]) && /last through|run out at/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
+  check(/Investable at retirement/.test(tiles[0]) && /Rule-of-thumb nest egg/.test(tiles[1]) && /last through|run out at/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
   check(!!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), "today's nest egg is in More results, the retirement one is not");
   check(!!(await page.$('#moreResultsCard #dashHistSuccess')), 'Historical success moved into More results');
   check(await page.locator('#fireNumber').isVisible(), 'the retirement nest egg is visible without opening More results');
@@ -204,8 +204,31 @@ async function run(browser, file) {
   await page.evaluate(() => window.__test_flushRender());
   const fire0 = parseCompact(await page.$eval('#fireNumber', (e) => e.textContent));
   check(fire0 > 0, `bondYears 0: retirement nest egg is above $0 (${await page.$eval('#fireNumber', (e) => e.textContent)})`);
-  check(!/^You have 0%/.test(await page.$eval('#fireNumberSub', (e) => e.textContent)), 'bondYears 0: funded % is not 0%');
+  check(!/^you have 0%/.test(await page.$eval('#fireNumberFunded', (e) => e.textContent)), 'bondYears 0: funded % is not 0%');
   check(!/Beyond/.test(await page.$eval('#fiRetireAge', (e) => e.textContent)), 'bondYears 0: a rich household reaches the nest egg');
+
+  // The tile's age is a run that keeps working: hidden once nobody works, back when somebody does.
+  const ageTile = () => page.$eval('#fiRetireAgeTile', (e) => [e.hidden, document.getElementById('fiRetireAge').textContent]);
+  check((await ageTile())[0] === false, 'the age tile shows while somebody works');
+  const ages = await page.evaluate(() => { const st = window.__test_getState(); return { ageA: st.ageA, ageB: st.ageB, retireAgeA: st.retireAgeA, retireAgeB: st.retireAgeB }; });
+  const retireAt = async (now) => {
+    for (const p of ['A', 'B']) await setField('retireAge' + p, String(now ? ages['age' + p] : ages['retireAge' + p]));
+    await page.evaluate(() => window.__test_flushRender());
+  };
+  await retireAt(true);
+  check(JSON.stringify(await ageTile()) === '[true,""]', 'the age tile is hidden once both are retired: ' + JSON.stringify(await ageTile()));
+  await setField('retireAgeB', String(ages.retireAgeB));
+  await page.evaluate(() => window.__test_flushRender());
+  // The $3M above already covers the nest egg: nothing to keep working for, and no "sooner".
+  const covered = await page.evaluate(() => document.getElementById('fiRetireAgeSub').textContent);
+  check(covered === 'Your savings already cover it.', 'the age tile when savings already cover the nest egg: ' + covered);
+  await setField('taxable', '100000');
+  await page.evaluate(() => window.__test_flushRender());
+  const half = await page.evaluate(() => [document.getElementById('fiRetireAgeTile').hidden, document.getElementById('fiRetireAgeSub').textContent]);
+  check(half[0] === false && /if you both worked and saved\./i.test(half[1]), 'one partner retired: the run has both working, and the line says so: ' + JSON.stringify(half));
+  await setField('taxable', '3000000');
+  await retireAt(false);
+  check((await ageTile())[0] === false && /^(Age \d+|Beyond)/.test((await ageTile())[1]), 'and back when they work again');
 
   // Mobile
   await page.setViewportSize({ width: 390, height: 844 });

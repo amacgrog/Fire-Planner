@@ -9058,3 +9058,17 @@ Detail: `docs/architecture/inputs-and-ui.md` (the setup record; the yearly budge
 - *CSV*: a single person's file had seven columns too many: six blank ones for Partner B (two in Canada) and "Any partner working", the same as
   "Working". They are left out (US 67 columns to 60, Canada 57 to 54). A couple's file is unchanged.
 Detail: `docs/architecture/us-social-security.md` (the rough estimate), `inputs-and-ui.md` (CSV export).
+
+## The nest egg beside the verdict, and a plan that spends the home (2026-12-28; US V332, Canada V185)
+
+Wording only; no projection result changed. From a first-time user's review, the wording approved by the owner before it was built.
+- *The nest egg*: "Comfortable" beside "At retirement $1.3M" and "Nest egg target $1.7M" read as a contradiction. The figure is the first retired year's costs
+  times 25 plus debts, and leaves out Social Security, CPP, OAS, pensions, other income and income tax, all of which the verdict counts. It stays on the first screen,
+  titled a rule of thumb, and says what it leaves out.
+- *"Estimated early retirement age"* was never the first age the projection lasts (the help said so): it is the age a run that never stops working
+  reaches that same figure. Renamed for what it is, and hidden once nobody works (a comfortable retired 63-year-old read "Age 88").
+- *The home*: a plan whose savings ended at 65 read "your money lasts through age 100 ... you could spend $1K more a year". It now leads with the savings
+  running out and gives the cut that keeps the home; the room, which would come out of the home too, is not offered.
+- *The word stays Tight* (owner): Short would reverse the choice of 2026-12-25 and reach the moves, the goal and survivor answers and plans that need the home only
+  in the last years.
+Detail: `docs/architecture/inputs-and-ui.md` (the plan verdict; the tiles).
