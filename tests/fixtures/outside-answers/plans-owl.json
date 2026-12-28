@@ -1,0 +1,26 @@
+{
+ "source": "Owl 2026.11.19 (owl.py), Texas, end balance in dollars",
+ "ends": {
+  "households.json": {
+   "single": 2650727,
+   "couple": 2802429,
+   "early": 12387230,
+   "trad": 4071175,
+   "roth": 3682305,
+   "broker": 11613746,
+   "pension": 2726213,
+   "stagger": 6075032,
+   "home": 3421648,
+   "survivor": 4273840
+  },
+  "conversions-markets.json": {
+   "trad60": 3959576,
+   "trad150": 3190713,
+   "early25": 12471923,
+   "from1929": 5312193,
+   "from1966": 6283960,
+   "from1982": 17214447,
+   "both1966": 44437648
+  }
+ }
+}

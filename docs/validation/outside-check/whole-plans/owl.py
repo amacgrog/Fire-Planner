@@ -1,7 +1,9 @@
 # The same households in Owl (PyPI owlplanner 2026.11.19, GPL-3.0; not part of this repository). pip install it in an environment
 # of its own, then: python -I owl.py <this folder> [STATE] [out.json]
 # With a state its loop is slow: ONLY=single,couple picks households. DIV=0 leaves dividends out.
-# Owl is an optimizer. It is held to our rules: spending fixed, taxable then traditional then Roth, no conversions.
+# Owl is an optimizer. It is held to our rules: spending fixed, taxable then traditional then Roth, no conversions but a household's own
+# `conv` (that amount in each of those years of the first person, nothing in the others). `from` runs a household through the market years
+# from that year on, all stocks. SET=conversions-markets.json reads the households that use them.
 import sys,json,os
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, pandas as pd
@@ -20,7 +22,8 @@ def solve(h,C,state):
     p.setAccountBalances(taxable=[h['taxable']/n]*n,taxDeferred=h['trad'],taxFree=h['roth'],startDate='01-01',units='1')
     p.setCostBasis([h['taxable']*h['basisPct']/100/n]*n,units='1')
     p.setDividendRate(C['div']);p.setExpirationYearOBBBA(2100)
-    p.setRates('user',values=[C['ret'],C['ret'],C['ret'],C['infl']])
+    if h.get('from'): p.setRates('historical',h['from'])
+    else: p.setRates('user',values=[C['ret'],C['ret'],C['ret'],C['infl']])
     p.setInterpolationMethod('linear')
     p.setAllocationRatios('spouses',generic=[[100,0,0,0],[100,0,0,0]])
     p.setSpendingProfile('flat',h['survivorPct'] if n==2 else 100)
@@ -41,12 +44,17 @@ def solve(h,C,state):
         z=p.zetaBar_in[i] if hasattr(p,'zetaBar_in') and np.any(p.zetaBar_in) else p.zeta_in[i]*np.cumprod([1]+[1+C['infl']/100]*(p.N_n-1))
         c=h['claim'][i]-h['ages'][i]
         if 0<=c<p.horizons[i]-1: tl[nm].at[5+c,'big-ticket items']=max(0,float(z[c+1]/(1+C['infl']/100)-z[c]))
+    if h.get('conv'):
+        c=h['conv']
+        for i,nm in enumerate(names):
+            for k in range(int(p.horizons[i])):
+                tl[nm].at[5+k,'Roth conv']=float(c['amount'] if i==0 and c['from']<=h['ages'][0]+k<=c['to'] else 0); tl[nm].at[5+k,'Roth conv fixed']=True
     p.setContributions(tl)
     pay=np.zeros(p.N_n)
     if h['mortgage']:
         m=h['mortgage'];hl['Debts']=pd.DataFrame([dict(active=True,name='home loan',type='mortgage',year=2026,term=m['years'],amount=m['bal'],rate=m['rate'],property='')])
         p.houseLists=hl;p.processDebtsAndFixedAssets();pay=p.debt_payments_n
-    o=dict(netSpending=h['spend'],units='1',noRothConversions='Ann',maxRothConversion=0,withdrawalOrder='taxable_first',withMedicare='loop',previousMAGIs=[0,0],maxTime=60)
+    o=dict(**({} if h.get('conv') else dict(noRothConversions='Ann',maxRothConversion=0)),netSpending=h['spend'],units='1',withdrawalOrder='taxable_first',withMedicare='loop',previousMAGIs=[0,0],maxTime=60)
     p.solve('maxBequest',o)
     # Near the edge its loop can stop before the Medicare premium has settled (the premium comes out too low): not a solution.
     if p.caseStatus=='solved' and n==1 and h['ages'][0]>=65 and p.M_n[0]<0.999*C['partB']: p.caseStatus='premium not settled'
@@ -57,7 +65,7 @@ def solve(h,C,state):
         taxable=s(p.b_ijn[:,0],k+1),trad=s(p.b_ijn[:,1],k+1),roth=s(p.b_ijn[:,2],k+1),cash=0,total=s(p.b_ijn[:,:3],k+1),magi=float(p.MAGI_n[k]),conv=s(p.x_in,k),state=float(p.st_T_n[k])) for k in range(N)]
     return h['k'],dict(status=p.caseStatus,conv=p.convergenceType,rows=rows)
 if __name__=='__main__':
-    d=json.load(open(os.path.join(sys.argv[1],'households.json')))
+    d=json.load(open(os.path.join(sys.argv[1],os.environ.get('SET','households.json'))))
     if os.environ.get('DIV'): d['common']['div']=float(os.environ['DIV'])
     st=sys.argv[2] if len(sys.argv)>2 else 'TX'
     if os.environ.get('ONLY'): d['households']=[h for h in d['households'] if h['k'] in os.environ['ONLY'].split(',')]

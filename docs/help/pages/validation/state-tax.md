@@ -5,7 +5,7 @@ related: f-state-tax not-modeled checks figure-sources estimates sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
-**How close is it?** An AI session compared 960 households in 39 states and DC with an outside program. 61% came within $5, 77% within $100 and 92% within $500 a year. In some cases the outside program may be the one that is wrong. [See all checks](checks)
+**How close is it?** An AI session compared 960 households in 39 states and DC with an outside program. 68% came within $5, 80% within $100 and 93% within $500 a year. In some cases the outside program may be the one that is wrong. [See all checks](checks)
 
 ## What is left out, and why
 

@@ -3,8 +3,9 @@
 The register of every check of the planners' results: what was checked, against what, the result, and what is still open. Update it in the
 same commit as a new check, and mark a row stale when the code or the tax year behind it changes.
 
-**In one line (2026-12-25, US V301):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
-with two planners written by other people, apart from named causes; state tax is an estimate; Canadian taxes have not been checked with outside software.
+**In one line (2026-12-28, US V327):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
+with two planners written by other people, apart from named causes, and seven with fixed Roth conversions or real market years agree with one of them;
+state tax is an estimate; success rates rest on markets like those of the US record; Canadian taxes have not been checked with outside software.
 
 ## How strong is a check
 
@@ -20,28 +21,34 @@ A level C check finds slips, not a misunderstanding both sides share. No area is
 ## What has been checked (US)
 
 Version is the one the check ran on. V298 is `main` at 98129a5; V300 and V301 fix findings 1, 3 and 7 of the report, and only the rows those
-fixes touch were run again. The date is 2026-12-25 unless a row says otherwise. Details, causes and what
+fixes touch were run again. V327 rows were run on 2026-12-28 (on V326, whose engine is the same), still on the 2026 amounts; every other row is older than
+the engine changes since V301 and the 2027 amounts, and is due again (to-do 12). The date is 2026-12-25 unless a row says otherwise.
+Rows marked "frozen" are also held by `tests/unit/us/outside-answers.test.js` on every change. Details, causes and what
 each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 
 | Area | Against | Level | Version | Result | Weak point |
 |---|---|---|---|---|---|
-| Federal income tax, 2026 | PolicyEngine 2.273.0 and Tax-Calculator 6.9.1, 1,224 households | B | V298 | all within $1 | adults only, no itemizing |
-| Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included | the same two, 3,480 households | B | V298 | 3,466 within $1 of one of them; 2 of the rest are $1,686 to $2,380 too high | where the two disagree, one of them may be right by chance |
+| Federal income tax, 2026 | PolicyEngine 2.273.0 and Tax-Calculator 6.9.1, 1,224 households | B | V327, frozen | all within $1 | adults only, no itemizing |
+| Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included | the same two, 3,480 households | B | V327, frozen | 3,466 within $1 of one of them; 2 of the rest are $1,686 to $2,380 too high | where the two disagree, one of them may be right by chance |
 | Federal tax in later years | a calculator written from the statute, 20,712 cases | C | V298 | 20,711 match | the law as read by an AI, partly from memory |
 | Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties | hand figures and formulas | C | V298 | 0 wrong | same |
-| State income tax | PolicyEngine, 960 households in 39 states and DC (Maryland, Indiana and the nine states without a tax on this income left out) | B | V300 | 61% within $5, 77% within $100, 92% within $500; only Delaware's rows moved since V298 | rests on one outside program; most state sites cannot be read by a program |
+| State income tax | PolicyEngine, 960 households in 39 states and DC (Maryland, Indiana and the nine states without a tax on this income left out) | B | V327, frozen | 68% within $5, 80% within $100, 93% within $500 (V300: 61%, 77%, 92%); all 24 within $100 in AZ, CA, CT, IA, KS, LA, MI, MT, NC, ND, NE, NM, NY, OK, PA, UT; over $500 most often in ME, DC, DE, HI, RI | rests on one outside program, which is given a couple's investments all on one spouse: part of the gaps come from that, not from the planner |
 | Spouses taxed separately on one state return (AR, DC, DE, KY, MS, MO) | PolicyEngine, 72 couples, investments half each | B | V300 | 41 of the 48 in KY, MS, DE and MO within $5 (all 12 in Delaware, 7 before V300), 18 of the 24 in DC and AR within $100 | the law was read in excerpts for five of the six |
 | State tax in single years of whole plans | PolicyEngine, 294 household-years in CA, GA, IL, MN, NC, NY, PA | B | V298 | 267 within $5, worst $264 (California's 2025 amounts); federal 294 of 294 | seven states |
-| Health insurance credit | PolicyEngine, 1,632 households | B | V298 | 1,460 within $25, the rest explained | |
+| Health insurance credit | PolicyEngine, 1,632 households | B | V327, frozen | 1,460 within $25, the rest explained | |
 | Money conservation | 8,100 random households, about 348,000 years, and 95,474 years of past markets | C | V301 | no leak, and no "not a number" (one household before V301) | an error that keeps the total does not show |
 | Housing, loans, pay, Social Security, withdrawals, inherited accounts | formulas written for the check | C | V298 | match | see `evidence-2026-12-25/projection-coverage.md` |
 | The fixes of V275 to V298 | hand figures, 22 checks, and the rows above | C | V298 | no fix found wrong | Nebraska's cap and separate filing rest on the audit's reading of the law |
 | Pay, rent and housing costs on a path's inflation | the same plan typed in at that inflation | C | V298 | equal in every year | two households |
 | Balances in today's dollars | 1,668 figures read in the page (tiles, table, export, report) | C | V298 | none wrong | chart, tooltips and comparison by reading the code |
-| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V301 | Owl: ten within 0.5% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
-| Whole plans with state tax | Owl, the eleven households in New York and in California | B | V301 | nineteen of the twenty plans that last within 0.7%; the large brokerage plan in New York ends 1.2% lower than Owl's (the same in V298, not explained) | two states |
+| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V327 against Owl, frozen (ten end balances); V301 against RetireGolden | Owl: ten within 0.5% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
+| Whole plans with Roth conversions | Owl, three plans with the same conversion fixed in both every year, Texas, steady returns; one of them early retired with the insurance credit | B | V327, frozen | ends 0.3% ($25,000 a year), 0.7% ($60,000) and 3.2% ($150,000) below Owl | Owl converts on 1 January and we in December, which explains part; the 3.2% is not split further (the two pay from different accounts as the traditional one empties); how much to convert is not compared |
+| Whole plans in real market years | Owl, a single person from 1929, 1966 and 1982, and one plan with conversions from 1966, Texas | B | V327, frozen | within 0.3%; with conversions 0.8% below | all stocks: no bonds, so the bond reserve is not tested; three start years; money leaving on 1 January |
+| Whole plans with state tax | Owl, the eleven households in New York and in California | B | V327 | nineteen of the twenty plans that last within 0.7%; the large brokerage plan in New York ends 1.2% lower than Owl's (the same in V298, not explained) | two states |
 | Whole projection | a separate model, 3 retired Texas households | C | V298 | two within 0.2%; the third runs short at the same age | very few households |
 | Market history | Shiller's data, 66 start years, six spending levels | B | V298 | 0 to 2 start years differ at each level | stocks only; the planner's named source not read |
+| The market history itself | the copy of the same table inside Owl, and Shiller's price index | B | V327 | 98 years: bonds equal, stocks within 0.01 but 2025 (17.78 here, 17.72 there), inflation within 0.06; 2022 to 2025 inflation within 0.01 of Shiller | Owl's copy has the same source, so an error of the source would not show |
+| Success rates under other assumptions | the planner's own engine, two households, 1,500 paths (`mc-sensitivity.mjs`) | D | V327 | stocks 1, 2 and 3 points a year below the record: Monte Carlo 93%, 88%, 81%, 74% and 92%, 86%, 79%, 70%; blocks of 1 to 20 years instead of 5: 90% to 98% and 89% to 95% | not a check of correctness: it shows how much rests on the record repeating. The entered return does not change these rates |
 | Bucket strategy and Monte Carlo | a separate copy of the method; 20,000 separate paths | C | V298 | start years that last: 0 to 2 apart; Monte Carlo within 2.2 points | balances with bonds differ, the copy does not trim the reserve as the planner does |
 | Spending room | brute force on the same engine, 44 households | C | V301 | match | an engine error would not show |
 | Retirement age, optimizer, claiming age | brute force on the same engine | C | V298 | match | an engine error would not show |
@@ -64,15 +71,17 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, except Delaware's exclusion from 60, read on 2026-12-25 | those rules rest on excerpts or secondary sources | a person with a browser |
 | 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
 | 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
-| 5 | Whole plans at the default withdrawal timing, with conversions, bonds and changing markets, against another planner | the outside comparison covers simple plans only | a session, if a planner that can do it is found |
+| 5 | Whole plans with bonds, a death, Medicare surcharges and a state together with conversions, and at the default withdrawal timing, against another planner | conversions and market years are compared since 2026-12-28, one or two at a time; Owl can hold fixed conversions, the insurance credit and past markets, but not our bond strategy or mid-year timing | a session |
 | 6 | Official worked examples (IRS publications 915, 590-B and 974, Form 8962 instructions, Social Security's examples) as permanent tests | the only level A evidence a session can add | a session |
 | 7 | Areas no one checked: self-employed contributions in whole plans, bond building, survivors in the retirement answers, state tax in later years beyond seven states, conversion sizing | gaps named by the auditors | a session |
-| 8 | The stock and bond returns against their named source (NYU Stern) | the site is blocked here | a person, or allow the host |
-| 9 | Keep a frozen set of outside answers in the automatic tests | so a later change cannot silently break a published claim | a session |
+| 8 | The stock and bond returns against their named source itself (NYU Stern), 2025 above all | Owl's copy of it agrees but for 2025; the site is blocked here | a person, or allow the host |
+| 9 | Add the 2027 amounts to the frozen outside answers (2026's are in the automatic tests since 2026-12-28) | so a later change cannot silently break a published claim | a session, once the outside programs have them |
 | 10 | Five first-time users on their own phones | tests whether the answer is understood, not only right | people |
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
-| 12 | Rerun the level B rows after the 2027 tax-year refresh | every row above is for 2026 | a session |
+| 12 | Rerun every row not marked V327, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
 | 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
+| 14 | Show the success rates under lower returns, and correct the Monte Carlo note ("instead of allowing unrealistic runs": 81% of 30-year paths repeat a calendar year, and the worst are far below the record) | the rate falls 5 to 10 points for each point of return, and the page does not say so | the owner, then a session |
+| 15 | The state comparison with a couple's investments split half each, then a status per state | the present run blames the planner for gaps of the comparison | a session |
 
 ## Rules for a new check
 
@@ -82,6 +91,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 4. Record findings that turned out wrong as well.
 5. A claim shown to users must name a row above. When the row goes stale, the claim comes down.
 6. After each tax-year change, rerun the level B rows before publishing.
+7. A frozen outside answer is never taken from the planner. If a correction lowers a count, change the test's floor and the row here together.
 
 ## Files
 
