@@ -1,6 +1,6 @@
 # Fresh Start PR 3 (Help Pages And Phone Fixes) Implementation Plan
 
-Status: **waiting for the owner's approval.** Nothing is built. Reviewed by an independent agent on 2026-12-28; what changed is at the end.
+Status: **waiting for the owner's approval.** Nothing is built. Reviewed twice on 2026-12-28, by Opus and then by Fable; what changed is at the end.
 
 **Goal:** The help describes the blank first visit everywhere, and the first visit works well by touch on a phone.
 
@@ -15,8 +15,9 @@ Both planners' whole first visit (welcome, six steps, list, Edit inputs, example
 | # | Found | Fix |
 |---|---|---|
 | 1 | The drop-down lists (state or province, your home, and the sidebar's) and the field search have text of about 13 px. Safari on an iPhone zooms the page in when a box under 16 px takes the focus; this was read from the styles, not seen. The withdrawal-rate boxes in the tiles and More results are about 11 px. The sidebar's and setup's number boxes are already 16 px | 16 px at 820 px and under, and on any touch screen (`pointer: coarse`: a phone on its side is wider than 820 px) |
-| 2 | **Explore** on an unfinished plan does nothing one can see when the list is already on screen | A short note says that results open once the answers are in. Only on the Explore path: the status bar and closing the setup open the same panel |
-| 3 | At 320 x 568, **Enter** in the list lands the box behind the section's sticky header (it lands at 171 px, the header ends at 204) | The landing point on the phone is never above the header's stuck position: the heights of the status bar, the section title and the search box added up, because the page has just been scrolled to 0 and the header may not be stuck yet |
+| 2 | **Explore** on an unfinished plan does nothing one can see when the list is already on screen | Explore is dimmed with its reason, as Print and Export are, until the plan is finished |
+| 3 | At 320 x 568, **Enter** in the list lands the box behind the section's sticky header (it lands at 171 px, the header ends at 204). At 360 x 640 it clears it by 11 px, and any screen under about 600 px high fails | The landing point on the phone is never above the header's stuck position: the heights of the status bar, the section title and the search box added up, because the page has just been scrolled to 0 and the header may not be stuck yet. At least 10 px of space below it |
+| 7 | **Enter** at "Own or rent" and "Other loans" leaves the focus nowhere: `revealField` focuses only text boxes and lists | It focuses the first button there |
 | 4 | **Edit inputs** shows eleven tiles and does not say which ones still need answers | A small count on each tile ("2 needed"), on the phone's grid only; nothing on a finished or old plan |
 | 5 | "28 answers to go" sits at the top of its bar with an empty line below | Centered while the bar has one line |
 | 6 | Long steps, measured with every box showing: next table | Owner's decision 1 |
@@ -25,44 +26,45 @@ Checked and left alone:
 - **Tapping an unset retirement-age slider answers it with the age under the finger** (a tap at 80% of the width gave 60), as on any slider. The number shows at once, and Undo makes it unset again. Scrolling with a finger that starts on the slider changes nothing and answers nothing.
 - Dragging, "Keep", the step bar, the example's banner on the grid and dashboard, and Start over with its Undo all work.
 
-Step heights at 390 px, a couple who own a home, every box and every "Part of it" open. "Compact" puts each box beside its name, tried in the page:
+Step heights in px, a couple who own a home, every box and every "Part of it" open. "Row" is the name and the box on one row, with the hint and the quick buttons at full width below; tried in the page, not built:
 
-| Step | US now | US compact | Canada now | Canada compact |
-|---|---|---|---|---|
-| 2 Saved | 1,726 | 1,333 | 861 | 628 |
-| 3 Saving | 1,452 | 1,392 | 1,455 | 1,395 |
-| 4 Home | 1,334 | 1,083 | 1,334 | 1,083 |
-| 5 Later | 1,544 | 1,400 | **1,780** | **1,709** |
+| Width | Step | Now | Row |
+|---|---|---|---|
+| 390 | US 2 / Canada 5 | 1,726 / 1,780 | 1,314 / 1,518 |
+| 360 | US 2 / US 5 / Canada 5 | 1,814 / 1,591 / 1,841 | 1,428 / 1,470 / 1,582 |
+| 320 | US 2 / Canada 5 | 1,897 / 1,981 | 1,641 / 1,914 |
 
-Canada's step 5 was reported as about 1,300 px in PR 2, with fewer boxes showing.
+The first draft kept the hint in the narrow name column. That was longer than today at 360 px on step 5 and read worse.
 
 ## For the owner to decide
 
 Each has a recommendation, which the plan assumes.
 
-1. **Long steps: make them compact, split nothing.** On phones 360 to 600 px wide each box sits beside its name. Everything reaches about 1,400 px but Canada's step 5 (CPP, OAS, pensions, health) at about 1,700. At 320 px compact is longer, so it stays as now. The alternative for Canada is a seventh step, "Health and pensions".
-2. **"Keep Age 55" becomes "Use age 55"** (a saving slider at 0% already says "None"). The undo entry changes with it. Nobody chose it earlier, so "Keep" is wrong.
-3. **One name for the boxes that differ most.** The sidebar takes the setup's names: "Real estate value" becomes "Home value", "Remaining principal" becomes "Mortgage still owed" (the list of missing answers says "Mortgage owed" and changes too), "Original loan amount" becomes "Original mortgage"; in Canada "Taxable brokerage" becomes "Non-registered savings". This changes labels for old plans too. The field search keeps finding the boxes by the old words. The other pairs are close enough to recognize.
-4. **The GIS note stays out of the CSV and the year table.** The verdict and the printed report have it, and an extra line in a CSV gets in the way in a spreadsheet.
-5. **Landing page:** one sentence under the two buttons: "You start with a blank plan and answer a few questions, about ten minutes. You can look at an example first."
+1. **Long steps: the "Row" layout on phones, split nothing.** Shorter at every width measured, and both planners keep six steps. The target of about 1,400 is still missed where everything is open.
+2. **"Keep Age 55" becomes "Retire at 55"**, and the undo entry with it. "Use" would sound like a suggestion, and the number is only where the slider rests (it follows the age typed). A saving slider at 0% already says "None".
+3. **One set of names, the setup's**, in the sidebar and in the list of missing answers: Home value, Mortgage still owed, Original mortgage, Mortgage length, and in the list also Yearly pay, "Age when you buy" and "State you live in". Someone who rents now and will buy keeps "Home value if bought today". In Canada the account is the "Non-registered account" everywhere (the setup says "savings", the sidebar "Taxable brokerage"), with its cost basis, the tooltips and the printed report's column. Labels change for old plans too.
+4. **The GIS note goes into Canada's CSV** as a line at the top, as the example and a market scenario already have, only while a pension is left out. Not into the year table, which stands under the verdict that says it.
+5. **Landing page:** under the buttons, "Each planner starts blank: six short steps, and rough figures are fine. Or open its example household first." It joins the line about the Canadian planner and the American example, so the two examples are not confused. No "ten minutes" there: nobody has timed it.
 
 ## Task 1: Phone fixes
 
 **Files:** `src/shared/styles/styles.css`, `src/shared/ui/layout/layout-metrics.js`, `src/shared/ui/layout/mobile-view.js`, `src/shared/ui/plans/setup-panel.js`, `src/shared/ui/inputs/setup-marks.js`. New `test_fresh_phone.js`, listed with the other `test_fresh_*.js` in the runner's `EXAMPLE_START_OFF`, `SHOW_ALL_OFF` and `HOLD_OFF` sets as each needs.
 
-- [ ] Write `test_fresh_phone.js` first (both planners, 390 and 320 px, a touch context, real taps and typed keys) and see each check fail: every visible text box and list is at least 16 px, on a blank and on a finished plan; Explore on the list says why; Enter lands every needed box below the sticky header; the tiles' counts equal the group lines and go with the last answer; no sideways scroll.
+- [ ] Write `test_fresh_phone.js` first (both planners, 390, 360 and 320 px, a touch context, real taps and typed keys) and see each check fail: every text box and list of the setup, the search, the tiles and **every sidebar section, each opened,** is at least 16 px, on a blank and on a finished plan; Explore is dimmed and says why; Enter lands every needed item below the sticky header and on the focused control, buttons included, also at 360 x 640; each tile's count equals the rows of the missing list that belong to it, the sum equals the status bar, and they go with the last answer; no sideways scroll.
 - [ ] In the same script, checks that pass today and must stay: a tap on an unset slider answers with the age shown; a vertical swipe that starts on it answers nothing.
-- [ ] Fixes 1 to 5. The counts come from the same `neededItems` pass that writes the group lines. An old plan shows none. The count is an element of its own, tied to the tile with `aria-describedby`: the tile's `aria-label` is also the section's name in the panel title, the Previous / Next buttons, the Undo text and the tooltip. The 4 / 4 / 3 grid stays (`test_phone_inputs.js`).
-- [ ] Compact steps (decision 1): the quick buttons and the notes under a box take the full width, and the state and home lists stay under their names. With a height check at 390 px: at most 1,420 px, Canada's step 5 at most 1,730.
+- [ ] Fixes 1 to 5. The counts come from the same `neededItems` pass that writes the group lines. An old plan shows none. The count is an element of its own, tied to the tile with `aria-describedby`: the tile's `aria-label` is also the section's name in the panel title, the Previous / Next buttons, the Undo text and the tooltip. No count until the household question is answered: "A couple" raises the total from 20 to 29 (Canada 17 to 25). The 4 / 4 / 3 grid stays (`test_phone_inputs.js`).
+- [ ] The "Row" layout (decision 1): a `<span>` around each name in the setup's labels, a narrower box at 320 px, the state and home lists under their names. The check: no step is taller than the old layout at 320, 360 and 390 px, and none scrolls sideways.
+- [ ] The 16 px rule names the sidebar, the setup, the search and the withdrawal-rate boxes only, so an iPad's layout editor does not grow.
 
 ## Task 2: Names
 
 - [ ] Decisions 2 and 3: "Real estate value" is in `medicalInflation.html` and rewritten by both `sync-controls.js`; "Original loan amount" is split by a `<span>`, so search for "Original loan"; "Mortgage owed" is in `setup-common-items.js`. Then every reader: help labels, guidance texts, print, tests. The class `.keep-btn` stays.
-- [ ] Failing check first: the field search finds each box by its new and its old name.
+- [ ] Failing check first: the field search finds each box by its new and its old name. The search has no way to do that today: a small `data-search` attribute is new.
+- [ ] The CSV line (decision 4), checked with a pension left out, answered, and on an old plan.
 
 ## Task 3: The help and the landing page
 
-- [ ] Failing check first, in `tests/help_content.js`: a page that covers a top bar button (`resetBtn`, `exampleBtn`, `printReportBtn`, `exportCsvBtn`, `undoBtn`, `wizardBtn`) quotes the button's own text, read from the markup without its symbol. It fails today on Reset. A second check fails on phrases that describe the old start ("puts the example household back", "is how the example is set", "Leaving the example's balances").
+- [ ] Failing check first, in `tests/help_content.js`: a page that covers a top bar button (`resetBtn`, `exampleBtn`, `printReportBtn`, `exportCsvBtn`, `undoBtn`, `wizardBtn`) quotes the button's own text, read from the markup without its symbol. It fails today on Reset. The label check takes both planners' words together, so a wrong name for one country passes: the Canadian names are read by hand after the rename.
 - [ ] The pages. All 83 were read; these are wrong or incomplete:
 
 | Page | Change |
@@ -73,7 +75,7 @@ Each has a recommendation, which the plan assumes.
 | `savings` | "Leaving the example's balances in place" becomes "Leaving out an account" |
 | `reading-results` | "Still example values" is for older plans. Adds Left out for now and Assumptions we chose. "Fill these in next" holds typical amounts |
 | `household` | A new plan asks "Who is this plan for?" with two buttons |
-| `timeline` | "The example uses 100": a new plan starts at 100, the US example uses 95. An unset slider |
+| `timeline` | "The example uses 100" becomes "A new plan starts at 100" (the two examples differ). An unset slider |
 | `health` | Use typical, half for one person: insurance before 65 is before any subsidy; Medicare is Part B, a drug plan and a supplement |
 | `hsa` | "Leave this box at 0": on a new plan it is blank and needs an answer, so press None |
 | `housing` | Nothing is chosen at first, None is an answer for the costs, an original mortgage below what is owed is asked again |
@@ -93,16 +95,19 @@ Each has a recommendation, which the plan assumes.
 
 - [ ] Both badges to the next free number. README, `inputs-and-ui.md` ("A blank first visit"), `help.md`, `test-inventory.md`, the PR 3 notes in `docs/next-batches-plan.md`, `npm run analyze`.
 - [ ] In the container: build, guards, `help_content`, `help_page`, the scripts touched, `snapshot_ui` once per planner in the background. Only the renamed labels may differ. A changed projection, row or historical figure stops the work.
-- [ ] Push `claude/fresh-start-pr3`, start the full run on GitHub, read its result. Independent review of the diff, findings handled, full run passed on the final commit.
+- [ ] Push `claude/fresh-start-pr3`, start the full run on GitHub, read its result. Two reviews of the diff, one by Opus and one by Fable (owner, 2026-12-28), findings handled, full run passed on the final commit.
 - [ ] Ask the owner before opening the pull request. Never merge it.
 
 ## Review focus
 
 1. An old plan that shows a count, a mark or new behavior.
 2. A help sentence that is true for a new plan and false for an old one, or for one country only.
-3. The compact layout at 360 px with long names and a refused-value note under the box.
+3. The "Row" layout at 360 px with long names and a refused-value note under the box.
 4. The landing point change moving other jumps (field search, the review walk) on a phone.
 
-## The review
+## The reviews
 
-All its findings were taken in. The largest: the tiles' counts would have shown up in every section's name; the landing point would have been measured too early; the withdrawal-rate boxes, four help pages and a third name for the mortgage were missing; and the Medicare amount is not "before any subsidy". It did not check the step heights, the swipe or dark mode, and nobody has tried a real phone.
+- **Opus:** the tiles' counts would have shown in every section's name; the landing point would have been measured too early; the withdrawal-rate boxes and four help pages were missing.
+- **Fable:** the first compact layout was longer than today's at 360 px; the CSV note was wrongly turned down; the names needed a wider change; Enter lost the focus on two rows; three checks would have proved nothing.
+- Not taken: a note for the US like Canada's GIS one. A left-out US pension can also raise the insurance credit before 65, but only once the subsidy is ticked, and no figure was measured. It is recorded in the PR 3 notes.
+- Not checked by anyone: a real phone, its keyboard and Safari's zoom.
