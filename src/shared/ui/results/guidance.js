@@ -9,10 +9,10 @@ import { state } from '../../core/store.js';
 import { computeCountedEstimateIds, renderEstimateBadges } from '../inputs/estimate-badges.js';
 import { saveInputs } from '../plans/autosave.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
-import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
 import { phoneScreen } from '../layout/mobile-view.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
+import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
 import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 import { searchPending } from '#country/core/seam-searchPending';
@@ -145,13 +145,16 @@ import { storeContext } from '#country/core/seam-storeContext';
     const rest = document.createElement('span');
     rest.className = 'guidance-count-rest';
     rest.textContent = ' estimated';
-    document.getElementById('guidanceCount').replaceChildren(`(${lastRanked.length} of ${shownIds.length}`, rest, ')');
+    if (shownIds.length === 0) document.getElementById('guidanceCount').replaceChildren();
+    else document.getElementById('guidanceCount').replaceChildren(`(${lastRanked.length} of ${shownIds.length}`, rest, ')');
     card.toggleAttribute('data-none', lastRanked.length === 0);
     document.getElementById('guidanceReviewWrap').hidden = lastRanked.length === 0;
     if (lastRanked.length === 0) {
       const li = document.createElement('li');
       li.className = 'guidance-empty';
-      li.textContent = shownIds.length === 0 ? 'All your numbers are filled in.' : 'Nothing in scope is still estimated.';
+      const leftOut = (state.setupRecord?.skipped ?? []).length > 0;
+      if (shownIds.length > 0) li.textContent = 'Nothing in scope is still estimated.';
+      else li.textContent = leftOut ? 'All your numbers are filled in, except what you left out.' : 'All your numbers are filled in.';
       list.append(li);
     }
     lastRanked.forEach((r, i) => {
@@ -239,7 +242,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   // when that is not yet measured). With nothing to measure, it commits the working memo for display and repaints the card if
   // that changed what is shown. Never while the US bracket search is pending: the deferred pass that runs it calls this again.
   export function scheduleFieldImpacts() {
-    if (searchPending()) return;
+    if (!planReady() || searchPending()) return;
     const key = impactKey(state);
     if (memo.key !== key) memo = keptMemo(memos, key, () => ({ key, setup: undefined, values: new Map() }));
     const { candidates, critical } = scopeOf(computeCountedEstimateIds());
@@ -268,7 +271,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   // stops the job without committing; an emptied queue commits (repaints the card and dispatches guidance-change).
   function step(g, sync = false) {
     if (!job || job.gen !== g) return;
-    if (state !== job.state || impactKey(state) !== job.key) {
+    if (!planReady() || state !== job.state || impactKey(state) !== job.key) {
       job = null;
       return;
     }
@@ -324,7 +327,6 @@ import { storeContext } from '#country/core/seam-storeContext';
         turnedOnBySetup.delete(feature);
       }
     }
-    dismissFirstRunBanner();
     saveInputs();
     const counted = computeCountedEstimateIds();
     renderEstimateBadges(counted);
@@ -366,6 +368,14 @@ import { storeContext } from '#country/core/seam-storeContext';
   }
 
   export function wireGuidance() {
+    // The plan stopped being complete: the job and what is on the card go.
+    document.addEventListener('plan-unfinished', () => {
+      job = null;
+      gen++;
+      for (const id of ['guidanceList', 'guidanceCount', 'guidanceOtherList', 'guidanceOtherSummary']) document.getElementById(id).textContent = '';
+      lastRanked = [];
+      lastOther = [];
+    });
     phoneToggle(document.getElementById('guidanceHeadText'), { controls: 'guidanceList' });
     // On the phone's card screen ("Fill these in next" from Explore) the list stays open and the head is not a toggle: its
     // role, tab stop, aria-expanded and aria-controls go while the card screen shows the guidance card, and come back when it

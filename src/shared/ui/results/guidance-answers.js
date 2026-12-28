@@ -19,6 +19,8 @@ import { tryMove } from '../plans/move-preview.js';
 import { guidanceHeld, impactKey, keptMemo } from './guidance.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { verdictRun } from './plan-verdict.js';
+import { EXAMPLE_LOCK, exampleVisit } from '../plans/example-snapshot.js';
+import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 import { LEGACY_PHRASE, legacyExtra, legacyValue } from '#country/core/seam-legacyValue';
@@ -192,7 +194,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // newly chosen goal when it gets there). With nothing to measure, it commits the working memo for display and repaints if
   // that changed what is shown. Never while the US bracket search is pending: the deferred pass that runs it calls this again.
   export function scheduleGuidanceAnswers() {
-    if (searchPending()) return;
+    if (!planReady() || searchPending()) return;
     const key = impactKey(state);
     if (memo.key !== key) {
       memo = keptMemo(memos, key, () => ({ key, scale: ageScale(state), base: undefined, baseFrom: null, moves: undefined, answers: new Map(), roomOff: undefined }));
@@ -236,7 +238,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // ends, repaints and dispatches guidance-answers-change.
   function step(g, sync = false) {
     if (!job || job.gen !== g) return;
-    if (state !== job.state || impactKey(state) !== job.key) {
+    if (!planReady() || state !== job.state || impactKey(state) !== job.key) {
       job = null;
       return;
     }
@@ -312,6 +314,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     let title = '';
     if (currentMarketScenarioText() !== null) title = SCENARIO_TITLE;
     else if (movePreview !== null) title = PREVIEW_TITLE;
+    else if (exampleVisit !== null) title = EXAMPLE_LOCK;
     else if (dim) title = MEASURING_TITLE;
     shown.moves.forEach((m, i) => {
       const li = document.createElement('li');
@@ -418,6 +421,12 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   }
 
   export function wireGuidanceAnswers() {
+    // The plan stopped being complete: the job and the answers go.
+    document.addEventListener('plan-unfinished', () => {
+      job = null;
+      gen++;
+      for (const id of ['movesHead', 'movesList', 'goalAnswers']) document.getElementById(id).textContent = '';
+    });
     document.getElementById('movesCard').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-move]');
       if (!btn || btn.disabled) return;

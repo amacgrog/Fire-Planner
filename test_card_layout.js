@@ -215,7 +215,6 @@ const railClick = (page, key) => page.click(`#categoryRail button[data-cat="${ke
 const section = (page) => page.evaluate(() => window.__test_inputSection());
 // `n` animation frames (the scroll compensation adjusts two frames after the change).
 const frames = (page, n = 4) => page.evaluate((k) => new Promise((res) => { let i = 0; const step = () => (++i >= k ? res() : requestAnimationFrame(step)); requestAnimationFrame(step); }), n);
-const banner = (page) => page.evaluate(() => { const b = document.getElementById('firstRunBanner'); return !b.hidden && b.getClientRects().length > 0; });
 
 async function checkRail(browser, file) {
   console.log(`${file}: 1. the Layout item on the rail`);
@@ -400,7 +399,6 @@ async function checkList(browser, file) {
 
   // 11. Not the plan.
   ok('11. hide, move, pin, size and Reset: no undo entry, nothing under the autosave key', same(await planSide(page, file), before) && before.autosave === null, { before, after: await planSide(page, file) });
-  ok('11. ... and the example household banner is still up', await banner(page));
   ok('no page errors (checks 2, 3, 6, 10, 11, 13, 14)', errors.length === 0, errors);
   await ctx.close();
 }

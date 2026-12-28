@@ -1,9 +1,12 @@
 // Registers the MCP tools (read_fire_projection and update_fire_assumptions)
 
-import { applyEdit } from '../core/edits.js';
 import { clampRetireAgeA, clampRetireAgeB, wholeAge } from '../core/inputs/clamps.js';
+import { answerInput } from './inputs/answer-input.js';
 import { fieldEditLabel, fieldName } from './inputs/field-edit.js';
+import { exampleVisit } from './plans/example-snapshot.js';
+import { missingAnswers, planReady } from './plans/plan-ready.js';
 import { saveInputs } from './plans/autosave.js';
+import { flushRender } from './results/render-scheduler.js';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
 import { planStartAccepts, planStartEditLabel, planStartEditName, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
@@ -33,6 +36,15 @@ import { syncControls } from '#country/ui/seam-syncControls';
       return 'Assistant changed: ' + shown + (moved.length > 3 ? ` and ${moved.length - 3} more` : '');
     };
   }
+  // What both tools answer: the results, or, while the plan is not complete, what it still needs.
+  function toolReply() {
+    if (exampleVisit) return { ...window.fireProjection, note: 'These are the results of an example household, not the person\'s plan.' };
+    if (planReady()) {
+      if (window.fireProjection === null) flushRender(); // the last answer was given a moment ago, and is not drawn yet
+      return window.fireProjection;
+    }
+    return { status: 'needs answers', message: 'There are no results until the plan has these answers. An item marked onPageOnly is answered on the page.', missing: missingAnswers(MCP_FIELDS.map((field) => field.key)) };
+  }
   export function registerMcpTools() {
     if (mc?.registerTool) {
       mc.registerTool({
@@ -50,6 +62,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         },
         annotations: { readOnlyHint: false, untrustedContentHint: false },
         execute: async (input) => {
+          if (exampleVisit) return { status: 'example', message: 'Nothing was changed: the page is showing an example household, not the person\'s plan. They can go back to their plan with the button at the top of the page.' };
           // What the call accepts, found first with no write: a call that accepts nothing skips the edit (an empty one that is not
           // a merge would close an open typed entry).
           const fields = MCP_FIELDS.filter((f) => input && Object.hasOwn(input, f.key) && mcpAccepts(f, input[f.key]) && (typeof input[f.key] !== 'number' || numberInLimits(f.key, input[f.key])));
@@ -58,7 +71,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
             // The write order: the accepted fields in registry order (the writes are independent), then the plan start keys (the month first).
             const order = fields.map((f) => f.key);
             const keys = [...order, ...starts];
-            applyEdit(mcpEditLabel(keys), (s) => {
+            answerInput(mcpEditLabel(keys), order, (s) => {
               // A whole age field (`int`) is written as the nearest whole age, as typing writes it.
               for (const f of fields) s[f.key] = f.int ? wholeAge(input[f.key]) : input[f.key];
               // The plan start keys go through setPlanStartKey (it stores only a set value and prunes).
@@ -74,7 +87,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
           syncContributionControls();
           render();
           saveInputs();
-          return window.fireProjection;
+          return toolReply();
         },
       });
       mc.registerTool({
@@ -83,7 +96,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         description: 'Read the currently displayed headline projection results.',
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, untrustedContentHint: false },
-        execute: async () => window.fireProjection,
+        execute: async () => toolReply(),
       });
     }
   }

@@ -13,6 +13,7 @@
 // It prints replayMismatch and every replayChecked* count per set, and exits 1 on a mismatch (or a page error).
 //
 //   node tests/replay_check.js [--root DIR] [--sets snap,grid,lever,plans] [--scan N]
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const path = require('path');
 const { pathToFileURL } = require('url');

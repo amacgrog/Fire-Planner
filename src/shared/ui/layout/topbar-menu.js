@@ -6,7 +6,7 @@ import { isPhone, onPhoneChange } from './phone-only.js';
   // into the bar before ⋯; above 820 px it goes back before #resetBtn. The markup is the desktop placement, so a desktop load
   // touches no node and no attribute: place() acts only when the placement changes. The menu roles are set on the phone only.
   let placedPhone = false;
-  const MENU_ITEMS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
+  const MENU_ITEMS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'exampleBtn', 'resetBtn'];
   const RADIOS = ['realBtn', 'nominalBtn'];
   function bar() {
     return document.querySelector('.topbar');

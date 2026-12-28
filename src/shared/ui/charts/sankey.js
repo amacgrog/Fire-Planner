@@ -403,6 +403,8 @@ import { render } from '#country/ui/seam-render';
     card.addEventListener('toggle', (e) => {
       if (e.target.open) render();
     });
+    // The plan stopped being complete: its run must not be drawn again.
+    document.addEventListener('plan-unfinished', () => { lastSelected = null; });
     // A new card width re-lays the diagram out from the same run.
     let pending = false;
     window.addEventListener('resize', () => {

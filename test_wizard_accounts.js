@@ -1,4 +1,4 @@
-// Batch 3A UI: the Retirement accounts sidebar group and the four-step first-run wizard (basics, balances, home, goals; its step bar, pinned footer and spending bubble) in both planners. Run: node test_wizard_accounts.js
+// Batch 3A UI: the Retirement accounts sidebar group and the six-step setup on a finished plan (its step bar, pinned footer, spending bubble, home, benefits and goals) in both planners; a new plan's setup is test_fresh_setup.js. Run: node test_wizard_accounts.js
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -11,12 +11,12 @@ const check = (ok, msg) => {
 const ACCOUNTS = ['trad401k', 'tradIra', 'roth401k', 'rothIra'];
 
 
-// Step 4 of either wizard: labels equal the chips', features follow the ticks, a feature already on stays on, retire changes
+// Step 6 of either wizard: labels equal the chips', features follow the ticks, a feature already on stays on, retire changes
 // nothing, removed checkboxes are gone, Done lands on the guidance card.
 async function goalChecks(page, name, country, featureId, extraGoal, extraFeature) {
   const labels = await page.evaluate(() => [...document.querySelectorAll('#wizardGoalList .field')].map((f) => f.textContent.trim()));
   const chips = await page.evaluate(() => [...document.querySelectorAll('#guidanceGoals [data-goal]')].map((c) => c.textContent.trim()));
-  check(labels.length > 0 && JSON.stringify(labels) === JSON.stringify(chips), `[${name}] ${country} step 4 labels equal the chip labels`);
+  check(labels.length > 0 && JSON.stringify(labels) === JSON.stringify(chips), `[${name}] ${country} step 6 labels equal the chip labels`);
   const feat = (id) => page.evaluate((i) => window.__test_getState()[i], id);
   const tick = async (goal, on) => {
     await page.evaluate(([g, o]) => {
@@ -45,20 +45,15 @@ async function goalChecks(page, name, country, featureId, extraGoal, extraFeatur
   check(removed.length === 0, `[${name}] ${country} the old feature checkboxes are gone ${removed}`);
 }
 
-// Opens the wizard: #wizardBtn where it is displayed (the desktop); on a phone it is an item of the ⋯ menu (not there in
-// example mode, where the example card's "Enter your numbers" opens it).
+// Opens the wizard: #wizardBtn where it is displayed (the desktop); on a phone it is an item of the ⋯ menu.
 async function openWizard(page) {
   const displayed = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
   if (await displayed('#wizardBtn')) return page.click('#wizardBtn');
-  if (await displayed('#topbarMoreBtn')) {
-    await page.click('#topbarMoreBtn');
-    if (await displayed('#wizardBtn')) return page.click('#wizardBtn');
-    await page.keyboard.press('Escape');
-  }
-  return page.click('#firstRunGetStartedBtn');
+  await page.click('#topbarMoreBtn');
+  return page.click('#wizardBtn');
 }
 
-// The pinned header (step bar, close button) and footer on the step showing (n: 1-4): the bar names and marks the steps, and Back / Next lie at the
+// The pinned header (step bar, close button) and footer on the step showing (n: 1-6): the bar names and marks the steps, and Back / Next lie at the
 // modal's bottom edge inside the window wherever the step is scrolled.
 async function frameCheck(page, name, country, n) {
   const r = await page.evaluate(() => {
@@ -76,15 +71,15 @@ async function frameCheck(page, name, country, n) {
     modal.scrollTop = 0;
     return {
       top, end, bottom: foot.getBoundingClientRect().bottom, vh: window.innerHeight, solid: getComputedStyle(foot).backgroundColor !== 'rgba(0, 0, 0, 0)',
-      steps: [...document.querySelectorAll('#wizardSteps li')].map((li) => li.textContent + (li.classList.contains('done') ? ' done' : '') + (li.getAttribute('aria-current') === 'step' ? ' now' : '')),
+      steps: [...document.querySelectorAll('#wizardSteps li')].map((li) => li.firstChild.textContent + (li.classList.contains('done') ? ' done' : '') + (li.getAttribute('aria-current') === 'step' ? ' now' : '')),
     };
   });
-  const want = ['Basics', 'Balances', 'Home', 'Goals'].map((s, i) => s + (i + 1 < n ? ' done' : i + 1 === n ? ' now' : ''));
+  const want = ['You', 'Saved', 'Saving', 'Home', 'Later', 'Goals'].map((s, i) => s + (i + 1 < n ? ' done' : i + 1 === n ? ' now' : ''));
   check(r.steps.join() === want.join(), `[${name}] ${country} step bar on step ${n} (${r.steps})`);
   check(Math.abs(r.top) <= 1.5 && Math.abs(r.end) <= 1.5 && r.bottom <= r.vh && r.solid, `[${name}] ${country} step ${n}: the header and the footer are pinned (${JSON.stringify(r)})`);
 }
 
-// Step 3: the state box asks (the example's is a choice, not an answer), the home boxes follow Own / Rent, and the line under the
+// Step 4: the state box asks (the example's is a choice, not an answer), the home boxes follow Own / Rent, and the line under the
 // verdict names what is left; choosing the example's own state counts as an answer.
 async function homeStepCheck(page, name, country) {
   const us = country === 'US', place = us ? '#wizardStateTax' : '#wizardProvince', key = us ? 'stateTax' : 'province', benefit = us ? 'ssMonthlyA' : 'cppMonthlyA';
@@ -108,6 +103,8 @@ async function homeStepCheck(page, name, country) {
   await page.fill('#wizardMortgage', '0');
   await page.dispatchEvent('#wizardMortgage', 'change');
   check((await st('mortgage')) === 0 && !(await shown('wizardMortgagePrincipal')), `[${name}] ${country} no mortgage: no loan boxes`);
+  await page.click('#wizardNextBtn');
+  await frameCheck(page, name, country, 5);
   const b = `#wizard${benefit[0].toUpperCase()}${benefit.slice(1)}`;
   await page.fill(b, '1,234');
   await page.dispatchEvent(b, 'change');
@@ -169,7 +166,7 @@ async function stepOneCheck(page, name, country) {
 async function alreadyOnCheck(page, name, country, featureId) {
   await page.evaluate((id) => { const b = document.getElementById(id); if (!b.checked) b.click(); }, featureId);
   await openWizard(page);
-  for (let i = 0; i < 3; i++) await page.click('#wizardNextBtn');
+  for (let i = 0; i < 5; i++) await page.click('#wizardNextBtn');
   await page.click('[data-wizard-goal="convert"]');
   await page.click('[data-wizard-goal="convert"]');
   check((await page.evaluate((id) => window.__test_getState()[id], featureId)) === true, `[${name}] ${country} ${featureId} was already on and stays on`);
@@ -204,7 +201,7 @@ async function doneCheck(page, name, country) {
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     const visible = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
 
-    // ---- wizard: three steps ------------------------------------------------------
+    // ---- wizard: six steps ------------------------------------------------------
     await openWizard(page);
     await page.waitForTimeout(100);
     const step = () =>
@@ -214,11 +211,11 @@ async function doneCheck(page, name, country) {
         shown: [...document.querySelectorAll('#wizardModal [data-wizard-step]')].map((e) => !e.hidden),
         back: !document.getElementById('wizardBackBtn').hidden,
         next: !document.getElementById('wizardNextBtn').hidden,
-        done: !document.getElementById('wizardCloseBtn').hidden,
+        close: document.getElementById('wizardCloseBtn').textContent,
       }));
     let s = await step();
-    check(s.shown.length === 4, `[${name}] US wizard has four steps`);
-    check(s.title === 'Get started: the basics' && s.note === 'Step 1 of 4 ' && s.shown[0] && !s.back && s.next && !s.done, `[${name}] step 1: basics, Next only`);
+    check(s.shown.length === 6, `[${name}] US setup has six steps`);
+    check(s.title === 'You and your pay' && s.note === 'Step 1 of 6:' && s.shown[0] && !s.back && s.next && s.close === 'Save and close', `[${name}] step 1: Next, and a quiet Save and close`);
     check(!(await visible('#wizardTrad401kA')), `[${name}] balances are not on step 1`);
     check((await page.evaluate(() => document.querySelector('#wizardStep1 .before-you-rely')?.textContent.startsWith('Before you rely on this.'))) && (await visible('#wizardStep1 .before-you-rely')), `[${name}] step 1 shows the before-you-rely block`);
     if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 1`);
@@ -227,7 +224,7 @@ async function doneCheck(page, name, country) {
     await page.click('#wizardNextBtn');
     s = await step();
     await frameCheck(page, name, 'US', 2);
-    check(s.title === 'Your balances' && s.note === 'Step 2 of 4 ' && s.shown[1] && s.back && s.next && s.done, `[${name}] step 2: balances, Back/Next/Done`);
+    check(s.title === 'What you have saved' && s.note === 'Step 2 of 6:' && s.shown[1] && s.back && s.next && s.close === 'Save and close', `[${name}] step 2: balances, Back/Next/Save and close`);
     for (const k of ACCOUNTS)
       for (const P of ['A', 'B']) {
         const id = `wizard${k[0].toUpperCase() + k.slice(1)}${P}`;
@@ -235,8 +232,9 @@ async function doneCheck(page, name, country) {
       }
     check(await visible('#wizardTaxable') && (await visible('#wizardCash')), `[${name}] taxable and cash are on step 2`);
     check(!(await page.evaluate(() => !!document.querySelector('.wizard-callout'))), `[${name}] the basis callout is gone`);
-    for (const id of ['wizardRothIraBasisA', 'wizardRoth401kBasisPctA', 'wizardRothIraBasisB', 'wizardRoth401kBasisPctB'])
-      check(await visible('#' + id), `[${name}] ${id} is shown on step 2`);
+    // The basis of an account is asked once it holds something.
+    for (const [id, account] of [['wizardRothIraBasisA', 'rothIraA'], ['wizardRoth401kBasisPctA', 'roth401kA'], ['wizardRothIraBasisB', 'rothIraB'], ['wizardRoth401kBasisPctB', 'roth401kB']])
+      check((await visible('#' + id)) === (await page.evaluate((k) => window.__test_getState()[k] > 0, account)), `[${name}] ${id} shows with its balance`);
     await page.fill('#wizardRothIraBasisA', '25000');
     await page.dispatchEvent('#wizardRothIraBasisA', 'change');
     check((await page.evaluate(() => window.__test_getState().rothIraBasisA)) === 25000, `[${name}] the Roth IRA basis box writes state.rothIraBasisA`);
@@ -264,24 +262,27 @@ async function doneCheck(page, name, country) {
     );
     await page.click('#wizardNextBtn');
     await frameCheck(page, name, 'US', 3);
-    await homeStepCheck(page, name, 'US');
     if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 3`);
     await page.click('#wizardNextBtn');
-    s = await step();
     await frameCheck(page, name, 'US', 4);
-    check(s.title === 'What are you trying to decide?' && s.note === 'Step 4 of 4 ' && s.shown[3] && s.back && !s.next && s.done, `[${name}] step 4: goals, Back/Done`);
-    if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 4`);
+    await homeStepCheck(page, name, 'US');
+    if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 5`);
+    await page.click('#wizardNextBtn');
+    s = await step();
+    await frameCheck(page, name, 'US', 6);
+    check(s.title === 'What are you trying to decide?' && s.note === 'Step 6 of 6:' && s.shown[5] && s.back && !s.next && s.close === 'Done', `[${name}] step 6: goals, Back/Done`);
+    if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 6`);
     await goalChecks(page, name, 'US', 'rothConvEnabled', 'aca', 'acaEnabled');
     await page.click('#wizardBackBtn');
     s = await step();
-    check(s.shown[2], `[${name}] Back from step 4 returns to step 3`);
-    await page.click('#wizardBackBtn');
+    check(s.shown[4], `[${name}] Back from step 6 returns to step 5`);
+    for (let i = 0; i < 3; i++) await page.click('#wizardBackBtn');
     // Single-person mode hides every Partner B balance in the wizard.
     await page.click('#wizardBackBtn');
-    await page.click('#wizardSinglePerson');
+    await page.click('#wizardOneBtn');
     await page.click('#wizardNextBtn');
     for (const k of ACCOUNTS) check(!(await visible(`#wizard${k[0].toUpperCase() + k.slice(1)}B`)), `[${name}] single person hides Partner B ${k} in the wizard`);
-    await page.click('#wizardNextBtn');
+    for (let i = 0; i < 3; i++) await page.click('#wizardNextBtn');
     check(!(await visible('#wizardSsMonthlyB')), `[${name}] single person hides Partner B's Social Security in the wizard`);
     await page.click('#wizardNextBtn');
     check(!(await visible('[data-wizard-goal="survivor"]')), `[${name}] a single plan hides the survivor goal`);
@@ -319,7 +320,7 @@ async function doneCheck(page, name, country) {
     await page.close();
   }
 
-  // ---- Canada wizard: four steps, balances on step 2, home on step 3, goals on step 4 ---------------
+  // ---- Canada wizard: six steps, balances on step 2, home on step 4, goals on step 6 ---------------
   for (const [name, width, height] of [['desktop', 1280, 900], ['mobile', 390, 844]]) {
     const ca = await browser.newPage({ viewport: { width, height } });
     const caErrors = [];
@@ -328,10 +329,10 @@ async function doneCheck(page, name, country) {
     await ca.waitForTimeout(300);
     const vis = (sel) => ca.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
     const ovf = () => ca.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-    const cs = () => ca.evaluate(() => ({ title: document.getElementById('wizardTitle').textContent, note: document.getElementById('wizardStepNote').textContent.slice(0, 12), n: document.querySelectorAll('#wizardModal [data-wizard-step]').length, back: !document.getElementById('wizardBackBtn').hidden, next: !document.getElementById('wizardNextBtn').hidden, done: !document.getElementById('wizardCloseBtn').hidden }));
+    const cs = () => ca.evaluate(() => ({ title: document.getElementById('wizardTitle').textContent, note: document.getElementById('wizardStepNote').textContent.slice(0, 12), n: document.querySelectorAll('#wizardModal [data-wizard-step]').length, back: !document.getElementById('wizardBackBtn').hidden, next: !document.getElementById('wizardNextBtn').hidden, close: document.getElementById('wizardCloseBtn').textContent }));
     await openWizard(ca);
     let c = await cs();
-    check(c.n === 4 && c.title === 'Get started: the basics' && c.note === 'Step 1 of 4 ' && !c.back && c.next && !c.done, `[${name}] Canada step 1: basics, Next only`);
+    check(c.n === 6 && c.title === 'You and your pay' && c.note === 'Step 1 of 6:' && !c.back && c.next && c.close === 'Save and close', `[${name}] Canada step 1: Next, and a quiet Save and close`);
     for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(!(await vis('#' + id)), `[${name}] Canada ${id} is not on step 1`);
     check((await vis('#wizardStep1 .before-you-rely')) && (await ca.evaluate(() => document.querySelector('#wizardStep1 .before-you-rely').textContent.startsWith('Before you rely on this.'))), `[${name}] Canada step 1 shows the before-you-rely block`);
     if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 1`);
@@ -340,7 +341,7 @@ async function doneCheck(page, name, country) {
     await ca.click('#wizardNextBtn');
     c = await cs();
     await frameCheck(ca, name, 'Canada', 2);
-    check(c.title === 'Your balances' && c.note === 'Step 2 of 4 ' && c.back && c.next && c.done, `[${name}] Canada step 2: balances, Back/Next/Done`);
+    check(c.title === 'What you have saved' && c.note === 'Step 2 of 6:' && c.back && c.next && c.close === 'Save and close', `[${name}] Canada step 2: balances, Back/Next/Save and close`);
     for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(await vis('#' + id), `[${name}] Canada ${id} is on step 2`);
     await ca.fill('#wizardRrspA', '123000');
     await ca.dispatchEvent('#wizardRrspA', 'change');
@@ -348,13 +349,15 @@ async function doneCheck(page, name, country) {
     if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 2`);
     await ca.click('#wizardNextBtn');
     await frameCheck(ca, name, 'Canada', 3);
+    await ca.click('#wizardNextBtn');
+    await frameCheck(ca, name, 'Canada', 4);
     await homeStepCheck(ca, name, 'Canada');
-    if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 3`);
+    if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 5`);
     await ca.click('#wizardNextBtn');
     c = await cs();
-    await frameCheck(ca, name, 'Canada', 4);
-    check(c.title === 'What are you trying to decide?' && c.note === 'Step 4 of 4 ' && c.back && !c.next && c.done, `[${name}] Canada step 4: goals, Back/Done`);
-    if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 4`);
+    await frameCheck(ca, name, 'Canada', 6);
+    check(c.title === 'What are you trying to decide?' && c.note === 'Step 6 of 6:' && c.back && !c.next && c.close === 'Done', `[${name}] Canada step 6: goals, Back/Done`);
+    if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 6`);
     await goalChecks(ca, name, 'Canada', 'meltdownEnabled');
     await ca.click('#wizardCloseBtn');
     await alreadyOnCheck(ca, name, 'Canada', 'meltdownEnabled');

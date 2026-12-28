@@ -1,6 +1,7 @@
 // The built dist/Help.html in a browser, opened as a file: every page at phone and computer width, light and dark, the search, the
 // links' anchors, the contents button, and that it asks the network for nothing.
 //   node tests/help_page.js
+require('./helpers/example-start');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');

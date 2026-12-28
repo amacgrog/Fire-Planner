@@ -8,7 +8,10 @@ import { replaceState } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
-import { hasPersonalizedData } from './saved-plan.js';
+import { isReady } from '../../core/inputs/setup-record.js';
+import { notReadyText, planReady } from './plan-ready.js';
+import { EXAMPLE_LOCK, exampleVisit } from './example-snapshot.js';
+import { isUntouched } from './start-plan.js';
 import { showPlanNote } from './plan-note.js';
 import { renderScenarioComparison } from './scenario-comparison.js';
 import { exportAllScenarios, exportScenario } from './scenario-export.js';
@@ -20,7 +23,7 @@ import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
   function saveScenario() {
-    if (scenarioSnapshot || movePreview) return;
+    if (scenarioSnapshot || movePreview || exampleVisit || !planReady()) return;
     const nameInput = document.getElementById('scenarioName'),
       name = (nameInput.value || '').trim() || `Scenario ${scenarios.length + 1}`;
     scenarios.push({
@@ -40,7 +43,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     return s;
   }
   function loadScenario(id) {
-    if (scenarioSnapshot || movePreview) return;
+    if (scenarioSnapshot || movePreview || exampleVisit) return;
     const sc = scenarios.find((s) => s.id === id);
     if (!sc) return;
     replaceState(`Loaded "${sc.name || 'scenario'}"`, withoutMarketScenario(normalizeState(sc.state, { save: true, plan: 'load' })), { toast: true });
@@ -55,10 +58,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
     renderScenarioList();
     renderScenarioComparison();
   }
-  // Reads a plan file into the list. While the example household is on screen (the banner's import, or a first visitor's) its first plan
-  // is opened too, with Undo; otherwise the note offers to open it. A file that is not a plan changes nothing, the banner included.
+  // Reads a plan file into the list. On a plan with nothing entered its first plan is opened too, with
+  // Undo; otherwise the note offers to open it. A file that is not a plan changes nothing.
   function importScenarioFile(file) {
-    if (scenarioSnapshot || movePreview) return;
+    if (scenarioSnapshot || movePreview || exampleVisit) return;
     const reader = new FileReader();
     reader.onerror = () => showPlanNote('That file could not be read. Nothing changed.', { tone: 'bad' });
     reader.onload = () => {
@@ -81,7 +84,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       const [{ sc, problems }] = added,
         rest = added.length - 1,
         others = rest > 0 ? ` ${rest} more ${rest === 1 ? 'is' : 'are'} in the Scenarios list.` : '';
-      if (!hasPersonalizedData) {
+      if (isUntouched(state)) {
         loadScenario(sc.id);
         showPlanNote(`Opened "${sc.name}" from your file.${others}`, { problems });
       } else {
@@ -95,14 +98,20 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
   export function renderScenarioList() {
     const list = document.getElementById('scenarioList');
-    const locked = !!(scenarioSnapshot || movePreview);
+    const locked = !!(scenarioSnapshot || movePreview || exampleVisit);
     document.getElementById('exportAllScenariosBtn').hidden = scenarios.length === 0;
     for (const id of ['saveScenarioBtn', 'importScenarioBtn', 'exportAllScenariosBtn'])
       document.getElementById(id).disabled = locked;
+    const unfinished = !planReady();
+    if (unfinished) document.getElementById('saveScenarioBtn').disabled = true;
     const note = document.getElementById('scenarioLockNote');
     if (note) {
-      note.hidden = !locked;
-      note.textContent = movePreview
+      note.hidden = !locked && !unfinished;
+      note.textContent = !locked
+        ? unfinished ? notReadyText('it can be saved as a scenario or compared') : ''
+        : exampleVisit
+        ? EXAMPLE_LOCK
+        : movePreview
         ? 'Keep or revert the change you are previewing to save or load scenarios.'
         : 'Revert the market scenario first';
     }
@@ -113,7 +122,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     list.innerHTML = scenarios
       .map(
         (sc) =>
-          `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid var(--group-line);padding:7px 0;font-size:.8rem"><label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-compare="${sc.id}" ${compareIds.has(sc.id) ? 'checked' : ''}><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(sc.name)}">${escapeHtml(sc.name)}</span></label><button type="button" class="btn-card" data-load="${sc.id}" style="padding:4px 8px">Load</button><button type="button" class="btn-card" data-export="${sc.id}" style="padding:4px 8px">Export</button><button type="button" class="btn-card" data-delete="${sc.id}" style="padding:4px 8px">Delete</button></div>`,
+          `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid var(--group-line);padding:7px 0;font-size:.8rem"><label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-compare="${sc.id}" ${compareIds.has(sc.id) ? 'checked' : ''}${isReady(sc.state) ? '' : ' disabled title="This plan still needs answers"'}><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(sc.name)}">${escapeHtml(sc.name)}</span></label><button type="button" class="btn-card" data-load="${sc.id}" style="padding:4px 8px">Load</button><button type="button" class="btn-card" data-export="${sc.id}" style="padding:4px 8px">Export</button><button type="button" class="btn-card" data-delete="${sc.id}" style="padding:4px 8px">Delete</button></div>`,
       )
       .join('');
     if (locked)

@@ -7,6 +7,7 @@
 // X - federal(X) - PA(X) - penalty(X) = 40,000 (the tax is paid out of the draw). At 52 every traditional dollar owes the
 // federal 10% early-withdrawal penalty (Rule of 55 needs 55), which is part of the row's tax and sized the same way.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

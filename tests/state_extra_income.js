@@ -5,6 +5,7 @@
 // federally taxed but never state taxed. profile.extraA / extraB (not-earned streams, each on its owner's return) now feed the state `wages` in every branch.
 // Hand-computed on a synthetic flat 10% state with no deduction.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

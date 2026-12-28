@@ -49,9 +49,9 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   plan: text that reads as a number or as dollars becomes it, a loan term in months its years, a number out of range the nearest limit, and
   anything else the default; the caller's `problems` option collects `{ key, was, now }` for the note.
 - **Reading a plan file** (`src/shared/core/inputs/plan-file.js`, `readPlanFile`): the plans in it, or one sentence saying why it is not one (not JSON,
-  the other country's plan, no plan). In example mode a one-plan file opens as the plan, as one undo entry; otherwise the plans join the scenario
-  list and the note (`#planNote`, `src/shared/ui/plans/plan-note.js`) has an "Open it" button. A failed import leaves the example card and
-  the autosave gate alone: the file input is exempt from "any panel edit ends example mode".
+  the other country's plan, no plan). On a blank page a one-plan file opens as the plan, as one undo entry; otherwise the plans join the scenario
+  list and the note (`#planNote`, `src/shared/ui/plans/plan-note.js`) has an "Open it" button. A failed import changes nothing
+  and stores nothing.
 - The save migration (bond reserve Step 6, US): `normalizeState(raw, { save: true })` first runs `migrateSaveBondDefaults(raw)`
   (`src/us/core/inputs/bond-defaults-migration.js`), a shallow copy in which each bond reserve key the save lacks reads its value
   from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). A new plan, Reset and a test's `setState` patch read the new `defaults` instead: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondCapPct` 20 (`bondSizing` `'gross'`); the Retirement bonds tip opens with a sentence built from them (`insertBondDefaultsTip`, `bond-buy-buttons.js`). `bondYears` lacks
@@ -140,7 +140,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   it), `inlineOut`, `resync`, `syncAfter`, `onInput` (clamps/side effects), `onChange` (a bool or
   choice's clamp, run by its `change` listener before the resyncs),
   `sync` + `resync` (below), `reveals` (elements shown/hidden by the value),
-  `mirrors` (wizard checkboxes that follow it), `values`/`fallback` (enum list and
+  `values`/`fallback` (enum list and
   the `normalizeState` fallback), `trueUnlessFalse`, `valueAs: 'number'`, and
   `mcp: true` (expose through the MCP tool). **To add a field: the markup, the
   `defaults` value, and one `FIELDS` entry** (plus an `onInput` hook only if it
@@ -149,8 +149,8 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
 
 ### The setup record (fresh start PR 1)
 
-Nothing on the page uses this yet: PR 2 of the fresh start (`docs/superpowers/specs/2026-12-26-fresh-start-design.md`) switches the first
-visit over. `src/shared/core/inputs/setup-record.js` holds every question about the record and every change to it; no other module reads
+What a new plan's owner has answered (`docs/superpowers/specs/2026-12-26-fresh-start-design.md`; what the page does with it is in the next
+section). `src/shared/core/inputs/setup-record.js` holds every question about the record and every change to it; no other module reads
 its lists.
 
 - **The key.** `state.setupRecord = { open, skipped, typical }`: the unanswered state keys, the ids of the left-out items (`pension`, `matchA`,
@@ -174,6 +174,57 @@ its lists.
 - **On load**, `normalizeSetupRecord` reads a damaged record as unanswered, and `reopenUnread` asks again for each value the file lacks or that
   could not be used as saved (a loan row or a state code it cannot read included); a left-out amount like that is named again. An unread age goes
   back to 18, so it does not lift the retirement age. Two damaged numbers still pass: a mortgage length saved with no mortgage, and an age of 0. So a must-answer key that is added or renamed is asked for on every plan saved with a record before it.
+
+### A blank first visit (fresh start PR 2)
+
+With no stored plan the page starts on `startPlan()` (`src/shared/ui/plans/start-plan.js`): the fresh plan, or, under the test-only global
+`globalThis.__testExampleStart`, `defaults` (`tests/helpers/example-start.js`, preloaded into every root script but the `test_fresh_*.js`
+ones). **An unfinished plan shows no result anywhere.**
+
+- **One question:** `planReady()` (`plans/plan-ready.js`); `answersToGo()`, `missingAnswers()` and `notReadyText()` beside it. Every place that
+  draws, prints, exports or returns a result asks it: both `render()`s and `renderDeferred()`s through `gateResults()`
+  (`plans/setup-panel.js`), the guidance, goal, claiming, CPP and plan-search jobs, the verdict's backtest, the status bar, Print, Export, the
+  scenario comparison and Save, `revealCard`, the phone's Explore and card screens, and both MCP tools (which return
+  `status: 'needs answers'` with the list).
+- **Results taken back.** A finished plan can become unfinished (an undo, an emptied box). `clearResults()` (`plans/clear-results.js`) empties
+  every result left in the page by id, empties the canvases, sets `window.fireProjection` and `fireProjectionRows` to null, and fires
+  `plan-unfinished`; a module that caches what it painted, or has a job pending, drops both on that event. **A new result element goes in that
+  list**, and a new job listens to the event: `test_fresh_first_visit.js` fails on any text with a digit left behind.
+- **The panel** (`#setupPanel`, `setup-panel.js`): the welcome while nothing is answered (`nothingAnswered`), then the list of what is missing,
+  by group, each row with Enter (`revealField(controlFor(key))`) and the quick answers of `quickAnswers(item)`: None, "Use typical: $X", Full amount.
+- **Writing an answer.** A control that writes a must-answer key calls `answerInput(label, keys, fn, opts)` (`inputs/answer-input.js`), not
+  `applyEdit`: the value and the record change in one undo entry. On an old plan it is `applyEdit`. An age typed past an answered retirement
+  age asks for that one again, with a note; on a finished plan it moves it and says so.
+- **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a "Keep X" button; a left-out one
+  says "Not included"; the group line counts what it needs. `syncSetup()` runs at the end of both sync functions, `renderSetupMarks()` in both
+  `render()`s. On an old plan both do nothing.
+- **Typical amounts** are the `typical` of an item (US insurance before 65 and Medicare; sources in `docs/help/sources.json`). They follow the household until typed over
+  or confirmed, and stay on the "Estimated" list.
+- **Under the verdict** of a new plan (`results/plan-basis-lines.js`): what is left out, with Add and None for each, and the closed "Assumptions we chose" list
+  (`assumptionKeys(state)`), each with its link. Canada adds that GIS may show too high, and the plan search's and the CPP card's Apply ask about
+  a left-out pension first (`askPensionFirst`, `src/canada/ui/results/left-out-note.js`). A new plan has no example dots and no example line: `freshEstimateIds(state)` is
+  its whole "Estimated" list.
+- **The example** (`plans/example-mode.js`, `example-snapshot.js`): "See an example" swaps in `exampleHousehold()` (US: `defaults` with
+  `scripts/landing-example.json` over it, so the landing page's figures) and keeps the person's state and undo history in `exampleVisit`, as
+  market-scenario mode does. One temporary view at a time. In it nothing is stored, Start over, saving, importing and scenarios are off, the MCP update tool refuses,
+  and Print and Export say "Example household, not your plan". `#exampleBanner` stays on every phone screen but the grid, the card screen included.
+- **What is stored** (`plans/autosave.js`): nothing until an answer; then the plan with its open questions. An untouched plan never writes over what is stored, and
+  Start over removes only the text this page wrote or loaded, so a blank second tab takes nothing away. A save that cannot be read is left
+  alone, with a note, until something is entered (`saved-plan.js`).
+
+**Only the person's own answer counts** (review findings, `test_fresh_typing.js`; `fill()` in a test hides most of these, so type):
+- A slider is answered by a press that began on it. The browser also sends it a click when its label is clicked, which does not count.
+- "Choose" picked again answers nothing: the listener syncs the list back.
+- While a first answer is half typed the plan holds a placeholder, and `syncControls()` never leaves that in the box (`field-listeners.js`).
+- An edit that only restores what a refused text replaced passes `restores: true` to `answerInput`, so no retirement age counts as moved.
+- The note about a moved retirement age shows under the sidebar's and the setup's box, and `dropOldAgeNotes()` takes it off once the plan
+  holds something else.
+- An emptied percent or age in the setup goes back to the answer given (a range input set to '' jumps to its middle).
+
+An original mortgage below what is owed keeps its value and stays needed, with a note under both boxes. Canada's TFSA slider is a share
+of pay, the other saving sliders a share of the yearly maximum, and the setup's labels say which. CPP and OAS default to the amount at 65
+(`data-wizard-basis` writes the hint from the plan's own setting). Start over clears whatever is stored, by any tab (`claimStoredPlan`).
+The example keeps the dollar view and the log scale of the person's plan in `exampleVisit`.
 
 ### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 
@@ -611,7 +662,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   wires the "Rates rise 20% from 2030" button, B2's toggle (any change on, a negative one too, reads "Remove the rate change" and
   sets the percent to 0; an undo entry; the banner dismissed) and the year's `change` rule; `syncControls` draws its label and
   note. The fields sit at the end of `#taxFilingGroup`, whose summary gained the `group-summary-text` wrapper and
-  `#taxFilingGroupState` ("Federal rates +20% from 2030", ", not gains" with the box clear). The print report adds a line while
+  `#incomeTaxGroupState` ("Federal rates +20% from 2030", ", not gains" with the box clear). The print report adds a line while
   it is on, and its disclaimer says federal rates follow the what-if. The three keys are left out of `monteCarloSeed` by name and
   appended to `fingerprintJson` only while the percent is not 0. The bubbles: the percent's (a what-if; what is and is not
   scaled; brackets named by today's rate), the filing-status bubble's closing sentence and the `#rothConvBracket` bubble's
@@ -636,8 +687,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   rule. The button toggles on the percent: at 0 it reads "Use the Trustees' projection" and sets 22% from 2033; with any cut
   on (set by it, typed, loaded or by MCP) it reads "Remove the benefit cut" and sets the percent to 0, leaving the start year
   (inert at 0); so a typed cut reaches the preset in two clicks. Each click takes an undo entry (`applyEdit`, like the
-  plan card's Apply/Clear), dismisses the first-run banner (a click is neither `input` nor `change`, so the example data's
-  autosave would otherwise drop it), then `syncControls`, `render`, `saveInputs`. US `syncControls` draws the button's label
+  plan card's Apply/Clear), then `syncControls`, `render`, `saveInputs`. US `syncControls` draws the button's label
   and the note under it (from the constants), so every path that changes the percent relabels it. Both keys are left out of `monteCarloSeed` by name (the
   same paths with and without a cut), and `fingerprintJson` drops them while the percent is 0, so no saved plan goes stale
   until a cut is set. The group summary and the printed report show the cut while it is on.
@@ -817,26 +867,6 @@ transition lines up, but a script that reads layout between a height change and 
 variable: a test that compares the boxes waits for the bar to be at rest and reads them in one evaluate (`test_phone_inputs.js`
 check 5, `stackBoxes()`).
 
-**The example card** (`#firstRunBanner`, above `#workspace` in both shells, so the phone's dashboard and section screens
-both show it; the grid replaces `<main>` and does not). On a
-first visit (`hasPersonalizedData` false, `saved-plan.js`) it reads "This is an example household, not your numbers: a couple
-aged 48 and 43 earning $100K each, ..." (`exampleWho(state)`, from the inputs as typed, painted once by
-`wireFirstRunBanner()`), with **Enter your numbers** (`#firstRunGetStartedBtn`: the wizard) and "import a saved scenario".
-The two actions (`.first-run-actions`) stay on one line above 820 px; at 820 px and under they are a wrapping flex row on
-their own line under the sentence, each at least 38 px tall (the phone clean-up: the `nowrap` span ran 64 px past a 320 px
-window, which `overflow-x:clip` hid, so `scrollWidth` never saw it; `test_phone_inputs.js` check 13 asserts containment).
-While it shows, `#workspace.example-mode` hides `#guidanceCard` (its jobs still run). `dismissFirstRunBanner()` ends example
-mode and lifts the autosave gate. It runs on the panel's first `input` / `change` of a plan field (`endExampleOnPanelEdit`,
-`saved-plan.js`: one capture listener for both events that ignores a target inside `.panel-title` or `.field-search-wrap`
-and removes itself on the first event that counts, so typing in the search box neither ends example mode nor spends the
-listener; opening and closing sections fires neither event), the wizard opened from the card and the
-wizard's Done, an import or scenario load, a goal chip, the buttons that call it themselves, and, through one
-`onHistoryChange` listener, the first recorded history entry of any kind (click-only sidebar buttons, list add and remove,
-the tiles' withdrawal-rate box, the MCP tool, a plan's Apply and Clear) **except Reset** (`RESET_LABEL`, `reset-plan.js`):
-ending it on Reset would save the untouched example data, so the next load would look like a returning visitor's.
-`__test_editState` is `record:false` and does not end it. `test_first_screen.js` covers all three parts; `test_input_rail.js`
-(check 14) the search box.
-
 ## The result cards: the registry, the tool shelf and `revealCard()`
 
 Input rail PR 3a. `src/shared/ui/layout/card-layout.js` holds every result card below the headline tiles in one list,
@@ -915,8 +945,8 @@ in DOM order, `shelves` as the ids in each shelf) and `__test_revealCard(id)`. `
 
 Input rail PR 3b adds what a person can change about the cards. The preferences are a layout choice, not the plan: they live
 under the `cards` member of the `<storageKey>.layout` value (`layout-prefs.js`, `saveLayoutPrefs({ cards })` merges), never in
-`state`, the undo history, the autosave or a scenario export. No card change calls `applyEdit`. A hide, a pin or a size does not end
-example mode and is saved in example mode too.
+`state`, the undo history, the autosave or a scenario export. No card change calls `applyEdit`. A hide, a pin or a size
+is saved on a blank page and in the example too.
 
 **The value.** `{ order, pinned, hidden, size }`: `order` is every card in order (the slot of a pinned card kept), `pinned` the
 pinned ids in pin order, `hidden` an array of ids (a `Set` in memory: `JSON.stringify` of a `Set` is `{}`), `size` only what differs
@@ -1010,8 +1040,6 @@ again in the next frame, so it is announced again.
 - The list is built with `textContent` and `createElement`, never `innerHTML` with a title in it.
 - Reset layout clears the `cards` member only; the open section is kept. It is not an edit (no undo entry, no toast). **Ctrl+Z
   undoes the last plan edit, never a layout change**, even while the Layout list has focus (the README says so).
-- Example mode: `saved-plan.js`'s listener that ends it on a panel edit ignores `#layoutList` (`'.panel-title, .field-search-wrap,
-  #layoutList'`), so a click in the list leaves the example banner up.
 - At 820 px and under the size selects, the width notes, the column buttons and the intro's "and size" are not displayed: no size step applies on a phone, and the intro promises none.
 
 **Header pins.** `wireCardLayout()` adds a `button.card-pin` (`aria-pressed`, constant `aria-label` "Pin <card title> to the top", the `title` tooltip says "Unpin <title>" while pinned, an inline
@@ -1130,7 +1158,7 @@ one group, so the panel is never one collapsed heading; a group's open state is 
 tile tap, **the start-up** (a saved Strategy, Markets or Survivor section, whose group has no `open` in the markup) and
 the Ctrl+B reopen pass it, and `revealField` opens the field's groups itself. It then saves, dispatches the document event
 `input-section-change` (`detail: { from, to }`) and calls `syncPanelMaxHeight()`. It never touches `state`, the undo history
-or `render()`, so opening a section writes no autosave and ends no example mode. `sectionOf(el)` gives the section of the
+or `render()`, so opening a section writes no autosave. `sectionOf(el)` gives the section of the
 top-level group an element is in, `sectionLabel(key)` its name (the rail button's `aria-label`).
 
 *A section with nothing to show.* A section is empty while every one of its top-level groups carries the `hidden`
@@ -1259,8 +1287,8 @@ saved: every load starts on the dashboard, a first visit included.
   name in `.brand-name` ellipsizes, the version badge never does; the save status is not displayed), Undo and **⋯** (`#topbarMoreBtn`, 44×44, `aria-haspopup="menu"`, `aria-controls="topbarActions"`; `display:none`
   above 820 px). `.topbar-actions` (`#topbarActions`) itself is the menu, displayed while `.topbar` has `more-open`, a column
   in the visual order Get started, Light/Dark, the dollar view (its two rows always shown under a "Dollar view" heading, labels
-  only; `#dollarModeBtn` not displayed), Print report, Export CSV, Reset (CSS `order`, so the tab order stays the DOM's).
-  Get started is not displayed in example mode (`.app:has(#workspace.example-mode) #wizardBtn`: "Enter your numbers" is the
+  only; `#dollarModeBtn` not displayed), Print report, Export CSV, See an example, Start over (CSS `order`, so the tab order stays the DOM's).
+  Get started is not displayed while the example shows (`.app:has(#workspace.example-mode) #wizardBtn`: the banner has the
   way in). The only node that moves is `#undoDd`: `place(phone)` puts it before ⋯ on the phone and back before `#resetBtn`
   above 820 px, and sets the roles on the phone only (`role="menu"` and `aria-label` on `.topbar-actions`, `menuitem` on the
   five buttons, `menuitemradio` on `#realBtn` / `#nominalBtn`, `group` on `#dollarModePanel`; back to `radio` /
@@ -1299,7 +1327,7 @@ saved: every load starts on the dashboard, a first visit included.
   under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count. A
   **dimmed** tile (D7: a card whose `hidden` attribute is set, read from the attribute, never from client rects, since `main` is not
   displayed on Explore) has `aria-disabled="true"` and `.explore-tile-off`, its card's `cardWhen(e)` as its line ("Not shown
-  with your current inputs" with none), stays focusable and does nothing on a tap; in example mode (`#workspace.example-mode`)
+  with your current inputs" with none), stays focusable and does nothing on a tap; in the example (`#workspace.example-mode`)
   Goals and Fill these in next are dimmed with "Once you enter your numbers". While Explore shows, `refreshExploreLines()`
   rewrites each tile's line and dimmed state **in place** (no rebuild: the focused tile and the pop-up's opener stay connected)
   on `card-lines-change` (the end of `refreshShelfLines()` and of `renderScenarioComparison()`), `guidance-change` and
@@ -1319,7 +1347,7 @@ saved: every load starts on the dashboard, a first visit included.
   title `#cardScreenTitle` (`tabindex="-1"`). It is `display:none` everywhere (a base rule) but the card screen. The card is
   **not moved**: `showCardScreen(id, name)` (`mobile-view.js`) sets `cardShown`, writes the title, adds the class
   `phone-card-shown` to the card and shows the screen; the CSS (the appended 820 px block) shows the dashboard view and hides
-  every other child of `.content`, the status bar, the example card (`#firstRunBanner`, a child of `<main>`; review ruling)
+  every other child of `.content`, the status bar
   and Explore; `#dashBar` stays displayed (owner, 2026-12-21: Edit inputs and Explore are there with a card open; `.content`'s
   bottom padding clears it); the head is a sticky flex row (`top:
   var(--mobile-sticky-h)`, which is 0 there: the status bar is hidden) whose title ellipsizes. Arriving renders (a card hidden
@@ -1357,7 +1385,7 @@ saved: every load starts on the dashboard, a first visit included.
   under, they sit absolutely to the pin's left, 6 px apart, and the title's right padding grows to clear all three; elsewhere
   (the main chart's toolbar, a div card's head between 521 and 820 px) they are flex items before the pin. **The card closed
   by its own summary** on the card screen (`card-layout.js`'s `toggle` listener) calls `closeCardScreen()`. **The card going
-  away** (Undo or Reset flip its `hidden`, or example mode hides the guidance card): `explore.js`'s `card-lines-change` /
+  away** (Undo or Reset flip its `hidden`, or the example hides the guidance card): `explore.js`'s `card-lines-change` /
   `guidance-change` listener calls `closeCardScreen()`. **Fill these in next** on its screen shows the list (`data-open`); the
   head is not a toggle there (`guidance.js`'s click listener skips it while `phoneScreen === 'card'`; CSS hides its ▾; its
   `phone-screen-change` listener removes the head's `role`, `tabindex`, `aria-expanded` and `aria-controls` on entering with
@@ -1479,7 +1507,7 @@ repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. A layout p
 range; the US pushes its Social Security-before-retirement items onto it in `addSocialSecurityWarnings()` (`src/us/ui/results/unusual-warnings.js`,
 called from `main.js` right after the shared `wireUnusualWarnings()`; 7O O5), so the shared module stays the same for both planners.)
 
-## First-run wizard
+## The setup (the wizard)
 
 **The trust copy (feedback Tier A, 2026-11-15).** Two shared partials and one per-shell section hold it, so each statement has one home:
 `beforeYouRely.html` (a class-only callout, included at the end of `#wizardStep1` and right after `#limitationsCallout`
@@ -1503,10 +1531,13 @@ jurisdictions. `test_info_tips.js` 6d checks its place and its limits.
 
 `#wizardModal` is a list of `[data-wizard-step]` panels in document order, each carrying its own
 `data-title`, `data-note` (`renderWizardStep` in `src/shared/ui/wizard.js` adds "Step i of N") and `data-label`, its name in the step bar
-`#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, the ones before it `done`; not clickable). Both planners have four steps: the
-basics, the balances (US: taxable, cash, the eight retirement accounts and the Roth basis fields `wizardRothIraBasisA/B` and
-`wizardRoth401kBasisPctA/B`; Canada: taxable, RRSP, TFSA, cash), the state or province with housing, Social Security
-(CPP, OAS) and health costs, and "What are you trying to decide?". Every input names the sidebar control
+`#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, a step passed is `done`, or `gaps` while it still misses something, said
+in words for a screen reader too; not clickable). Both planners have six steps: you and your pay (one person or a couple first), what you have saved ("None for the rest"; the basis
+of an account that holds something), what you put away each year (`[data-setup-saving]`: the maximum, a part, none), where you live, income and costs later, and
+"What are you trying to decide?". Loans and pensions are entered in the sidebar: Add leaves the setup, and the panel's Continue setup comes back to
+that step (`continueWizard`). `[data-setup-quick]` holds an item's quick answers. Next is never blocked; steps 1 to 5 offer a quiet "Save and close", step 6 "Done",
+which lands on the list while something is missing, on the verdict the first time the results show, and else as below. The one figure it works out is the
+contribution warning (`paintWarning`, `contributionWarning(run)`). Every input names the sidebar control
 it proxies in `data-wizard-mirror`, so the mirrors, the value sync in `syncControls` and the step count are all markup, not lists in code.
 On the home step `#wizardTenure` clicks the real Own / Rent / Buy later button, a field with `data-wizard-when` shows only for the
 housing it names (`loan`: an owner with a mortgage left), and the state or province list opens on a "Choose (the example: ...)" line while
@@ -1514,7 +1545,7 @@ it still holds the example's value (`syncWizardChoices`); choosing or typing the
 **The example-values line** (`#planVerdictExamples` under the verdict, `src/shared/ui/results/example-note.js`) names the groups of inputs that still
 hold the example's value (`EXAMPLE_GROUPS`, `src/shared/core/inputs/example-values.js`): shown fields only, not one the person confirmed, and not a default
 of 0, except property tax and home insurance, which every home has. "Enter yours" opens the setup at the first of them (`openWizardAt`), "They are
-right" confirms them all as one undo entry. It is independent of the goals and of the "Fill in next" list, and CSS hides it in example mode.
+right" confirms them all as one undo entry. It is independent of the goals and of the "Fill in next" list, and never shows on a plan with a setup record or in the example.
 Step grids use `.wizard-grid`. The goals step is an empty `#wizardGoalList` that `wireWizard()` fills once from `GOALS`
 (`#country/core/seam-GUIDANCE_FIELDS`), one `[data-wizard-goal]` checkbox per goal (the survivor row carries `data-partner-b`); the
 labels exist only in the tables. Opening the wizard calls `resetSetupFeatures()` and ticks the boxes from `state.guidanceGoals`; a box's
@@ -1523,8 +1554,8 @@ labels exist only in the tables. Opening the wizard calls `resetSetupFeatures()`
 on the boxes are disabled, as the chips are. Done (`wireWizardClose`) closes the overlay, calls `setMobileView('dashboard')` (on the phone: the dashboard screen, from the grid or a section) and scrolls to
 `#guidanceCard` with a `flash-highlight`; on the phone, where that card is one folded line without the chips, it scrolls to and
 flashes `#goalAnswers` when shown, else `#goalsEditRow` (both have the phone's `scroll-margin-top` under the sticky status bar),
-and opens no goals pop-up. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
-is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners.
+and opens no goals pop-up. The wizard
+is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers it on a finished plan, `test_fresh_setup.js` on a new one.
 
 The header `.wizard-head` (the step bar and `#wizardXBtn`; US V267, Canada V132) and the footer `.wizard-actions` are
 `position:sticky` at the top and bottom of `#wizardModal`, the scroller, which therefore has no top or bottom padding (a sticky child
@@ -1590,7 +1621,7 @@ figures: after Revert nothing is re-measured. The test hold: while `globalThis._
 read when a job is scheduled and when a slice would schedule the next; production never sets it) both guidance jobs, this one and
 the goal answers', are created but start no timer and run no step until `__test_flushGuidance()` runs them to their end
 (`guidanceHeld()`). `tests/ui_scripts.js` turns it on for every root script but its `HOLD_OFF` ones (see test-inventory.md). A
-chip never calls `render()`: it writes the goals, calls `dismissFirstRunBanner()` and `saveInputs()`, repaints the badges, schedules the job
+chip never calls `render()`: it writes the goals, calls `saveInputs()`, repaints the badges, schedules the job
 and then the card. The chips are disabled under a market scenario (autosave writes the revert snapshot then). The review walk
 (`estimate-review.js`) follows `rankedFieldIds()`: a row click starts it at that field, `render()` auto-advances when the reviewed
 field was edited or dismissed, and the `guidance-change` listener only refreshes the label and pill (ending the review if the field
@@ -1680,13 +1711,13 @@ answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed
 - **Dollar text.** `parseMoney` / `moneyText` (`src/shared/core/format/money-text.js`) are the only reader and writer of a `.money` box: commas, cents, `k` / `m` / `b`. `attachMoneyPreview` reformats while typing (decimals kept as typed, a suffix multiplied out at once) and selects the whole amount on the click or tap that focuses the box (`click`, not `focus`: the browser places the caret after the focus event); a later click places the caret. A wizard box that mirrors a sidebar box writes its text into it, so the real control must be a `.money` box too (Canada's income was a slider, and every "Get started" pay became its midpoint, $175,000, until V135).
 - **Field edits (undo PR 2).** A number field's `input` listener writes through `applyEdit(fieldEditLabel(field), fn, { merge: 'field:<key>' })`, so typing is one entry: `input` opens it, `change` closes it (`closeEdit`) and then calls `flushRender()` (the render the typing scheduled on a pause runs while the entry is open, so its `record: false` estimate prune joins the entry and is undone with it; a prune made by the flush at `change` comes after the close), and `blur` closes it too (a box typed back to its old value fires no `change`). DOM-wired choice fields write one `applyEdit` per change (labelled by `fieldEditLabel`), and so do the seven button-group modules (labelled by `choiceEditLabel`). Registry hooks get the state: `onInput(s)` / `onChange(s)`. `src/shared/ui/inputs/field-edit.js` names fields (`fieldName`: the label text, made unique by a comma suffix: the group breadcrumb without its trailing parenthetical, then the partner, then a `.tenure-fields` suffix, e.g. "Loan term (years), home you own" / "home to buy") and labels edits `name: old → new` (`fieldValueText`); equal formatted values give the bare name. `window.__test_fieldNames()` lists every name (a test asserts they are unique). Gotcha: a test that dispatches only `input` leaves the entry open, and while it is open no "Other changes" entry is recorded (later direct writes join it): dispatch `change` or blur the field.
 - **List rows, plan start inputs and clicks (undo PR 3).** A list-row box writes through `applyEdit(listEditLabel(spec, i, f, el), fn, { merge: 'list:<listKey>:<i>:<fieldKey>' })` (the name box too; selects and checks one entry each, no merge); the item writes and the field's `onSet` / `onRemove` run inside `fn` (so the US asset-loan unlink joins the entry), every DOM step and render stay after it. `input` opens the entry (the row name box without rendering), `change` closes it (`closeEdit`) before `flushRender()` for a number or money box, while the row name box's `change` runs `apply` then `closeEdit` with no flush and renders only while `#sankeyCard` is open, and the list container's `focusout` closes the entry of a non-checkbox row input; `focusout` also fires when the browser window loses focus, so typing more in the same box after coming back starts a second entry. Add is `Added <row title>` and remove `Removed <row title>`, lower-cased (`Added expense 3`). `listEditLabel` gives `<row title> · <row name>, <field name>: old → new` (the field name from the box's label, the row as it was before the edit; no ` · name` for the name box). `afterRestore` in `undo.js` force-redraws every list (`renderDynList(n, true)`) after an undo or redo, so a focused row never keeps stale boxes; the focused element's id is remembered when it is inside a list and focused again after the redraw. The plan start controls write through `applyEdit` (`planStartEditLabel`: the withheld boxes (the `'false'` / `'true'` kinds) are named `<label>, <small>`, plus `, Partner A/B` from the key when the small text names no partner, the two `preStartWithheldA/B` boxes sharing their label and small; the month, money and `other` keys use `fieldName(key)`); the money box is a `field:<key>` merge entry closed by `change` and `blur`. The survivor selects, the headline withdrawal-rate boxes and the start-year `change` rules (`settleStartYear`, merge `field:<key>`) use the field labels. Goal chips: `Goal on: <goal>` / `Goal off: <goal>`. A confirmed estimate is `Confirmed estimate: <field>`; a dismissed unusual-assumption warning is one entry `Dismissed warning: <the card's label>` and also confirms that field's estimate (a double dismissal through a shared class that predates the undo history, kept; an open question for the owner).
-- **The wizard** is one `Setup wizard` group: `beginGroup` when it opens, and every way out calls `closeWizard()` (blur a focused wizard control so its `change` closes its entry inside the group, remove `open`, `endGroup`).
+- **The wizard** is one `Setup` group: `beginGroup` when it opens, and every way out calls `closeWizard()` (blur a focused wizard control so its `change` closes its entry inside the group, remove `open`, `endGroup`).
 - **Shortcut guards** (`undo.js`): Ctrl/Cmd+Z and the redo keys are ignored when `defaultPrevented`, while `isComposing`, in text-editable inputs, and while `modalOpen()` (any rendered `[aria-modal="true"]`: the wizard and the cash-flow dialog; not the info bubble). The toast is hidden when the wizard opens (`hideUndoToast`, called from the wizard button) and its Undo button does nothing while `modalOpen()`; the topbar Undo, redo and menu (button and rows) are guarded the same way, so a keyboard user who Tabs past the wizard cannot end its group early. The menu returns focus to `#undoMenuBtn` after a row click or Escape when focus was in the panel, and carries roles (`role="none"` on the list and items, `#redoSection` `role="group"` labelled Redo, the separator `aria-hidden`).
 - **The preview stash.** Move preview (Try / Keep / Revert) and market scenario mode (Run / Revert) stash the history on entry and restore it on exit (`market-scenario-snapshot.js` holds `scenarioHistory` / `assignScenarioHistory`), so a preview neither wipes nor pollutes it.
 
 ### Try: the held move preview
 
-`src/shared/ui/plans/move-preview.js` holds one tested move (the dashboard moves card's Try) the way market-scenario mode holds a scenario. `tryMove({ label, patch })` keeps `{ real, label }` in `move-preview-snapshot.js` (`movePreview`, which imports nothing so autosave can read it), replaces `state` with `normalizeState({ ...state, ...patch })`, stashes the undo history (`stashHistory`) and renders. One preview at a time: `tryMove` refuses while a market scenario or a move is on, and `runMarketScenario` refuses while a move is on (the card's Run button is disabled with a title). Autosave writes `movePreview?.real ?? scenarioSnapshot ?? state`, so a reload comes back to the real plan, and `#saveStatus` reads "Previewing a change: Keep it to save". Edits made during the preview apply to it; Revert discards them. Keep drops the snapshot, calls `dismissFirstRunBanner()` (autosave writes nothing before the page is personalized) and restores the stashed history and records an undo entry of the real settings (`recordEntry`), so Undo returns to them. Locks while previewing: the scenario list (Save, Load, Import, Export, the first-run Import; `#scenarioLockNote` names the preview), the guidance goal chips and the wizard's goal checkboxes (`setGoal` does nothing). Reset calls `revertMove()` before `revertMarketScenario()`. Test hooks: `__test_tryMove`, `__test_keepMove`, `__test_revertMove`, `__test_movePreview`; both `__test_replaceState`s clear the preview and the history (so they hide the undo toast).
+`src/shared/ui/plans/move-preview.js` holds one tested move (the dashboard moves card's Try) the way market-scenario mode holds a scenario. `tryMove({ label, patch })` keeps `{ real, label }` in `move-preview-snapshot.js` (`movePreview`, which imports nothing so autosave can read it), replaces `state` with `normalizeState({ ...state, ...patch })`, stashes the undo history (`stashHistory`) and renders. One preview at a time: `tryMove` refuses while a market scenario or a move is on, and `runMarketScenario` refuses while a move is on (the card's Run button is disabled with a title). Autosave writes `movePreview?.real ?? scenarioSnapshot ?? state`, so a reload comes back to the real plan, and `#saveStatus` reads "Previewing a change: Keep it to save". Edits made during the preview apply to it; Revert discards them. Keep drops the snapshot, restores the stashed history and records an undo entry of the real settings (`recordEntry`), so Undo returns to them. Locks while previewing: the scenario list (Save, Load, Import, Export; `#scenarioLockNote` names the preview), the guidance goal chips and the wizard's goal checkboxes (`setGoal` does nothing). Reset calls `revertMove()` before `revertMarketScenario()`. Test hooks: `__test_tryMove`, `__test_keepMove`, `__test_revertMove`, `__test_movePreview`; both `__test_replaceState`s clear the preview and the history (so they hide the undo toast).
 
 ## The look (the Outlast brand)
 

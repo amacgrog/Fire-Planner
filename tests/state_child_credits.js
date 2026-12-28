@@ -6,6 +6,7 @@
 // a straight-line phase-out, a state-AGI or taxable-income measure, a cap on children, a credit the
 // statute does not index (`fixed`) and an age cap on the step credit.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

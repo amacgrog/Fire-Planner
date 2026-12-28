@@ -100,7 +100,7 @@ nothing needs converting by hand.
 - **`main.js` is the entry point.** Each planner's `main.js` holds no declaration: an import block, then one IIFE that runs, in start-up
   order, the **wiring calls** (`wireThemeToggle();`, `loadSavedState();`, `wireWizard();`, ...), the start-up statements pinned there
   (US `FIELDS.forEach(... REVEAL_BY_ID.set ...)` and `assignState(normalizeState(null));`, Canada `assignState(normalizeState(null));`),
-  the boot sequence (`if (hadSavedState) dismissFirstRunBanner();` through `initChartHover();`), `wireTableFocus();`, and last
+  the boot sequence (the start-up calls through `initChartHover();`), `wireTableFocus();`, and last
   `registerMcpTools();`, `installSharedTestHooks();` and `installTestHooks();`. A **wiring function** is an exported function of a `ui/`
   module whose body is a run of former top-level statements (listeners, start-up reads), called once, from `main.js`, where those
   statements used to run; so a listener lives next to the code it drives and the start-up order is unchanged. Wiring functions live only

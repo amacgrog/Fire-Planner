@@ -3,6 +3,7 @@
 // working stays on the employer plan and enrolls the year they stop. No
 // late-enrollment penalty is modeled. Rows are indexed by Partner A's age.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

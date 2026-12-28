@@ -1,5 +1,6 @@
 // Inherited traditional and Roth IRA / 401(k) accounts (E1e, US). Spec: docs/superpowers/specs/2026-10-09-e1e-inherited-accounts-design.md.
 // Hand-computed; the clock is pinned to 2026-06-15.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

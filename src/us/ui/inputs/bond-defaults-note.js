@@ -6,6 +6,7 @@ import { applyEdit } from '../../../shared/core/edits.js';
 import { state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
+import { exampleVisit } from '../../../shared/ui/plans/example-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { render } from '../results/render.js';
@@ -65,7 +66,7 @@ import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
   // flag with a reserve and nothing left to offer (Reset, or each value changed) is cleared.
   export function syncBondDefaultsNote(s) {
     const note = document.getElementById('bondDefaultsNote');
-    if (!bondOfferPending || scenarioSnapshot || movePreview || getBondYears(s) === 0) {
+    if (!bondOfferPending || scenarioSnapshot || movePreview || exampleVisit || getBondYears(s) === 0) {
       note.hidden = true;
       return;
     }
@@ -81,7 +82,7 @@ import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
   // Use: one undoable edit (with the toast) setting each offered key to its new default; the offer is made once, so Undo restores
   // the values but not the note.
   function useNewDefaults() {
-    if (scenarioSnapshot || movePreview) return;
+    if (scenarioSnapshot || movePreview || exampleVisit) return;
     const keys = bondOfferKeys(state);
     assignBondOfferPending(false);
     if (keys.length > 0)

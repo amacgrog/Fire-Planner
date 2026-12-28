@@ -4,7 +4,6 @@ import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
 import { fieldEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
-import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { render } from '../results/render.js';
@@ -12,8 +11,7 @@ import { syncControls } from './sync-controls.js';
 
   // One button, two jobs: with no cut it sets the Trustees' 22% from 2033; with any cut on (from it, typed, loaded or MCP) it
   // sets the percent back to 0 and leaves the start year (which does nothing at 0). syncControls draws its label and note.
-  // Each click takes an undo entry first; a click is neither `input` nor `change`, so it dismisses the first-run banner
-  // itself, or the example data's autosave would drop it.
+  // Each click takes an undo entry first.
   function toggleTrusteesCut() {
     const removing = state.ssBenefitCutPct > 0;
     applyEdit(removing ? 'Removed the benefit cut' : "Applied the Trustees' benefit cut", (s) => {
@@ -24,7 +22,6 @@ import { syncControls } from './sync-controls.js';
         s.ssBenefitCutStartYear = SS_TRUSTEES_CUT_START_YEAR;
       }
     }, { toast: true });
-    dismissFirstRunBanner();
     syncControls();
     render();
     saveInputs();

@@ -8,6 +8,7 @@
 // 11,200 and exemption 5,250 (16,450) at 3.75%, no other income, no inflation, no growth, renting, no health costs,
 // spending 40,000 funded entirely from traditional accounts. The draw X solves X - federal(X) - RI(X) = 40,000.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

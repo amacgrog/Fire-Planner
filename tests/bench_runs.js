@@ -8,6 +8,7 @@
 // Cliff plan: the state's plan is made once (outside the timing), then the raw hooks run it, as render()'s projections do.
 // On a tree without the plan hooks (before the cliff plan) the plain hooks are timed.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

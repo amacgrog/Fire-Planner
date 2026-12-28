@@ -3,17 +3,17 @@
 import { isEstimateCountable } from '../../core/inputs/estimates.js';
 import { goalBroughtIds } from '../../core/inputs/guidance-scope.js';
 import { applyEdit } from '../../core/edits.js';
+import { freshEstimateIds } from '../../core/inputs/assumption-keys.js';
+import { isTracked } from '../../core/inputs/setup-record.js';
 import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
 import { fieldName } from './field-edit.js';
 import { ids } from './field-ids.js';
-import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { defaults } from '#country/core/seam-defaults';
 import { CHOICE_ESTIMATE_IDS } from '#country/core/seam-GUIDANCE_FIELDS';
 import { render } from '#country/ui/seam-render';
 
-  // The first-run banner flags the whole page as generic example data once,
-  // but gives no lasting per-field cue once dismissed. This puts a small
+  // On a plan from before the setup record, this puts a small
   // amber marker (dot + "still the example value" tooltip) in front of the
   // label of every `ids`-driven field (every plain number/range input the
   // sidebar auto-wires — see the `ids` array) that still equals its
@@ -26,7 +26,8 @@ import { render } from '#country/ui/seam-render';
       if (!el) return;
       const fieldEl = el.closest('.field, .range-field');
       if (!fieldEl) return;
-      const isDefault = state[id] === defaults[id];
+      // A plan with a setup record says which boxes are open or typical instead (setup-marks.js, freshEstimateIds).
+      const isDefault = !isTracked(state) && state[id] === defaults[id];
       fieldEl.classList.toggle('is-default', isDefault);
       fieldEl.title = isDefault ? 'Still the generic example value' : '';
     });
@@ -48,14 +49,15 @@ import { render } from '#country/ui/seam-render';
   // The choice fields (a state or province select) count too, only ever when a goal brings them in.
   export function computeCountedEstimateIds() {
     const brought = goalBroughtIds(state);
-    return [...ids, ...CHOICE_ESTIMATE_IDS]
-      .filter(
+    const counted = isTracked(state)
+      ? freshEstimateIds(state)
+      : [...ids, ...CHOICE_ESTIMATE_IDS].filter(
         (id) =>
           isEstimateCountable(id, brought) &&
           state[id] === defaults[id] &&
           !state.dismissedEstimates.includes(id),
-      )
-      .sort((a, b) => {
+      );
+    return counted.sort((a, b) => {
         const elA = document.getElementById(a),
           elB = document.getElementById(b);
         if (!elA || !elB) return 0;
@@ -73,7 +75,6 @@ import { render } from '#country/ui/seam-render';
       applyEdit('Confirmed estimate: ' + fieldName(id), (s) => {
         s.dismissedEstimates.push(id);
       });
-      dismissFirstRunBanner();
       saveInputs();
       return true;
     }

@@ -4,6 +4,7 @@
 // worksheets, PA (pa.gov), CT 2025 (Form CT-1040 TCS and OLR report 2025-R-0152), WA (DOR). Inflation 0 and
 // plan year 0 unless a case says otherwise. The mechanisms themselves are tested in tests/unit/us/state-mechanisms.test.js.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

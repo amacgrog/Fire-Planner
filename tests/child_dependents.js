@@ -7,6 +7,7 @@
 // Default `[]` leaves every projection unchanged; the snapshot suite proves that. The wall clock is pinned
 // to 2026, so plan year 0 is tax year 2026.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

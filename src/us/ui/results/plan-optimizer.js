@@ -1,5 +1,6 @@
 // The plan optimizer card (Batch 5 step 4a, spec 4.4-4.6; the history goals, Part 3; Search deeper): Search (optimizePlan, or a sliced history or deeper search), the rates, Apply / Clear of state.storedPlan and its status
 
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { successPercent } from '../../../shared/core/format/history-text.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { monteCarloSeed, monteCarloSummaryWith, runHistoricalCyclesWith } from '../../../shared/core/projection/simulate.js';
@@ -649,7 +650,7 @@ import { render } from './render.js';
   }
   // A changed state object or key drops the job and clears the progress line (every render, and each slice). `raw`: as historyKey's.
   function dropStaleJob(raw) {
-    if (job !== null && (state !== job.state || job.keyOf(raw) !== job.key)) endJob('');
+    if (job !== null && (!planReady() || state !== job.state || job.keyOf(raw) !== job.key)) endJob('');
   }
 
   // Starts a sliced search for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices is never read; the
@@ -657,6 +658,7 @@ import { render } from './render.js';
   // Under the test hold the job starts no timer and waits for __test_flushHistorySearch.
   function startJob({ keyOf, it, text, ...rest }) {
     if (job !== null) endJob('');
+    if (!planReady()) return;
     const copy = JSON.parse(JSON.stringify(state));
     jobGen++;
     job = {
@@ -841,7 +843,18 @@ import { render } from './render.js';
     };
   }
 
+  // The drawn result of a search goes with the plan it was made for (the plan is no longer complete).
+  function dropDrawnSearch() {
+    lastPlanSearch = null;
+    document.getElementById('planOptimizerResult').hidden = true;
+    for (const el of document.querySelectorAll('#planOptimizerResult p, #planOptimizerResult tbody')) el.textContent = '';
+    document.getElementById('planOptimizerStatusText').textContent = '';
+  }
   export function wirePlanOptimizer() {
+    document.addEventListener('plan-unfinished', () => {
+      if (job !== null) endJob('');
+      dropDrawnSearch();
+    });
     // Deliberately not run by render(): a search is several seconds of plannings, so it runs only on a click, after one
     // frame so the "Searching…" label paints before the synchronous search blocks the main thread.
     // A history goal starts the sliced job instead (it shows its own progress and Stop).

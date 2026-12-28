@@ -5,7 +5,6 @@ import { applyEdit } from '../../core/edits.js';
 import { mode, state } from '../../core/store.js';
 import { fieldName } from '../inputs/field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
-import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { switchToDashboardTab } from '../layout/mobile-view.js';
 import { revealField } from '../inputs/reveal-field.js';
 import { render } from '#country/ui/seam-render';
@@ -20,7 +19,6 @@ import { render } from '#country/ui/seam-render';
       if (warn) s.dismissedUnusualAssumptions.push(id);
       if (est) s.dismissedEstimates.push(id);
     });
-    if (est) dismissFirstRunBanner();
     saveInputs();
     return true;
   }

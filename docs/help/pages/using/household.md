@@ -42,4 +42,4 @@ Filing status and state change your tax every year. For a couple, marriage often
 
 ::: inputs group="Tax filing status" /
 
-::: inputs group="State income tax" /
+::: inputs group="State and federal income tax" /

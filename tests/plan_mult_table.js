@@ -12,6 +12,7 @@
 // kept in step with it (75 when born 1960 or later, else 73; tax year 2026, the
 // clock pinned to 2026-06-15); a phase the plan never reaches is printed as "-".
 // Usage: node tests/plan_mult_table.js [--root DIR] [--objective endValue|lifetimeCost] [--sample every16|conv] [--no-gap] [--limit N] [--levers on|off]
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

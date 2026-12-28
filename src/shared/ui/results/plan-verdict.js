@@ -13,6 +13,7 @@ import { revealCard } from '../layout/card-layout.js';
 import { impactKey } from './guidance.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { paintPlanStatusBar } from './plan-status-bar.js';
+import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
@@ -111,6 +112,13 @@ import { stateContextFor } from './state-context.js';
       when = one ? `At ${scaledAgeText(scale, d.from)}` : `From ${scaledAgeText(scale, d.from)} to ${d.to + scale.shift}`,
       penalty = d.penalty > 500 ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} come to about ${compact(d.penalty)}. Try lower contributions.` : '';
     return `${when} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${penalty}`;
+  }
+
+  // The same line for the setup, from one projection of the plan as typed so far: '' without such years.
+  export function contributionWarning(run) {
+    const end = run.depletedAge || Infinity,
+      d = contributionDraws(run.rows.filter((r) => r.age <= end), state);
+    return d === null ? '' : contributionsText(ageScale(state), d);
   }
 
   // Paints the verdict block from lastVerdict and the historical rate; computes nothing.
@@ -248,6 +256,8 @@ import { stateContextFor } from './state-context.js';
   // stays in use and the historical line is dimmed.
   export function scheduleVerdictHistRate() {
     clearTimeout(histTimer);
+    histTimer = null;
+    if (!planReady()) return;
     if (verdictHistRate !== null) {
       document.getElementById('planVerdictHist')?.classList.add('stale');
       document.querySelector('#planVerdictText .verdict-hist-reason')?.classList.add('stale');
@@ -264,6 +274,7 @@ import { stateContextFor } from './state-context.js';
 
   function landVerdictHistRate() {
     histTimer = null;
+    if (!planReady()) return;
     const { cycles, successRate } = runHistoricalCycles();
     verdictHistRate = successRate;
     verdictHistFailed = successRate === null ? null : cycles.filter((c) => c.depletedAge).length;
@@ -301,6 +312,21 @@ import { stateContextFor } from './state-context.js';
   }
 
   export function wirePlanVerdict() {
+    // The plan stopped being complete: the verdict and its history go, and a pending backtest is dropped.
+    document.addEventListener('plan-unfinished', () => {
+      clearTimeout(histTimer);
+      histTimer = null;
+      lastVerdict = null;
+      verdictRun = null;
+      verdictHistRate = null;
+      verdictHistFailed = null;
+      verdictHistTotal = null;
+      verdictHistSpan = '';
+      gaugePinned = false;
+      document.getElementById('planVerdictGauge')?.remove();
+      document.getElementById('planVerdict').dataset.verdict = '';
+      for (const id of ['planVerdictWord', 'planVerdictText', 'planVerdictHist', 'planVerdictContrib']) document.getElementById(id).textContent = '';
+    });
     const box = document.getElementById('planVerdict');
     const onRoom = (e) => e.target.closest?.('.verdict-room');
     box.addEventListener('pointerover', (e) => {

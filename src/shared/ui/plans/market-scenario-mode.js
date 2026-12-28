@@ -7,6 +7,7 @@ import { restoreHistory, stashHistory, swapState } from '../../core/edits.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { saveInputs } from './autosave.js';
 import { assignScenarioHistory, assignScenarioSnapshot, scenarioHistory, scenarioSnapshot } from './market-scenario-snapshot.js';
+import { exampleVisit } from './example-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
 import { renderScenarioList } from './scenarios.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
@@ -17,7 +18,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Returns false (and changes nothing) for an invalid scenario or when one is already on.
   export function runMarketScenario(raw) {
     const ms = normalizeMarketScenario(raw);
-    if (!ms || scenarioSnapshot || movePreview) return false;
+    if (!ms || scenarioSnapshot || movePreview || exampleVisit) return false;
     const real = cloneState(state);
     delete real.marketScenario;
     assignScenarioSnapshot(real);

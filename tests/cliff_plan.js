@@ -2,6 +2,7 @@
 // Task 3: `off` is today's guard-off year; `choose` runs the 8a phased year and records each year's winning intent;
 // yearPlanCandidates offers a stay-under only at a real cliff and a fill only at a floor. Households come from the
 // committed snapshot corpus (tests/snapshot_scenarios.js), so they are known to act.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

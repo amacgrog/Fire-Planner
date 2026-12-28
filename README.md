@@ -102,7 +102,7 @@ keep separate data; use scenario export and import to move a plan between copies
   the in-page assistant tool (`update_fire_assumptions`): one change named "Assistant changed: …".
   List rows (adding one, each box, the row name, removing one), the plan start inputs, the survivor start-age selects, the withdrawal-rate
   boxes, the goal chips and a confirmed estimate or dismissed warning are undoable too, each with its own name.
-  The nine big actions (removing a list row, Keep on a move preview, Reset, loading a scenario, the benefit-cut and federal-rate buttons,
+  The nine big actions (removing a list row, Keep on a move preview, Start over, loading a scenario, the benefit-cut and federal-rate buttons,
   applying claiming ages, applying or clearing a plan) are recorded with their own names. The history
   lives in memory until you reload the page.
 - A Market scenario card: design one or more crashes (depth, timing, how much comes back and how fast, with presets from
@@ -163,13 +163,17 @@ keep separate data; use scenario export and import to move a plan between copies
   feature such as conversions, the withdrawal order, the meltdown, pension splitting or guardrails), fixing moves first, each
   with its measured result and a Try button that previews the change with Keep and Revert.
 - Named scenarios with a comparison table and overlay chart, plus JSON export and import. On a first visit an imported plan opens at once,
-  with Undo; later it joins the scenario list, with a button to open it. A file that is not a plan says so.
+  with Undo; on a page with a plan it joins the scenario list, with a button to open it. A file that is not a plan says so.
 
 **Ease of use**
-- On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
-  numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
-- While any of the example's numbers are left in your plan, a line under the verdict names them, with "Enter yours" and "They are right".
-- A guided setup wizard in four steps (the basics, your balances with the Roth basis in the US, your state or province with housing, Social Security or CPP and health costs, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
+- A first visit starts blank, with a short welcome: enter your numbers, see an example, or import a saved plan. No result shows until every needed
+  answer is in; until then the page lists what is missing, each with a link to its box and, where it fits, "None" or a sourced typical amount
+  (US: insurance before 65 and Medicare). Nothing is filled in for you without saying so, and a half-finished plan is saved in the browser and picked up again.
+- "See an example" shows a made-up household with its results (US: the one on the landing page). Your own plan and its undo history are kept aside while you look.
+- Under the verdict of a new plan: what you left out for now (a pension, an employer match), with Add and None, and a list of the assumptions the planner chose,
+  each with a link to change it.
+- On a plan saved before this, while any of the example's numbers are left in it, a line under the verdict names them, with "Enter yours" and "They are right".
+- A guided setup in six steps (you and your pay, what you have saved, what you put away each year, your home, income and costs later, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, what each still misses, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each a name on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus one for a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
@@ -183,7 +187,7 @@ keep separate data; use scenario export and import to move a plan between copies
   them; Results and the back gesture return to the top of the results. The verdict comes first, its word large and in its
   colour, with three figures under it on the same sheet (what you have at retirement, the nest egg you need, how long it lasts); on a phone the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
-  (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
+  (real or future dollars), Print report, Export CSV, See an example and Start over. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
@@ -215,7 +219,7 @@ keep separate data; use scenario export and import to move a plan between copies
   below another card, into a column, or onto the left or right side of a full-width card to put the two side by side; drag its left or right
   edge to set how many columns it takes, and a chart's bottom edge to set its height (double-click for the standard height). An opened tool dragged
   onto the page stays there, open or closed, until it is dragged back to the tools. Esc cancels a drag. Not on a phone.
-- Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
+- Markers for fields that are still missing, left out or a typical amount (or, on an older plan, at the example's values), and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays
   fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing, and a glide path only through the setting that moves the bonds to stocks, the guardrail rule),

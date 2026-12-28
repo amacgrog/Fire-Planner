@@ -1,13 +1,14 @@
 // Wiring for the housing tenure buttons
 
 import { applyEdit } from '../../core/edits.js';
+import { answerInput } from './answer-input.js';
 import { choiceEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
   function setTenure(tenure) {
-    applyEdit(choiceEditLabel('Housing', 'tenure', { own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }), (s) => {
+    answerInput(choiceEditLabel('Housing', 'tenure', { own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }), ['tenure'], (s) => {
       s.tenure = tenure;
     });
     syncControls();

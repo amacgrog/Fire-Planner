@@ -2,6 +2,7 @@
 //
 //   node tests/rule55_per_partner.js
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

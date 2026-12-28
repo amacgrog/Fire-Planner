@@ -2,6 +2,7 @@
 // (percentage points above inflation). With CPI pinned to 0%, the year-k
 // cost is exactly the entered amount compounded at the medical rate alone.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

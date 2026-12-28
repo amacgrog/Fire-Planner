@@ -7,7 +7,8 @@ import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
 import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
-import { applyEdit, closeEdit } from '../../core/edits.js';
+import { closeEdit } from '../../core/edits.js';
+import { answerInput } from './answer-input.js';
 import { listEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dynApplyVisibility, renderDynList } from './dynamic-lists.js';
@@ -40,7 +41,7 @@ import { render } from '#country/ui/seam-render';
         if (f.kind === 'text') {
           const row = el.closest('.dyn-row'),
             title = row && row.querySelector('[data-dyn-title]');
-          applyEdit(label, (s) => {
+          answerInput(label, [spec.key], (s) => {
             const it = s[spec.key][i];
             if (typed) it[f.key] = el.value.slice(0, LIST_NAME_MAX);
             else it[f.key] = el.value.trim().slice(0, LIST_NAME_MAX);
@@ -57,7 +58,7 @@ import { render } from '#country/ui/seam-render';
         const refused = typed && f.limit ? held(el, f.limit, prev) : null;
         if (refused && prev === refused.before) return;
         let redraw = false;
-        applyEdit(label, (s) => {
+        answerInput(label, [spec.key], (s) => {
           const it = s[spec.key][i];
           if (refused) it[f.key] = refused.before;
           else if (f.kind === 'check') it[f.key] = el.checked;
@@ -132,7 +133,7 @@ import { render } from '#country/ui/seam-render';
           remove = e.target.closest('[data-dyn-remove]');
         if (add) {
           if (state[spec.key].length >= LIST_MAX) return;
-          applyEdit('Added ' + spec.rowTitle(state[spec.key].length, null).toLowerCase(), (s) => {
+          answerInput('Added ' + spec.rowTitle(state[spec.key].length, null).toLowerCase(), [spec.key], (s) => {
             s[spec.key].push(spec.fresh());
           });
           renderDynList(name, true);
@@ -146,7 +147,7 @@ import { render } from '#country/ui/seam-render';
           const i = Number(remove.dataset.dynRemove);
           if (!state[spec.key][i]) return;
           // `spec.onRemove(i, s)` (opt-in): fixes what points at the removed row (another list's links), after the splice.
-          applyEdit(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, (s) => {
+          answerInput(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, [spec.key], (s) => {
             s[spec.key].splice(i, 1);
             if (spec.onRemove) spec.onRemove(i, s);
           }, { toast: true });

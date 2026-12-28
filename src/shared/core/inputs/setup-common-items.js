@@ -81,5 +81,5 @@ export const LEFT_OUT_ITEMS = [
     none: { pensionCoverage: 'none', pensionYearlyA: 0, pensionYearlyB: 0 },
     reads: (value, key) => key !== 'pensionCoverage' || ['none', 'a', 'b', 'both'].includes(value),
   }),
-  ...PARTNERS.map((p) => zeroItem('Saving', 'Employer match', 'match' + p, { partner: p, applies: (s, isOpen) => inPlan(p, s, isOpen) && worksForWages(p, s) })),
+  ...PARTNERS.map((p) => zeroItem('Yearly saving', 'Employer match', 'match' + p, { partner: p, applies: (s, isOpen) => inPlan(p, s, isOpen) && worksForWages(p, s) })),
 ];

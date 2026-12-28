@@ -5,6 +5,7 @@
 //  2. The top-tier boundary is exact: $500,000 single / $750,000 MFJ is the top
 //     tier ("or above"), one cent less is the tier below.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

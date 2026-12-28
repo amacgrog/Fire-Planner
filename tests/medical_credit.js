@@ -8,6 +8,7 @@
 //
 // Run: node tests/medical_credit.js
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

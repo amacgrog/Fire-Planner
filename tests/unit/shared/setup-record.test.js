@@ -185,7 +185,7 @@ describe('the setup record', () => {
 
   it('typical amounts', async () => {
     const t = await setup();
-    const amounts = t.us ? [['healthcare', 18000, 9000], ['medicareYearly', 10000, 5000]] : [['healthcare', 3000, 1500]];
+    const amounts = t.us ? [['healthcare', 32000, 16000], ['medicareYearly', 10000, 5000]] : [];
     for (const [id, couple, single] of amounts) {
       const item = t.SETUP_ITEMS.find((i) => i.id === id);
       const s = t.start();
@@ -208,7 +208,7 @@ describe('the setup record', () => {
     }
     const s = t.answered();
     expect(t.answerTypical(s, 'spending')).toBe(false);
-    if (t.us) expect(t.answerTypical(s, 'medicalCare')).toBe(false);
+    expect(t.answerTypical(s, t.us ? 'medicalCare' : 'healthcare')).toBe(false);
     expect(t.typicalAmount(s, t.SETUP_ITEMS.find((i) => i.id === 'spending'))).toBe(null);
   });
 

@@ -1,0 +1,14 @@
+        <section class="setup-panel" id="setupPanel" aria-labelledby="setupPanelTitle" hidden>
+          <h2 id="setupPanelTitle" tabindex="-1"></h2>
+          <p id="setupPanelText"></p>
+          <div id="setupWelcome">
+            <button type="button" class="cta-btn" id="setupStartBtn">Enter your numbers</button>
+            <p class="setup-links"><button type="button" class="link-btn" id="setupExampleBtn">See an example</button><button type="button" class="link-btn" id="setupImportBtn">Import a saved plan</button></p>
+          </div>
+          <div id="setupList" hidden>
+            <button type="button" class="cta-btn" id="setupContinueBtn">Continue setup</button>
+            <p id="setupFinished" class="setup-finished"></p>
+            <div id="setupRows" aria-live="off"></div>
+            <div id="setupLeftOut" aria-live="off" hidden><h3>Left out for now</h3><p class="setup-note">These count as nothing until you add them.</p><ul class="setup-rows" id="setupLeftRows"></ul></div>
+          </div>
+        </section>

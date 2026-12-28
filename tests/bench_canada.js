@@ -7,6 +7,7 @@
 //   node tests/bench_canada.js --base DIR [--rounds 7] [--runs 300] [--provinces on,bc,qc]
 //   (--base: a `git worktree` of the "before" ref)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

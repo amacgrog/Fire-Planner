@@ -48,7 +48,7 @@ describe('loading the setup record', () => {
     const listed = { open: ['spending', 'nothing', 'ageA', 'spending', 'healthcare', 7], skipped: ['matchB', 'nothing', 'pension', 'matchB'], typical: ['healthcare', 'spending', 'nothing'] };
     expect(t.normalizeState(t.finished({ setupRecord: listed })).setupRecord).toStrictEqual({ open: ['ageA', 'spending', 'healthcare'], skipped: ['pension', 'matchB'], typical: [] });
     const typical = { open: [], skipped: [], typical: ['healthcare', 'healthcare'] };
-    expect(t.normalizeState(t.finished({ setupRecord: typical })).setupRecord).toStrictEqual({ open: [], skipped: [], typical: ['healthcare'] });
+    expect(t.normalizeState(t.finished({ setupRecord: typical })).setupRecord).toStrictEqual({ open: [], skipped: [], typical: t.us ? ['healthcare'] : [] }); // Canada has no typical amount
   });
 
   it('an unknown key does not make a plan ready', async () => {

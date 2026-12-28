@@ -8,6 +8,7 @@
 //   node tests/legacy_state.js --update   rewrite the baseline (only for an intended behavior change)
 //   LEGACY_ROOT=<dir> node tests/legacy_state.js ...   load the planners from another checkout
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond.js');

@@ -1,5 +1,6 @@
 // Employer coverage and the W-2 stream premium (E1c Task 2, US). Spec: docs/superpowers/specs/2026-10-08-e1c-self-employment-design.md.
 // Hand-computed; the clock is pinned to 2026-06-15.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

@@ -26,7 +26,17 @@ export function neededItems(s) {
   const isOpen = openTest(s);
   return SETUP_ITEMS.filter((item) => item.applies(s, isOpen) && (!item.valid(s) || item.keys.some((key) => isOpen(key) && item.counts(s, key))));
 }
+// No item answered yet: the plan a first visit starts from, whatever else was changed on it.
+export const nothingAnswered = (s) => isTracked(s) && s.setupRecord.open.length === allOpenKeys().length;
+// Of a needed item: its keys still to give, or all of them when what is there cannot stand (an original mortgage below what is owed).
+export function keysToGive(s, item) {
+  const isOpen = openTest(s),
+    open = item.keys.filter((key) => isOpen(key) && item.counts(s, key));
+  return open.length > 0 ? open : item.keys;
+}
 export const isReady = (s) => neededItems(s).length === 0;
+// An item's name on a list: with its partner in a couple's plan.
+export const itemName = (s, item) => (item.partner === null || s.singlePerson || openTest(s)('singlePerson') ? item.label : `${item.label}, Partner ${item.partner}`);
 
 export function leftOutItems(s) {
   if (!isTracked(s)) return [];
@@ -52,6 +62,14 @@ function nameLeftOut(s, ids) {
   s.setupRecord.skipped = LEFT_OUT_ITEMS.map((item) => item.id).filter((id) => s.setupRecord.skipped.includes(id) || ids.includes(id));
 }
 
+// One person became a couple or the other way round: a typical amount nobody has edited or confirmed takes the new household's size.
+function resizeTypical(s) {
+  for (const item of SETUP_ITEMS) {
+    const [key] = item.keys;
+    if (s.setupRecord.typical.includes(key) && !s.dismissedEstimates.includes(key)) s[key] = typicalAmount(s, item);
+  }
+}
+
 // The person gave these keys their values (already written to `s`).
 export function answerKeys(s, keys) {
   if (!isTracked(s)) return;
@@ -61,6 +79,7 @@ export function answerKeys(s, keys) {
     if (follow !== null && keys.includes(from) && !keys.includes(follow) && r.open.includes(follow)) s[follow] = s[from];
   r.open = without(r.open, keys);
   r.typical = without(r.typical, keys);
+  if (keys.includes('singlePerson')) resizeTypical(s);
   const idsWhere = (answer) => LEFT_OUT_ITEMS.filter((item) => settlesLeftOut(s, item, keys, grew) === answer).map((item) => item.id);
   r.skipped = without(r.skipped, idsWhere(true));
   nameLeftOut(s, idsWhere(false));
@@ -87,6 +106,7 @@ export function answerTypical(s, id) {
   s[item.keys[0]] = amount;
   answerKeys(s, item.keys);
   s.setupRecord.typical.push(item.keys[0]);
+  s.dismissedEstimates = s.dismissedEstimates.filter((key) => key !== item.keys[0]);
   return true;
 }
 

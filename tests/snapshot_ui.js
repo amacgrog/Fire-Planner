@@ -25,6 +25,7 @@
 
 // Every input section is displayed (the panel shows one section otherwise), so the text snapshot (main.innerText, which
 // leaves out display:none) keeps covering the labels and state lines of every section, not the open one only.
+require('./helpers/example-start');
 require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
@@ -90,7 +91,7 @@ const HELPERS = `
     testValue(e) {
       if (e.type === 'checkbox') return !e.checked;
       if (e.tagName === 'SELECT') {
-        const o = [...e.options].find((x) => x.value !== e.value);
+        const o = [...e.options].find((x) => x.value !== e.value && x.textContent.trim() !== 'Choose'); // the placeholder answers nothing
         return o ? o.value : e.value;
       }
       const cur = Number(String(e.value).replace(/[^0-9.-]/g, '')) || 0;

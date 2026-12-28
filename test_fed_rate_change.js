@@ -60,7 +60,7 @@ const mcp = (page, input, keys) =>
           gains: document.getElementById('fedRateChangeGains').checked,
           note: document.getElementById('fedRateChangeNote').textContent,
           btn: document.getElementById('fedRateChangeBtn').textContent,
-          summary: document.getElementById('taxFilingGroupState').textContent,
+          summary: document.getElementById('incomeTaxGroupState').textContent,
           tax2029: tax(2029), tax2031: tax(2031),
         };
       });

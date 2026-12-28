@@ -8,6 +8,7 @@
 //   node tests/historical_rates.js [--root DIR] [--paths 2000] [--seed 7]
 //   (--root: a `git worktree` of the "before" ref)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

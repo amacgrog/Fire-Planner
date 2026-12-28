@@ -2,6 +2,7 @@
 
 import { applyEdit } from '../../core/edits.js';
 import { exampleLeft } from '../../core/inputs/example-values.js';
+import { isTracked } from '../../core/inputs/setup-record.js';
 import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
 import { openWizardAt } from '../wizard.js';
@@ -12,11 +13,11 @@ import { render } from '#country/ui/seam-render';
     const el = document.getElementById(id);
     return !!el && !el.closest('[hidden]');
   };
-  // Hidden with nothing left; CSS hides it in example mode, where the example card says it of the whole plan.
+  // Hidden with nothing left; CSS hides it in example mode, where the banner says it of the whole plan.
   export function paintExampleNote() {
     const el = document.getElementById('planVerdictExamples');
     if (!el) return;
-    const left = exampleLeft(state, applies);
+    const left = isTracked(state) ? [] : exampleLeft(state, applies);
     el.hidden = left.length === 0;
     document.getElementById('exampleLeft').textContent = left.map((g) => g.label).join(', ');
   }

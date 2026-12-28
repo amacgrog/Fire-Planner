@@ -10,6 +10,7 @@
 //     (set-only keys outside FIELDS: their controls are wired by hand and are exempt from the registration check).
 // Add a new field: markup + `defaults` + one FIELDS entry (see CLAUDE.md "Field registry").
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

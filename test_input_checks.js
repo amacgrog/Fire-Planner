@@ -72,34 +72,38 @@ async function run(browser, file) {
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${file}: no overflow at 390`);
   await context.close();
 
-  // the example banner's import
+  // the import of a first visit, from the welcome of a blank page
+  const blank = (options) => browser.newContext(options).then(async (c) => { await c.addInitScript(() => { globalThis.__testExampleStart = false; }); return c; });
   const send = async (content) => {
     await page.locator('#importScenarioInput').setInputFiles({ name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)) });
     await page.locator('#planNote').waitFor();
     return page.locator('#planNote').textContent();
   };
-  const banner = () => page.locator('#firstRunBanner').isVisible();
+  const welcome = () => page.evaluate(() => !document.getElementById('setupPanel').hidden); // displayed or not: the phone may show the inputs
   for (const [bad, said] of [['not json', /not a plan/], [{ name: 'left-pad' }, /holds no Outlast plan/], [us ? { cppMonthlyA: 5 } : { ssMonthlyA: 5 }, us ? /Canadian planner/ : /US planner/]]) {
-    context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    context = await blank({ viewport: { width: 1280, height: 900 } });
     page = await open(context);
     assert(said.test(await send(bad)), `${file}: a bad file says why`);
-    assert(await banner(), `${file}: a bad file keeps the example banner`);
+    assert(await welcome(), `${file}: a bad file keeps the welcome`);
     await page.reload();
-    assert(await banner(), `${file}: and nothing was saved as the visitor's plan`);
+    assert(await welcome(), `${file}: and nothing was saved as the visitor's plan`);
     await context.close();
   }
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    context = await browser.newContext({ viewport });
+    context = await blank({ viewport });
     page = await open(context);
     const text = await send({ name: 'Mine <b>', state: { spending: 77777, ageA: 'forty', incomeA: '$90,000' } });
     assert(/^Opened "Mine <b>" from your file\./.test(text) && /starting age: it was "forty", now 48\./.test(text), `${file}: opened: ${text}`);
     assert.deepStrictEqual([await state('spending'), await state('ageA'), await state('incomeA')], [77777, 48, 90000], `${file}: the plan is on screen`);
-    assert.strictEqual(await banner(), false, `${file}: the example banner goes`);
+    assert.strictEqual(await welcome(), false, `${file}: the welcome goes`);
     assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${file}: no overflow with the note`);
     await page.locator('#undoToast button').first().click();
-    assert.strictEqual(await state('spending'), 60000, `${file}: Undo goes back`);
+    assert(await welcome(), `${file}: Undo goes back to the blank page`);
     assert.strictEqual(await page.locator('#planNote').count(), 0, `${file}: and the note about the file goes`);
-    // now a person's plan: an import is only added, and offers to open
+    // now a person's plan (one answer is enough): an import is only added, and offers to open
+    await page.evaluate(() => window.__test_openSection('spending'));
+    await page.fill('#spending', '60000');
+    await page.locator('#spending').blur();
     assert(/The plan on screen is unchanged/.test(await send({ name: 'Two', state: { spending: 50000 } })), `${file}: added only`);
     assert.strictEqual(await state('spending'), 60000, `${file}: not opened by itself`);
     await page.locator('#planNote .link-btn').click();

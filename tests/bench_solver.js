@@ -2,6 +2,7 @@
 // runs). Usage: node tests/bench_solver.js --base <worktree> [--rounds 7]
 // Cliff plan: each round plans once for the scenario (outside the timing), then times the raw hooks; a tree without the plan
 // hooks times the plain ones.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

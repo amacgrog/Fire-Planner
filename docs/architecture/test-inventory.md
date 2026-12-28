@@ -589,7 +589,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   pooled vocabulary (`traditional`, `roth`, `traditionalSharePctA`, `rothBasisPct`) into the
   per-partner account fields (`legacyToAccounts` for state patches, `translateFieldList` and
   `setBalance` for DOM-driven tests); the snapshot grid and many older tests still speak the old
-  vocabulary through it. `test_wizard_accounts.js` — both planners' four-step wizard (the step bar, the home step, the example-values line under the verdict,
+  vocabulary through it. `test_wizard_accounts.js` — both planners' six-step setup on a finished plan (the step bar, the home step, the example-values line under the verdict,
   the pinned footer on every step, the spending bubble and its Escape, a faked on-screen keyboard at 390 px) and the
   Retirement accounts group.
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
@@ -854,6 +854,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   come in any order, "None", typical amounts, the left-out list, moved retirement ages), `fresh-plan.test.js` (every placeholder, no example amount
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
+- `test_fresh_typing.js` — a new plan filled in key by key (both planners): typos, emptied boxes, a label clicked instead of its slider,
+  "Choose" picked again, a refused age; the notes and words the setup, the sidebar and the assumptions list show; and what must not stay
+  after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab).
+- A blank first visit (fresh start PR 2), both planners: `test_fresh_first_visit.js` (at 390 and 1280 px every setup question left open alone, on a household that uses it: no result in
+  the page, on `window`, in print, CSV or the assistant tools, then answered from its row; results taken back by an undo with every job pending, and brought back by a redo;
+  what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new), `test_fresh_setup.js` (a couple through the six steps, with the keyboard
+  and with taps, to the verdict and the two lines under it) and `test_fresh_example.js` (the example from a blank, a half-answered and a finished plan: state, history and stored text
+  as they were; the landing page's 49 of 59). They share `tests/helpers/fresh-page.js` and run without the example start. Vitest, both projects:
+  `tests/unit/shared/fresh-start-pr2.test.js` (typical amounts, the assumption list, the example household) and `fresh-start-verdicts.test.js` (five invented
+  households in each country: the setup's answers alone give the full plan's verdict word, one named exception).
+- `tests/example_start.js` (plain Node, a guard): every browser check starts on the example plan or is on the list of those that do not.
 - `tests/unit/shared/market-scenario-normalize.test.js` (Vitest, in `npm test`, runs in both projects) — `normalizeMarketScenario`: off for
   bad shapes, the clamps and roundings of every crash and history field, the 10-crash cap, bad rows dropped, and the key deleted by both `normalizeState`s;
   C3: the inflation spell's clamps, its blank stock return (null) and the shapes that turn it off.
@@ -1069,7 +1080,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and again with Results: the dashboard, depth 0, the focus on `#exploreBtn` (13.9); the ladder switched off by a scripted click on the bracket search's
   screen: Explore (13.10); widening to 1280 on the card screen: the card closed and `scrollY` unchanged from right after the
   crossing to after it settles (no `keepInView` scroll), `#cardScreenHead` not displayed, no `.phone-card-shown`, the shelf
-  displayed, and back at 390 the dashboard (13.11); in example mode `#firstRunBanner` is displayed on the dashboard and not on
+  displayed, and back at 390 the dashboard (13.11); in the example `#exampleBanner` is displayed on the dashboard and on
   the card screen (13.12).
   Checks 14.x (owner's phone feedback, 2026-12-21; one page at 390 after `endExample`): on Methodology's card screen `#dashBar`
   and both its buttons are displayed, `--phone-bar-h` is measured from it, and at the page's end the card clears the bar's top

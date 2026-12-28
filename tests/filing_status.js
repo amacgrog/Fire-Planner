@@ -12,6 +12,7 @@
 // The same numbers must come out whichever partner dies (the deceased's age is
 // carried through the remap so the death-year deduction does not depend on it).
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

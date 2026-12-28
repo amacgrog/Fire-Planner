@@ -10,6 +10,8 @@ import { balanceValue } from '../../core/format/charts.js';
 import { compareIds, scenarios, state } from '../../core/store.js';
 import { withTemporaryState } from '../../core/edits.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from '../charts/chart-colors.js';
+import { isReady } from '../../core/inputs/setup-record.js';
+import { planReady } from './plan-ready.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 
@@ -148,7 +150,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   function paintScenarioComparison() {
     const compareCard = document.getElementById('scenarioCompareCard'),
       compareRows = document.getElementById('scenarioCompareRows');
-    const active = scenarios.filter((sc) => compareIds.has(sc.id));
+    // Only finished plans have results to compare.
+    const active = planReady() ? scenarios.filter((sc) => compareIds.has(sc.id) && isReady(sc.state)) : [];
     compareCard.hidden = active.length === 0;
     renderOverlayChart(active);
     if (!active.length) {

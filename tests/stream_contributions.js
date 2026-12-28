@@ -1,4 +1,5 @@
 // Retirement contributions from W-2 income streams (E1b, US). Spec section 5.4. Hand-computed, limitFactor 1.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
