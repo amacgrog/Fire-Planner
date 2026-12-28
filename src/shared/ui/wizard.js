@@ -203,8 +203,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (state.singlePerson) return;
     const p = key.slice(-1),
       covers = { A: pensionPays('A'), B: pensionPays('B') };
-    if (covers[p] === state[key] > 0) return;
-    covers[p] = state[key] > 0;
+    const paid = state[key] > 0,
+      asked = isTracked(state) && state.setupRecord.skipped.includes('pension');
+    // The same cover again still answers for this partner, when the other one has a pension.
+    if (covers[p] === paid && !(asked && (covers.A || covers.B))) return;
+    covers[p] = paid;
     document.getElementById(covers.A && covers.B ? 'pensionBothBtn' : covers.A ? 'pensionABtn' : covers.B ? 'pensionBBtn' : 'pensionNoneBtn').click();
   }
   const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);

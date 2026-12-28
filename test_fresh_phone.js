@@ -374,6 +374,17 @@ async function setupByTouch(browser, P) {
   await page.locator('[data-setup-quick="pension"]').getByRole('button', { name: /^None/ }).tap();
   ok(`${P.name}: None takes both off`, (await pension()) === 'none,0,0,false' && !(await page.isVisible('#wizardPensionStartAgeA')), await pension());
 
+  // One person's pension stays paid when the plan becomes a couple's, and the other partner is asked about.
+  const household = async (id) => { for (let i = 0; i < 4; i++) await page.tap('#wizardBackBtn'); await page.tap('#' + id); await next(4); };
+  await household('wizardOneBtn');
+  await type('wizardPensionYearlyA', 9000);
+  await household('wizardCoupleBtn');
+  ok(`${P.name}: one person's pension is still paid in a couple's plan`, (await pension()) === 'a,9000,0,true' && (await page.inputValue('#wizardPensionYearlyA')) === '$9,000', await pension());
+  await type('wizardPensionYearlyB', 0);
+  ok(`${P.name}: a 0 for the other partner settles it`, (await pension()) === 'a,9000,0,false', await pension());
+  await type('wizardPensionYearlyB', 5000);
+  ok(`${P.name}: and an amount covers both`, (await pension()) === 'both,9000,5000,false', await pension());
+
   if (US) {
     ok('US: no basis is asked before an amount', !(await page.isVisible('#wizardSsBenefitBasisA')));
     for (const p of ['A', 'B']) {

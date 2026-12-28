@@ -190,6 +190,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
   export function answerHousehold(single) {
     answerInput(single ? 'One person' : 'A couple', ['singlePerson'], (s) => {
+      // One person's pension is paid whatever the coverage says; a couple's only when it names the partner.
+      if (!single && s.singlePerson && s.pensionYearlyA > 0) s.pensionCoverage = { none: 'a', b: 'both' }[s.pensionCoverage] ?? s.pensionCoverage;
       s.singlePerson = single;
     });
     syncControls();

@@ -11159,7 +11159,7 @@ recommendations). See "A blank first visit" in `docs/architecture/inputs-and-ui.
 - **Differs from the plan:** Canada's CSV and timeline table do not repeat that GIS may be too high; the verdict and the printed report do.
 - Left for PR 3: the help's other pages, the landing page's sentence and the phone test fixes.
 
-**PR 3, the phone, the names and the help (US V320, Canada V174).** Plan `docs/superpowers/plans/2026-12-28-fresh-start-pr3.md` (owner approved 2026-12-28, with
+**PR 3, the phone, the names and the help (US V321, Canada V175).** Plan `docs/superpowers/plans/2026-12-28-fresh-start-pr3.md` (owner approved 2026-12-28, with
 its revised recommendations). No `defaults` value, projection or row changed.
 
 - **Phone test** by touch in the emulated browser at 390, 360 and 320 px; a real phone, its keyboard and Safari were not tried. What it found and what changed:
@@ -11172,8 +11172,8 @@ its revised recommendations). No `defaults` value, projection or row changed.
 - **Reviews (Opus, Fable):** the badges were not bumped, six Canadian texts still said taxable, nine help sentences were untrue for a blank or an old plan, the note's
   checks could not fail, and a saving slider answered "None" went on saying "Not set" (since PR 2). All fixed. Not reproduced: a box landing off the screen on a
   phone held sideways; `test_fresh_phone.js` holds it for every box at 740 x 360.
-- **The owner's phone test (US V320, Canada V174):** the back gesture left the page from the setup, which had no history entry; it now goes back a step, and closes the
-  setup from its first one. Pensions are typed in the setup (the coverage follows the amounts). The loans still open in the sidebar, with "Back to setup" in the
+- **The owner's phone test (US V321, Canada V175):** the back gesture left the page from the setup, which had no history entry; it now goes back a step, and closes the
+  setup from its first one. Pensions are typed in the setup (the coverage follows the amounts, and one person's pension stays covered when the plan becomes a couple's, `answerHousehold`). The loans still open in the sidebar, with "Back to setup" in the
   section's header. Partner B's employer match vanished without a word when their pay was blank or $0: a line now says why. The US setup asks whether a
   Social Security amount is at the start age or at full retirement age. US step 5 with every box open is 1,667 px at 390.
 - **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
