@@ -11,6 +11,8 @@ Your statement at ssa.gov/myaccount shows a monthly amount for each age you coul
 
 **No statement at hand?** Press [[Use a rough estimate]]. The planner puts your pay through the real [benefit formula](f-social-security), as if you had earned about today's pay from age 22 until you retire. If you earned less for years, started later or took time off, your real benefit is lower. Replace the estimate when you have your statement. The planner never fills it in by itself.
 
+**No longer working?** With no pay in the plan, two boxes appear instead: your last yearly pay, in today's dollars, and the age you stopped work. The planner uses them for this estimate only and doesn't save them.
+
 ## Enter it
 
 1. Type the **monthly** amount in today's dollars, or 0 if you won't get any.

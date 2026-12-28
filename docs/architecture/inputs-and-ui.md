@@ -833,7 +833,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `{ label, value(row, i), money }`. The writer runs `flushRender()` first (a pending deferred pass can change the US rows),
   converts every `money` column to the dollar view on screen (`displayValue`), rounds it to the cent, quotes every header, and
   names the file for the view (`...-todays-dollars.csv` / `...-future-dollars.csv`; Canada's stem starts `fire-planner-canada-`).
-  A blank cell is Partner B's in a single-person plan; an optional row field the row lacks is 0. Under a market scenario the
+  A single-person plan has no Partner B columns and no "Any partner working" (V329 / V182; blank before); an optional row field the row lacks is 0. Under a market scenario the
   first line is `Market scenario on: ...`; while a move is previewed (Try), a line `Previewing a change: <label>. Not saved.`
   follows it, and the print report carries the same note as a `pr-meta` line under the scenario's.
 - **US per-account balances** come from one extra run, `simulateWithAccountLog(storeContext())` (the `accountLog` option in

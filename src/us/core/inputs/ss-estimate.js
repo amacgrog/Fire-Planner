@@ -18,19 +18,20 @@ export function benefitFromAverage(ctx, monthlyPay) {
   return Math.floor(Math.round(x * 1000) / 100) / 10;
 }
 
-// { monthly, from, to } for partner `p`, in today's dollars at full retirement age, to the nearest $50; null without pay or when already
+// { monthly, from, to } for partner `p`, from the plan's pay, or from `last` = { pay (a year, today's dollars), to (the age work stopped) } of
+// somebody who no longer works. In today's dollars at full retirement age, to the nearest $50; null without pay, for a stop after the age now, when already
 // collecting (the real amount is known then), and with less than ten years of work. Somebody who stops at 45 has 23 years, and 12 of zero.
-export function ssEstimate(s, p) {
-  const pay = s['income' + p] * (s['incomeKind' + p] === 'self' ? 0.9235 : 1),
-    to = Math.floor(s['retireAge' + p]),
+export function ssEstimate(s, p, last = null) {
+  const pay = last !== null ? last.pay : s['income' + p] * (s['incomeKind' + p] === 'self' ? 0.9235 : 1),
+    to = Math.floor(last !== null ? last.to : s['retireAge' + p]),
     years = Math.min(COUNTED_YEARS, to - CAREER_START);
-  if (!(pay > 0) || years < LEAST_YEARS || s['ssCollecting' + p] === true) return null;
+  if (!(pay > 0) || !(years >= LEAST_YEARS) || (last !== null && last.to > s['age' + p]) || s['ssCollecting' + p] === true) return null;
   const ctx = newRunContext({ inputs: s, taxYear: currentYear }),
     average = Math.floor((Math.min(pay, figures(ctx).wageBase) * years) / COUNTED_YEARS / 12);
   return { monthly: Math.round(benefitFromAverage(ctx, average) / 50) * 50, from: CAREER_START, to };
 }
 // What the button writes, for the setup's table: the amount with the basis it is in.
-export function ssEstimateAnswer(s, p) {
-  const e = ssEstimate(s, p);
-  return e === null ? null : { amount: e.monthly, set: { ['ssMonthly' + p]: e.monthly, ['ssBenefitBasis' + p]: 'pia' }, needs: ['income' + p, 'age' + p, 'retireAge' + p] };
+export function ssEstimateAnswer(s, p, last = null) {
+  const e = ssEstimate(s, p, last);
+  return e === null ? null : { amount: e.monthly, set: { ['ssMonthly' + p]: e.monthly, ['ssBenefitBasis' + p]: 'pia' }, needs: last !== null ? ['age' + p] : ['income' + p, 'age' + p, 'retireAge' + p] };
 }

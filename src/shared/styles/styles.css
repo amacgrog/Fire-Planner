@@ -757,6 +757,7 @@
     @media(max-width:359px){.metrics.metrics-primary,.metrics.metrics-primary.two-col{grid-template-columns:repeat(2,minmax(0,1fr))}}
     /* The setup panel, in place of the results while the plan needs answers, and the sidebar's marks for it */
     .content.plan-unfinished>*:not(#setupPanel):not(#marketScenarioBanner):not(#movePreviewBanner){display:none!important}
+    .last-work{grid-column:1/-1;margin:-4px 0 14px;padding:10px 12px;border-left:3px solid var(--surface-border)}.last-work[hidden],.single-person .last-work[data-partner-b]{display:none}.last-work p{margin:0 0 6px;font-size:.78rem;color:var(--hint)}.last-work label{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;margin:0 0 6px;font-size:.8rem}.last-work .range-note{min-height:2.8em}.last-work input{width:100%;box-sizing:border-box;border:1px solid var(--field-border);background:var(--field-bg);border-radius:3px;padding:7px 9px;text-align:right;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
     .match-amount{display:block;grid-column:1/-1;flex-basis:100%;margin-top:4px;color:var(--hint);font-size:.74rem}.match-amount.warn{color:var(--amber-text);font-weight:600}
     @media(min-width:821px){#planVerdict{scroll-margin-top:calc(var(--topbar-h,82px) + 20px)}}
     .setup-panel[hidden]{display:none}.setup-panel{padding:26px 28px;background:var(--card);max-width:820px;box-sizing:border-box;scroll-margin-top:calc(var(--topbar-h,82px) + var(--plan-status-h,0px) + 20px)}

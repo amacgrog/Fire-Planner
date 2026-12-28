@@ -11,6 +11,8 @@ import { storeContext } from '../../core/projection/store-context.js';
   export function csvColumns() {
     const { sim, accountLog } = simulateWithAccountLog(storeContext()),
       single = !!state.singlePerson,
+      // Partner B's columns, and the one for either of them: only in a couple's plan.
+      couple = (...cols) => (single ? [] : cols),
       // PR 8: the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice).
       withAssets = state.otherAssets.length > 0,
       assetCols = (...cols) => (withAssets ? cols : []),
@@ -19,17 +21,16 @@ import { storeContext } from '../../core/projection/store-context.js';
       withHsa = state.hsaEnabled,
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
       bal = (label, key) => ({ ...f(label, key), balance: true }),
-      slot = (label, kind, i, partnerB) => ({ label, money: true, balance: true, value: (r, n) => (partnerB && single ? '' : accountLog[n][kind][i]) });
+      slot = (label, kind, i) => ({ label, money: true, balance: true, value: (r, n) => accountLog[n][kind][i] });
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
       // Months PR 1: the months a row covers, only when a row has `share` (a stub year 0: a plan start month is set).
       ...(sim.rows.some((r) => r.share !== undefined) ? [{ label: 'Months', value: (r) => Math.round((r.share ?? 1) * 12) }] : []),
       { label: 'Partner A age', value: (r) => r.age },
-      { label: 'Partner B age', value: (r) => (single ? '' : r.ageB) },
-      { label: 'Any partner working', value: (r) => r.working },
+      ...couple({ label: 'Partner B age', value: (r) => r.ageB }, { label: 'Any partner working', value: (r) => r.working }),
       { label: 'Partner A working', value: (r) => r.workingA },
-      { label: 'Partner B working', value: (r) => (single ? '' : r.workingB) },
+      ...couple({ label: 'Partner B working', value: (r) => r.workingB }),
       // Income
       f('Wages', 'wages'),
       f('Social Security', 'ss'),
@@ -99,14 +100,12 @@ import { storeContext } from '../../core/projection/store-context.js';
       bal('Investable assets', 'investable'),
       bal('Net assets', 'total'),
       // Per account, by original owner, each with its share of that account type's bonds (ACCOUNT_SLOTS order)
-      slot('Partner A traditional IRA (incl. its bonds)', 'trad', 0, false),
-      slot('Partner A 401(k) (incl. its bonds)', 'trad', 1, false),
-      slot('Partner B traditional IRA (incl. its bonds)', 'trad', 2, true),
-      slot('Partner B 401(k) (incl. its bonds)', 'trad', 3, true),
-      slot('Partner A Roth IRA (incl. its bonds)', 'roth', 0, false),
-      slot('Partner A Roth 401(k) (incl. its bonds)', 'roth', 1, false),
-      slot('Partner B Roth IRA (incl. its bonds)', 'roth', 2, true),
-      slot('Partner B Roth 401(k) (incl. its bonds)', 'roth', 3, true),
+      slot('Partner A traditional IRA (incl. its bonds)', 'trad', 0),
+      slot('Partner A 401(k) (incl. its bonds)', 'trad', 1),
+      ...couple(slot('Partner B traditional IRA (incl. its bonds)', 'trad', 2), slot('Partner B 401(k) (incl. its bonds)', 'trad', 3)),
+      slot('Partner A Roth IRA (incl. its bonds)', 'roth', 0),
+      slot('Partner A Roth 401(k) (incl. its bonds)', 'roth', 1),
+      ...couple(slot('Partner B Roth IRA (incl. its bonds)', 'roth', 2), slot('Partner B Roth 401(k) (incl. its bonds)', 'roth', 3)),
       bal('Inherited IRA', 'inheritedTrad'),
       bal('Inherited Roth', 'inheritedRoth'),
       bal('IRA basis (after-tax dollars)', 'iraBasis'),

@@ -102,6 +102,17 @@ it('the rough estimate: a career from 22 at today\'s pay', async () => {
   expect(at({ incomeKindA: 'self' }).monthly).toBe(2850);
   expect([at({ incomeA: 0 }), at({ retireAgeA: 31, ageA: 30 }), at({ ssCollectingA: true })]).toStrictEqual([null, null, null]);
   expect(ssEstimateAnswer(base, 'A').set).toStrictEqual({ ssMonthlyA: 3000, ssBenefitBasisA: 'pia' });
+  // Without pay in the plan: the last job's pay and the age work stopped. 70,000 x 35 / 35 / 12 = 5,833; 1,157.40 + 0.32 x 4,547 = 2,612.44
+  const retired = { incomeA: 0, ageA: 63, retireAgeA: 63 },
+    last = (pay, to, patch) => ssEstimate({ ...base, ...retired, ...patch }, 'A', { pay, to });
+  expect(last(70000, 60)).toStrictEqual({ monthly: 2600, from: 22, to: 60 });
+  // 28 of 35 years: 70,000 x 28 / 35 / 12 = 4,666; 1,157.40 + 0.32 x 3,380 = 2,239
+  expect(last(70000, 50).monthly).toBe(2250);
+  // no pay, no age, under ten years, after the age now, already collecting
+  expect([last(0, 60), last(NaN, 60), last(70000, NaN), last(70000, 31), last(70000, 64), last(70000, 60, { ssCollectingA: true })]).toStrictEqual([null, null, null, null, null, null]);
+  // the plan's own pay kind belongs to its own pay
+  expect(last(70000, 60, { incomeKindA: 'self' }).monthly).toBe(2600);
+  expect(ssEstimateAnswer({ ...base, ...retired }, 'A', { pay: 70000, to: 60 })).toStrictEqual({ amount: 2600, set: { ssMonthlyA: 2600, ssBenefitBasisA: 'pia' }, needs: ['ageA'] });
   // The other tax year's figures: 1,206 + 0.32 x (7,083 - 1,340) = 3,043.76
   w.setTaxYear(2027);
   expect(at({}).monthly).toBe(3050);

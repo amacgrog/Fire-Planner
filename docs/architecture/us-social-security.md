@@ -176,6 +176,12 @@ gives none. Pay and bend points of the same year put the answer in today's dolla
 - Its line sits under the button at the panel's full width (V327: beside it, it took eight lines, and on a phone it covered the setup's buttons).
 - The line is worked out again on each render. When the pay or ages have moved since, the amount stays, and a plan with a setup record
   says so. A plan from before the record does not hold where its amount came from, so there only the button's own amount shows the difference.
+- **Without pay (V329):** `ss-last-work.js` fills the `[data-last-work]` blocks (sidebar and setup) with two boxes, the last yearly pay in today's
+  dollars and the age work stopped, and its own button. They show while the partner has no pay (`everPaid`: base pay, a stream from work, an income change), has an age, is not collecting, and has no amount or
+  an estimated one. What is typed lives in that module only, never in `state`: no default, seed, fingerprint, autosave or export holds it, and a reload
+  or loading a scenario (`plan-loaded`) empties the boxes. `ssEstimate(s, p, { pay, to })` does the sum; `answerEstimate(s, id, given)` writes it like the other estimate. The boxes have no
+  `id`, so the field guards and the snapshot's controls do not count them. Pay of an earlier year typed as it was then gives too low an amount: the
+  label asks for today's dollars.
 - **Bend points:** ssa.gov refused automated reading, so both years rest on Federal Register notices seen in a search; 2027's was worked out by hand too.
 - Canada has none (proposed, not built): CPP turns on the years worked and on the enhancement phased in from 2019, so it needs its own rules.
 

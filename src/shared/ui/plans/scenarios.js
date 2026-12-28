@@ -47,6 +47,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const sc = scenarios.find((s) => s.id === id);
     if (!sc) return;
     replaceState(`Loaded "${sc.name || 'scenario'}"`, withoutMarketScenario(normalizeState(sc.state, { save: true, plan: 'load' })), { toast: true });
+    // For what a module keeps about the person without it being in the plan (ss-last-work.js).
+    document.dispatchEvent(new CustomEvent('plan-loaded'));
     syncControls();
     syncContributionControls();
     render();
