@@ -1,1 +1,1 @@
-export { yearlySaving } from './income/yearly-saving.js';
+export { yearlyMatch, yearlySaving } from './income/yearly-saving.js';

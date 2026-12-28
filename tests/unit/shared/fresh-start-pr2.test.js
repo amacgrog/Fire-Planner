@@ -126,6 +126,21 @@ describe('the contribution in dollars', () => {
     expect(us ? yearlySaving(s, 'k401PctB', 50) : yearlySaving(s, 'rrspPctB', 50)).toBe(us ? 12250 : 9000);
     if (us) expect(yearlySaving({ ...s, incomeKindB: 'self' }, 'k401PctB', 50)).toBe(null);
   });
+  it('the employer match, hand-computed, and warned about past 15% of pay', async () => {
+    const { w, us } = await setup();
+    const { yearlyMatch } = await w.load(`${w.country}/core/income/yearly-saving.js`);
+    const { matchText } = await w.load('shared/core/format/match-text.js');
+    const s = await w.setState({ incomeA: 85000, matchA: 50, incomeB: 500000, matchB: 4 });
+    expect(yearlyMatch(s, 'A')).toBe(42500);
+    // US 2026: pay counts up to $360,000.
+    expect(yearlyMatch(s, 'B')).toBe(us ? 14400 : 20000);
+    expect(yearlyMatch({ ...s, ageA: 72 }, 'A')).toBe(us ? 42500 : 0);
+    expect(matchText(4, 0)).toStrictEqual({ text: '', warn: false });
+    expect(matchText(0.05, 42.5).text).toBe("About $43 a year at today's pay.");
+    expect(matchText(0, 0)).toStrictEqual({ text: '', warn: false });
+    expect(matchText(15, 12750)).toStrictEqual({ text: "About $12,800 a year at today's pay.", warn: false });
+    expect(matchText(15.1, 12835).warn).toBe(true);
+  });
   it('counts the US catch-up at its own share, and at the 401(k) share until it has one', async () => {
     const { w, us } = await setup();
     if (!us) return;

@@ -11186,6 +11186,20 @@ its revised recommendations). No `defaults` value, projection or row changed.
   desktop too: the chips alone of the guidance card), and a dimmed tile says why, with a button to the section that turns it on (`sayWhyOff`, `explore.js`).
 - **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
 
+**A first-time user's pass after fresh start (US V325, Canada V179; owner, 2026-12-28).** Five fixes; no `defaults` value, projection or row changed.
+
+- Done scrolled the verdict's word under the desktop top bar (`#planVerdict` had no `scroll-margin-top`).
+- "50% up to 6%" typed as 50 in the employer match turned a test renter from Short (runs out at 75) to Comfortable with $16,000 a year to spare. The box now shows the
+  dollars and warns past 15% of pay. The 15% is the planner's own line, not a sourced figure.
+- "+ Add a loan" ticked the loans question with every box at $0. It now waits for the amounts, but only while the plan is unfinished.
+- "Short" beside "Held up in 78%" had no explanation: the sentence came at 80%, now at half.
+- Canada's timeline table said Traditional and Roth: now RRSP and TFSA.
+- The name boxes of every list take the row's width (owner): "e.g. Car loan" was cut off.
+- **Review:** an age or an asset edit could finish or undo a loan without the question following; "None" beside a half-entered loan would have deleted the loans;
+  one digit typed and taken back finished the plan; Canada's match line went on past 71. All fixed, with checks.
+- **Left for the owner:** "Part of it" asks for a share of the legal maximum, where people know a percent of pay or dollars; Social Security has no rough estimate, and "That
+  amount is" starts on "At the start age"; a plan already retired reads "Retiring at 62", then "Retiring at 68" after a reload.
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the

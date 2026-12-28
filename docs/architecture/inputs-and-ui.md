@@ -195,6 +195,13 @@ ones). **An unfinished plan shows no result anywhere.**
 - **Writing an answer.** A control that writes a must-answer key calls `answerInput(label, keys, fn, opts)` (`inputs/answer-input.js`), not
   `applyEdit`: the value and the record change in one undo entry. On an old plan it is `applyEdit`. An age typed past an answered retirement
   age asks for that one again, with a note; on a finished plan it moves it and says so.
+- **A loan with no amounts is not an answer** (`finished` on the loans item, `loanMissing(inputs, i)` in `core/income/spending-and-loans.js`): the
+  question stays open until every row has what the projection needs to pay it (a term and a balance, or the principal for a loan that starts
+  later; a card, its balance). `controlFor('loans')` goes to the first box missing. On a plan that is ready, adding a loan takes no result
+  away (`settleFinished`). An asset that names the loan, or Partner A's age, can finish it or undo it too (`recheck`). While a loan
+  is in the list there is no None (it would delete the row).
+- **The employer match in dollars** (`inputs/match-note.js`, `core/format/match-text.js`, `yearlyMatch`): a line under the sidebar's and the setup's
+  box, with a warning past 15% of pay ("50% up to 6%" is 3, not 50). Drawn beside `renderSetupMarks()`, on old plans too.
 - **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a button for where it rests ("Retire at 55", "None"); a left-out one
   says "Not included"; the group line counts what it needs. `syncSetup()` runs at the end of both sync functions, `renderSetupMarks()` in both
   `render()`s. On an old plan both do nothing. The phone's Edit inputs tiles count what each section needs (`countTiles`, `.tile-count`), once the
@@ -403,7 +410,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `VERDICT_RULES` unchanged, Monte Carlo stays out of the word). `lastVerdict.retiring` holds the "Retiring at ..." text so a repaint never reads the live ages. Between a light render and the deferred pass the bar keeps the previous verdict's text, undimmed (accepted, at most ~250 ms).
   **Sentences that agree with each other** (first-time user fixes W1-W4). `historyLine` (`history-text.js`) gives the history line's text and link:
   "Held up in all 41 past starting years (1928–1968) · see them on the chart" when none failed, else the percent and "see the bad ones". When a
-  Short plan held up in 80% or more (`shortButHeldUp`, the one condition), the line adds "These runs use what markets actually returned, not the
+  Short plan held up in half or more of them (`shortButHeldUp`, the one condition; 80% until 2026-12-28, which left "Short" beside "Held up in 78%" unexplained), the line adds "These runs use what markets actually returned, not the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".

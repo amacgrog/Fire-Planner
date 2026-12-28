@@ -127,6 +127,17 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
     if (a === null) return loanStartYear(inputs.loans[i], inputs.ageA);
     return a.owned ? 0 : assetBuyYear(a, inputs.ageA);
   }
+  // The amount loan row i still needs before the projection pays it ('principal', 'balance' or 'term'), or null. It reads the row as
+  // loanSchedule() does: a loan that starts later borrows its principal, any other runs from its balance. A rate of 0 is a real one.
+  export function loanMissing(inputs, i) {
+    const loan = inputs.loans[i],
+      lacks = (key) => !(Number(loan[key]) > 0);
+    if (loan.type === 'revolving') return lacks('balance') ? 'balance' : null;
+    const asset = assetNamingLoan(inputs, i),
+      borrows = asset === null ? loanStartYearOf(inputs, i) > 0 : !asset.owned,
+      amount = borrows ? 'principal' : 'balance';
+    return lacks(amount) ? amount : lacks('term') ? 'term' : null;
+  }
   export function mortgagePayment(principal, annualRate, years) {
     if (!principal || !years) return 0;
     const r = annualRate / 12,

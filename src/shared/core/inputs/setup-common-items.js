@@ -1,6 +1,8 @@
 // The items a new plan's owner must answer that both countries share, and the ones that may be left out
 
-// An item: { id, group, label, partner, keys, applies, counts, none, typical, valid, reads, follow }.
+import { loanMissing } from '../income/spending-and-loans.js';
+
+// An item: { id, group, label, partner, keys, applies, counts, none, typical, valid, reads, follow, finished, recheck }.
 //   partner   'A', 'B' or null
 //   keys      the state keys that must all be answered
 //   applies   (s, isOpen) => whether the plan uses the item now; isOpen(key) says whether a key is unanswered
@@ -10,11 +12,13 @@
 //   valid     (s) => false when a stored value cannot stand
 //   reads     (value, key) => false when a saved value cannot be read as an answer (numbers aside: repairNumbers reports those)
 //   follow    a key that takes this item's value until it is answered itself, or null
+//   finished  (s) => false while what was entered is not an answer yet (a loan with no amounts), so the question stays open
+//   recheck   other state keys whose edit can finish it
 const always = () => true;
 const PARTNERS = ['A', 'B'];
 
 export function setupItem(group, label, id, more = {}) {
-  return { id, group, label, partner: null, keys: [id], applies: always, counts: always, none: null, typical: null, valid: always, reads: always, follow: null, ...more };
+  return { id, group, label, partner: null, keys: [id], applies: always, counts: always, none: null, typical: null, valid: always, reads: always, follow: null, finished: always, recheck: [], ...more };
 }
 export const zeroItem = (group, label, id, more) => setupItem(group, label, id, { none: { [id]: 0 }, ...more });
 
@@ -58,7 +62,7 @@ export function homeItems() {
     zeroItem('Home', 'Property tax', 'propertyTax', { applies: home }),
     zeroItem('Home', 'Home insurance', 'homeInsurance', { applies: home }),
     zeroItem('Home', 'Home upkeep', 'maintenance', { applies: home }),
-    setupItem('Other loans', 'Other loans', 'loans', { none: { loans: [] }, reads: (rows) => rows.every(readableLoan) }),
+    setupItem('Other loans', 'Other loans', 'loans', { none: { loans: [] }, reads: (rows) => rows.every(readableLoan), finished: (s) => s.loans.every((_, i) => loanMissing(s, i) === null), recheck: ['ageA', 'otherAssets'] }),
   ];
 }
 

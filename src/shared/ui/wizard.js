@@ -265,7 +265,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       none = !isOpenKey(state, item.keys[0]) && !state.setupRecord.skipped.includes(id) && Object.entries(item.none).every(([key, v]) => JSON.stringify(state[key]) === JSON.stringify(v));
     for (const btn of box.children) {
       if (btn.textContent === 'None') press(btn, none);
-      if (btn.textContent === 'Add') btn.textContent = settled && !none ? 'Change' : 'Add';
+      if (btn.textContent === 'Add') btn.textContent = (settled || state.loans.length > 0) && !none ? 'Change' : 'Add';
     }
   }
   // Loans are entered in the sidebar: the setup closes there, and Continue setup, the phone's Back to setup and its back gesture come

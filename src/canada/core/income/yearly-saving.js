@@ -1,5 +1,6 @@
 // What one contribution slider puts away in a whole year at today's pay, in dollars (the setup shows it beside the percent)
 
+import { RRSP_LAST_AGE } from '../accounts/partner-accounts.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { retirementContributions } from './year-stages.js';
@@ -15,3 +16,6 @@ export function yearlySaving(s, key, pct) {
   });
   return c[key.replace('Pct', 'Contrib')];
 }
+
+// What partner `p`'s employer match adds in a whole year, as the projection adds it: nothing once an RRSP takes no more.
+export const yearlyMatch = (s, p) => (s['age' + p] <= RRSP_LAST_AGE ? (s['income' + p] * s['match' + p]) / 100 : 0);

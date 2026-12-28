@@ -3,7 +3,7 @@
 import { escapeHtml, money } from '../format/numbers.js';
 import { yearText } from '../format/year-text.js';
 import { monthYear } from '../format/stub-label.js';
-import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
+import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanMissing, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
 import { assetSellMonth } from '../income/other-assets.js';
 import { planStartMonthOf, rowEndMonth, rowStartMonth } from '../income/year-share.js';
 import { state } from '../store.js';
@@ -129,6 +129,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     },
     { key: 'payoffNote', kind: 'note', text: (it) => revolvingLoanNote(it), showIf: (it) => it.type === 'revolving' },
   ];
+  // A new plan still asks about its loans, and row i is one of them.
+  const askedFor = (i) => i >= 0 && !!state.setupRecord?.open.includes('loans');
   // Months PR 3: a fixed-term loan row's payoff line, from the schedule the projection runs (loanPayoffFor): the month of its last
   // payment, a sale that pays it off (in the asset's sell month when it has one), or still owed at the end of the projection;
   // '' with nothing to pay and for a row not in the list (a test's raw row). Partner A's age and the calendar year CURRENT_YEAR + the year index. Refreshed by every render.
@@ -137,6 +139,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     if (i < 0 || item.type === 'revolving') return { text: '', warn: false };
     if (Number(item.balance) > 0 && !loanStartsLater(item) && !(Number(item.term) > 0))
       return { text: 'Enter the loan term: without it, no payment is counted.', warn: true };
+    if (askedFor(i) && loanMissing(state, i) === 'balance' && typeof item.startAge !== 'number')
+      return { text: "Enter the remaining balance and the loan term: until then this loan isn't in the plan.", warn: true };
     const p = loanPayoffFor(storeContext({ withPlan: false }), i);
     if (p === null) return { text: '', warn: false };
     if (p.sale) {
@@ -156,7 +160,8 @@ import { storeContext } from '#country/core/seam-storeContext';
   // A row with no minimum and no payment says it is read as a 1% minimum (feedback B5) before the rest.
   export function revolvingLoanNote(item) {
     const r = revolvingSchedule(item, 1200);
-    if (r.firstInterest === null) return { text: '', warn: false };
+    if (r.firstInterest === null)
+      return askedFor(state.loans.indexOf(item)) ? { text: "Enter the remaining balance: until then this debt isn't in the plan.", warn: true } : { text: '', warn: false };
     const note = revolvingNoteText(r);
     return r.floored ? { ...note, text: `With no minimum and no payment, this is read as a 1% minimum. ${note.text}` } : note;
   }

@@ -3,7 +3,7 @@ title: Loans and credit cards
 summary: Car loans, student loans and card balances. Your mortgage is under Housing.
 related: housing spending other-assets f-loans-home
 ---
-Open [[Spending]], then [[Other loans]], and press [[Add a loan]]. If you have none, a new plan wants to know that too: press [[No other loans]].
+Open [[Spending]], then [[Other loans]], and press [[Add a loan]]. If you have none, a new plan wants to know that too: press [[No other loans]]. A loan you add there counts as an answer once it has a balance and, unless it's a card, a term.
 
 ## A loan with a fixed term
 

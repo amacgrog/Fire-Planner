@@ -1,5 +1,6 @@
 // Add, remove and edit handlers for the add-as-you-go lists
 
+import { isOpenKey, reopenKeys } from '../../core/inputs/setup-record.js';
 import { parseMoney } from '../../core/format/money-text.js';
 import { held, settle } from './field-note.js';
 import { LIST_MAX } from '../../core/inputs/lists.js';
@@ -25,6 +26,7 @@ import { render } from '#country/ui/seam-render';
       // any other edit it is only refreshed in place (a forced redraw on a `change` would rebuild it while a click lands in it).
       const refreshLinked = () => (spec.linked || []).forEach((other) => DYN[other] && dynApplyVisibility(other));
       const redrawLinked = () => (spec.linked || []).forEach((other) => DYN[other] && renderDynList(other, true));
+      let asked = { el: null, open: false };
       // The undo history's merge key of a row box: a typed box's keystrokes (and a name box's `change`) join one entry.
       const mergeKey = (el) => 'list:' + spec.key + ':' + el.dataset.dynI + ':' + el.dataset.dynK;
       // `typed`: a text or number box's `input` event, which renders through scheduleRender (its `change` flushes).
@@ -54,6 +56,8 @@ import { render } from '#country/ui/seam-render';
           return;
         }
         const prev = item[f.key];
+        // One digit can finish the list's question and the next key undo it: until the box is left, it stays as open as it was at first.
+        if (typed && asked.el !== el) asked = { el, open: isOpenKey(state, spec.key) };
         // A box with `limit` (the loan term) refuses an empty or out-of-range text, as a sidebar field does.
         const refused = typed && f.limit ? held(el, f.limit, prev) : null;
         if (refused && prev === refused.before) return;
@@ -86,6 +90,7 @@ import { render } from '#country/ui/seam-render';
           }
           // `onSet(item, prev, s)` (a select or check field; never run for a typed box): a new value that changes others of the row's
           // values; true redraws the list, and the focus returns to the redrawn field.
+          if (typed && asked.open) reopenKeys(s, [spec.key]);
           redraw = !typed && f.onSet && it[f.key] !== prev && f.onSet(it, prev, s);
         }, opts);
         if (redraw) {
@@ -97,6 +102,7 @@ import { render } from '#country/ui/seam-render';
         else render();
         saveInputs();
       };
+      container.addEventListener('focusout', () => { asked = { el: null, open: false }; });
       container.addEventListener('input', (e) => {
         if (e.target.matches('input[data-dyn-k]') && e.target.type !== 'checkbox') apply(e.target, true);
       });

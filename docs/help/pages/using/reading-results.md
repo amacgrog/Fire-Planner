@@ -20,7 +20,7 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **You could spend about $X more a year** is your room: how much you could add to your spending every year, in today's dollars, and still reach the end. If the plan runs out, the sentence says how much to cut. Hover over the figure, or tap it, for a gauge.
 
-**Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
+**Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that. So the word can be Short while most past years held up; the line then says why.
 
 **You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
 

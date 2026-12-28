@@ -1,5 +1,6 @@
 // The panel that stands in for the results while the plan still needs answers: the welcome, then the list of what is missing
 
+import { loanMissing } from '../../core/income/spending-and-loans.js';
 import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
@@ -105,7 +106,12 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (key === 'singlePerson') return $('householdOneBtn') ?? $('singlePerson');
     if (key === 'tenure') return $('ownBtn');
     if (key === 'pensionCoverage') return $(state.singlePerson ? 'pensionYearlyA' : 'pensionNoneBtn');
-    if (key === 'loans') return document.querySelector('#loanFields [data-dyn-add]') ?? $('loanFields');
+    if (key === 'loans') {
+      // The first amount a loan already there still needs, else the Add button.
+      const i = state.loans.findIndex((_, k) => loanMissing(state, k) !== null),
+        box = i < 0 ? null : document.querySelector(`#loanFields [data-dyn-i="${i}"][data-dyn-k="${loanMissing(state, i)}"]`);
+      return box ?? document.querySelector('#loanFields [data-dyn-add]') ?? $('loanFields');
+    }
     return $(key);
   }
   // An answer given by a button: one edit, then everything redrawn.
@@ -142,11 +148,13 @@ import { syncControls } from '#country/ui/seam-syncControls';
     return btn;
   }
 
+  // With a loan in the list there is no None: it would delete the row (its × does that, and frees an asset that names it).
   // The answers a button can give for an item: None, Use typical, and OAS's full amount. An amount already there offers none of them.
   export function quickAnswers(item, { always = false } = {}) {
     const name = itemName(state, item),
       amount = item.keys[0],
       list = [];
+    if (item.id === 'loans' && state.loans.length > 0) return list;
     if (!always && item.none !== null && !isOpenKey(state, Object.keys(item.none)[0])) return list;
     const other = item.id === 'pension' ? pensionLeftOutFor(state) : null;
     if (item.none !== null) list.push({ label: other === null ? 'None' : `None for Partner ${other}`, name: `None: ${name}`, run: () => giveNone(item) });
@@ -173,6 +181,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const rest = give.length < item.keys.length && give[0].includes('StartAge') ? `${name}: the age it starts` : name;
     text.textContent = rest;
     if (item.id === 'mortgagePrincipal' && !isOpenKey(state, 'mortgagePrincipal')) text.append(small(`It can't be less than the ${moneyText(state.mortgage)} still owed`));
+    if (item.id === 'loans' && state.loans.length > 0) text.append(small('A loan you added still needs its amounts'));
     if (item.id === 'household') {
       for (const [label, value] of [['One person', true], ['A couple', false]])
         buttons.append(button(label, label, () => answerHousehold(value), li));
