@@ -229,10 +229,75 @@ async function leftBehind(browser, P) {
   await context.close();
 }
 
+// The loose ends a first-time user met (2026-12-28): a blank loan taken for an answer, a match typed as a share of the contribution, the
+// verdict hidden behind the top bar after Done, and US account names in Canada's table.
+async function looseEnds(browser, P) {
+  const page = await openPlanner(browser, P, { ok });
+  const one = { singlePerson: true, ageA: 40, retireAgeA: 60, incomeA: 85000, tenure: 'rent', rent: 1500, matchA: 0 };
+  await ownPlan(page, { open: ['loans'], skipped: ['matchA'] }, { ...one, spending: 42000, loans: [] });
+  const loanLine = () => page.evaluate(() => document.querySelector('#loanFields').closest('details.group').querySelector('.group-state').textContent);
+  const row = page.locator('#setupPanel [data-item="loans"]');
+  await row.getByRole('button', { name: /^Enter/ }).click();
+  await page.click('#loanFields [data-dyn-add]');
+  ok(`${P.name}: a blank loan answers nothing`, (await open(page, 'loans')) && (await row.count()) === 1 && (await loanLine()) === '1 needed', await loanLine());
+  ok(`${P.name}: the list says what it waits for`, /still needs its amounts/.test(await row.textContent()), await row.textContent());
+  ok(`${P.name}: "No other loans" goes once a loan is there`, (await page.locator('#loansNoneBtn').count()) === 0);
+  const box = (k) => `#loanFields [data-dyn-i="0"][data-dyn-k="${k}"]`;
+  ok(`${P.name}: the row says it is not counted yet`, /Enter the remaining balance and the loan term/.test(await page.textContent('#loanFields')));
+  // A name has the row's whole width: beside its label the box cut off "e.g. Car loan".
+  ok(`${P.name}: a loan's name fits its box`, await page.locator(box('name')).evaluate((el) => { el.value = 'Student loan, Partner A'; const fits = el.scrollWidth <= el.clientWidth; el.value = ''; return fits; }));
+  await retype(page, box('balance'), '18000');
+  await page.keyboard.press('Tab');
+  ok(`${P.name}: a balance with no term is still not an answer`, await open(page, 'loans'));
+  await row.getByRole('button', { name: /^Enter/ }).click();
+  ok(`${P.name}: Enter goes to the box it waits for`, await page.evaluate(() => document.activeElement.dataset.dynK === 'term'));
+  ok(`${P.name}: no "None" that would delete the loan`, (await row.getByRole('button', { name: /^None/ }).count()) === 0);
+  await retype(page, box('term'), '5');
+  const finished = !(await open(page, 'loans'));
+  await page.keyboard.press('Backspace');
+  ok(`${P.name}: the last digit finishes the plan, and taken back does not`, finished && (await open(page, 'loans')));
+  await page.keyboard.type('5');
+  await page.keyboard.press('Tab');
+  ok(`${P.name}: a loan with its amounts is one`, !(await open(page, 'loans')) && !(await row.isVisible()), await get(page).then((s) => [s.setupRecord.open, s.loans]));
+
+  // The match in the setup, then Done on the last step, which finishes the plan.
+  await page.evaluate(() => { window.__test_editState((s) => { s.setupRecord.open = ['spending']; }); window.__test_showState(); });
+  await page.click('#wizardBtn');
+  await page.click('#wizardSpending');
+  await page.keyboard.type('42000');
+  await page.click('#wizardNextBtn');
+  await page.click('#wizardNextBtn');
+  const note = () => page.evaluate(() => { const el = document.querySelector('#wizardMatchA ~ .match-amount'); return el && { text: el.textContent, warn: el.classList.contains('warn'), side: document.querySelector('#matchA ~ .match-amount').textContent }; });
+  ok(`${P.name}: no match, no line`, (await note()) === null);
+  await retype(page, '#wizardMatchA', '50');
+  await page.keyboard.press('Tab');
+  let n = await note();
+  ok(`${P.name}: 50 is shown in dollars, with a warning`, n && n.warn && n.text.startsWith('About $42,500 a year') && /enter 3\.$/.test(n.text) && n.side === n.text, n);
+  await retype(page, '#wizardMatchA', '3');
+  await page.keyboard.press('Tab');
+  n = await note();
+  ok(`${P.name}: 3 is not warned about`, n && !n.warn && n.text === "About $2,600 a year at today's pay.", n);
+  while (await page.isVisible('#wizardNextBtn')) await page.click('#wizardNextBtn');
+  await page.click('#wizardCloseBtn');
+  // The scroll is smooth: wait until it rests.
+  await page.waitForFunction(() => { const y = scrollY, was = window.__y; window.__y = y; return was === y; }, null, { polling: 150 });
+  const seen = await page.evaluate(() => ({ word: document.querySelector('#planVerdict .verdict-word').getBoundingClientRect().top, bar: document.querySelector('.topbar').getBoundingClientRect().bottom }));
+  ok(`${P.name}: after Done the verdict's word is below the top bar`, seen.word >= seen.bar, seen);
+  const heads = await page.evaluate(() => [...document.querySelectorAll('.year-table th')].map((th) => th.textContent));
+  const names = P.name === 'US' ? ['Taxable', 'Traditional', 'Roth'] : ['Non-registered', 'RRSP', 'TFSA'];
+  ok(`${P.name}: the table names this country's accounts`, names.every((h) => heads.includes(h)) && (P.name === 'US' || !heads.some((h) => /Traditional|Roth/.test(h))), heads);
+
+  // On a plan with results, a loan being entered takes nothing away.
+  await section(page, 'spending');
+  await page.click('#loanFields [data-dyn-add]');
+  ok(`${P.name}: a loan added later keeps the results`, !(await open(page, 'loans')) && (await page.isVisible('#planVerdict')));
+  await page.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const run = (what, fn) => fn.catch((e) => ok(`${what} ran to its end`, false, e.stack));
-  await Promise.all(PLANNERS.flatMap((P) => [run(`${P.name} sidebar`, sidebar(browser, P)), run(`${P.name} setup`, setup(browser, P)), run(`${P.name} said`, said(browser, P)), run(`${P.name} left behind`, leftBehind(browser, P))]));
+  await Promise.all(PLANNERS.flatMap((P) => [run(`${P.name} sidebar`, sidebar(browser, P)), run(`${P.name} setup`, setup(browser, P)), run(`${P.name} said`, said(browser, P)), run(`${P.name} left behind`, leftBehind(browser, P)), run(`${P.name} loose ends`, looseEnds(browser, P))]));
   await browser.close();
   done();
 })();

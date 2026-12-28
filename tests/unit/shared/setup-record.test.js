@@ -168,6 +168,49 @@ describe('the setup record', () => {
     expect(s).toStrictEqual(copy);
   });
 
+  it('a loan answers once the projection can pay it', async () => {
+    const t = await setup();
+    const loan = { type: 'amortized', principal: 0, balance: 0, rate: 0, term: 0 };
+    const card = { type: 'revolving', balance: 0 };
+    const rows = [[loan, false], [{ ...loan, balance: 9000 }, false], [{ ...loan, term: 5 }, false], [{ ...loan, balance: 9000, term: 5 }, true], [card, false], [{ ...card, balance: 500 }, true],
+      // One that starts in ten years borrows its principal.
+      [{ ...loan, startAge: 50, balance: 9000, term: 5 }, false], [{ ...loan, startAge: 50, principal: 9000, term: 5 }, true]];
+    for (const [row, done] of rows) {
+      const s = t.start();
+      t.type(s, { ageA: 40, loans: [{ ...row }] });
+      expect([row, !t.needed(s).includes('loans')]).toStrictEqual([row, done]);
+      t.type(s, { loans: [{ ...row }, { ...loan }] });
+      expect(t.needed(s)).toContain('loans');
+      t.type(s, { loans: [] });
+      expect(t.needed(s)).not.toContain('loans');
+    }
+  });
+
+  it('an answer elsewhere finishes a loan, or undoes it', async () => {
+    const t = await setup();
+    // A loan from age 45: at 60 it already runs (its balance is missing), at 40 it borrows its principal.
+    const loan = { type: 'amortized', principal: 20000, balance: 0, rate: 0, term: 5, startAge: 45 };
+    const s = t.start();
+    t.type(s, { ageA: 60 });
+    t.type(s, { loans: [{ ...loan }] });
+    expect(t.needed(s)).toContain('loans');
+    t.type(s, { ageA: 40 });
+    expect(t.needed(s)).not.toContain('loans');
+    t.type(s, { ageA: 60 });
+    expect(t.needed(s)).toContain('loans');
+  });
+
+  it('a loan added to a finished plan does not take it back, on an unfinished one it does', async () => {
+    const t = await setup();
+    const blank = { type: 'amortized', principal: 0, balance: 0, rate: 0, term: 0 };
+    const s = t.answered({ loans: [] });
+    t.type(s, { loans: [{ ...blank }] });
+    expect(t.isReady(s)).toBe(true);
+    t.reopenKeys(s, ['spending']);
+    t.type(s, { loans: [{ ...blank }] });
+    expect(t.needed(s)).toStrictEqual(['spending', 'loans']);
+  });
+
   it('None writes 0, and a new list for the loans', async () => {
     const t = await setup();
     const s = t.start();

@@ -4,10 +4,13 @@ import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { currentYear } from '../tax-year.js';
 import { retirementContributions } from './contributions.js';
 
-function total(inputs) {
-  const { traditionalContrib, rothContrib } = retirementContributions(newRunContext({ inputs, taxYear: currentYear }), {
+function contributions(inputs) {
+  return retirementContributions(newRunContext({ inputs, taxYear: currentYear }), {
     wageA: inputs.incomeA, wageB: inputs.singlePerson ? 0 : inputs.incomeB, age: inputs.ageA, ageB: inputs.ageB, singlePerson: !!inputs.singlePerson, limitFactor: 1,
   });
+}
+function total(inputs) {
+  const { traditionalContrib, rothContrib } = contributions(inputs);
   return traditionalContrib + rothContrib;
 }
 
@@ -23,3 +26,6 @@ export function yearlySaving(s, key, pct) {
     at = { ...s, [key]: pct, ...(is401k && s.setupRecord?.open.includes(catchup) ? { [catchup]: pct } : {}) };
   return total(at) - total(none);
 }
+
+// What partner `p`'s employer match adds in a whole year, within the plan's limits.
+export const yearlyMatch = (s, p) => contributions(s)['match' + p];

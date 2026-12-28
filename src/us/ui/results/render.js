@@ -53,6 +53,7 @@ import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
+import { renderMatchNotes } from '../../../shared/ui/inputs/match-note.js';
 import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
 import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { comesReady, gateResults } from '../../../shared/ui/plans/setup-panel.js';
@@ -84,6 +85,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderGuidance(countedEstimateIds);
     renderEstimateReview();
     renderSetupMarks();
+    renderMatchNotes();
     gateResults();
     paintBasisLines();
     renderBody(simulate(), { light });
@@ -104,6 +106,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateBadges(computeCountedEstimateIds());
     renderEstimateReview();
     renderSetupMarks();
+    renderMatchNotes();
     gateResults();
   }
   // Everything render() draws from the selected run: the tiles, the chart, the table, the plan summary and headline, the

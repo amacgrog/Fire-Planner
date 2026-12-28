@@ -77,15 +77,30 @@ function resizeTypical(s) {
   }
 }
 
+// An answer still being entered (a loan with no amounts yet) leaves its question open, and so does one that another answer undoes (Partner
+// A's age makes a loan one that already runs). On a plan that was ready it does not: a loan added later must not take the results away.
+function settleFinished(s, keys, wasOpen, wasReady) {
+  const r = s.setupRecord;
+  for (const item of SETUP_ITEMS) {
+    const [key] = item.keys;
+    if (!item.finished(s)) {
+      if (wasOpen.includes(key) || !wasReady) reopenKeys(s, [key]);
+    } else if (r.open.includes(key) && item.recheck.some((k) => keys.includes(k)) && s[key].length > 0) r.open = without(r.open, [key]);
+  }
+}
+
 // The person gave these keys their values (already written to `s`).
 export function answerKeys(s, keys) {
   if (!isTracked(s)) return;
   const r = s.setupRecord,
+    wasOpen = r.open,
+    wasReady = isReady(s),
     grew = keys.includes('singlePerson') && !r.open.includes('singlePerson') && !s.singlePerson;
   for (const { keys: [from], follow } of SETUP_ITEMS)
     if (follow !== null && keys.includes(from) && !keys.includes(follow) && r.open.includes(follow)) s[follow] = s[from];
   r.open = without(r.open, keys);
   r.typical = without(r.typical, keys);
+  settleFinished(s, keys, wasOpen, wasReady);
   if (keys.includes('singlePerson')) resizeTypical(s);
   const idsWhere = (answer) => LEFT_OUT_ITEMS.filter((item) => settlesLeftOut(s, item, keys, grew) === answer).map((item) => item.id);
   r.skipped = without(r.skipped, idsWhere(true));

@@ -21,10 +21,10 @@ import { VERDICT_RULES } from '../analysis/spending-room.js';
       : `${failed} of the ${total} historical starting years with a full record`;
   }
 
-  // A plan the projection calls Short that history held up at the Comfortable line or above: the two disagree because history uses
+  // A plan the projection calls Short that at least half of history's starting years held up: the two disagree because history uses
   // what markets returned, so the history line says so and the status bar leaves its rate out.
   export function shortButHeldUp(word, rate) {
-    return word === 'short' && rate >= VERDICT_RULES.minHistSuccess;
+    return word === 'short' && rate >= 0.5;
   }
 
   // The verdict's history line and the text of the link after it. failed and total count the starting years, span is their first and

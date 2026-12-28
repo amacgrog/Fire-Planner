@@ -97,11 +97,11 @@ import { syncControls } from '#country/ui/seam-syncControls';
     row.before(choice);
     row.hidden = true;
   }
-  // "No other loans" beside the list's Add button, until the question is answered.
-  function syncLoans(open) {
+  // "No other loans" beside the list's Add button, until the question is answered or a loan is there (its × takes it off).
+  function syncLoans() {
     const box = document.getElementById('loanFields');
     let none = document.getElementById('loansNoneBtn');
-    if (!open) return none?.remove();
+    if (!isOpenKey(state, 'loans') || state.loans.length > 0) return none?.remove();
     if (none) return;
     none = document.createElement('button');
     none.type = 'button';
@@ -127,7 +127,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       const open = isOpenKey(state, key),
         el = document.getElementById(key);
       if (key === 'singlePerson') syncHousehold(open);
-      else if (key === 'loans') syncLoans(open);
+      else if (key === 'loans') syncLoans();
       else if (key === 'tenure') {
         if (open)
           for (const id of TENURE_BUTTONS) {
@@ -202,6 +202,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (!isTracked(state) && !drawn) return;
     drawn = isTracked(state);
     noteLowOriginal();
+    syncLoans(); // a row added or taken off draws no control again
     const needed = neededItems(state);
     countTiles(needed);
     const wanted = new Map(),
