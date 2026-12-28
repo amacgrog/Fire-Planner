@@ -13,6 +13,7 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 
 - **Money adds up.** In about 348,000 years of random households, no dollar appeared or vanished.
 - **Federal income tax.** With the amounts of 2026, in 1,224 ordinary households all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 came within $1 of at least one of them. The amounts of {{year}} were read from the official documents and the same rules use them, but the comparison was not run again for {{year}}. [Where each figure comes from](figure-sources).
+- **Examples the government prints.** IRS documents and federal regulations show worked examples. We could use 52 of them, and 44 gave the printed answer. In three of the other eight, the IRS example doesn't follow its own rule. In three more, the form rounds a rate and the planner doesn't, a difference of $6 to $63. The last two are simplifications: one is in the list of small errors below, and the other is the [withdrawal table](formulas) for a spouse more than ten years younger. An example tests one rule, not your whole plan.
 - **Simple whole plans.** For eleven households in Texas, two other planners ended close to this one, apart from differences whose cause is known. Plans with fixed Roth conversions, or run through real market years, ended close to one of them too, apart from one with very large conversions.
 
 ## What is an estimate
@@ -29,6 +30,7 @@ These are open. They were left because they are small or rare.
 - **Selling from a very large brokerage account:** the taxed part of a sale is measured after the year's growth. In one test with $3.5 million, tax was $230 to $630 a year too high.
 - **Gains above $1.2 million in one year, with a mortgage:** two of 3,480 households came out $1,686 to $2,380 too high.
 - **Health premiums:** the yearly cost after the credit can be about $20 higher than on the tax form, which rounds.
+- **Social Security for people born before 1943:** if they claimed after full retirement age and you enter the amount at that age, the planner adds too much for waiting. In the official example it is $19.60 a month too much. Enter the amount actually paid instead.
 - **Unusual child credit cases:** four of 3,480 households were off by up to $344. The two outside programs disagree with each other there too.
 
 ## How to check it yourself

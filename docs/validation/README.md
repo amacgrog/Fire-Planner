@@ -63,6 +63,19 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | Rule | Page | Level | Result |
 |---|---|---|---|
 | Delaware's exclusion from 60 (V300) | [2025 resident instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6, opened by the owner 2026-12-25 | A, for this rule only | interest, dividends and gains count, half each on joint accounts, $2,000 and pensions only under 60; the state's worked example ($12,500 + $4,500 = $17,000) is a test. Rental income and military pensions also count there and are not modeled |
+| Taxable Social Security | [Publication 915 (2026)](https://www.irs.gov/pub/irs-pdf/p915.pdf), pages 4 to 15 | A, for these examples only | 5 examples match |
+| Social Security claimed early: own, spouse, survivor; claimed late | [20 CFR 404.410](https://www.law.cornell.edu/cfr/text/20/404.410) and 404.313 | A, for these examples only | 3 match to the 10 cents. Late credits do not for people born before 1943 (the example: $19.60 a month too much), and no example covers later birth years |
+| IRA deduction and Roth IRA income limits, limit of pay | [Publication 590-A (2025)](https://www.irs.gov/pub/irs-pdf/p590a.pdf), pages 10 to 44; 26 CFR 1.408A-3 | A, for these examples only | 5 match; one is printed $5 lower than its own rounding rule gives |
+| Required withdrawals, inherited accounts, conversions with taxed money, the 10% tax | [Publication 590-B (2025)](https://www.irs.gov/pub/irs-pdf/p590b.pdf), pages 8 to 36; Publication 575, page 28 | A, for these examples only | 7 match. A spouse more than ten years younger does not ($112 on $100,000: one table for everyone, on purpose); two examples contradict their own document |
+| Order of draws from a Roth IRA and a Roth 401(k) | [26 CFR 1.408A-6](https://www.law.cornell.edu/cfr/text/26/1.408A-6), A-10; 1.402A-1; Form 5329 instructions (2026), page 4 | A, for these examples only | 9 match |
+| Additional Medicare Tax and Net Investment Income Tax | [Form 8959 instructions (2026)](https://www.irs.gov/pub/irs-pdf/i8959.pdf), pages 2 to 4; 26 CFR 1.1411-2 | A, for these examples only | 6 match; filing separately not covered |
+| Deduction for business income | [26 CFR 1.199A-1](https://www.law.cornell.edu/cfr/text/26/1.199A-1), (c)(3) and (d)(4) | A, for these examples only | 4 match; the phase-out range is not covered |
+| Premium tax credit, percentages of 2021 to 2025 | [Form 8962 instructions (2025)](https://www.irs.gov/pub/irs-pdf/i8962.pdf), page 21; Publication 974, pages 24 to 63; 26 CFR 1.36B-2 | A, for these examples only | 3 match; two are $6 apart, because the form rounds its percentage. The percentages from 2026 on are not covered |
+| Self-employed contribution rate; child tax credit age | [Publication 560 (2025)](https://www.irs.gov/pub/irs-pdf/p560.pdf), pages 38 to 41; Schedule 8812 instructions (2026), page 2 | A, for these examples only | 2 match (all 25 rates of the table); one is $63 apart, because the worksheet rounds the rate |
+
+The rows on federal rules were read on 2026-12-28 and are tests (`tests/unit/us/official-examples.test.js`): 52 examples, 44 match at the document's
+rounding, 8 do not, each named in `2026-12-28-official-examples.md` with the examples that could not be used. They test single rules with the
+example's own amounts, mostly not a whole plan nor the planner's amounts for a year.
 
 ## Still to do, in order
 
@@ -73,7 +86,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
 | 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
 | 5 | Whole plans with bonds, a death, Medicare surcharges and a state together with conversions, and at the default withdrawal timing, against another planner | conversions and market years are compared since 2026-12-28, one or two at a time; Owl can hold fixed conversions, the insurance credit and past markets, but not our bond strategy or mid-year timing | a session |
-| 6 | Official worked examples (IRS publications 915, 590-B and 974, Form 8962 instructions, Social Security's examples) as permanent tests | the only level A evidence a session can add | a session |
+| 6 | Official examples, what is left: decide on late credits for people born before 1943; the examples on ssa.gov itself; read again when the IRS prints its documents for 2026 | 44 of 52 are matched since 2026-12-28; ssa.gov is closed to a session, and most IRS documents were still for 2025, whose amounts the planner does not have | the owner, then a session |
 | 7 | Areas no one checked: self-employed contributions in whole plans, bond building, survivors in the retirement answers, state tax in later years beyond seven states, conversion sizing | gaps named by the auditors | a session |
 | 8 | The stock and bond returns against their named source itself (NYU Stern), 2025 above all | Owl's copy of it agrees but for 2025; the site is blocked here | a person, or allow the host |
 | 9 | Add the 2027 amounts to the frozen outside answers (2026's are in the automatic tests since 2026-12-28) | so a later change cannot silently break a published claim | a session, once the outside programs have them |
@@ -99,6 +112,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 - `2026-12-25-household-sheet.md`: eleven households with our results, to enter by hand in another planner.
 - `2026-12-25-first-user-trust-review.md`: the review, the ranked list, the owner's decisions and the draft text for users.
 - `2026-12-25-audit-findings.md`: every finding, with source, confidence and the second check.
+- `2026-12-28-official-examples.md`: every official example read, the ones that match, the ones that do not, and why others could not be used.
 - `outside-check/`: the scripts of the outside comparisons, kept runnable; its `README.md` says how.
 - `evidence-2026-12-25/`: each auditor's coverage note (what was and was not checked), and `scripts-and-raw-results.tar.gz` with their scripts
   and raw results as they were, a record rather than a kit: paths in them point to a machine that no longer exists.
