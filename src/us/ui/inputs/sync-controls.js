@@ -135,7 +135,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     document.getElementById('renterFieldsShared').hidden = state.tenure === 'own';
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
-      state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Real estate value';
+      state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';
     document.getElementById('maintenanceHint').textContent =
       state.tenure === 'rentThenBuy' ? 'Applies once you buy' : 'Applies once you own';
     document.getElementById('propertyTaxHint').textContent =

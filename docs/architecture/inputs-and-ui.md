@@ -195,9 +195,10 @@ ones). **An unfinished plan shows no result anywhere.**
 - **Writing an answer.** A control that writes a must-answer key calls `answerInput(label, keys, fn, opts)` (`inputs/answer-input.js`), not
   `applyEdit`: the value and the record change in one undo entry. On an old plan it is `applyEdit`. An age typed past an answered retirement
   age asks for that one again, with a note; on a finished plan it moves it and says so.
-- **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a "Keep X" button; a left-out one
+- **The marks** (`inputs/setup-marks.js`): an open box is blank and says Needed; an open slider says "Not set" with a button for where it rests ("Retire at 55", "None"); a left-out one
   says "Not included"; the group line counts what it needs. `syncSetup()` runs at the end of both sync functions, `renderSetupMarks()` in both
-  `render()`s. On an old plan both do nothing.
+  `render()`s. On an old plan both do nothing. The phone's Edit inputs tiles count what each section needs (`countTiles`, `.tile-count`), once the
+  household question is answered (it raises the total). The count is the tile's description: its `aria-label` stays the section's name (`sectionLabel` reads it).
 - **Typical amounts** are the `typical` of an item (US insurance before 65 and Medicare; sources in `docs/help/sources.json`). They follow the household until typed over
   or confirmed, and stay on the "Estimated" list.
 - **Under the verdict** of a new plan (`results/plan-basis-lines.js`): what is left out, with Add and None for each, and the closed "Assumptions we chose" list
@@ -225,6 +226,24 @@ An original mortgage below what is owed keeps its value and stays needed, with a
 of pay, the other saving sliders a share of the yearly maximum, and the setup's labels say which. CPP and OAS default to the amount at 65
 (`data-wizard-basis` writes the hint from the plan's own setting). Start over clears whatever is stored, by any tab (`claimStoredPlan`).
 The example keeps the dollar view and the log scale of the person's plan in `exampleVisit`.
+
+**On a phone** (fresh start PR 3, `test_fresh_phone.js`):
+- A setup field's name is in a `<span class="wizard-name">`; at 600 px and under it stands beside its box, with the hint and the quick answers below at
+  full width. A new setup field with a box needs that span, or it stacks.
+- With a touch screen the sidebar's, the setup's, the search's, the market scenario's and the withdrawal-rate boxes are 16 px: an iPhone zooms the page
+  into a smaller one.
+- **The setup has history entries** (`pushSetupEntry`, `mobile-view.js`): one when it opens and one for each Next, so the back gesture goes back a step, or closes it from
+  the first or the one it was opened at (`stepThroughHistory`, `wizard.js`). Closing takes them away (`dropSetupEntries`). A touch screen gets them at every width. A step
+  forward onto a setup entry while the setup is closed, or past its last one while it is open, is refused. `history.go()` lands later, so every change goes through `run()`,
+  which does them in order. A reload steps back over the entries of the page before it.
+- A pension typed in the setup sets `pensionCoverage` from the amounts (`coverPension`); a 0 where no pension is covered answers nothing for the other partner.
+  A one-person plan's pension stays covered when the plan becomes a couple's (`answerHousehold`), unless it was a couple's with that cover before. While one partner's
+  pension is paid and the other's is not answered, the left-out lines name only the other (`pensionLeftOutFor`), and None there keeps the first.
+- Explore is dimmed (`aria-disabled`) until the plan is finished. A tap shows `refuseUnfinished`'s note, as Print and Export do; that note keeps its
+  count, and goes with the last answer or a change of screen.
+- **One name for a box:** the home value, the mortgage boxes and Canada's non-registered account have the same name in the setup, the missing list and the
+  sidebar (other boxes still differ, as Yearly pay and Partner A income). A renamed sidebar field keeps its old name in the label's
+  `data-search`, which only the field search reads.
 
 ### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 
@@ -579,7 +598,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   a ribbon or bar raises it (other ribbons to 0.15) and opens a tooltip (`.sankey-tooltip`, one per `.chart-wrap`, remembering the SVG that showed it so only that SVG hides it: the
   upright phone's two SVGs share one wrap, and one's tap-outside handler must not hide the other's tooltip; filled with
   `textContent` only, as every label is: names are user text) with the label, `money()`, its share of the year's money, the
-  item's lines and a group's items; a tap's tooltip stays until a tap outside (the cash-flow chart's pattern). In the card the
+  item's lines and a group's items; a tap's tooltip stays until a tap outside (the cash-flow chart's pattern), and is placed across the screen from the finger, at the top, or at the
+  bottom when the finger is near there (`awayFromFinger`; the mouse's sits beside it). In the card the
   height is `clamp(60 + 16n, 300, 480)` (n: the busiest column's bands), the font 12 px, the gap `clamp(height * 0.035, 6, 14)`,
   the label room outside each outer column is its widest label's estimate plus 8 px, clamped to 110 px and the larger of 220 px
   and 16% of the width (`sankeyColumnXs` takes a number or `{ left, right }`); when the even spread leaves an inner gap too
@@ -605,7 +625,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   ✕, Escape and a `fullscreenchange` out of fullscreen close it (its own listeners, guarded by its own `open` flag);
   closing hides it, unlocks the page, puts the year block back, redraws the card and returns focus to the button that
   opened it, after the fullscreen exit resolves (while the overlay is the fullscreen element the rest of the page is
-  inert and `focus()` there does nothing). Tab is kept inside the dialog. The layout is read from the overlay's own size
+  inert and `focus()` there does nothing). A phone turned across 820 px with it open keeps the card screen under it (`expandedNow`,
+  `layout-listeners.js`), or the overlay would vanish with its card while the page stayed locked; closed over 820 px, the card is shown on the
+  dashboard instead (`revealCard`). Tab is kept inside the dialog. The layout is read from the overlay's own size
   at every draw (`redrawSankeyOverlay()`, which `renderSankey` calls after the card, so the slider, a render and the card's rAF-throttled `resize` redraw reach it: turning a phone re-lays it out without
   closing): a desktop draws `#sankeyFullSvg` in five columns at the wrap's size up to 2600 x 1400 px (centred; font
   `clamp(round(width / 120), 14, 18)`, `nodeW` three quarters of it, `minBand` 5) and fans it out (`spread: 0.65`, `layoutSankey`'s `box.spread` / `box.hubCol`: the scale is cut
@@ -1211,7 +1233,7 @@ field**; never write a second copy. `target` is an element id or an element. In 
 is cleared (an `input` event on `#fieldSearch`); the field's section becomes `openSection` (saved); **every** ancestor
 `details.group` is opened (a field under Spending changes needs two); `setMobileView('inputs')` (the phone's section
 screen); the field flashes (`flash-highlight`, 2.6 s), lands at `fieldLandingTop()` (30% of the way down the panel below
-the search bar; 30% of the viewport on the phone) and takes the focus (`preventScroll`). The landing waits one frame, or,
+the search bar; on the phone 30% of the viewport, or 10 px below the status bar, the section's header and the search bar when that is lower) and takes the focus (`preventScroll`), a button too (Own, the loans' Add). The landing waits one frame, or,
 when the jump opened a closed docked panel, for the column's `transitionend` (300 ms at most); it is an absolute
 `scrollTo`, not `scrollBy` (a relative scroll during another smooth scroll adds to that scroll's destination), and it is
 skipped when the field is no longer displayed a frame later (a card link left its screen). Callers: the review walk
@@ -1242,7 +1264,7 @@ displayed while the panel is open and a fill or click on any sidebar field works
 toast names no section, a first visit at 820 px and under starts on the inputs view (as before the rail) and a resize
 across 820 px does not switch to the dashboard. Everything else (the rail, the close button, Ctrl+B, the saved key, "Edit
 inputs" and the grid) works as in production. `tests/ui_scripts.js` preloads the helper into every root script but its
-`SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_phone_first_screen.js`, which test the real filter and start); `tests/snapshot_ui.js`
+`SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_phone_first_screen.js` and four `test_fresh_*.js`, which test the real filter and start); `tests/snapshot_ui.js`
 and the `tests/*.js` Playwright checks that act on a sidebar field `require` it at the top (`snapshot_ui` so its text hash
 keeps covering every section). A single-script run of another root script needs
 `node -r ./tests/helpers/show-all-sections.js test_foo.js`. Without the global, a Playwright action on a field outside the
@@ -1327,8 +1349,9 @@ saved: every load starts on the dashboard, a first visit included.
   under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count. A
   **dimmed** tile (D7: a card whose `hidden` attribute is set, read from the attribute, never from client rects, since `main` is not
   displayed on Explore) has `aria-disabled="true"` and `.explore-tile-off`, its card's `cardWhen(e)` as its line ("Not shown
-  with your current inputs" with none), stays focusable and does nothing on a tap; in the example (`#workspace.example-mode`)
-  Goals and Fill these in next are dimmed with "Once you enter your numbers". While Explore shows, `refreshExploreLines()`
+  with your current inputs" with none) and stays focusable; in the example (`#workspace.example-mode`)
+  Fill these in next is dimmed with "Once you enter your numbers" (Goals works there). A tap on a dimmed tile says why in a line under its
+  row (`sayWhyOff`), with a button to the section that turns the card on. While Explore shows, `refreshExploreLines()`
   rewrites each tile's line and dimmed state **in place** (no rebuild: the focused tile and the pop-up's opener stay connected)
   on `card-lines-change` (the end of `refreshShelfLines()` and of `renderScenarioComparison()`), `guidance-change` and
   `goals-dialog-close` (`closeGoalsDialog()` dispatches it after the focus is back on the opener); the card preferences change
@@ -1534,7 +1557,7 @@ jurisdictions. `test_info_tips.js` 6d checks its place and its limits.
 `#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, a step passed is `done`, or `gaps` while it still misses something, said
 in words for a screen reader too; not clickable). Both planners have six steps: you and your pay (one person or a couple first), what you have saved ("None for the rest"; the basis
 of an account that holds something), what you put away each year (`[data-setup-saving]`: the maximum, a part, none), where you live, income and costs later, and
-"What are you trying to decide?". Loans and pensions are entered in the sidebar: Add leaves the setup, and the panel's Continue setup comes back to
+"What are you trying to decide?". Loans are entered in the sidebar: Add leaves the setup, and the panel's Continue setup, the phone's Back to setup (`offerSetupReturn`) and its back gesture come back to
 that step (`continueWizard`). `[data-setup-quick]` holds an item's quick answers. Next is never blocked; steps 1 to 5 offer a quiet "Save and close", step 6 "Done",
 which lands on the list while something is missing, on the verdict the first time the results show, and else as below. The one figure it works out is the
 contribution warning (`paintWarning`, `contributionWarning(run)`). Every input names the sidebar control
@@ -1709,7 +1732,7 @@ answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed
 - **The control** `src/shared/ui/plans/undo.js` `wireUndoButton()` wires the topbar Undo control (partial `src/shared/partials/undoMenu.html`: the Undo button, a menu button and the panel with the undo list and a redo section). Clicking a listed entry calls `undoThrough(id)`. Ctrl/Cmd+Z undoes; Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; the shortcuts have guards (see "Shortcut guards" below). `afterRestore()` re-syncs the controls and renders after every undo or redo.
 - **The toast** (`#undoToast`, ten seconds) is driven by `onHistoryChange` for an entry made with `toast: true` and undoes by entry id. `snapshotForUndo` and `clearUndo` no longer exist; the nine actions call `applyEdit` / `replaceState` / `recordEntry` with `toast: true`. Reset's confirm text says it can be undone from the Undo menu until the page reloads. **A change in a section that is not on screen** (input rail PR 2): the toast's text gains a second sentence, "Changed in Strategy. " (`changedSectionsText(id)` in `undo.js`). The changed fields are the top-level state keys whose JSON differs between the entry's `before` and `state`; `entryBefore(id)` (`src/shared/core/edits.js`) returns that `before` (the stored object: never write to it; `null` for an unknown id), added as its own export so `history()` and the record event keep their shapes. A key maps to the element with that id, or a list's `DYN[key].container`, and `sectionOf()` gives its section; a key with no such element is skipped (`storedPlan`, which is all the plan optimizer's plain Apply writes, and a field drawn as a button group): an accepted limit. The sentence is added when one or two sections changed (three or more, as after a load or a reset, name none), `showAll` is false (so never under the tests' show-all global, and the five scripts that read `#undoToastText` are unchanged) and none of them is on screen (the open section in the docked panel, or on the phone's section screen). A topbar undo or redo shows no toast and never switches the panel. `test_input_rail.js` (check 15) covers it.
 - **Dollar text.** `parseMoney` / `moneyText` (`src/shared/core/format/money-text.js`) are the only reader and writer of a `.money` box: commas, cents, `k` / `m` / `b`. `attachMoneyPreview` reformats while typing (decimals kept as typed, a suffix multiplied out at once) and selects the whole amount on the click or tap that focuses the box (`click`, not `focus`: the browser places the caret after the focus event); a later click places the caret. A wizard box that mirrors a sidebar box writes its text into it, so the real control must be a `.money` box too (Canada's income was a slider, and every "Get started" pay became its midpoint, $175,000, until V135).
-- **Field edits (undo PR 2).** A number field's `input` listener writes through `applyEdit(fieldEditLabel(field), fn, { merge: 'field:<key>' })`, so typing is one entry: `input` opens it, `change` closes it (`closeEdit`) and then calls `flushRender()` (the render the typing scheduled on a pause runs while the entry is open, so its `record: false` estimate prune joins the entry and is undone with it; a prune made by the flush at `change` comes after the close), and `blur` closes it too (a box typed back to its old value fires no `change`). DOM-wired choice fields write one `applyEdit` per change (labelled by `fieldEditLabel`), and so do the seven button-group modules (labelled by `choiceEditLabel`). Registry hooks get the state: `onInput(s)` / `onChange(s)`. `src/shared/ui/inputs/field-edit.js` names fields (`fieldName`: the label text, made unique by a comma suffix: the group breadcrumb without its trailing parenthetical, then the partner, then a `.tenure-fields` suffix, e.g. "Loan term (years), home you own" / "home to buy") and labels edits `name: old → new` (`fieldValueText`); equal formatted values give the bare name. `window.__test_fieldNames()` lists every name (a test asserts they are unique). Gotcha: a test that dispatches only `input` leaves the entry open, and while it is open no "Other changes" entry is recorded (later direct writes join it): dispatch `change` or blur the field.
+- **Field edits (undo PR 2).** A number field's `input` listener writes through `applyEdit(fieldEditLabel(field), fn, { merge: 'field:<key>' })`, so typing is one entry: `input` opens it, `change` closes it (`closeEdit`) and then calls `flushRender()` (the render the typing scheduled on a pause runs while the entry is open, so its `record: false` estimate prune joins the entry and is undone with it; a prune made by the flush at `change` comes after the close), and `blur` closes it too (a box typed back to its old value fires no `change`). DOM-wired choice fields write one `applyEdit` per change (labelled by `fieldEditLabel`), and so do the seven button-group modules (labelled by `choiceEditLabel`). Registry hooks get the state: `onInput(s)` / `onChange(s)`. `src/shared/ui/inputs/field-edit.js` names fields (`fieldName`: the label text, made unique by a comma suffix: the group breadcrumb without its trailing parenthetical, then the partner, then a `.tenure-fields` suffix, e.g. "Mortgage length (years), home you own" / "home to buy") and labels edits `name: old → new` (`fieldValueText`); equal formatted values give the bare name. `window.__test_fieldNames()` lists every name (a test asserts they are unique). Gotcha: a test that dispatches only `input` leaves the entry open, and while it is open no "Other changes" entry is recorded (later direct writes join it): dispatch `change` or blur the field.
 - **List rows, plan start inputs and clicks (undo PR 3).** A list-row box writes through `applyEdit(listEditLabel(spec, i, f, el), fn, { merge: 'list:<listKey>:<i>:<fieldKey>' })` (the name box too; selects and checks one entry each, no merge); the item writes and the field's `onSet` / `onRemove` run inside `fn` (so the US asset-loan unlink joins the entry), every DOM step and render stay after it. `input` opens the entry (the row name box without rendering), `change` closes it (`closeEdit`) before `flushRender()` for a number or money box, while the row name box's `change` runs `apply` then `closeEdit` with no flush and renders only while `#sankeyCard` is open, and the list container's `focusout` closes the entry of a non-checkbox row input; `focusout` also fires when the browser window loses focus, so typing more in the same box after coming back starts a second entry. Add is `Added <row title>` and remove `Removed <row title>`, lower-cased (`Added expense 3`). `listEditLabel` gives `<row title> · <row name>, <field name>: old → new` (the field name from the box's label, the row as it was before the edit; no ` · name` for the name box). `afterRestore` in `undo.js` force-redraws every list (`renderDynList(n, true)`) after an undo or redo, so a focused row never keeps stale boxes; the focused element's id is remembered when it is inside a list and focused again after the redraw. The plan start controls write through `applyEdit` (`planStartEditLabel`: the withheld boxes (the `'false'` / `'true'` kinds) are named `<label>, <small>`, plus `, Partner A/B` from the key when the small text names no partner, the two `preStartWithheldA/B` boxes sharing their label and small; the month, money and `other` keys use `fieldName(key)`); the money box is a `field:<key>` merge entry closed by `change` and `blur`. The survivor selects, the headline withdrawal-rate boxes and the start-year `change` rules (`settleStartYear`, merge `field:<key>`) use the field labels. Goal chips: `Goal on: <goal>` / `Goal off: <goal>`. A confirmed estimate is `Confirmed estimate: <field>`; a dismissed unusual-assumption warning is one entry `Dismissed warning: <the card's label>` and also confirms that field's estimate (a double dismissal through a shared class that predates the undo history, kept; an open question for the owner).
 - **The wizard** is one `Setup` group: `beginGroup` when it opens, and every way out calls `closeWizard()` (blur a focused wizard control so its `change` closes its entry inside the group, remove `open`, `endGroup`).
 - **Shortcut guards** (`undo.js`): Ctrl/Cmd+Z and the redo keys are ignored when `defaultPrevented`, while `isComposing`, in text-editable inputs, and while `modalOpen()` (any rendered `[aria-modal="true"]`: the wizard and the cash-flow dialog; not the info bubble). The toast is hidden when the wizard opens (`hideUndoToast`, called from the wizard button) and its Undo button does nothing while `modalOpen()`; the topbar Undo, redo and menu (button and rows) are guarded the same way, so a keyboard user who Tabs past the wizard cannot end its group early. The menu returns focus to `#undoMenuBtn` after a row click or Escape when focus was in the panel, and carries roles (`role="none"` on the list and items, `#redoSection` `role="group"` labelled Redo, the separator `aria-hidden`).

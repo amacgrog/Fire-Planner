@@ -143,7 +143,7 @@ function wording(root, pages, dyns) {
   const walk = (n) => {
     if (n.text !== undefined) parts.push(n.text);
     if (hasClass(n, 'info-tip')) { tips.push(n.attrs['data-tip'] ?? '', '|'); return; }
-    for (const [k, v] of Object.entries(n.attrs ?? {})) if (/^(title|aria-label|placeholder|data-)/.test(k) && typeof v === 'string') parts.push(v, '|');
+    for (const [k, v] of Object.entries(n.attrs ?? {})) if (/^(title|aria-label|placeholder|data-)/.test(k) && k !== 'data-search' && typeof v === 'string') parts.push(v, '|');
     for (const c of n.children ?? []) walk(c);
     if (n.tag && !['span', 'b', 'strong', 'em', 'i'].includes(n.tag)) parts.push('|');
   };

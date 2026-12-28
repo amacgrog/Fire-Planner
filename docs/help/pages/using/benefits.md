@@ -11,8 +11,8 @@ Your statement at ssa.gov/myaccount shows a monthly amount for each age you coul
 
 ## Enter it
 
-1. Type the **monthly** amount in today's dollars.
-2. Choose the start age, from 62 to 70.
+1. Type the **monthly** amount in today's dollars, or 0 if you won't get any.
+2. Choose the start age, from 62 to 70. A new plan asks for it as soon as you type an amount.
 3. Say what the amount is, under [[amount entered is]]:
    - [[At full retirement age (adjusted)]]: your amount at 67, or earlier if you were born before 1960. The planner lowers or raises it for the age you start. **Choose this if you want to compare start ages.**
    - [[At the start age (paid as entered)]]: the amount for exactly the age you typed. It stays the same if you change the age.
@@ -23,7 +23,7 @@ If you enter both partners' amounts at full retirement age, the planner also add
 
 ## Pensions
 
-For a couple, first say who has one under [[Pension coverage]]. Enter the yearly amount in today's dollars and the age it starts. The planner raises pensions with inflation every year. **Many private pensions don't rise.** If yours is fixed, enter it as an [income stream](income) with 0% growth instead.
+A new plan leaves pensions out until you add them, and says so under the verdict. In the guide, type the amount beside the partner who has it. In the inputs, a couple first says who has one under [[Pension coverage]]. Enter the yearly amount in today's dollars and the age it starts. The planner raises pensions with inflation every year. **Many private pensions don't rise.** If yours is fixed, enter it as an [income stream](income) with 0% growth instead.
 
 ## What if benefits are cut?
 

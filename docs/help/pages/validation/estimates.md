@@ -28,4 +28,4 @@ These amounts for {{year}} aren't published either. No estimate was made, so the
 - **Canada, benefits of BC, Nova Scotia, Prince Edward Island and Newfoundland's child benefit and income supplement:** no rule was found that could be tested, or the amounts aren't raised every year.
 - **Canada, seniors' benefits of Alberta and Saskatchewan:** the yearly increase wasn't confirmed.
 - **Quebec's drug insurance premium:** its rate is set in July {{year}}.
-- **OAS:** the field starts at {{ca.oas.month}} a month, the latest published maximum. With the 0.4% increase announced for January {{year}} it would be about $765.55. You can type that yourself.
+- **OAS:** on a new plan, the button **Full amount** in the guide fills in {{ca.oas.month}} a month, the latest published maximum. With the 0.4% increase announced for January {{year}} it would be about $765.55. You can type that yourself.

@@ -1,14 +1,14 @@
 // The setup (Get started): its steps, its boxes and buttons, and closing it
 
 import { beginGroup, endGroup } from '../core/edits.js';
-import { moneyText } from '../core/format/money-text.js';
+import { moneyText, parseMoney } from '../core/format/money-text.js';
 import { LEFT_OUT_ITEMS } from '../core/inputs/setup-common-items.js';
 import { isOpenKey, isTracked, neededItems } from '../core/inputs/setup-record.js';
 import { simulate } from '../core/projection/simulate.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { keyboardUp } from './layout/layout-metrics.js';
-import { setMobileView } from './layout/mobile-view.js';
+import { dropSetupEntries, offerSetupReturn, onSetupStepBack, phoneScreen, pushSetupEntry, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
 import { revealField } from './inputs/reveal-field.js';
 import { planReady } from './plans/plan-ready.js';
 import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers } from './plans/setup-panel.js';
@@ -42,6 +42,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // The step an Add button left from, which Continue setup comes back to; and whether the results were there when the setup opened.
   let leftFrom = null;
   let readyAtOpen = true;
+  // How many history entries the setup has (pushSetupEntry), and the step it was opened at: one entry for that step and one for each after it.
+  let entry = 0;
+  let openedAt = 1;
+  // The step the loans' Add left, while its section is a screen over the setup's entries.
+  let awayFrom = null;
   // load-time: creates an empty Set; reads nothing
   // Each saving question whose "Part of it" was pressed, by its state key: its percent box shows while the stored share is still 0 or 100.
   const partOpen = new Set();
@@ -155,11 +160,26 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     });
     // The basis of an account that holds nothing is not asked.
     document.querySelectorAll('[data-wizard-if]').forEach((el) => {
-      el.hidden = !(state[el.dataset.wizardIf] > 0);
+      const key = el.dataset.wizardIf;
+      el.hidden = !(state[key] > 0) || (/^pensionYearly/.test(key) && !pensionPays(key.slice(-1)));
     });
     document.querySelectorAll('[data-wizard-applies]').forEach((el) => {
       const item = itemOf(el.dataset.wizardApplies);
       el.hidden = !item.applies(state, (key) => isOpenKey(state, key));
+    });
+    // A match nobody is asked about says why, or a partner looks forgotten.
+    document.querySelectorAll('[data-match-note]').forEach((el) => {
+      const text = matchNote(el.dataset.matchNote);
+      if (el.textContent !== text) el.textContent = text;
+      el.hidden = text === '';
+    });
+    // The sidebar's check line: what the amount pays from the start age.
+    document.querySelectorAll('[data-wizard-basis-note]').forEach((el) => {
+      const p = el.dataset.wizardBasisNote;
+      const known = (q) => !isOpenKey(state, 'age' + q) && !isOpenKey(state, 'ssStartAge' + q),
+        other = p === 'A' ? 'B' : 'A',
+        spouse = !state.singlePerson && state['ssMonthly' + other] > 0;
+      el.textContent = known(p) && (!spouse || known(other)) ? document.getElementById('ssBasisNote' + p).textContent : '';
     });
     const household = isOpenKey(state, 'singlePerson') ? null : state.singlePerson;
     press(document.getElementById('wizardOneBtn'), household === true);
@@ -171,6 +191,32 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       el.textContent = state[el.dataset.wizardBasis] === 'at65' ? 'The amount at 65: it is adjusted to your start age.' : 'The amount at your start age.';
     });
     paintStepBar();
+  }
+  function matchNote(p) {
+    const single = isOpenKey(state, 'singlePerson') || state.singlePerson;
+    if ((p === 'B' && single) || itemOf('match' + p).applies(state, (key) => isOpenKey(state, key))) return '';
+    const who = single ? 'Employer match' : `Employer match, Partner ${p}`;
+    if (isOpenKey(state, 'income' + p)) return `${who}: enter the yearly pay in step 1 and this asks for it.`;
+    const work = state['income' + p] > 0 && state['incomeKind' + p] !== 'self';
+    if (work && (isOpenKey(state, 'age' + p) || isOpenKey(state, 'retireAge' + p))) return `${who}: enter the age now and the retirement age in step 1 and this asks for it.`;
+    if (!(state['income' + p] > 0)) return `${who}: not asked, because the yearly pay in step 1 is $0.`;
+    if (state['incomeKind' + p] === 'self') return `${who}: not asked, because the pay is from self-employment.`;
+    return `${who}: not asked, because the retirement age in step 1 is not after the age now.`;
+  }
+  // Whether the plan pays this partner's pension (one person: always Partner A's).
+  const pensionPays = (p) => (state.singlePerson ? p === 'A' : state.pensionCoverage === 'both' || state.pensionCoverage === p.toLowerCase());
+  // A pension typed in the setup is one the plan pays: the sidebar's coverage follows the amounts. A 0 beside no pension at all answers
+  // nothing for the other partner: that is what None is for.
+  function coverPension(key) {
+    if (state.singlePerson) return;
+    const p = key.slice(-1),
+      covers = { A: pensionPays('A'), B: pensionPays('B') };
+    const paid = state[key] > 0,
+      asked = isTracked(state) && state.setupRecord.skipped.includes('pension');
+    // The same cover again still answers for this partner, when the other one has a pension.
+    if (covers[p] === paid && !(asked && (covers.A || covers.B))) return;
+    covers[p] = paid;
+    document.getElementById(covers.A && covers.B ? 'pensionBothBtn' : covers.A ? 'pensionABtn' : covers.B ? 'pensionBBtn' : 'pensionNoneBtn').click();
   }
   const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);
   const blankIn = (group) => neededItems(state).filter((item) => item.group === group);
@@ -192,7 +238,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       text = yearly === null ? '' : `About ${moneyText(Math.round(yearly / 100) * 100)} a year at today's pay`;
     if (note.textContent !== text) note.textContent = text;
   }
-  // None, Use typical and Full amount beside a box, or None and Add for what the sidebar holds.
+  // None, Use typical and Full amount beside a box, or None and Add for the loans, which the sidebar holds.
   function syncQuick(box) {
     const id = box.dataset.setupQuick,
       item = itemOf(id),
@@ -222,15 +268,27 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       if (btn.textContent === 'Add') btn.textContent = settled && !none ? 'Change' : 'Add';
     }
   }
-  // Loans and pensions are entered in the sidebar: the setup closes there, and Continue setup comes back to this step.
+  // Loans are entered in the sidebar: the setup closes there, and Continue setup, the phone's Back to setup and its back gesture come
+  // back to this step.
   function addInSidebar(item) {
     leftFrom = wizardStep;
     closeWizard();
+    // The section is a screen over the setup's entry, whichever screen the setup was opened from.
+    if (!isPhone()) {
+      dropSetupEntries();
+      revealField(controlFor(item.keys[0]));
+      return;
+    }
+    if (phoneScreen !== 'dashboard') showPhoneScreen('dashboard', { push: false, focus: false });
+    awayFrom = wizardStep;
     revealField(controlFor(item.keys[0]));
+    offerSetupReturn(() => history.back());
   }
   // A new plan has no step to come back to.
   export function forgetSetupStep() {
     leftFrom = null;
+    awayFrom = null;
+    offerSetupReturn(null);
   }
   // The panel's Continue setup: the step an Add left from, else the one asking for `key`.
   export function continueWizard(key) {
@@ -238,6 +296,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (step === null) return openWizardAt(key);
     document.getElementById('wizardBtn').click();
     showStep(step);
+    openedAt = step;
   }
   function showStep(step) {
     wizardStep = step;
@@ -248,8 +307,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   export function syncWizardMirrors() {
     document.querySelectorAll('input[data-wizard-mirror]').forEach((el) => {
       const key = el.dataset.wizardMirror,
-        leftOut = isTracked(state) && state.setupRecord.skipped.includes(key);
-      el.value = isOpenKey(state, key) || leftOut ? '' : state[key];
+        pension = /^pensionYearly/.test(key),
+        out = isTracked(state) && state.setupRecord.skipped.includes(pension ? 'pension' : key),
+        paid = !pension || pensionPays(key.slice(-1)) ? state[key] : 0;
+      el.value = isOpenKey(state, key) || (out && !(pension && paid > 0)) ? '' : paid;
     });
     syncWizardChoices();
   }
@@ -259,6 +320,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     first.value = '';
     first.disabled = true;
     el.append(first, ...[...document.getElementById(el.dataset.wizardMirror).options].filter((o) => o.value !== '').map((o) => o.cloneNode(true)));
+    // Social Security's two amounts, without the sidebar's "(paid as entered)": a phone would cut the name short.
+    if (/BenefitBasis/.test(el.id)) for (const o of el.options) o.textContent = o.textContent.replace(/ \(.*\)$/, '');
   }
   // Opens the setup on the step that asks for `id`, with the focus in its box.
   export function openWizardAt(id) {
@@ -266,6 +329,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const step = stepOf(id);
     if (step === 0) return;
     showStep(step);
+    openedAt = step;
     const box = wizardSteps[step - 1].querySelector(`[data-wizard-mirror="${id}"], [data-setup-keys~="${id}"], [data-setup-saving="${id}"], [data-setup-quick="${id}"]`),
       saving = box.closest('[data-setup-saving]'),
       target = saving ?? box;
@@ -338,7 +402,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
           }
           return;
         }
+        // A stored pension the plan does not pay shows as $0 here: only an amount replaces it.
+        if (/^pensionYearly/.test(key) && !pensionPays(key.slice(-1)) && state[key] > 0 && !(parseMoney(e.target.value) > 0)) {
+          syncWizardMirrors();
+          refreshMoneyPreviews();
+          return;
+        }
         const real = drive(key, e.target.value);
+        if (/^pensionYearly/.test(key)) coverPension(key);
         // What the plan now holds: a slider's nearest step, or the $0 an emptied box counts as.
         if (!isOpenKey(state, key) && (slider || wizardEl.value.trim() === '')) wizardEl.value = real.value;
         // A value the sidebar box refused: this box shows the one still in use, with the same note.
@@ -390,18 +461,54 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         readyAtOpen = planReady();
         partOpen.clear();
       }
+      if (!wizardOverlay.classList.contains('open') && !reopening) {
+        pushSetupEntry();
+        entry = 1;
+        openedAt = 1;
+      }
       wizardOverlay.classList.add('open');
       syncWizardMirrors();
       refreshMoneyPreviews();
       showStep(1);
       hideUndoToast(); // the toast floats above the wizard, and its Undo is ignored while a modal is open
     });
+    onSetupStepBack(stepThroughHistory);
     document.getElementById('wizardNextBtn').addEventListener('click', () => {
+      // After a Back button the entry of this step is still there.
+      if (entry < wizardStep + 2 - openedAt) {
+        pushSetupEntry();
+        entry++;
+      }
       showStep(Math.min(wizardSteps.length, wizardStep + 1));
     });
     document.getElementById('wizardBackBtn').addEventListener('click', () => {
       showStep(Math.max(1, wizardStep - 1));
+      openedAt = Math.min(openedAt, wizardStep);
     });
+  }
+  // A step through the history (the back gesture). With the setup open: a step back, or closed from the first step or from the one it was
+  // opened at. With it closed, only the way back from the section an Add opened reaches one of its entries; a step forward onto one is refused.
+  let reopening = false;
+  function stepThroughHistory({ entry: now, forward, blocked, showUnder }) {
+    if (!wizardOverlay.classList.contains('open')) {
+      if (now === 0) return null;
+      if (forward || blocked || awayFrom === null || exampleVisit) return 'refused';
+      const step = awayFrom;
+      showUnder();
+      reopening = true;
+      document.getElementById('wizardBtn').click();
+      reopening = false;
+      entry = now;
+      showStep(step);
+      openedAt = Math.max(1, step - now + 1);
+      return 'taken';
+    }
+    if (forward && now === 0) return 'refused';
+    entry = now;
+    if (forward) showStep(Math.min(wizardSteps.length, wizardStep + 1));
+    else if (now === 0 || wizardStep === 1) dismissWizard();
+    else showStep(wizardStep - 1);
+    return 'taken';
   }
   // Left without Done: a new plan lands where Save and close does, any other plan goes back to what opened the setup.
   function dismissWizard() {
@@ -409,6 +516,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const opener = wizardOpener;
     closeWizard();
     if (!planReady() || !readyAtOpen) return landAfterSetup();
+    dropSetupEntries();
     if (document.activeElement === document.body) opener?.focus?.({ preventScroll: true });
   }
   export function wireWizardDismiss() {
@@ -429,6 +537,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // not the input form they just finished with — on mobile, that means
     // landing on the Dashboard tab (harmless to call on desktop too, where
     // setMobileView has no visible effect; see the CSS note above).
+    if (phoneScreen === 'dashboard') dropSetupEntries();
     setMobileView('dashboard');
     // Something is still missing: the list of it.
     if (!planReady()) return openSetupPanel();

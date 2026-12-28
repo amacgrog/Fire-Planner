@@ -10,15 +10,16 @@ Open [[Assets]] on the left rail (on a phone: [[Edit inputs]], then [[Assets]]).
 
 1. Take the latest statement of each account. Add up accounts of the same kind for the same person.
 2. Type each total in its box. You can type `120000`, `$120,000` or `120k`.
-3. Set [[Starting brokerage cost basis]]: the share of the brokerage account that you paid in yourself. If the account is worth $100,000 and you put in $60,000, that is 60%. Your broker's site shows it as “cost basis”.
-4. For each Roth IRA, enter its **basis**: what you paid in. You can take that much out at any age. Left at 0, the planner assumes half the balance is basis. If you have none, enter 1.
+3. An account you don't have is an answer too: type 0. A new plan's boxes are empty until you do.
+4. Set [[Starting brokerage cost basis]]: the share of the brokerage account that you paid in yourself. If the account is worth $100,000 and you put in $60,000, that is 60%. Your broker's site shows it as “cost basis”.
+5. For each Roth IRA, enter its **basis**: what you paid in. You can take that much out at any age. Left at 0, the planner assumes half the balance is basis. If you have none, enter 1.
 
 | You have | Put it in |
 |---|---|
 | 401(k), 403(b) or a similar workplace plan | Traditional 401(k), or Roth 401(k) for the Roth part |
 | IRA, rollover IRA, SEP-IRA | Traditional IRA |
 | Roth IRA | Roth IRA |
-| Brokerage account, shares, funds | Taxable brokerage |
+| Brokerage account, shares, funds | Taxable brokerage (in Canada: Non-registered account) |
 | Savings account, checking, CDs | Cash / HYSA |
 | Your home | [Housing](housing), not here |
 
@@ -38,7 +39,7 @@ Your balances move almost every result: the verdict, the spending room and the c
 
 ## Common mistakes
 
-- **Leaving the example's balances in place.** A line under the verdict names boxes that still hold example values.
+- **Leaving out an account**, such as an old employer's plan. On a plan saved before the planner opened blank, a line under the verdict names boxes that still hold example values.
 - **Leaving a Roth IRA's basis at 0.** The planner then guesses half the balance. If you retire before 59½, the real number decides how much you can use without tax.
 - **Counting bonds twice.** Bonds inside a 401(k) are already in its balance.
 - **Adding your home here.** It has its own section.

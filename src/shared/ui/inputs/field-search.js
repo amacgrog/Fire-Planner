@@ -124,6 +124,8 @@ import { revealField } from './reveal-field.js';
           return {
             fieldEl,
             name: label ? mainLabelText(label) : '',
+            // A renamed field is still found by its old name.
+            oldName: label?.dataset.search ?? '',
             group: groupBreadcrumb(fieldEl),
           };
         });
@@ -133,7 +135,7 @@ import { revealField } from './reveal-field.js';
         // match every field whose *description* merely mentioned it in
         // passing (~20 fields), which defeated the point of a filter meant
         // to narrow things down to what someone is actually looking for.
-        const directSet = new Set(fieldInfo.filter((info) => info.name.toLowerCase().includes(q)));
+        const directSet = new Set(fieldInfo.filter((info) => info.name.toLowerCase().includes(q) || info.oldName.toLowerCase().includes(q)));
         // Pass 1.5: also union in every field whose top-level group/section
         // title *exactly* matches the query (not merely contains it) — this
         // runs unconditionally, not just when pass 1 finds nothing. A query

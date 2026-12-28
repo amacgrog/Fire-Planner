@@ -2,7 +2,9 @@
 
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { tryEnterFullscreen } from './landscape-fullscreen.js';
-import { placeCards } from '../layout/card-layout.js';
+import { placeCards, revealCard } from '../layout/card-layout.js';
+import { phoneScreen } from '../layout/mobile-view.js';
+import { isPhone } from '../layout/phone-only.js';
 import { clearSankey, currentSankeySelection, drawSankey, renderSankey } from './sankey.js';
 import { computeSankeyFlow } from '#country/ui/seam-computeSankeyFlow';
 import { render } from '#country/ui/seam-render';
@@ -119,8 +121,12 @@ import { render } from '#country/ui/seam-render';
     opener = null;
     // Runs once the overlay is no longer the fullscreen element: placeCards() does nothing until then, and catches up here.
     const refocus = () => {
-      if (!open) placeCards();
-      if (!open && back && back.getClientRects().length) back.focus();
+      if (open) return;
+      placeCards();
+      // Opened from the phone's card screen and closed with the phone sideways, over 820 px: that screen is left, for the card on the dashboard.
+      const turned = phoneScreen === 'card' && !isPhone();
+      if (turned) revealCard('sankeyCard', { flash: false });
+      if (back && back.getClientRects().length) back.focus({ preventScroll: turned });
     };
     if (document.fullscreenElement === overlay) document.exitFullscreen().then(refocus, refocus);
     else refocus();

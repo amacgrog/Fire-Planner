@@ -33,7 +33,7 @@ const example = require('./scripts/landing-example.json');
   }
   // Who wrote the planner, what the Canadian one covers, and a homeowner example that pays its property tax and insurance.
   ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help says what that means."), body);
-  ok('the page tells Canadians what their planner covers', body.includes('The Canadian planner covers CPP, OAS, RRSPs and TFSAs. The example here is American.'), body);
+  ok('the page says how a planner starts and what the Canadian one covers', body.includes('Each planner starts blank: six short steps, and rough figures are fine. Or open its example household first. The Canadian planner covers CPP, OAS, RRSPs and TFSAs; the example on this page is American.'), body);
   ok('the page links that to the help\'s trust page', trust === 'the help says what that means', trust);
   ok('nothing on the sheet is missing', !/undefined|NaN|null|\{\{/.test(text), text);
 

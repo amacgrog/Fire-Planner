@@ -14,10 +14,10 @@ The strip of icons on the left holds the inputs, in eleven sections: [[Profile]]
 
 The results come first. Two buttons stay at the bottom:
 
-- [[Edit inputs]] opens a grid of the sections. Inside a section, **‹** and **›** go to the next one, and [[Results]] takes you back.
-- [[Explore]] opens a grid of the tools and tables. A dimmed tile says what has to be on before it shows.
+- [[Edit inputs]] opens a grid of the sections. On a new plan, once you have said whether it is for one person or a couple, a tile says how many answers its section still needs. Inside a section, **‹** and **›** go to the next one, and [[Results]] takes you back.
+- [[Explore]] opens a grid of the tools and tables, once your plan has all its answers. A dimmed tile says what has to be on before it shows, and a tap on it offers the way there.
 
-The **⋯** button at the top holds [[Get started]], light or dark, the dollar view, [[Print report]], [[Export CSV]] and [[Reset]]. Your phone's back gesture works on every screen.
+The **⋯** button at the top holds [[Get started]], [[See an example]], light or dark, the dollar view, [[Print report]], [[Export CSV]], [[Help]] and [[Start over]]. Your phone's back gesture works on every screen.
 
 ## Find a box by name
 
@@ -34,6 +34,14 @@ Switching never changes the plan, only how it is shown. What you type is in toda
 
 ## Notes beside the boxes
 
-The small **i** next to a name opens an explanation. A dot beside a name marks a box you haven't confirmed yet: it may hold the example's number. If a box can't use what you typed, it keeps the old number and says why underneath.
+The small **i** next to a name opens an explanation. On a new plan you may also see:
+
+- **Needed:** the results wait for this answer. A slider without one says [[Not set]].
+- **Not included:** a pension or an employer match you left out. It counts as nothing until you add it.
+- **Estimated:** a number the planner filled in. Check it, or press the ✓ beside it if it is right.
+
+A plan saved before the planner opened blank has none of the first two. There, a dot beside a name marks a box that still holds the old example's number.
+
+If a box can't use what you typed, it says why underneath and keeps the number it had. A box you never answered stays empty.
 
 Dollar boxes read `120000`, `$120,000`, `120k` and `1.5m`.

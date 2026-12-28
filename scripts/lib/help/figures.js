@@ -50,6 +50,8 @@ function figures(e, year, info) {
     'hsa.family': usd(Y.hsa.family),
     'hsa.catchup': usd(e.hsa.HSA_CATCH_UP_55),
     'partb.month': usd(Y.partB),
+    'typical.pre65': usd(e.SETUP_ITEMS.find((item) => item.id === 'healthcare').typical),
+    'typical.medicare': usd(e.SETUP_ITEMS.find((item) => item.id === 'medicareYearly').typical),
     'fpl.1': usd(Y.fpl.states[0]),
     'fpl.next': usd(Y.fpl.states[1]),
     'fpl.2': usd(Y.fpl.states[0] + Y.fpl.states[1]),

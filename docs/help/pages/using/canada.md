@@ -4,7 +4,7 @@ summary: What works the same, what is different, and what this help doesn't cove
 related: start finding-your-way ca-rrsp-meltdown f-ca-tax trust
 covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 ---
-The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
+The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe. It opens blank too, and shows results once it has its answers.
 
 ::: note
 **Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)), but not compared again. Treat its answers with more caution.
@@ -26,6 +26,10 @@ The Canadian planner is a separate file with the same page. The results, charts,
 | Self-employment tax | Both halves of CPP or QPP, on an income stream marked [[Self-employment]] |
 
 ## CPP and OAS amounts
+
+A new plan asks for both. For OAS, **Full amount** in the guide fills in {{ca.oas.month}} a month, for someone with 40 years in Canada. If you will get less, type your own figure, or 0 for none.
+
+**Add your pension, or say you have none.** While it is left out, GIS and the other benefits that depend on income may show too high. The line under the verdict says so, and so do the printed report and the CSV file.
 
 Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
 
@@ -103,7 +107,7 @@ The [bond reserve](bond-reserve) works as it does in the US planner, with the RR
 
 ## Which account pays first
 
-Spending in retirement comes from the non-registered account, then the RRSP, then the TFSA. Two settings under Strategy change that:
+What this help calls the brokerage account is the [[Non-registered account]] here. Spending in retirement comes from it first, then the RRSP, then the TFSA. Two settings under Strategy change that:
 
 - [[Draw first]] can put the RRSP ahead of the non-registered account.
 - [[Stop RRSP draws at this income]] keeps each partner's income under a line, such as the income where [OAS](term:oas) recovery starts. Other savings pay the rest. If they run out, the RRSP pays anyway, so your spending never goes short because of the line. RRIF minimums and gains can still take you past it.

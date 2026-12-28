@@ -4,6 +4,8 @@ summary: The verdict, the figures under it, the suggestions, and what each one m
 related: start charts f-results trust more-cards
 covers: planVerdict exampleEnterBtn exampleRightBtn movesCard goalsEditBtn guidanceCard reviewEstimatesBtn guidanceMoreBtn unusualAssumptionsBanner moreResultsCard planStatusBar goalsDialog goalsCloseBtn movePreviewBanner movePreviewKeepBtn movePreviewRevertBtn reviewNavNext reviewNavClose unusualToastBtn unusualToastClose
 ---
+The results show once your plan has every answer it needs. Until then, once you have started, the page lists what is missing.
+
 ## The verdict
 
 The card at the top gives your plan one word.
@@ -48,8 +50,10 @@ These are tests on your own numbers, not advice. Many of them, such as working l
 
 ## What still needs your attention
 
-- **Still example values** names boxes that hold the example's numbers. [[Enter yours]] takes you to them. [[They are right]] clears the line if they happen to match.
-- [[Fill these in next]] lists what is missing or guessed, most important first.
+- **Left out for now** names a pension or an employer match you haven't added. It counts as nothing, so the results look worse than they are. In Canada, benefits that depend on income can look too high. Press **Add** or **None** to settle it.
+- [[Assumptions we chose]] lists the main things the planner assumed for you, such as investment returns and how long you live. Click one to change it.
+- [[Fill these in next]] lists what still holds a typical amount or a guess, most important first.
+- **Still example values** appears only on a plan saved before the planner opened blank. It names boxes that hold the old example's numbers. [[Enter yours]] takes you to them. [[They are right]] clears the line if they happen to match.
 - [[Worth a second look]] points at inputs that are unusual, such as a very high return. They may be right. It only asks.
 
 ## The bar that follows you

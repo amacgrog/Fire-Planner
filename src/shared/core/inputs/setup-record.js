@@ -36,7 +36,14 @@ export function keysToGive(s, item) {
 }
 export const isReady = (s) => neededItems(s).length === 0;
 // An item's name on a list: with its partner in a couple's plan.
-export const itemName = (s, item) => (item.partner === null || s.singlePerson || openTest(s)('singlePerson') ? item.label : `${item.label}, Partner ${item.partner}`);
+export const itemName = (s, item) => (item.id === 'pension' && pensionLeftOutFor(s) ? `Partner ${pensionLeftOutFor(s)}'s pension` : item.partner === null || s.singlePerson || openTest(s)('singlePerson') ? item.label : `${item.label}, Partner ${item.partner}`);
+
+// The partner whose pension is left out while the plan pays the other one's; null when both are, or neither.
+export function pensionLeftOutFor(s) {
+  if (!isTracked(s) || s.singlePerson || !s.setupRecord.skipped.includes('pension')) return null;
+  const paid = { a: ['A'], b: ['B'], both: ['A', 'B'] }[s.pensionCoverage]?.filter((p) => s['pensionYearly' + p] > 0) ?? [];
+  return paid.length !== 1 ? null : paid[0] === 'A' ? 'B' : 'A';
+}
 
 export function leftOutItems(s) {
   if (!isTracked(s)) return [];
@@ -89,6 +96,13 @@ export function answerKeys(s, keys) {
 export function answerNone(s, id) {
   const item = [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((i) => i.id === id);
   if (!isTracked(s) || !item || item.none === null) return false;
+  // "None" for the partner nobody has answered for keeps the pension the plan pays.
+  const other = id === 'pension' ? pensionLeftOutFor(s) : null;
+  if (other !== null) {
+    s.pensionCoverage = other === 'A' ? 'b' : 'a';
+    answerKeys(s, ['pensionCoverage']);
+    return true;
+  }
   for (const [key, value] of Object.entries(item.none)) s[key] = Array.isArray(value) ? [...value] : value;
   answerKeys(s, Object.keys(item.none));
   return true;

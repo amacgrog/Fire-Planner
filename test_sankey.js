@@ -197,6 +197,26 @@ function overlayLook(page) {
 
 // A phone: a context with isMobile + hasTouch (confirmed in headless Chromium: matchMedia('(pointer: coarse)') is true in
 // it, at 390x844 and at 844x390, so the phone rule's `(max-height: 500px) and (pointer: coarse)` half holds sideways).
+// A tap on bars all over the diagram on show: the tooltip is on the screen, clear of the finger, and stays there after the tap's own
+// mouse events.
+async function tapsAreClear(page, label) {
+  const spots = await page.evaluate(() => [...document.querySelectorAll('#sankeyFullWrap svg:not([hidden]) rect[data-col]')].map((r) => {
+    const b = r.getBoundingClientRect();
+    return [b.left + b.width / 2, b.top + b.height / 2];
+  }).filter(([x, y]) => x > 0 && x < innerWidth && y > 0 && y < innerHeight && document.elementFromPoint(x, y)?.closest('#sankeyFullWrap svg')));
+  const bad = [];
+  for (const [x, y] of spots) {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(60);
+    const t = await page.evaluate(() => {
+      const tip = document.querySelector('#sankeyFullWrap > .sankey-tooltip'), r = tip.getBoundingClientRect();
+      return { shown: getComputedStyle(tip).display !== 'none', l: r.left, r: r.right, t: r.top, b: r.bottom, w: innerWidth, h: innerHeight };
+    });
+    const dx = Math.max(t.l - x, x - t.r, 0), dy = Math.max(t.t - y, y - t.b, 0);
+    if (!t.shown || Math.max(dx, dy) < 60 || t.l < 0 || t.t < 0 || t.r > t.w || t.b > t.h) bad.push({ x: Math.round(x), y: Math.round(y), dx: Math.round(dx), dy: Math.round(dy), ...t });
+  }
+  check(spots.length >= 5 && bad.length === 0, `${label}: the tooltip of each of ${spots.length} taps is on the screen, away from the finger ${JSON.stringify(bad.slice(0, 3))}`);
+}
 async function phone(browser, file) {
   console.log(file + ' (phone)');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -290,6 +310,11 @@ async function phone(browser, file) {
     check(tipShown, 'upright: a tap on a ' + id + ' band shows its tooltip');
   }
 
+  await page.evaluate(() => document.getElementById('sankeyOverlay').scrollTo(0, 0));
+  await tapsAreClear(page, 'upright');
+  await page.evaluate(() => document.getElementById('sankeyOverlay').scrollTo(0, 1e6));
+  await tapsAreClear(page, 'upright, scrolled down');
+
   // Turning the phone sideways re-lays the overlay out to five columns without closing it.
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForFunction(() => document.querySelectorAll('#sankeyFullSvg rect[data-col]').length > 0, null, { timeout: 5000 });
@@ -299,6 +324,9 @@ async function phone(browser, file) {
   check(!o.inn.shown && !o.out.shown, 'sideways: the split diagrams are not shown');
   check(o.wrapScroll >= 900, 'sideways: the diagram is at least 900 px wide: ' + o.wrapScroll);
   check(!o.pageSideways, 'sideways, overlay open: the page does not scroll sideways');
+  await tapsAreClear(page, 'sideways');
+  await page.evaluate(() => document.getElementById('sankeyFullWrap').scrollTo(1e6, 0));
+  await tapsAreClear(page, 'sideways, scrolled across');
 
   await page.tap('#sankeyCloseBtn');
   await page.waitForFunction(() => document.activeElement?.id === 'sankeyPhoneBtn', null, { timeout: 2000 }).catch(() => {});

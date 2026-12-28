@@ -11159,6 +11159,33 @@ recommendations). See "A blank first visit" in `docs/architecture/inputs-and-ui.
 - **Differs from the plan:** Canada's CSV and timeline table do not repeat that GIS may be too high; the verdict and the printed report do.
 - Left for PR 3: the help's other pages, the landing page's sentence and the phone test fixes.
 
+**PR 3, the phone, the names and the help (US V324, Canada V178).** Plan `docs/superpowers/plans/2026-12-28-fresh-start-pr3.md` (owner approved 2026-12-28, with
+its revised recommendations). No `defaults` value, projection or row changed.
+
+- **Phone test** by touch in the emulated browser at 390, 360 and 320 px; a real phone, its keyboard and Safari were not tried. What it found and what changed:
+  "On a phone" under "A blank first visit" in `docs/architecture/inputs-and-ui.md`.
+- **Long steps**, everything open, before and after, px at 390: US step 2 1,726 to 1,271, step 5 1,544 to 1,307; Canada step 5 1,780 to 1,504. At 320: US step 2
+  1,897 to 1,514, Canada step 5 1,981 to 1,777. No step was split (owner). A first layout with the hint in the name's column was longer than before at 360 px.
+- **Names (owner):** the sidebar took the setup's: Home value, Mortgage still owed, Original mortgage, Mortgage length; Canada's Taxable brokerage is
+  Non-registered account, also in the tooltips, the method notes, the timeline table and the report. Old plans see them too. The field search still finds the old names.
+- **CSV (owner):** Canada's opens with a line while a pension is left out. The year table does not: the verdict above it says it.
+- **Reviews (Opus, Fable):** the badges were not bumped, six Canadian texts still said taxable, nine help sentences were untrue for a blank or an old plan, the note's
+  checks could not fail, and a saving slider answered "None" went on saying "Not set" (since PR 2). All fixed. Not reproduced: a box landing off the screen on a
+  phone held sideways; `test_fresh_phone.js` holds it for every box at 740 x 360.
+- **The owner's phone test (US V322, Canada V176):** the back gesture left the page from the setup, which had no history entry; it now goes back a step, and closes the
+  setup from its first one. Pensions are typed in the setup (the coverage follows the amounts, and one person's pension stays covered when the plan becomes a couple's, `answerHousehold`). The loans still open in the sidebar, with "Back to setup" in the
+  section's header. Partner B's employer match vanished without a word when their pay was blank or $0: a line now says why. The US setup asks whether a
+  Social Security amount is at the start age or at full retirement age. US step 5 with every box open is 1,667 px at 390.
+- **Review of those setup changes (Opus):** a couple with one pension covered was told pensions were left out (now only the other partner's); a forward gesture ended the
+  example; turning the phone, a reload part way and Start over from the loans left wrong or dead back gestures; a pension turned off came back through One person and A
+  couple; the match and Social Security lines spoke from unanswered boxes. All fixed, with checks in `setupEdges` (`test_fresh_phone.js`).
+- **Cash-flow diagram, phone turned (owner's phone test, V323 / V177):** opened from Explore and turned past 820 px, the full-screen diagram vanished and the page under
+  it stayed locked, because the crossing closed its card. Older than this PR. The card now stays while the diagram is open (`turnDiagram`, `test_fresh_phone.js`).
+- **Cash-flow diagram, a tap's tooltip (owner, V324 / V178):** it sat 14 px from the finger, under the hand. It now goes across the screen (`awayFromFinger`, `sankey.js`).
+- **Explore in the example household (owner's phone test, V323 / V177):** Goals was switched off there and a dimmed tile ignored a tap. Goals now works in the example (on a
+  desktop too: the chips alone of the guidance card), and a dimmed tile says why, with a button to the section that turns it on (`sayWhyOff`, `explore.js`).
+- **Not done:** a left-out US pension can also raise the insurance credit before 65, once the subsidy is ticked. No figure was measured, and no note was added.
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the

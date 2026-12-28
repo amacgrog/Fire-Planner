@@ -1,9 +1,11 @@
 // UI check (CI: `npm run test:ui`): a first visit starts blank and shows no result until every needed answer is in. For each question of the
 // setup's table, on a household that uses it, leaving only that one open leaves no result anywhere (the page, window, print, CSV, the status
 // bar, both assistant tools), and answering it brings the results. Then: results taken back by an undo with every background job pending,
-// what is stored and when, two tabs, Start over, an unreadable save, and an old plan that shows nothing new.
+// what is stored and when, two tabs, Start over, an unreadable save, an old plan that shows nothing new, one name for each renamed box, and the
+// CSV's line about a pension left out.
 //   node test_fresh_first_visit.js
 const { chromium } = require('playwright');
+const fs = require('fs');
 const { PLANNERS, SIZES, reporter, openPlanner, tool, resultTexts, leftBehind } = require('./tests/helpers/fresh-page.js');
 const { ok, done } = reporter('test_fresh_first_visit');
 
@@ -268,12 +270,58 @@ async function oldAndUnreadable(browser, P) {
   await old.context().close();
 }
 
+// The boxes the setup, the missing list and the sidebar all name: one name everywhere, and the sidebar's search still knows the old one.
+const NAMES = [
+  { id: 'homeValue', name: 'Home value', old: 'Real estate' },
+  { id: 'mortgage', name: 'Mortgage still owed', old: 'Remaining principal' },
+  { id: 'mortgagePrincipal', name: 'Original mortgage', old: 'Original loan amount' },
+  { id: 'mortgageYears', name: 'Mortgage length', old: 'Loan term' },
+  { id: 'taxable', name: 'Non-registered account', old: 'Taxable brokerage', only: 'Canada' },
+];
+async function names(browser, P) {
+  const page = await openPlanner(browser, P, { ok });
+  await setPlan(page, HOUSEHOLDS[1].patch, NAMES.map((n) => n.id));
+  for (const { id, name, old, only } of NAMES) {
+    if (only && only !== P.name) continue;
+    const row = await page.locator(`#setupRows [data-item="${id}"] .setup-row-name`).evaluate((e) => e.firstChild.textContent);
+    const wizard = await page.evaluate((k) => document.querySelector(`#wizardModal label[for="wizard${k[0].toUpperCase()}${k.slice(1)}"] .wizard-name`).textContent, id);
+    ok(`${P.name}: ${id} has one name in the list and the setup`, row === name && wizard.replace(/, years$/, '') === name, { row, wizard });
+    await page.evaluate(() => window.__test_openSection('housing'));
+    for (const query of [name, old]) {
+      await page.fill('#fieldSearch', query);
+      ok(`${P.name}: the search finds ${id} by "${query}"`, (await page.locator('.field.field-match', { has: page.locator('#' + id) }).count()) === 1 && (await page.locator('.fsr-label').allTextContents()).some((t) => t.startsWith(name)));
+    }
+    await page.fill('#fieldSearch', '');
+  }
+  await page.context().close();
+}
+// Canada's CSV says that GIS may show too high while a pension is left out, as the verdict and the report do.
+async function csvNote(browser, P) {
+  const page = await openPlanner(browser, P, { ok });
+  const firstLine = async (record) => {
+    await page.evaluate(([patch, r]) => {
+      window.__test_replaceState({ ...window.__test_getState(), ...patch, ...(r ? { setupRecord: r } : { setupRecord: undefined }) });
+      window.__test_showState();
+    }, [HOUSEHOLDS[1].patch, record]);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('exportCsvBtn').click())]);
+    return fs.readFileSync(await file.path(), 'utf8').split('\n')[0];
+  };
+  const wanted = '"Left out: pensions. GIS and the other benefits that depend on income may show too high."';
+  const out = await firstLine(RECORD([]));
+  ok(`${P.name}: the CSV with a pension left out`, P.name === 'Canada' ? out === wanted : out.startsWith('"Year"') || !out.includes('Left out'), out);
+  const none = await firstLine({ open: [], skipped: ['matchA'], typical: [] }), old = await firstLine(null);
+  ok(`${P.name}: no such line once pensions are settled, nor on an old plan`, !/Left out/.test(none) && none === old, { none: none.slice(0, 90), old: old.slice(0, 90) });
+  await page.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(PLANNERS.map(async (P) => {
     await takenBack(browser, P);
     await saving(browser, P);
     await oldAndUnreadable(browser, P);
+    await names(browser, P);
+    await csvNote(browser, P);
     for (const size of SIZES) await everyItem(browser, P, size);
   })).catch((e) => ok('the script ran to its end', false, e.stack));
   await browser.close();

@@ -4,7 +4,7 @@ summary: The conversion bracket search, the claiming-age table and the plan opti
 related: roth-conversions claiming-age cliff-plan f-strategies
 covers: rothOptimizerCard claimingCard claimingGoToFieldBtn claimingApplyBtn planOptimizerCard planOptimizerClearBtn planGoalEndValue planSearchDeeper planGoalHistSurvive planGoalHistWorst planOptimizerSearchBtn planOptimizerStopBtn planOptimizerApplyBtn
 ---
-These tools run your plan many times and compare the results. They sit in a row of small tiles under the results table. On a phone, tap [[Explore]]. They work only while they are open.
+These tools run your plan many times and compare the results. They sit in a row of small tiles under the results table. On a phone, tap [[Explore]]. They work only while they are open, on a plan with all its answers.
 
 ## Roth conversion bracket search
 

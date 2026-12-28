@@ -1,6 +1,6 @@
 // The panel that stands in for the results while the plan still needs answers: the welcome, then the list of what is missing
 
-import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, typicalAmount } from '../../core/inputs/setup-record.js';
+import { answerNone, answerTypical, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
 import { moneyText } from '../../core/format/money-text.js';
@@ -15,7 +15,7 @@ import { continueWizard } from '../wizard.js';
 import { saveInputs } from './autosave.js';
 import { clearResults } from './clear-results.js';
 import { answersToGo, notReadyText, planReady } from './plan-ready.js';
-import { showPlanNote } from './plan-note.js';
+import { hidePlanNote, showPlanNote } from './plan-note.js';
 import { renderScenarioList } from './scenarios.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -25,6 +25,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   let unfinished = false;
   // The count the scenario card was last drawn with.
   let countShown = '';
+  // What the last refusal was about, so its note keeps the right count and goes with the last answer.
+  let refusedFor = '';
   export const comesReady = () => unfinished && planReady();
 
   // Called by each country's render() after the sidebar's part. True: the plan needs answers, the panel shows and there is nothing to work
@@ -35,6 +37,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (planReady()) {
       if (!unfinished) return false;
       unfinished = false;
+      if (refusalNote()) hidePlanNote();
       const hadFocus = panel.contains(document.activeElement);
       content.classList.remove('plan-unfinished');
       panel.hidden = true;
@@ -64,28 +67,33 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (countShown !== answersToGo()) {
       countShown = answersToGo();
       renderScenarioList();
+      const note = refusalNote();
+      if (note) note.querySelector('b').textContent = notReadyText(refusedFor);
     }
     paintPlanStatusBar(answersToGo());
     return true;
   }
 
-  // Print and Export stay reachable by keyboard and say why they do nothing (export-and-print.js shows the note).
+  // Print, Export and the phone's Explore stay reachable by keyboard and say why they do nothing (refuseUnfinished).
   function lockResultButtons(locked) {
-    for (const id of ['printReportBtn', 'exportCsvBtn']) {
+    for (const id of ['printReportBtn', 'exportCsvBtn', 'exploreBtn']) {
       const btn = $(id);
       if (locked) btn.setAttribute('aria-disabled', 'true');
       else btn.removeAttribute('aria-disabled');
       btn.title = locked ? 'There are no results yet: your plan needs a few more answers' : '';
     }
   }
+  const refusalNote = () => document.querySelector('#planNote[data-refusal]');
   // Says why, for a control whose results do not exist yet. True when it did.
   export function refuseUnfinished(what) {
     if (planReady()) return false;
     showPlanNote(notReadyText(what), { action: { label: 'Show what is missing', run: openSetupPanel } });
+    refusedFor = what;
+    document.getElementById('planNote').dataset.refusal = '';
     return true;
   }
 
-  // Shows the panel from anywhere: the status bar, Explore, a link to a card.
+  // Shows the panel from anywhere: the status bar, a link to a card.
   export function openSetupPanel() {
     setMobileView('dashboard');
     $('setupPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -140,7 +148,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
       amount = item.keys[0],
       list = [];
     if (!always && item.none !== null && !isOpenKey(state, Object.keys(item.none)[0])) return list;
-    if (item.none !== null) list.push({ label: 'None', name: `None: ${name}`, run: () => giveNone(item) });
+    const other = item.id === 'pension' ? pensionLeftOutFor(state) : null;
+    if (item.none !== null) list.push({ label: other === null ? 'None' : `None for Partner ${other}`, name: `None: ${name}`, run: () => giveNone(item) });
     const typical = typicalAmount(state, item);
     if (typical !== null)
       list.push({ label: `Use typical: ${moneyText(typical)}`, name: `Use typical for ${name}: ${moneyText(typical)} a year`, run: () => answerBy(`${name}: typical, ${moneyText(typical)}`, (s) => answerTypical(s, item.id)) });
@@ -180,8 +189,14 @@ import { syncControls } from '#country/ui/seam-syncControls';
     el.textContent = text;
     return el;
   }
+  // What a couple's pension cover was when the plan was made one person's: switched back untouched, it stays as it was.
+  let coupleHad = null;
   export function answerHousehold(single) {
     answerInput(single ? 'One person' : 'A couple', ['singlePerson'], (s) => {
+      // One person's pension is paid whatever the coverage says; a couple's only when it names the partner.
+      const has = `${s.pensionCoverage} ${s.pensionYearlyA}`;
+      if (single && !s.singlePerson) coupleHad = has;
+      if (!single && s.singlePerson && s.pensionYearlyA > 0 && has !== coupleHad) s.pensionCoverage = { none: 'a', b: 'both' }[s.pensionCoverage] ?? s.pensionCoverage;
       s.singlePerson = single;
     });
     syncControls();
@@ -245,6 +260,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
 
   export function wireSetupPanel() {
+    // The note about Explore belongs to the phone's dashboard; every screen but it shows the plan note on top.
+    document.addEventListener('phone-screen-change', () => { if (refusalNote()) hidePlanNote(); });
     $('setupStartBtn').addEventListener('click', () => $('wizardBtn').click());
     $('setupContinueBtn').addEventListener('click', () => continueWizard(keysToGive(state, neededItems(state)[0])[0]));
     $('setupImportBtn').addEventListener('click', () => $('importScenarioInput').click());

@@ -9,10 +9,10 @@ import { controlFor, giveNone } from '../plans/setup-panel.js';
 import { LEFT_OUT_NOTE } from '#country/ui/seam-LEFT_OUT_NOTE';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 
-  // The names of what is left out, for a sentence: "pensions, employer match".
+  // The names of what is left out, for a sentence: "pensions, employer match", or "Partner B's pension".
   export function leftOutText() {
-    const names = [...new Set(leftOutItems(state).map((item) => item.label))];
-    return names.map((name) => name[0].toLowerCase() + name.slice(1)).join(', ');
+    const names = [...new Set(leftOutItems(state).map((item) => (item.id === 'pension' ? itemName(state, item) : item.label)))];
+    return names.map((name) => (name.startsWith('Partner') ? name : name[0].toLowerCase() + name.slice(1))).join(', ');
   }
   // What the country adds, when pensions are among them (they decide the benefits that depend on income).
   export const leftOutNote = () => (leftOutItems(state).some((item) => item.id === 'pension') ? LEFT_OUT_NOTE : '');

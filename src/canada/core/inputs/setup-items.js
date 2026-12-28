@@ -6,13 +6,13 @@ import { benefitItems, homeItems, householdItems, partnerZero, setupItem, zeroIt
 // Extra health and dental has no typical amount: no source was found for what a bought plan costs.
 export const SETUP_ITEMS = [
   ...householdItems(),
-  zeroItem('Savings', 'Non-registered savings', 'taxable'),
+  zeroItem('Savings', 'Non-registered account', 'taxable'),
   zeroItem('Savings', 'Cash', 'cash'),
   ...partnerZero('Savings', 'RRSP', 'rrsp'),
   ...partnerZero('Savings', 'TFSA', 'tfsa'),
   ...partnerZero('Yearly saving', 'Yearly RRSP saving', 'savingRrsp', 'rrspPct'),
   ...partnerZero('Yearly saving', 'Yearly TFSA saving', 'savingTfsa', 'tfsaPct'),
-  setupItem('Place', 'Province or territory', 'province'),
+  setupItem('Place', 'Province you live in', 'province'),
   ...homeItems(),
   ...benefitItems('cpp', 'CPP'),
   ...benefitItems('oas', 'OAS'),

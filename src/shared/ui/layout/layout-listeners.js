@@ -1,6 +1,7 @@
 // Layout listeners: the panel's open / close redraw, resize and viewport handlers
 
 import { applySections, isPanelDocked } from '../inputs/category-rail.js';
+import { expandedNow } from './card-layout.js';
 import { phoneScreen, showPhoneScreen, syncPhoneBar } from './mobile-view.js';
 import { syncKeyboardInset, syncPanelMaxHeight, syncTopbarHeight } from './layout-metrics.js';
 import { syncStatusBarObserver, syncStatusBarPlace } from '../results/plan-status-bar.js';
@@ -44,11 +45,14 @@ import { render } from '#country/ui/seam-render';
       // are hidden only on a section screen, whose header leads back to the grid. A window narrowed across 820 px lands on
       // the dashboard (the open section is kept, and is the panel's again when it widens), except under the test-only
       // show-all global, whose scripts narrow a desktop page to act on a field. A window widened across 820 px on the phone's
-      // card screen leaves it (the card's class goes and a shelf card closes), so the desktop shows as it was.
+      // card screen leaves it (the card's class goes and a shelf card closes), so the desktop shows as it was. Neither happens
+      // while a card is full screen (a phone turned with the cash-flow diagram open): its card must stay, or the diagram goes
+      // with it. Closing the diagram catches up (sankey-fullscreen.js).
       applySections();
       const docked = isPanelDocked();
-      if (wasDocked && !docked && globalThis.__testShowAllSections !== true) showPhoneScreen('dashboard', { push: false, focus: false });
-      if (!wasDocked && docked && phoneScreen === 'card') showPhoneScreen('dashboard', { push: false, focus: false });
+      const full = expandedNow();
+      if (!full && wasDocked && !docked && globalThis.__testShowAllSections !== true) showPhoneScreen('dashboard', { push: false, focus: false });
+      if (!full && !wasDocked && docked && phoneScreen === 'card') showPhoneScreen('dashboard', { push: false, focus: false });
       wasDocked = docked;
       syncPhoneBar();
     });

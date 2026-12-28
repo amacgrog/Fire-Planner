@@ -8,7 +8,7 @@ Open [[Scenarios]].
 
 ## Save one
 
-1. Set up your plan.
+1. Set up your plan. It can be saved once it has all its answers.
 2. Type a name that says what is different, such as “Retire at 60”.
 3. Press [[Save current]].
 
@@ -29,7 +29,7 @@ Saved scenarios live **in this browser tab only**, until you export them. Closin
 
 The file holds your financial details in plain text. Keep it as you would keep a bank statement.
 
-An older file still works. Anything it didn't know about gets the planner's starting value, so check the new boxes after you import one.
+A file from an older version still works. Anything it didn't know about gets the planner's starting value, so check the new boxes after you import one. In a file from a newer version, an answer that is missing or can't be read is asked again.
 
 ## Common mistakes
 

@@ -43,6 +43,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
       .forEach((el) => (el.hidden = !!state.singlePerson));
     document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'A age';
     document.getElementById('ageAHead').title = state.singlePerson ? '' : "Partner A's age";
+    document.getElementById('taxableHead').textContent = 'Non-registered'; // the shared table's US word
     document.getElementById('ageBHead').hidden = !!state.singlePerson;
     // The rate preset's button removes any change (a negative one too).
     const rateOn = state.fedRateChangePct !== 0;
@@ -100,7 +101,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     document.getElementById('renterFieldsShared').hidden = state.tenure === 'own';
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
-      state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Real estate value';
+      state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';
     document.getElementById('maintenanceHint').textContent =
       state.tenure === 'rentThenBuy' ? 'Applies once you buy' : 'Applies once you own';
     document.getElementById('propertyTaxHint').textContent =

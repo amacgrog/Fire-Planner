@@ -72,7 +72,22 @@ import { render } from '#country/ui/seam-render';
     if (l.to === 'hub') return v.nodes.get(l.from);
     return v.nodes.get(v.col.get(l.from) === 0 ? l.from : l.to);
   }
-  function showTooltip(svg, target, clientX, clientY) {
+  // Where a finger's tooltip goes (window coordinates): the other side of what shows of the diagram, at the top, since the hand comes from
+  // below. A finger near that place (a phone held upright is little wider than the tooltip) sends it to the bottom.
+  const FINGER_ROOM = 72;
+  function awayFromFinger(wrap, tw, th, x, y) {
+    const r = wrap.getBoundingClientRect(),
+      // In the page, the bars that stay at the top cover the diagram: the card's scroll margin is their height.
+      bars = wrap.closest('#sankeyOverlay') ? 0 : parseFloat(getComputedStyle(wrap.closest('.result-card')).scrollMarginTop) || 0,
+      l = Math.max(r.left, 0) + 4,
+      right = Math.min(r.right, window.innerWidth) - 4,
+      top = Math.max(r.top, bars) + 4,
+      bottom = Math.min(r.bottom, window.innerHeight) - 4,
+      left = x > (l + right) / 2 ? l : Math.max(l, right - tw),
+      near = x > left - FINGER_ROOM && x < left + tw + FINGER_ROOM && y < top + th + FINGER_ROOM;
+    return { left, top: near && y < (top + bottom) / 2 ? Math.max(top, bottom - th) : top };
+  }
+  function showTooltip(svg, target, clientX, clientY, touch = false) {
     const v = views.get(svg);
     const n = tooltipNode(v, target);
     if (!n) return;
@@ -102,6 +117,13 @@ import { render } from '#country/ui/seam-render';
       x = clientX - rect.left + wrap.scrollLeft,
       viewL = wrap.scrollLeft,
       viewR = wrap.scrollLeft + wrap.clientWidth;
+    if (touch) {
+      const to = awayFromFinger(wrap, tw, th, clientX, clientY);
+      tip.style.left = to.left - rect.left + wrap.scrollLeft + 'px';
+      tip.style.top = to.top - rect.top + wrap.scrollTop + 'px';
+      highlight(svg, target);
+      return;
+    }
     let left = x + 14;
     if (left + tw > viewR) left = x - tw - 14;
     left = Math.max(viewL + 4, Math.min(left, viewR - tw - 4));
@@ -136,7 +158,7 @@ import { render } from '#country/ui/seam-render';
     svg.querySelectorAll('rect[data-node][stroke]').forEach((r) => r.removeAttribute('stroke'));
   }
   // Not the charts' readout (chart-readout.js), as a band is too thin to hold a finger on: the mouse shows the tooltip for what is under it; a tap shows it and
-  // it stays (no touchend handler) until a tap or click outside the diagram; keyboard focus shows it for the focused band.
+  // it stays (touchend hides nothing) until a tap or click outside the diagram; keyboard focus shows it for the focused band.
   function wireHover(svg) {
     if (wired.has(svg)) return;
     wired.add(svg);
@@ -148,41 +170,49 @@ import { render } from '#country/ui/seam-render';
       for (const r of svg.querySelectorAll('rect[data-node]')) if (r.getAttribute('data-node') === id) return r;
       return null;
     };
+    // A tap also sends mouse events and moves the focus: the finger's tooltip stays where it is.
     let lastTouch = -Infinity;
-    const at = (target, x, y) => {
+    const justTouched = () => performance.now() - lastTouch < 1000;
+    const at = (target, x, y, touch) => {
       if (!views.get(svg)) return;
       const t = hit(target);
-      if (t && svg.contains(t)) showTooltip(svg, t, x, y);
+      if (t && svg.contains(t)) showTooltip(svg, t, x, y, touch);
       else hideTooltip(svg);
     };
-    svg.addEventListener('mousemove', (e) => at(e.target, e.clientX, e.clientY));
+    svg.addEventListener('mousemove', (e) => {
+      if (!justTouched()) at(e.target, e.clientX, e.clientY, false);
+    });
     svg.addEventListener('mouseleave', () => {
-      if (performance.now() - lastTouch > 1000) hideTooltip(svg);
+      if (!justTouched()) hideTooltip(svg);
     });
     svg.addEventListener(
       'touchstart',
       (e) => {
         lastTouch = performance.now();
         const p = e.touches[0];
-        at(e.target, p.clientX, p.clientY);
+        at(e.target, p.clientX, p.clientY, true);
       },
       { passive: true },
     );
     svg.addEventListener(
       'touchmove',
       (e) => {
+        lastTouch = performance.now();
         const p = e.touches[0];
-        at(document.elementFromPoint(p.clientX, p.clientY), p.clientX, p.clientY);
+        at(document.elementFromPoint(p.clientX, p.clientY), p.clientX, p.clientY, true);
       },
       { passive: true },
     );
+    svg.addEventListener('touchend', () => (lastTouch = performance.now()), { passive: true });
     svg.addEventListener('focusin', (e) => {
       const t = hit(e.target);
-      if (!t) return;
+      if (!t || justTouched()) return;
       const r = t.getBoundingClientRect();
       showTooltip(svg, t, r.left + r.width / 2, r.top + r.height / 2);
     });
-    svg.addEventListener('focusout', () => hideTooltip(svg));
+    svg.addEventListener('focusout', () => {
+      if (!justTouched()) hideTooltip(svg);
+    });
     const outside = (e) => {
       if (!svg.contains(e.target)) hideTooltip(svg);
     };
