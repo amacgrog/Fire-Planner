@@ -271,6 +271,11 @@ keep separate data; use scenario export and import to move a plan between copies
 - Four retirement accounts per partner (traditional and Roth 401(k) and IRA), with employer match, profit sharing,
   catch-up contributions, the mega backdoor Roth and the IRS contribution limits. Each partner picks Traditional or
   Roth separately for their own 401(k) and their own IRA contributions.
+- Contributions as you know them (US V326 / Canada V180): a 401(k) or RRSP as the percent of pay on your payslip, an IRA in dollars a year, each held to
+  the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
+  keeps its share of the limit until you switch.
+- US: a rough Social Security estimate on a button (V326), from your pay and ages with the real benefit formula. It assumes a career at about
+  today's pay, says so, and is never filled in by itself.
 - The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the first plan year's ranges); the
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible

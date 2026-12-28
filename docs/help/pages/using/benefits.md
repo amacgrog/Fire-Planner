@@ -9,6 +9,8 @@ Open [[Benefits]].
 
 Your statement at ssa.gov/myaccount shows a monthly amount for each age you could start. **It assumes you keep earning until then.** If you retire early, your real benefit will be lower. The planner's note [[How to find your benefit at full retirement age]] shows how to get a better number.
 
+**No statement at hand?** Press [[Use a rough estimate]]. The planner puts your pay through the real [benefit formula](f-social-security), as if you had earned about today's pay from age 22 until you retire. If you earned less for years, started later or took time off, your real benefit is lower. Replace the estimate when you have your statement. The planner never fills it in by itself.
+
 ## Enter it
 
 1. Type the **monthly** amount in today's dollars, or 0 if you won't get any.

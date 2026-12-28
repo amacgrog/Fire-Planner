@@ -5,6 +5,7 @@ import { simulateWith } from '../projection/runs.js';
 import { variantContext } from '#country/core/seam-variantContext';
 import { state } from '../store.js';
 import { applyEdit } from '../edits.js';
+import { shownKey } from './saving-kind.js';
 import { goalBroughtIds } from './guidance-scope.js';
 import { ESTIMATE_ALWAYS_IDS } from '#country/core/seam-ESTIMATE_ALWAYS_IDS';
 import { ESTIMATE_GATED_GROUPS } from '#country/core/seam-ESTIMATE_GATED_GROUPS';
@@ -12,6 +13,7 @@ import { defaults } from '#country/core/seam-defaults';
 
   // `brought` is the chosen guidance goals' ids (goalBroughtIds): a loop passes one set instead of building it per id.
   export function isEstimateCountable(id, brought = goalBroughtIds(state)) {
+    if (shownKey(state, id) !== id) return false; // a saving set by its other box
     if (ESTIMATE_ALWAYS_IDS.includes(id) || brought.has(id)) return true;
     const group = ESTIMATE_GATED_GROUPS.find((g) => g.ids.includes(id));
     return !!group && group.gate();

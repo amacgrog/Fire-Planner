@@ -26,6 +26,7 @@ import { parseMoney } from '../format/money-text.js';
     returnRate: RATE, bondReturn: RATE, hysaRate: RATE, inflation: RATE, incomeGrowth: RATE, homeGrowth: RATE, rentGrowth: RATE,
     propertyTaxGrowth: RATE, homeInsuranceGrowth: RATE, medicalInflation: RATE,
     mortgageRate: { min: 0, max: 30, unit: '%' }, dividendYield: { min: 0, max: 30, unit: '%' },
+    k401PayPctA: SHARE, k401PayPctB: SHARE, rrspPayPctA: SHARE, rrspPayPctB: SHARE,
     qualifiedDivPct: SHARE, matchA: SHARE, matchB: SHARE, survivorSpendingPct: SHARE,
     pensionSurvivorPctA: SHARE, pensionSurvivorPctB: SHARE,
     lockedStartAgeA: { min: 50, max: 71 }, lockedStartAgeB: { min: 50, max: 71 },

@@ -162,6 +162,15 @@ its lists.
   owed). `isReady(s)` is "nothing is needed".
 - **Benefits.** The amount alone does not answer Social Security, CPP or OAS. "None" answers only the amount, so an amount given later asks for
   the start age.
+- **Two boxes, one question (US V326 / Canada V180).** An item with `by` = `{ mode, kind, key }` (the 401(k), IRA and RRSP savings) can be answered as
+  a share of the limit (its own key) or as people know it (`by.key`: percent of pay, or dollars a year), which is in use while `s[by.mode]`
+  is `by.kind`. Only its own key is in `open`; `src/shared/core/inputs/saving-kind.js` maps either box to it (`askedKey`) and says which box shows
+  (`shownKey`). "The maximum" and "None" write the share, 100 or 0. `mode` is `'limit'` by default, so an old plan keeps its share and every
+  result. An edit of either box puts it in use (its `onInput`), over MCP too, so the mode keys are not offered there. The sidebar's two
+  buttons (`saving-kinds.js`) convert the value so this year's dollars stay about the same. The new keys are left out of the seed by name and
+  counted in the fingerprints only while in use. An older build opening such a plan ignores them and reads the share.
+- **An offered estimate.** An item's `estimate(s)` gives `{ amount, set, needs }` or null; `estimateFor` hides it until the `needs` are answered, and
+  `answerEstimate` writes `set` and marks the amount typical ("Estimated"). It is only ever a button. Social Security is the one item that has it.
 - **Pensions** leave the left-out list when everyone the coverage names has an amount above 0 (the engine ignores the others'), or at "None".
   They are named again when the plan stops counting one: a coverage with no amount, an amount the coverage ignores, or one person becoming a
   couple.

@@ -1,5 +1,6 @@
 // Scenario metrics and the side-by-side comparison
 
+import { retireShort } from '../../core/format/retire-text.js';
 import { canvasWidth } from '../charts/canvas-width.js';
 import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
@@ -28,9 +29,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         invest = investmentsEnd(sim, state),
         scale = ageScale(state);
       return {
-        retireLabel: state.singlePerson
-          ? `Age ${state.retireAgeA}`
-          : `A ${state.retireAgeA} / B ${state.retireAgeB}`,
+        retireLabel: retireShort(state, (a) => `Age ${a}`, (a, b) => `A ${a} / B ${b}`),
         investableAtRetirement: balanceValue(retirement.investable, retirement),
         netWorthAtRetirement: balanceValue(retirement.total, retirement),
         lastsTo: invest.age === null ? invest.text : `${invest.text} (${invest.byHome ? 'then the home' : 'run out'})`,

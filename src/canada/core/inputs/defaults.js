@@ -6,6 +6,12 @@
     basisRatio: 50,
     rrspPctA: 100,
     rrspPctB: 100,
+    // How the RRSP contribution is set: a share of the room (the percents above; every plan from before 2026-12-28), or a percent of
+    // pay (rrspPayPct), up to that room. Only the one in use is read.
+    rrspModeA: 'limit',
+    rrspModeB: 'limit',
+    rrspPayPctA: 0,
+    rrspPayPctB: 0,
     tfsaPctA: 0,
     tfsaPctB: 0,
     ageA: 48,

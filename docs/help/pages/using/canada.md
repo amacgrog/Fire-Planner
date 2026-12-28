@@ -57,6 +57,12 @@ Both are off at 0, and neither is a forecast.
 - [[CPP and OAS cut, %]] takes that share off both pensions from a year you choose.
 - [[Federal income tax rates change, %]] raises or lowers every federal rate from a year you choose. The button sets a rise of 20% from 2030.
 
+## Your yearly RRSP saving
+
+Under [[Partner A RRSP is set as]], choose [[Percent of pay]] and copy the percent from your payslip into [[Partner A RRSP, percent of pay]]. The planner caps it each year at the room your pay opens: 18% of it, up to the yearly maximum, less your employer's match. A line under the box shows the dollars and the most allowed. [[Share of the room]] at 100% always saves the maximum. A plan you saved earlier keeps its share until you switch.
+
+To use room left over from earlier years, use the catch-up amount instead: a percent of pay never reaches into it.
+
 ## RRSP and TFSA room
 
 Each partner has their own RRSP and TFSA balance. Money taken out is taxed on its owner's return, and the RRIF minimum follows its owner's age.

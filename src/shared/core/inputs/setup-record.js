@@ -2,6 +2,7 @@
 
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
+import { askedKey, savingOf, setTheirWay } from './saving-kind.js';
 import { LEFT_OUT_ITEMS } from './setup-common-items.js';
 
 // A blank plan's age, the lowest one: a load lifts a retirement age to the age, so a higher one would change a retirement age typed first.
@@ -17,8 +18,9 @@ const openTest = (s) => (key) => isTracked(s) && s.setupRecord.open.includes(key
 export function allOpenKeys() {
   return [...SETUP_ITEMS.flatMap((item) => item.keys), ...SETUP_ITEMS.map((item) => item.follow).filter((key) => key !== null)];
 }
-// Whether a box is unanswered. A key that only follows another (the US catch-up share) is in use, so it never is.
-export const isOpenKey = (s, key) => openTest(s)(key) && SETUP_ITEMS.some((item) => item.keys.includes(key));
+// Whether a box is unanswered. A key that only follows another (the US catch-up share) is in use, so it never is. Either box of a saving
+// is unanswered with it.
+export const isOpenKey = (s, key) => openTest(s)(askedKey(key)) && SETUP_ITEMS.some((item) => item.keys.includes(askedKey(key)));
 
 // The items the plan uses now that still need an answer: [] for a plan without a record.
 export function neededItems(s) {
@@ -73,7 +75,7 @@ function nameLeftOut(s, ids) {
 function resizeTypical(s) {
   for (const item of SETUP_ITEMS) {
     const [key] = item.keys;
-    if (s.setupRecord.typical.includes(key) && !s.dismissedEstimates.includes(key)) s[key] = typicalAmount(s, item);
+    if (item.typical !== null && s.setupRecord.typical.includes(key) && !s.dismissedEstimates.includes(key)) s[key] = typicalAmount(s, item);
   }
 }
 
@@ -90,8 +92,9 @@ function settleFinished(s, keys, wasOpen, wasReady) {
 }
 
 // The person gave these keys their values (already written to `s`).
-export function answerKeys(s, keys) {
+export function answerKeys(s, given) {
   if (!isTracked(s)) return;
+  const keys = given.map(askedKey);
   const r = s.setupRecord,
     wasOpen = r.open,
     wasReady = isReady(s),
@@ -139,6 +142,24 @@ export function answerTypical(s, id) {
   return true;
 }
 
+// A rough amount from the plan's own answers (the item's `estimate`), marked "Estimated" as a typical one is; null while there is none to offer.
+export function estimateFor(s, item) {
+  const e = item.estimate?.(s) ?? null;
+  return e === null || e.needs.some((key) => isOpenKey(s, key)) ? null : e;
+}
+export function answerEstimate(s, id) {
+  const item = SETUP_ITEMS.find((i) => i.id === id),
+    e = estimateFor(s, item);
+  if (e === null) return false;
+  Object.assign(s, e.set);
+  const [key] = item.keys;
+  s.dismissedEstimates = s.dismissedEstimates.filter((k) => k !== key);
+  if (!isTracked(s)) return true;
+  answerKeys(s, [key]);
+  s.setupRecord.typical.push(key);
+  return true;
+}
+
 export function reopenKeys(s, keys) {
   if (!isTracked(s)) return;
   const r = s.setupRecord;
@@ -162,7 +183,7 @@ export function normalizeSetupRecord(raw) {
   const known = (list, all, missing) => (Array.isArray(list) ? all.filter((x) => list.includes(x)) : missing);
   const keys = allOpenKeys(),
     ids = LEFT_OUT_ITEMS.map((item) => item.id),
-    typical = SETUP_ITEMS.filter((item) => item.typical !== null).map((item) => item.keys[0]);
+    typical = SETUP_ITEMS.filter((item) => item.typical !== null || item.estimate !== null).map((item) => item.keys[0]);
   // A list of nothing but unknown keys was not read either: with those dropped it would say that everything is answered.
   let open = known(r.open, keys, keys);
   if (open.length === 0 && r.open.length > 0) open = keys;
@@ -176,6 +197,10 @@ export function reopenUnread(s, raw, problems) {
   if (!isTracked(s)) return;
   const repaired = new Set(problems.map((p) => p.key));
   const unread = (key) => {
+    // A saving is read where its other box was in use; a way of setting it that cannot be read is not an answer.
+    const way = savingOf(key);
+    if (way !== null && raw[way.mode] !== undefined && raw[way.mode] !== s[way.mode]) return true;
+    if (way !== null && setTheirWay(s, way)) return raw[way.key] === undefined || raw[way.key] === null || repaired.has(way.key);
     const was = raw[key],
       normal = defaults[key];
     if (was === undefined || was === null || repaired.has(key)) return true;

@@ -105,16 +105,17 @@ async function setup(browser, P) {
   ok(`${P.name}: an emptied dollar box shows the $0 it now counts as`, s.spending === 0 && (await page.inputValue('#wizardSpending')) === '$0', [s.spending, await page.inputValue('#wizardSpending')]);
   await page.click('#wizardNextBtn');
   await page.click('#wizardNextBtn');
-  const box = page.locator('[data-setup-saving]').first(),
-    key = await box.getAttribute('data-setup-saving');
+  const box = page.locator('[data-setup-saving]').first();
   await box.locator('[data-saving="part"]').click();
-  await box.locator('input').fill('20');
+  const part = box.locator('.wizard-part:not([hidden]) input'),
+    typed = await part.getAttribute('data-wizard-mirror'); // the percent of pay
+  await part.fill('20');
   await page.keyboard.press('Tab');
-  await box.locator('input').click();
+  await part.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Tab');
-  ok(`${P.name}: an emptied percent keeps the one given`, (await get(page))[key] === 20 && (await box.locator('input').inputValue()) === '20', (await get(page))[key]);
+  ok(`${P.name}: an emptied percent keeps the one given`, (await get(page))[typed] === 20 && (await part.inputValue()) === '20', (await get(page))[typed]);
   // An Add leaves a step to come back to, but not into another plan.
   await page.click('#wizardNextBtn');
   await page.click('[data-setup-quick="loans"] button:last-child');

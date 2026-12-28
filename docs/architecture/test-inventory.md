@@ -854,6 +854,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   come in any order, "None", typical amounts, the left-out list, moved retirement ages), `fresh-plan.test.js` (every placeholder, no example amount
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
+- `test_fresh_savings.js` — contributions as people know them (both planners): "Part of it" as a percent of pay or dollars in the setup, the line
+  with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button; a retirement age in the
+  past reads the same before and after a reload. With it: `tests/unit/shared/saving-kind.test.js` (old plans keep their share, seed and
+  fingerprint), `retired-age.test.js`, `tests/unit/us/percent-of-pay.test.js` (the amounts, the benefit formula) and
+  `tests/unit/canada/rrsp-percent-of-pay.test.js`.
 - `test_fresh_typing.js` — a new plan filled in key by key (both planners): typos, emptied boxes, a label clicked instead of its slider,
   "Choose" picked again, a refused age; the notes and words the setup, the sidebar and the assumptions list show; and what must not stay
   after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab);

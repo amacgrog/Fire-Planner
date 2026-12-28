@@ -166,6 +166,17 @@ year", the optional retirement date, "today's dollars", "See the earnings we use
 ages). It tells the reader to zero the earnings from their planned retirement on, since the calculator otherwise assumes work
 until the claim, which overstates an early retiree's benefit.
 
+## The rough estimate (V326)
+
+A button, never filled in by itself, in the setup and under `#ssMonthlyA/B` (`src/us/ui/inputs/ss-estimate-button.js`). `ssEstimate(s, p)`
+(`src/us/core/inputs/ss-estimate.js`) puts today's pay (held to `wageBase`; self-employed pay times 0.9235) through the benefit formula with the
+tax year's `bendPoints`, as if earned from age 22 to the retirement age, 35 years at most of 35 counted; under ten years, no pay or already collecting
+gives none. Pay and bend points of the same year put the answer in today's dollars. It writes the amount, to $50, with the basis `'pia'`.
+- **Rough in both directions:** pay that rose faster than average wages, late starts and gaps make it too high; a career that paid more than now, too low.
+- The line under the box is worked out again on each render. When the pay or ages have moved since, it says so and the amount stays.
+- **Bend points:** ssa.gov refused automated reading, so both years rest on Federal Register notices seen in a search; 2027's was worked out by hand too.
+- Canada has none (proposed, not built): CPP turns on the years worked and on the enhancement phased in from 2019, so it needs its own rules.
+
 ## The claiming search (PR 3)
 
 `src/us/core/optimizer/claim-search.js`, an engine module: `claimSearchSteps(ctx, contextFor, planContextFor)` searches the

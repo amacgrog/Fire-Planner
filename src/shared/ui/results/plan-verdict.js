@@ -3,6 +3,7 @@
 import { ageScale, debtText, endAgeText, lockedThen, scaledAgeText } from '../../core/format/answer-text.js';
 import { failedYearsText, historyLine, shortButHeldUp, stillWorkingAt, successPercent, successTone } from '../../core/format/history-text.js';
 import { compact } from '../../core/format/numbers.js';
+import { retiringText } from '../../core/format/retire-text.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
 import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
@@ -88,9 +89,7 @@ import { stateContextFor } from './state-context.js';
       // The years after the run-out are left out: there is nothing left then for lower contributions to protect.
       contributions: contributionDraws(selected.rows.filter((r) => r.age <= runOutAge), state),
       scenarioText,
-      retiring: state.singlePerson || state.retireAgeA === state.retireAgeB
-        ? `Retiring at ${state.retireAgeA}`
-        : `Retiring at A ${state.retireAgeA} / B ${state.retireAgeB}`,
+      retiring: retiringText(state),
     };
     paintPlanVerdict();
   }

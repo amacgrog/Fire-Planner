@@ -2,7 +2,7 @@
 
 import { loanMissing } from '../income/spending-and-loans.js';
 
-// An item: { id, group, label, partner, keys, applies, counts, none, typical, valid, reads, follow, finished, recheck }.
+// An item: { id, group, label, partner, keys, applies, counts, none, typical, valid, reads, by, estimate, follow, finished, recheck }.
 //   partner   'A', 'B' or null
 //   keys      the state keys that must all be answered
 //   applies   (s, isOpen) => whether the plan uses the item now; isOpen(key) says whether a key is unanswered
@@ -11,6 +11,8 @@ import { loanMissing } from '../income/spending-and-loans.js';
 //   typical   the typical amount for a couple (one person: half), or null
 //   valid     (s) => false when a stored value cannot stand
 //   reads     (value, key) => false when a saved value cannot be read as an answer (numbers aside: repairNumbers reports those)
+//   by        a second key that answers it too, in use while its `mode` key is `kind` (saving-kind.js), or null
+//   estimate  (s) => { amount, set, needs }: a rough amount a button offers, the keys it writes and the answers it rests on, or null when it has none
 //   follow    a key that takes this item's value until it is answered itself, or null
 //   finished  (s) => false while what was entered is not an answer yet (a loan with no amounts), so the question stays open
 //   recheck   other state keys whose edit can finish it
@@ -18,7 +20,7 @@ const always = () => true;
 const PARTNERS = ['A', 'B'];
 
 export function setupItem(group, label, id, more = {}) {
-  return { id, group, label, partner: null, keys: [id], applies: always, counts: always, none: null, typical: null, valid: always, reads: always, follow: null, finished: always, recheck: [], ...more };
+  return { id, group, label, partner: null, keys: [id], applies: always, counts: always, none: null, typical: null, valid: always, reads: always, follow: null, finished: always, recheck: [], by: null, estimate: null, ...more };
 }
 export const zeroItem = (group, label, id, more) => setupItem(group, label, id, { none: { [id]: 0 }, ...more });
 
@@ -30,6 +32,10 @@ export function perPartner(make) {
 }
 // A dollar amount or a percent per partner that takes "None": the state key is `key` + the partner.
 export const partnerZero = (group, label, id, key = id, more = () => ({})) => perPartner((p) => zeroItem(group, label, key + p, { id: id + p, ...more(p) }));
+
+// The same for a yearly saving with a second way to say it: "None" goes back to the share of the limit, at 0.
+export const saving = (label, id, key, by, more = () => ({})) =>
+  partnerZero('Yearly saving', label, id, key, (p) => ({ by: { mode: by.mode + p, kind: by.kind, key: by.key + p }, none: { [key + p]: 0, [by.mode + p]: 'limit' }, ...more(p) }));
 
 export function householdItems() {
   return [
@@ -68,11 +74,11 @@ export function homeItems() {
 
 // A public benefit: `name` + 'Monthly' and `name` + 'StartAge'. The amount alone does not answer it, and "None" answers only the amount,
 // so an amount given later asks for the start age.
-export const benefitItems = (name, label) =>
+export const benefitItems = (name, label, estimate = null) =>
   perPartner((p) => {
     const amount = name + 'Monthly' + p,
       age = name + 'StartAge' + p;
-    return setupItem('Income later', label, name + p, { keys: [amount, age], counts: (s, key) => key !== age || s[amount] > 0, none: { [amount]: 0 } });
+    return setupItem('Income later', label, name + p, { keys: [amount, age], counts: (s, key) => key !== age || s[amount] > 0, none: { [amount]: 0 }, estimate: estimate && ((s) => estimate(s, p)) });
   });
 
 const worksForWages = (p, s) => s['income' + p] > 0 && s['age' + p] < s['retireAge' + p] && s['incomeKind' + p] !== 'self';

@@ -10,6 +10,16 @@
     catchupPctB: 100,
     iraPctA: 100,
     iraPctB: 100,
+    // How each contribution is set: a share of the yearly limit (the percents above; every plan from before 2026-12-28), or the way
+    // people know it, a percent of pay (k401PayPct) and dollars a year in today's dollars (iraYearly). Only the one in use is read.
+    k401ModeA: 'limit',
+    k401ModeB: 'limit',
+    k401PayPctA: 0,
+    k401PayPctB: 0,
+    iraModeA: 'limit',
+    iraModeB: 'limit',
+    iraYearlyA: 0,
+    iraYearlyB: 0,
     megaBackdoor: false,
     megaPctA: 100,
     megaPctB: 100,

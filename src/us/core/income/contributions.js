@@ -88,7 +88,8 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     SOLO_GOT = new Array(LIST_MAX + 1).fill(0),
     SOLO_IN = {
       se: [0, 0], half: [0, 0], main: [0, 0], w2Comp: [0, 0], iraLeft: [0, 0],
-      mainPct: [{ deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0 }, { deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0 }],
+      // `pay` (a percent of the main profit) and `iraDollars` replace the shares `deferral` / `catchUp` and `ira`; -1: the shares count.
+      mainPct: [{ deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0, pay: -1, iraDollars: -1 }, { deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0, pay: -1, iraDollars: -1 }],
       list: null, rooms: null, annualAdditions: 0, compensation: 0, mainRoth: [false, false], iraPretax: [false, false], megaOn: false,
     };
   export function soloPlanContributions(p, out) {
@@ -101,9 +102,10 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       let base = 0, cu = 0, trad = 0, roth = 0;
       // 1. Deferrals, at most the compensation left.
       if (main) {
-        const b = Math.min(rooms.deferral[o], C - base - cu) * pct(m.deferral);
+        const elected = m.pay >= 0 ? p.main[o] * pct(m.pay) : 0,
+          b = m.pay >= 0 ? Math.min(rooms.deferral[o], C - base - cu, elected) : Math.min(rooms.deferral[o], C - base - cu) * pct(m.deferral);
         rooms.deferral[o] -= b; base += b;
-        const c = Math.min(rooms.catchUp[o], C - base - cu) * pct(m.catchUp);
+        const c = m.pay >= 0 ? Math.min(rooms.catchUp[o], C - base - cu, elected - b) : Math.min(rooms.catchUp[o], C - base - cu) * pct(m.catchUp);
         rooms.catchUp[o] -= c; cu += c;
         if (p.mainRoth[o]) roth += b + c; else trad += b + c;
       }
@@ -150,7 +152,7 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       roth += afterTax;
       // 5. IRA: compensation is W-2 pay plus C less the traditional Solo money.
       let iraRoom = Math.max(0, Math.min(p.iraLeft[o], p.w2Comp[o] + C - trad)), ira = 0;
-      if (main) { const x = iraRoom * pct(m.ira); iraRoom -= x; ira += x; }
+      if (main) { const x = m.iraDollars >= 0 ? Math.min(iraRoom, m.iraDollars) : iraRoom * pct(m.ira); iraRoom -= x; ira += x; }
       for (let i = 0; i < list.n; i++) {
         const it = list.items[i], s = it.stream;
         if (it.owner !== o || s.kind !== 'self' || s.contribute !== true) continue;
@@ -187,12 +189,18 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
             : 0;
     const baseLimitA = L.deferral * limitFactor,
       baseLimitB = L.deferral * limitFactor;
-    const kBaseA = Math.min(wageA, baseLimitA) * pct(ctx.inputs.k401PctA),
-      kBaseB = Math.min(wageB, baseLimitB) * pct(ctx.inputs.k401PctB);
+    // A 401(k) set as a percent of pay (`k401ModeX` 'pay'): the pay times the percent, into the base limit and then, from 50, the
+    // catch-up, as a payroll election runs on into it. Any other plan keeps the share of the limit, with its own catch-up share.
+    const payModeA = ctx.inputs.k401ModeA === 'pay',
+      payModeB = ctx.inputs.k401ModeB === 'pay',
+      electedA = payModeA ? wageA * pct(ctx.inputs.k401PayPctA) : 0,
+      electedB = payModeB ? wageB * pct(ctx.inputs.k401PayPctB) : 0;
+    const kBaseA = payModeA ? Math.min(electedA, baseLimitA) : Math.min(wageA, baseLimitA) * pct(ctx.inputs.k401PctA),
+      kBaseB = payModeB ? Math.min(electedB, baseLimitB) : Math.min(wageB, baseLimitB) * pct(ctx.inputs.k401PctB);
     const catchupRoomA = Math.max(0, Math.min(wageA - kBaseA, catchupBaseA)),
       catchupRoomB = Math.max(0, Math.min(wageB - kBaseB, catchupBaseB));
-    const kCatchupA = catchupRoomA * pct(ctx.inputs.catchupPctA),
-      kCatchupB = catchupRoomB * pct(ctx.inputs.catchupPctB);
+    const kCatchupA = payModeA ? Math.min(catchupRoomA, electedA - kBaseA) : catchupRoomA * pct(ctx.inputs.catchupPctA),
+      kCatchupB = payModeB ? Math.min(catchupRoomB, electedB - kBaseB) : catchupRoomB * pct(ctx.inputs.catchupPctB);
     const kA = kBaseA + kCatchupA,
       kB = kBaseB + kCatchupB;
     // SECURE 2.0: catch-up contributions must be Roth once prior-year FICA
@@ -207,8 +215,11 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     // after the pre-tax deferrals. A spouse's pay (219(c)) is not counted here (listed as not modeled).
     const preTaxA = (ctx.inputs.k401TypeA === 'traditional' ? kBaseA : 0) + (catchupTypeA === 'traditional' ? kCatchupA : 0),
       preTaxB = (ctx.inputs.k401TypeB === 'traditional' ? kBaseB : 0) + (catchupTypeB === 'traditional' ? kCatchupB : 0);
-    const iraA = Math.min(wageA - preTaxA, iraLimitA) * pct(ctx.inputs.iraPctA),
-      iraB = Math.min(wageB - preTaxB, iraLimitB) * pct(ctx.inputs.iraPctB);
+    // An IRA set in dollars (`iraModeX` 'dollars') is today's dollars: it rises with prices as the limit does.
+    const dollarsA = ctx.inputs.iraModeA === 'dollars',
+      dollarsB = ctx.inputs.iraModeB === 'dollars';
+    const iraA = dollarsA ? Math.min(wageA - preTaxA, iraLimitA, ctx.inputs.iraYearlyA * limitFactor) : Math.min(wageA - preTaxA, iraLimitA) * pct(ctx.inputs.iraPctA),
+      iraB = dollarsB ? Math.min(wageB - preTaxB, iraLimitB, ctx.inputs.iraYearlyB * limitFactor) : Math.min(wageB - preTaxB, iraLimitB) * pct(ctx.inputs.iraPctB);
     const traditionalContribA =
       (ctx.inputs.k401TypeA === 'traditional' ? kBaseA : 0) +
       (catchupTypeA === 'traditional' ? kCatchupA : 0) +
@@ -260,8 +271,10 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       P.se[0] = seA; P.se[1] = seB; P.half[0] = halfA; P.half[1] = halfB; P.main[0] = seMainA; P.main[1] = seMainB;
       P.mainPct[0].deferral = ctx.inputs.k401PctA; P.mainPct[0].catchUp = ctx.inputs.catchupPctA; P.mainPct[0].profit = ctx.inputs.profitSharingPctA;
       P.mainPct[0].afterTax = ctx.inputs.megaPctA; P.mainPct[0].ira = ctx.inputs.iraPctA;
+      P.mainPct[0].pay = payModeA ? ctx.inputs.k401PayPctA : -1; P.mainPct[0].iraDollars = dollarsA ? ctx.inputs.iraYearlyA * limitFactor : -1;
       P.mainPct[1].deferral = ctx.inputs.k401PctB; P.mainPct[1].catchUp = ctx.inputs.catchupPctB; P.mainPct[1].profit = ctx.inputs.profitSharingPctB;
       P.mainPct[1].afterTax = ctx.inputs.megaPctB; P.mainPct[1].ira = ctx.inputs.iraPctB;
+      P.mainPct[1].pay = payModeB ? ctx.inputs.k401PayPctB : -1; P.mainPct[1].iraDollars = dollarsB ? ctx.inputs.iraYearlyB * limitFactor : -1;
       // The W-2 pay left after the pre-tax deferrals (wageCut also holds a pre-tax IRA, taken back out) and the IRAs so far.
       P.w2Comp[0] = STREAM_ROOMS.comp[0] - (sp.wageCut[0] - sp.trad[0]) - (sp.trad[0] + sp.roth[0]);
       P.w2Comp[1] = STREAM_ROOMS.comp[1] - (sp.wageCut[1] - sp.trad[2]) - (sp.trad[2] + sp.roth[2]);

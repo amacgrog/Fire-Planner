@@ -17,7 +17,7 @@ import { workingYearBondsChanged } from '../../../shared/core/projection/year-fa
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, history) {
-  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, pensionSurvivorPctA, pensionSurvivorPctB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, medicalCare, medicalChanges, hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, k401ModeA, k401ModeB, k401PayPctA, k401PayPctB, iraModeA, iraModeB, iraYearlyA, iraYearlyB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, pensionSurvivorPctA, pensionSurvivorPctB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, medicalCare, medicalChanges, hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -91,6 +91,11 @@ function fingerprintBody(inputs, history) {
   if (medicalCare > 0) out.medicalCare = medicalCare;
   if (medicalChanges !== undefined && medicalChanges.length > 0) out.medicalChanges = medicalChanges;
   if (hsaEnabled) Object.assign(out, { hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse });
+  // A 401(k) set as a percent of pay and an IRA set in dollars count only while set that way, so no saved plan goes stale.
+  if (k401ModeA === 'pay') Object.assign(out, { k401ModeA, k401PayPctA });
+  if (k401ModeB === 'pay') Object.assign(out, { k401ModeB, k401PayPctB });
+  if (iraModeA === 'dollars') Object.assign(out, { iraModeA, iraYearlyA });
+  if (iraModeB === 'dollars') Object.assign(out, { iraModeB, iraYearlyB });
   // historyPlanFingerprint only: the start-age switch counts (D27), appended after the rest.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   // First-time user fixes (2026-12-27): the bucket strategy buys no reserve bonds while somebody still works. No input changed, but the runs

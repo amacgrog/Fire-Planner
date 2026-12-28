@@ -1,10 +1,12 @@
-// Writes the employer match in dollars under its boxes, in the sidebar and the setup
+// Writes the employer match and the contributions set as a percent of pay or in dollars under their boxes
 
 import { LEFT_OUT_ITEMS } from '../../core/inputs/setup-common-items.js';
 import { isOpenKey } from '../../core/inputs/setup-record.js';
 import { matchText } from '../../core/format/match-text.js';
 import { state } from '../../core/store.js';
-import { yearlyMatch } from '#country/core/seam-yearlySaving';
+import { savings, setTheirWay } from '../../core/inputs/saving-kind.js';
+import { savingText } from '../../core/format/saving-text.js';
+import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
 
   // Part of render(): the setup's boxes write through the sidebar's, so both follow it.
   export function renderMatchNotes() {
@@ -14,6 +16,15 @@ import { yearlyMatch } from '#country/core/seam-yearlySaving';
         { text, warn } = pays ? matchText(state[key], yearlyMatch(state, p)) : { text: '', warn: false };
       for (const box of [document.getElementById(key), document.querySelector(`[data-wizard-mirror="${key}"]`)]) writeNote(box, text, warn);
     }
+  }
+  // The dollars of a contribution set as a percent of pay or in dollars, with the most allowed; '' while it cannot be known.
+  export function savingLine(saving) {
+    const known = [saving.main, 'income' + saving.partner, 'age' + saving.partner].every((key) => !isOpenKey(state, key));
+    return known && setTheirWay(state, saving) ? savingText(savingNow(state, saving.main)) : '';
+  }
+  // Part of render(), after the match's.
+  export function renderSavingNotes() {
+    for (const saving of savings()) writeNote(document.getElementById(saving.key), saving.partner === 'B' && state.singlePerson ? '' : savingLine(saving), false);
   }
   function writeNote(box, text, warn) {
     let note = box.parentNode.querySelector(':scope > .match-amount');

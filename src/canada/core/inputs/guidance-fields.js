@@ -64,7 +64,7 @@
       'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'lifeExpectancyA', 'lifeExpectancyB', 'pensionStartAgeA', 'pensionStartAgeB',
       'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'lockedStartAgeA', 'lockedStartAgeB', 'meltdownStartAge', 'meltdownEndAge', 'mortgageYears', 'buyTerm',
     ],
-    rate: ['mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'tfsaPctA', 'tfsaPctB', 'fhsaPctA', 'fhsaPctB'],
+    rate: ['rrspPayPctA', 'rrspPayPctB', 'mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'tfsaPctA', 'tfsaPctB', 'fhsaPctA', 'fhsaPctB'],
     share: ['basisRatio', 'lockedUnlockPctA', 'lockedUnlockPctB', 'spousalPctA', 'spousalPctB', 'survivorSpendingPct', 'buyDownPct', 'rrspPctA', 'rrspPctB'],
   };
   export const IMPACT_BOUNDS = {

@@ -1,5 +1,6 @@
 // The note under a typed box whose text was not used, and the check the boxes' listeners share
 
+import { isOpenKey } from '../../core/inputs/setup-record.js';
 import { typedProblem } from '../../core/inputs/field-limits.js';
 
   // Shows the note under `el`, or removes it when `problem` is ''. `keptText` null: the box was never answered, so nothing is in use.
@@ -37,7 +38,7 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
   // value to go back to, the one before this edit began (a half-typed "36" on the way to "360" must not stay). `settle(el, show)` is
   // called on `change` / `blur`: a refused text is replaced by `show()`, with the note saying so; `show()` null (a box not answered yet)
   // leaves it empty, and an emptied one says nothing.
-  // `more`: the setup record and the retirement ages before this edit (null for a plan without a record), which a refused text goes back to
+  // `more`: the setup record, the retirement ages and the way each contribution is set before this edit, which a refused text goes back to
   // as well: a box answered and emptied again in one go was not answered.
   const edits = new WeakMap();
   export const isTyping = (el) => edits.has(el);
@@ -50,7 +51,7 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
     edit.problem = typedProblem(limit, el.value, { money: el.classList.contains('money') });
     edit.typed = String(el.value).trim(); // the box can be rewritten before it is left
     // An emptied dollar box is 0 on a finished plan; one that was open when this edit began is open again.
-    const reopened = edit.more !== null && edit.typed === '' && edit.more.setupRecord.open.includes(el.id);
+    const reopened = edit.more !== null && edit.typed === '' && edit.more.setupRecord !== undefined && isOpenKey(edit.more, el.id);
     return edit.problem || reopened ? { before: edit.before, more: edit.more } : null;
   }
   export function settle(el, show) {

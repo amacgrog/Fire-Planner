@@ -349,7 +349,7 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_soloPlanContributions = (q) => {
       const P = SOLO_IN;
       for (const k of ['se', 'half', 'main', 'w2Comp', 'iraLeft']) { P[k][0] = q[k][0]; P[k][1] = q[k][1]; }
-      for (let o = 0; o < 2; o++) Object.assign(P.mainPct[o], { deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0 }, q.mainPct[o]);
+      for (let o = 0; o < 2; o++) Object.assign(P.mainPct[o], { deferral: 0, catchUp: 0, profit: 0, afterTax: 0, ira: 0, pay: -1, iraDollars: -1 }, q.mainPct[o]);
       P.list = { n: q.list.length, items: q.list };
       P.rooms = JSON.parse(JSON.stringify(q.rooms));
       Object.assign(P, { annualAdditions: q.annualAdditions, compensation: q.compensation, mainRoth: pair(q.mainRoth), iraPretax: pair(q.iraPretax), megaOn: !!q.megaOn });

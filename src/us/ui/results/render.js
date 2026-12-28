@@ -1,5 +1,6 @@
 // The render() function: redraws every result from the current state
 
+import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { compact, money } from '../../../shared/core/format/numbers.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { monthYear } from '../../../shared/core/format/stub-label.js';
@@ -41,6 +42,7 @@ import { hsaToday } from '../../core/inputs/hsa-inputs.js';
 import { renderHsaNote } from '../inputs/hsa-note.js';
 import { renderRothIraLimitNotes } from '../inputs/roth-ira-limit-notes.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
+import { renderSsEstimate } from '../inputs/ss-estimate-button.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
 import { annotateRothOptimizer, renderConversionSchedule } from './roth-optimizer.js';
 import { guardrailNoteText } from './guardrail-note.js';
@@ -53,7 +55,7 @@ import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
-import { renderMatchNotes } from '../../../shared/ui/inputs/match-note.js';
+import { renderMatchNotes, renderSavingNotes } from '../../../shared/ui/inputs/match-note.js';
 import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
 import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { comesReady, gateResults } from '../../../shared/ui/plans/setup-panel.js';
@@ -86,6 +88,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateReview();
     renderSetupMarks();
     renderMatchNotes();
+    renderSavingNotes();
+    renderSsEstimate();
     gateResults();
     paintBasisLines();
     renderBody(simulate(), { light });
@@ -107,6 +111,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateReview();
     renderSetupMarks();
     renderMatchNotes();
+    renderSavingNotes();
+    renderSsEstimate();
     gateResults();
   }
   // Everything render() draws from the selected run: the tiles, the chart, the table, the plan summary and headline, the
@@ -121,9 +127,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       balanceValue(retirement.investable, retirement),
     );
     // Shown while the verdict is collapsed (CSS): its text, which names the ages, is hidden then.
-    document.getElementById('planVerdictRetire').textContent = state.singlePerson
-      ? 'Retire at ' + state.retireAgeA
-      : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
+    document.getElementById('planVerdictRetire').textContent = retireShort(state, (a) => `Retire at ${a}`, (a, b) => `Retire at ${a} · ${b}`);
     document.getElementById('retireNW').textContent = compact(
       balanceValue(retirement.total, retirement),
     );

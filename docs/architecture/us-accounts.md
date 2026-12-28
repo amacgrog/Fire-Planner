@@ -175,6 +175,13 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   fallback `traditional`, eight buttons `k401TraditionalBtnA` ... `iraRothBtnB`, the B ones `data-partner-b`) replace the
   household `k401Type` / `iraType`; `normalizeState` copies an old household value to both partners and deletes the old key.
 
+- **Two ways to set a contribution (V326).** `k401ModeA/B` `'limit'` (default): `k401PctA/B` is a share of the limit, with `catchupPctA/B` as its own
+  share of the catch-up. `'pay'`: `k401PayPctA/B` percent of the W-2 pay (a self-employed partner: of the main profit, `mainPct[].pay` in
+  `soloPlanContributions`), into the base limit first and, from 50, on into the catch-up, as a payroll election runs; `catchupPctX` is not
+  read and its slider is hidden. `iraModeA/B` `'dollars'`: `iraYearlyA/B` in today's dollars times `limitFactor`, held to the limit and the pay
+  left. Roth catch-up, the income limit and the mega backdoor's room follow from the amounts as before.
+  `savingNow` (`src/us/core/income/yearly-saving.js`) gives the line under the box. Tests: `tests/unit/us/percent-of-pay.test.js`.
+
 - **Contribution limits and profit sharing (US, E1a).** `limits` in `year-tables.js` (by the plan's first year; in 2026 the $72,000 annual limit, the
   catch-ups outside it, the $360,000 compensation limit; indexed by `limitFactor`) and `allocatePlanRoom(room, amounts,
   out)` (pure, country-neutral, allocation-free; in `src/us/core/income/contributions.js`, to move to `src/shared/core/` at E1-CA) sit above `retirementContributions`, which

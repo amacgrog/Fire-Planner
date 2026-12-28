@@ -15,6 +15,8 @@ const DOCS = {
   rp2519: ['IRS Revenue Procedure 2025-19', 'https://www.irs.gov/pub/irs-drop/rp-25-19.pdf', 'December 2026'],
   p15: ['IRS Publication 15 for 2027', 'https://www.irs.gov/pub/irs-pdf/p15.pdf', 'December 23, 2026'],
   ssa26: ['SSA 2026 fact sheet', 'https://www.ssa.gov/cola/factsheets/2026.html', 'December 2026'],
+  frBend27: ['Federal Register, October 26, 2026: 2027 cost-of-living increase and other determinations (2026-21796)', 'https://www.federalregister.gov/d/2026-21796', 'December 28, 2026'],
+  frBend26: ['Federal Register, November 3, 2025: 2026 cost-of-living increase and other determinations (2025-19763)', 'https://www.federalregister.gov/d/2025-19763', 'December 28, 2026'],
   rtea: ['SSA, Office of the Chief Actuary: Exempt Amounts Under the Earnings Test', 'https://www.ssa.gov/oact/cola/rtea.html', 'December 26, 2026'],
   hhs: ['HHS poverty guidelines, 2026', 'https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines', 'December 26, 2026'],
   hhs25: ['HHS poverty guidelines, 2025', 'https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references/2025-poverty-guidelines-computations', 'October 2026'],
@@ -63,6 +65,7 @@ const US = [
   ]],
   ['Payroll tax and Social Security', [
     ['The most pay Social Security tax applies to', ['wageBase'], (y) => usd(y.wageBase), ['p15', '“What’s New”, page 2, and page 30'], ['ssa26', 'maximum taxable earnings', 'second']],
+    ['Social Security benefit formula: the average monthly pay where its rate drops', ['bendPoints'], (y) => y.bendPoints.map(usd).join(' and '), ['frBend27', 'the benefit formula bend points; also worked out by hand from the average wages', 'second'], ['frBend26', 'the benefit formula bend points', 'second']],
     ['Earnings test: pay before anything is held back', ['earningsTest'], (y) => `${usd(y.earningsTest.lower)}; ${usd(y.earningsTest.higher)} in the year of full retirement age`, ['rtea', 'the table of exempt amounts'], ['ssa26', 'retirement earnings test', 'second']],
   ]],
   ['Contribution limits', [

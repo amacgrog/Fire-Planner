@@ -47,6 +47,7 @@ import { wireRothOptimizerControls } from './ui/results/roth-optimizer-controls.
 import { wireFedRateChangeButton, wireStartYear } from '../shared/ui/inputs/fed-rate-change-button.js';
 import { wireDisclaimerLink } from '../shared/ui/layout/disclaimer-link.js';
 import { wireDynamicListEditing } from '../shared/ui/inputs/dynamic-list-editing.js';
+import { wireSavingKinds } from '../shared/ui/inputs/saving-kinds.js';
 import { wireFieldListeners } from '../shared/ui/inputs/field-listeners.js';
 import { wireFieldSearch } from '../shared/ui/inputs/field-search.js';
 import { wireHeadlineTiles } from '../shared/ui/results/headline-tiles.js';
@@ -90,6 +91,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   addChildrenList();
   wireDynamicListEditing();
   wireFieldListeners();
+  wireSavingKinds();
   wireHousingButtons();
   wireBondStartButtons();
   wireBondBuyButtons({ group: 'Bond reserve size', from: 'once everyone has retired and the reserve is complete,', capFrom: 'once everyone has retired and the reserve is complete' });

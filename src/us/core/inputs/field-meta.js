@@ -38,7 +38,7 @@ import { US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.
   ];
   export const mcpSchemaFor = (field) =>
     field.type === 'number'
-      ? { type: 'number' }
+      ? { type: 'number', ...(field.about === undefined ? {} : { description: field.about }) }
       : field.type === 'bool'
         ? { type: 'boolean' }
         : { type: 'string', enum: field.values };

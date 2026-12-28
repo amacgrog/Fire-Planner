@@ -1,5 +1,6 @@
 // The render() function: redraws every result from the current state
 
+import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { lockedTotal } from '../../core/accounts/locked-in.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { provinceTaxTreatmentNote } from '../../core/tax/province-rules.js';
@@ -41,7 +42,7 @@ import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
-import { renderMatchNotes } from '../../../shared/ui/inputs/match-note.js';
+import { renderMatchNotes, renderSavingNotes } from '../../../shared/ui/inputs/match-note.js';
 import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
 import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { comesReady, gateResults } from '../../../shared/ui/plans/setup-panel.js';
@@ -58,6 +59,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderGroupSummaries();
     renderSetupMarks();
     renderMatchNotes();
+    renderSavingNotes();
     const countedEstimateIds = computeCountedEstimateIds();
     renderEstimateBadges(countedEstimateIds);
     if (planReady()) renderGuidance(countedEstimateIds);
@@ -73,9 +75,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       balanceValue(retirement.investable, retirement),
     );
     // Shown while the verdict is collapsed (CSS): its text, which names the ages, is hidden then.
-    document.getElementById('planVerdictRetire').textContent = state.singlePerson
-      ? 'Retire at ' + state.retireAgeA
-      : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
+    document.getElementById('planVerdictRetire').textContent = retireShort(state, (a) => `Retire at ${a}`, (a, b) => `Retire at ${a} · ${b}`);
     document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
     document.getElementById('retireNW').textContent = compact(
       balanceValue(retirement.total, retirement),
