@@ -20,7 +20,7 @@ const count = (list, f) => list.filter(f).length;
 const NO_BONDS = { bondYears: 0, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 };
 
 describe('outside answers', () => {
-  it('federal tax: 1,224 households within $1 of both outside programs; state tax: no state further from PolicyEngine', async () => {
+  it('federal tax: 1,224 households within $1 of both outside programs; state tax: no state drifts from PolicyEngine', async () => {
     const w = await world();
     const { taxFor } = await w.load('us/core/tax/federal-tax.js');
     const { stateIncomeTax, SOURCES_JOINT, SOURCES_SINGLE } = await w.load('us/core/tax/state-tax.js');
@@ -56,9 +56,19 @@ describe('outside answers', () => {
     c.expect(count(state, (s) => s.gap <= 5)).toBeGreaterThanOrEqual(654);
     c.expect(count(state, (s) => s.gap <= 100)).toBeGreaterThanOrEqual(767);
     c.expect(count(state, (s) => s.gap <= 500)).toBeGreaterThanOrEqual(893);
-    // Every one of these states' 24 households is within $100.
-    const close = ['az', 'ca', 'ct', 'ia', 'ks', 'la', 'mi', 'mt', 'nc', 'nd', 'ne', 'nm', 'ny', 'ok', 'pa', 'ut'];
-    for (const st of close) c.expect(count(state, (s) => s.st === st && s.gap <= 100), st).toBe(24);
+    // Per state: the fewest of its 24 households within $100, and the largest gap allowed.
+    const LIMITS = {
+      al: [14, 836], ar: [14, 572], az: [24, 1], ca: [24, 49], co: [21, 1474], ct: [24, 1], dc: [14, 1545], de: [15, 1545],
+      ga: [19, 2296], hi: [7, 889], ia: [24, 37], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [15, 118], la: [24, 3],
+      ma: [21, 200], me: [13, 4942], mi: [24, 1], mn: [19, 406], mo: [16, 312], ms: [13, 5880], mt: [24, 17], nc: [24, 1],
+      nd: [24, 1], ne: [24, 16], nj: [17, 1514], nm: [24, 1], ny: [24, 2], oh: [14, 389], ok: [24, 0], or: [23, 251],
+      pa: [24, 1], ri: [18, 1971], sc: [21, 351], ut: [24, 36], va: [21, 258], vt: [0, 620], wi: [12, 517], wv: [22, 367],
+    };
+    for (const [st, [near, worst]] of Object.entries(LIMITS)) {
+      const gaps = state.filter((s) => s.st === st).map((s) => s.gap);
+      c.expect(count(gaps, (g) => g <= 100), st).toBeGreaterThanOrEqual(near);
+      c.expect(Math.max(...gaps) <= worst, `${st}: largest gap`).toBe(true);
+    }
   });
 
   it('federal tax, wider: 3,466 of 3,480 households within $1 of one of the two programs', async () => {
@@ -94,7 +104,7 @@ describe('outside answers', () => {
     c.expect(near).toBeGreaterThanOrEqual(3466);
   });
 
-  it('health insurance credit: 1,460 of 1,632 households within $25 of PolicyEngine', async () => {
+  it('health insurance credit: 1,533 of 1,632 households within $25 of PolicyEngine', async () => {
     const w = await world();
     const { acaNetCost } = await w.load('us/core/healthcare/aca.js');
     const contexts = new Map(),
@@ -109,16 +119,17 @@ describe('outside answers', () => {
       if (Math.abs(acaNetCost(contexts.get(key), h.magi, 1 + h.cpl + h.kids, h.prem, 0) - h.costPE) <= 25) near++;
     }
     c.expect(households.length).toBe(1632);
-    c.expect(near).toBeGreaterThanOrEqual(1460);
+    c.expect(near).toBeGreaterThanOrEqual(1533);
   });
 
-  it('whole plans: the end balance stays as close to Owl as the register says', async () => {
+  it('whole plans: the end balance keeps its distance from Owl', async () => {
     const w = await world();
     const { HIST } = await w.load('shared/core/projection/historical-data.js');
     const { simulateHistoricalWith, simulateWith } = await w.load('shared/core/projection/runs.js');
     const { ends } = answers('plans-owl.json');
-    // The largest gap allowed, in percent of Owl's end balance (trad150: which account pays as the traditional one empties).
-    const LIMIT = { trad60: 0.8, trad150: 3.3, both1966: 0.9 };
+    // The gap allowed, in percent of Owl's end balance: today's, give or take 0.1. What the larger ones come from is in the register.
+    const GAP = { single: -0.08, couple: -0.04, early: -0.23, trad: -0.3, roth: -0.01, broker: -0.45, pension: -0.17, stagger: 0.35, home: -0.03, survivor: -0.15,
+      trad60: -0.71, trad150: -3.23, early25: -0.27, from1929: -0.27, from1966: 0.26, from1982: -0.24, both1966: -0.81 };
     for (const [file, owl] of Object.entries(ends)) {
       const { common, households } = json(`docs/validation/outside-check/whole-plans/${file}`);
       for (const h of households.filter((x) => x.k in owl)) {
@@ -129,13 +140,13 @@ describe('outside answers', () => {
         const last = run.rows.at(-1),
           gap = 100 * ((last.taxable + last.traditional + last.roth + last.cash) / owl[h.k] - 1);
         c.expect(run.depletedAge ?? null, h.k).toBe(null);
-        c.expect(Math.abs(gap) <= (LIMIT[h.k] ?? 0.5), `${h.k}: ${gap.toFixed(2)}% from Owl`).toBe(true);
+        c.expect(Math.abs(gap - GAP[h.k]) <= 0.1, `${h.k}: ${gap.toFixed(2)}% from Owl`).toBe(true);
       }
     }
   });
 
   afterAll(({}, suite) => {
     if (suite.tasks.some((t) => t.mode === 'skip')) return;
-    expect(c.total).toBe(60);
+    expect(c.total).toBe(124);
   });
 });

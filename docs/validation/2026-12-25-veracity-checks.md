@@ -123,7 +123,7 @@ The rules themselves still rest on search excerpts for five of the six states. O
 | Federal tax, 1,224 households | all within $1 | the same |
 | Federal tax, wider, 3,480, minimum tax included | 3,411 within $1 of one program | 3,466; the other 14 are findings 5, 6 and 8 |
 | Later years, 20,712 | 20,711 | 20,711 |
-| Health insurance credit, 1,632 | 1,438 within $25 | 1,460; the rest: 120 Medicaid, 25 Basic Health Program, 23 Alaska and Hawaii, 4 rounding |
+| Health insurance credit, 1,632 | 1,438 within $25 | 1,460 (corrected 2026-12-28: 1,533; the comparison had taken 84 households whose children alone are on Medicaid as paying nothing); the rest as counted then: 120 Medicaid, 25 Basic Health Program, 23 Alaska and Hawaii, 4 rounding |
 | State tax, 960 | 53% / 69% / 89% within $5 / $100 / $500 | 61% / 77% / 92% |
 | Money conservation, standard years | leaks in 20 of the first 1,500 households | 8,100 households, about 348,000 years: no leak; finding 7 |
 | Money conservation, historical years | not run | 2,382 runs, 93,489 years: no leak |

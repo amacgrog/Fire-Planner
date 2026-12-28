@@ -23,8 +23,8 @@ for n,r in enumerate(returns(hh)):
     Q[r[0]]+=sum(p[k][n] for k in('income_tax','eitc','self_employment_tax','additional_medicare_tax','savers_credit','elderly_disabled_credit'))
 K=['st','ageA','ageB','wageA','wageB','pensionA','pensionB','trad','ssA','ssB','gain','qdiv','int','ptax','mort','med','seA','seB','kids']
 save('federal-wide-2026.json',f'{PE} and {TC}, tax year 2026: income, self-employment and Additional Medicare tax, before the credits the planner leaves out',K+['totalPE','totalTC'],[[h[k] for k in K]+[c(Q[i]),c(T[i])] for i,h in enumerate(hh)])
-# the premium left to pay in the outside program: nothing when every adult's place is on Medicaid, else the premium less the credit
-hh,p=L(A,'aca.json'),L(A,'acape.json');p=[0 if m>=1+h['cpl'] else max(0,h['prem']-x) for h,x,m in zip(hh,p['aca_ptc'],p['is_medicaid_eligible'])];K=['st','cpl','kids','magi','prem']
+# the premium left to pay in the outside program: nothing when every adult is on Medicaid (children are not counted), else the premium less the credit
+hh,p=L(A,'aca.json'),L(A,'acape.json');p=[0 if m>=1+h['cpl'] else max(0,h['prem']-x) for h,x,m in zip(hh,p['aca_ptc'],p['medicaid_adults'])];K=['st','cpl','kids','magi','prem']
 save('aca-2026.json',f'{PE}, plan year 2026',K+['costPE'],[[int(h[k]) if isinstance(h[k],bool) else h[k] for k in K]+[c(p[i])] for i,h in enumerate(hh)])
 plans={}
 for f,s in(('owl_TX.json','households.json'),('owl_cm.json','conversions-markets.json')):
