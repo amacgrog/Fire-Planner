@@ -126,7 +126,7 @@ async function budget(browser, P) {
   const person = { singlePerson: true, ageA: 34, retireAgeA: 60, incomeA: 85000, matchA: 3, spending: 30000, tenure: 'rent', rent: 1400, ...c.person };
   await finish(page, person);
   let v = await verdict(page);
-  ok(`${at}: what is left over is said, with the projection's own figure`, v.over > 5000 && v.budget === `About ${about(v.over)} a year is left over after tax, costs and saving, and the plan invests it. If you would spend it, raise the spending figure.` && v.contrib === null, v);
+  ok(`${at}: what is left over is said, with the projection's own figure`, v.over > 5000 && v.budget === `About ${about(v.over)} a year is left over, and the plan invests it.` && v.contrib === null, v);
   await page.click('#wizardBtn');
   for (let i = 0; i < 5; i++) await page.click('#wizardNextBtn');
   const last = await page.textContent('#wizardStep6 [data-setup-warning]');

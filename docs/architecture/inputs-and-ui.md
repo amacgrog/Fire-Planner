@@ -435,7 +435,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
   **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
-  `#planVerdictBudget` above the next one, "About $12,000 a year is left over after tax, costs and saving, and the plan invests it. …" or "Your
+  `#planVerdictBudget` above the next one, "About $12,000 a year is left over, and the plan invests it." or "Your
   tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …". It is money in less
   money out of the first full working year, read from the run's own row (what goes into cash and the taxable account, or comes out of the
   savings), in today's dollars, under $500 not said. The tax is the row's own, with what a short year's draws cost. A stub year, a year with a one-off, the year

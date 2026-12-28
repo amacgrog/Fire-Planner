@@ -8,7 +8,7 @@ const about = (n) => moneyText(n < 10000 ? Math.round(n / 100) * 100 : Math.roun
 // `b` is yearlyBudget's result; '' for null.
 export function budgetText(b) {
   if (b === null) return '';
-  if (b.amount > 0) return `About ${about(b.amount)} a year is left over after tax, costs and saving, and the plan invests it. If you would spend it, raise the spending figure.`;
+  if (b.amount > 0) return `About ${about(b.amount)} a year is left over, and the plan invests it.`;
   const much = `Your tax, costs and saving come to about ${about(-b.amount)} a year more than your ${b.otherIncome ? 'income' : 'pay'}`;
   return `${much}, ${b.unpaid ? 'and your savings do not cover all of it' : 'and the plan takes it from your savings'}. If that is not what you planned, check the spending figure.`;
 }
