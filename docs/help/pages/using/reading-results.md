@@ -18,7 +18,7 @@ The card at the top gives your plan one word.
 
 If you turned on [spending guardrails](guardrails), the planner looks at how deep they cut your spending instead of at the room.
 
-**You could spend about $X more a year** is your room: how much you could add to your spending every year, in today's dollars, and still reach the end. If the plan runs out, the sentence says how much to cut. Hover over the figure, or tap it, for a gauge.
+**You could spend about $X more a year** is your room: how much you could add to your spending every year, in today's dollars, and still reach the end. If the plan runs out, the sentence says how much to cut. If it lasts only by spending your home's value, it says when your savings run out and how much less to spend to keep the home. Hover over the figure, or tap it, for a gauge.
 
 **Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that. So the word can be Short while most past years held up; the line then says why.
 
@@ -34,9 +34,9 @@ To compare, change a contribution and watch the age under [[Investments last thr
 ## The figures below it
 
 - [[Investable at retirement]]: savings you can spend, without your home, in the year you retire. For a couple, the year you have both retired.
-- [[Nest egg for your retirement]]: a rule of thumb. It is your yearly costs divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security and pensions. The verdict is the fuller test, so don't worry if it says “You have 15% of it today” and you are still Comfortable.
+- [[Rule-of-thumb nest egg]]: your yearly costs in retirement divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security (in Canada, CPP and OAS), pensions and other income. The verdict counts them, so it is the fuller test: you can be Comfortable with less than this figure. “You have 15% today” compares it with the savings you can spend now, without your home.
 - [[Investments last through]]: the age your savings reach. Green means to the end.
-- [[More results]] adds net worth, the nest egg for today's lifestyle, your bonds at retirement, the earliest retirement age the planner estimates, and the success rate in past markets.
+- [[More results]] adds net worth, the nest egg for today's lifestyle, your bonds at retirement, the age you'd reach the rule-of-thumb nest egg if you kept working and saving (not shown once you have retired), and the success rate in past markets. The verdict may allow retiring sooner than that age.
 
 On a phone, tap a figure to see its details.
 
@@ -53,7 +53,7 @@ These are tests on your own numbers, not advice. Many of them, such as working l
 ## What still needs your attention
 
 - **Left out for now** names a pension or an employer match you haven't added. It counts as nothing, so the results look worse than they are. In Canada, benefits that depend on income can look too high. Press **Add** or **None** to settle it.
-- [[Assumptions we chose]] lists the main things the planner assumed for you, such as investment returns and how long you live. Click one to change it.
+- [[Assumptions we chose]] lists the main things the planner assumed for you, such as investment returns and how long you live. Click one to change it. A homeowner also sees how the [home pays](home-equity) if the savings run out, which can't be changed.
 - [[Fill these in next]] lists what still holds a typical amount or a guess, most important first.
 - **Still example values** appears only on a plan saved before the planner opened blank. It names boxes that hold the old example's numbers. [[Enter yours]] takes you to them. [[They are right]] clears the line if they happen to match.
 - [[Worth a second look]] points at inputs that are unusual, such as a very high return. They may be right. It only asks.

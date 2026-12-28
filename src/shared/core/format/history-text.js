@@ -28,12 +28,13 @@ import { VERDICT_RULES } from '../analysis/spending-room.js';
   }
 
   // The verdict's history line and the text of the link after it. failed and total count the starting years, span is their first and
-  // last ('1928–1968'), word is the verdict's, returnRate the plan's own yearly return in percent.
-  export function historyLine({ failed, total, span, word, returnRate }) {
+  // last ('1928–1968'), word is the verdict's, returnRate the plan's own yearly return in percent; onHome: the plan lasts only by spending the
+  // home, which the starting years that held up may have done too.
+  export function historyLine({ failed, total, span, word, returnRate, onHome = false }) {
     const rate = (total - failed) / total;
     const held = failed === 0 ? `all ${total}` : `${successPercent(rate)}% of ${total}`;
     const why = shortButHeldUp(word, rate) ? `. These runs use what markets actually returned, not the ${returnRate}% you entered.` : '';
-    return { text: `Held up in ${held} past starting years (${span})${why}`, link: failed === 0 ? 'see them on the chart' : 'see the bad ones' };
+    return { text: `Held up in ${held} past starting years (${span})${onHome ? ', counting your home' : ''}${why}`, link: failed === 0 ? 'see them on the chart' : 'see the bad ones' };
   }
 
   // Whether somebody still works in the year Partner A is `age` (a run's rows carry A's age; `working` is either partner's).

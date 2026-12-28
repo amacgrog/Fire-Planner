@@ -116,8 +116,8 @@ keep separate data; use scenario export and import to move a plan between copies
   how deep they cut instead); a line under it says how the plan fared in historical markets, or names the market scenario
   that is on. The word is judged on both: when the average market alone would read Comfortable but history does not, the
   sentence says so and how many historical starting years ran out, and the status bar reads "Tight (history)". For a
-  home owner it gives the room with and without spending the home, and when the plan lasts only by spending the home it says when
-  the savings run out (so does the "Investments run out at" tile, the report and the scenario comparison), and the word is Tight at best. For a
+  home owner it gives the room with and without spending the home, and when the plan lasts only by spending the home it leads with the age
+  the savings run out and says how much less to spend to keep the home, instead of offering room (the age is on the "Investments run out at" tile, the report and the scenario comparison too), and the word is Tight at best. For a
   couple the sentence's ages name the partner whose life expectancy ends the plan ("lasts through B's age 100"), and so do the moves and goal answers. Hover or tap the room figure (or, when the money runs out, the cut figure) for a gauge of your spending against the most the plan supports (not shown
   with guardrails or spending changes by age). Running out at the last age of the plan reads "runs out during the plan's last year". The pinned plan status bar shows the verdict too. A loan or card balance still
   owed at the end of the plan makes the word Tight at best, and the sentence names it ("But $2.4K (today's dollars) of debt is
@@ -127,7 +127,7 @@ keep separate data; use scenario export and import to move a plan between copies
   the one you entered. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
   gives the ages and, in the US, the early-withdrawal penalties it costs. While you work, a line gives what a year leaves over, which the plan
   invests, or how much more than your pay it costs (said instead of the line before, which then keeps only the penalties).
-- Headline tiles: assets at retirement, the FIRE number (the nest egg for your retirement) at an adjustable withdrawal rate, and how long the
+- Headline tiles: assets at retirement, the FIRE number (the rule-of-thumb nest egg, which says that it leaves out Social Security or CPP and OAS) at an adjustable withdrawal rate, and how long the
   portfolio lasts, three in a row on a wide screen, with colour only on a figure that carries a status (green when the money
   lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
   has scrolled out of view; on a phone it is always pinned.
@@ -186,14 +186,14 @@ keep separate data; use scenario export and import to move a plan between copies
   button opens a grid of eleven tiles, one per section, a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
   them; Results and the back gesture return to the top of the results. The verdict comes first, its word large and in its
-  colour, with three figures under it on the same sheet (what you have at retirement, the nest egg you need, how long it lasts); on a phone the status bar shows only once the verdict has
+  colour, with three figures under it on the same sheet (what you have at retirement, the rule-of-thumb nest egg, how long it lasts); on a phone the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV, See an example and Start over. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
   (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The three
-  headline figures sit side by side, each a short name, its figure and a line such as "You have 16% of it today"; a tap on a tile shows its detail
+  headline figures sit side by side, each a short name, its figure and for the nest egg what it leaves out; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under them. The chart's color key folds behind "Key"
   (remembered in this browser), with the full-screen and pin buttons at the right. The chart's views stay one row; at every width its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,

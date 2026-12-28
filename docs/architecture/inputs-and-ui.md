@@ -397,6 +397,13 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Canada V143): `onHome` in `planVerdict` and `historySetsWord`, a one-run Tight in `projectionWordSteps`. The moves' spending cut is then at least
   `-roomWithoutHome` (`cutSpendingDelta`; `movesSteps` measures it when the card's seed does not carry it), and the moves head and the survivor
   answer say the home pays.
+  **The sentence leads with it** (owner, 2026-12-28; US V332 / Canada V185): "your savings run out at age 65. From then on you live off your home's
+  value, through age 100. To keep your home, spend about $10K less a year". The room is not offered (it would come out of the home too), in
+  the sentence or in the bar ("savings run out at age 65, then the home"); `keepHome` says the cut, or that none is enough. The gauge hangs
+  off that cut and names "most that keeps your home"; the history line adds "counting your home" (`historyLine`'s `onHome`), since a
+  starting year that lasted on the home counts as held up. `homeDrawAge` is only the first year the home pays: when savings are held again later
+  (`savingsReturn`: locked money that opens, an inheritance, pay), or with pay still coming in (`whileWorking`), the middle reads "Your home's value then fills the gaps, and your plan lasts through age 95". A plan that is Short anyway keeps its own sentence. `HOME_RULE`
+  (`plan-basis-lines.js`) puts what `takeHomeEquity` does in "Assumptions we chose" for an owner or a buyer: no field, so no link. The word is unchanged.
   The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario, and for a Short plan with a history rate of 80% or more, below). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
   (feedback B4, US V184 / Canada V88; `historySetsWord` in `spending-room.js`: the plan lasts, the margin reads Comfortable, no
   scenario, the rate landed and under 80%), `lastVerdict.byHistory` is true: the sentence adds "in an average market" after the
@@ -439,7 +446,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Short plan held up in half or more of them (`shortButHeldUp`, the one condition; 80% until 2026-12-28, which left "Short" beside "Held up in 78%" unexplained), the line adds "These runs use what markets actually returned, not the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
-  out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
+  out." right after the sentence that says when the savings run out. The retirement tile says "you have 15% today", the one for today's lifestyle "You have 18% of it today".
   **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
   `#planVerdictBudget` above the next one, "About $12,000 a year is left over, and the plan invests it." or "Your
   tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …". It is money in less
@@ -460,7 +467,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   drawn from traditional or Roth money. `rmd` (RMDs, 72(t), RRIF and LIF minimums) and `inheritedDraw`, both inside `traditionalWithdrawn`, are
   forced and come off first; an inherited account drawn as the last resort counts. A year with a one-time expense (Canada's RESP
   contributions, inside `lumpExpense`, are not one), another asset bought, the rent-then-buy purchase or a death does not count.
-  The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
+  The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend (a plan that lasts on the home: no cut that keeps it, its room being beside the point), or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
 - **Partner A in a one-person plan** (US V328 / Canada V181; `core/format/partner-text.js`): a field's label goes through `ownName(label, singlePerson)` where
   a result, the guidance, a warning or an undo entry shows it ("Your Social Security / month"), a CSV column or report row through `bareName`
   ("Age"). A new place that prints a field's label does the same (`test_fresh_budget.js` scans the results, the report and the CSV).
@@ -874,12 +881,12 @@ success-rate figures. The three primary tiles go two to a row, the last (`.metri
 or more shows one row.
 
 **The tiles on the phone** (820 px and under; phone first-screen A6). The three tiles are in one row of fixed shares (two to a row under
-360 px; the end of `styles.css`), so opening one never moves another, and compact: the kicker shows its short name (`data-short`: "At retirement", "Nest egg target", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
+360 px; the end of `styles.css`), so opening one never moves another, and compact: the kicker shows its short name (`data-short`: "At retirement", "Rule of thumb", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
 wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
-removed at close, since its funded line moves out); under the figure only "You have N% of it today", which wraps to two or three lines (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
-`.metric-rest`; `nest-egg-tiles.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
+removed at close, since its sub line moves out); under the figure only "Leaves out Social Security" (Canada "CPP and OAS"), which wraps to two or three lines (`#fireNumberLeavesOut`, the first span of `#fireNumberSub`; the rest, " and pensions; the verdict counts them", is
+`.metric-rest`; both from the country's `NEST_EGG_LEAVES_OUT`, written by `nest-egg-tiles.js`); the other smalls and the
 rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
 anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
 markup, so the desktop DOM and the snapshot's hidden-id map are unchanged), a full-width `role="region"` row placed right after
@@ -1648,6 +1655,9 @@ today's dollars (the engine's two figures are nominal: showing `retirementExpens
 `nestEggShown` converts to the display mode. Funded % compares
 `currentInvestable` (liquid accounts only, no home equity) to the number, today's dollars on both sides, so it does not change
 with the display mode; `#fiRetireAge` deflates each year's balance before comparing it with the nest egg.
+The retirement tile is titled "Rule-of-thumb nest egg" and says what it leaves out, because beside "Comfortable" it read as a target missed (owner,
+2026-12-28). `#fiRetireAge` is a run that keeps working (`simulate(110, 110)`) against that same figure, so it can be later than the age the
+verdict supports: its title and sub line say so (that run puts a partner already retired back to work, so the line then says "if you both worked"), and the tile (`#fiRetireAgeTile`) is hidden when nobody works any more.
 **Which year a figure is of (V286 / V140).** Rows are end-of-year. "Investable at retirement" is the last working year's end balance, the
 day work stops (`retirementDay`, `retirement-row.js`), at the retirement year's prices; `#fiRetireAge` is the age after the first year
 whose end balance covers the nest egg (`nestEggAge`). The verdict's history line names the starting years it ran

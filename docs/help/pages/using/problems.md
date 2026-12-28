@@ -22,8 +22,8 @@ With the [cliff plan](cliff-plan) on, the planner tries other brackets itself an
 ### Changing the Social Security age doesn't change the amount
 You have [[At the start age (paid as entered)]] chosen. See [Social Security](benefits).
 
-### It says Comfortable, but the nest egg says I have 15% of it
-The nest egg is a rule of thumb that ignores Social Security, pensions and the years you still save. The verdict counts them.
+### It says Comfortable, but I have only 15% of the nest egg
+That figure is a rule of thumb that leaves out Social Security, CPP, OAS, pensions and the years you still save. The verdict counts them.
 
 ### It says Tight, but the money lasts to 95
 Look at the sentence under the word. There may be less than 10% of room, too many past markets that failed, a debt left over, or a plan that spends the value of your home.
