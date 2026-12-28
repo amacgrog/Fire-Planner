@@ -307,16 +307,16 @@
    "errors": []
   },
   "std R": {
-   "textHash": "20fae7b49baf93bb",
-   "textLength": 38159,
+   "textHash": "a09c49394ec7706d",
+   "textLength": 38101,
    "projectionHash": "0abfd70c648c850a",
    "rowsHash": "bb59b62d984a87ef",
    "histSuccess": "96%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "0a0de7089e83432d",
-   "textLength": 40630,
+   "textHash": "0e0e6b91e229ba59",
+   "textLength": 40572,
    "projectionHash": "ab96e12bd84a998f",
    "rowsHash": "e890ec38b9ba469b",
    "histSuccess": "92%",
@@ -2901,9 +2901,11 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [],
-   "domHash": "2f1679a00f4d",
-   "reloadDomHash": "9d793dd0ff1e",
+   "hiddenNowHidden": [
+    "ssEstimateBtnA"
+   ],
+   "domHash": "eaea674b64d1",
+   "reloadDomHash": "c82f5a8c613c",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2924,9 +2926,11 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [],
-   "domHash": "26078b6712d4",
-   "reloadDomHash": "26078b6712d4",
+   "hiddenNowHidden": [
+    "ssEstimateBtnB"
+   ],
+   "domHash": "24565100c23a",
+   "reloadDomHash": "24565100c23a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4845,9 +4849,11 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [],
-   "domHash": "2f1679a00f4d",
-   "reloadDomHash": "9d793dd0ff1e",
+   "hiddenNowHidden": [
+    "ssEstimateBtnA"
+   ],
+   "domHash": "eaea674b64d1",
+   "reloadDomHash": "c82f5a8c613c",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4868,9 +4874,11 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [],
-   "domHash": "26078b6712d4",
-   "reloadDomHash": "26078b6712d4",
+   "hiddenNowHidden": [
+    "ssEstimateBtnB"
+   ],
+   "domHash": "24565100c23a",
+   "reloadDomHash": "24565100c23a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
