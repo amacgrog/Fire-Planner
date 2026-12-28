@@ -598,7 +598,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   a ribbon or bar raises it (other ribbons to 0.15) and opens a tooltip (`.sankey-tooltip`, one per `.chart-wrap`, remembering the SVG that showed it so only that SVG hides it: the
   upright phone's two SVGs share one wrap, and one's tap-outside handler must not hide the other's tooltip; filled with
   `textContent` only, as every label is: names are user text) with the label, `money()`, its share of the year's money, the
-  item's lines and a group's items; a tap's tooltip stays until a tap outside (the cash-flow chart's pattern). In the card the
+  item's lines and a group's items; a tap's tooltip stays until a tap outside (the cash-flow chart's pattern), and is placed across the screen from the finger, at the top, or at the
+  bottom when the finger is near there (`awayFromFinger`; the mouse's sits beside it). In the card the
   height is `clamp(60 + 16n, 300, 480)` (n: the busiest column's bands), the font 12 px, the gap `clamp(height * 0.035, 6, 14)`,
   the label room outside each outer column is its widest label's estimate plus 8 px, clamped to 110 px and the larger of 220 px
   and 16% of the width (`sankeyColumnXs` takes a number or `{ left, right }`); when the even spread leaves an inner gap too
