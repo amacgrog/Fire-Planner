@@ -8,7 +8,7 @@ Open [[Timeline]]. It is short, and it moves the answer more than almost anythin
 ## What to enter
 
 - **Starting age**: your age now, in whole years.
-- **Retirement age**: when you stop your main job. You can enter a half year, such as 60.5. The year you stop counts as a working year. On a new plan the slider says [[Not set]] until you move it, or press the button below it to take the age it rests on. Already retired? Use your age now.
+- **Retirement age**: when you stop your main job. You can enter a half year, such as 60.5. The year you stop counts as a working year. On a new plan the slider says [[Not set]] until you move it, or press the button below it to take the age it rests on. Already retired? Use your age now. With $0 of yearly pay, a new plan doesn't ask: it counts no paid work from now on. Add pay and it asks.
 - **Plan finances through age**: how long the money has to last.
 
 ## How long should the plan be?

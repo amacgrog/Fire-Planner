@@ -2,6 +2,7 @@
 
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
+import { bareName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 
   // Each column: its header, its value for row i (a number, a boolean or '' for blank) and whether it is money (the
@@ -99,5 +100,5 @@ import { state } from '../../../shared/core/store.js';
       bal('Investable assets', 'investable'),
       bal('Net assets', 'total'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'outlast-canada-annual-projection' };
+    return { rows: sim.rows, columns: columns.map((c) => ({ ...c, label: bareName(c.label, single) })), fileStem: 'outlast-canada-annual-projection' };
   }

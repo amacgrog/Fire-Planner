@@ -26,22 +26,32 @@ export const zeroItem = (group, label, id, more) => setupItem(group, label, id, 
 
 // Partner B is in the plan once the couple question is answered with a couple (a single person's plan keeps B's values).
 export const inPlan = (p, s, isOpen) => p === 'A' || (!isOpen('singlePerson') && !s.singlePerson);
-// One item per partner: `make(p)` gives the item without its partner's rule.
-export function perPartner(make) {
-  return PARTNERS.map((p) => ({ ...make(p), partner: p, applies: (s, isOpen) => inPlan(p, s, isOpen) }));
+// Whether partner `p` is paid now, or by an income change or a second job (an income stream from work) at any time: what the retirement age and the yearly saving are asked for. Both
+// planners work every contribution out from the saver's own main pay, and a job nobody is paid for only stands in for an employer's health
+// cover, so without pay the answers change nothing true. An unanswered pay still asks.
+export const everPaid = (p, s, isOpen) =>
+  isOpen('income' + p) || s['income' + p] > 0 ||
+  s.incomeChanges.some((row) => (s.singlePerson ? 'A' : row.owner) === p && !row.unemployed && row.amount > 0) ||
+  s.incomeSources.some((row) => (s.singlePerson ? 'A' : row.owner) === p && (row.kind === 'wages' || row.kind === 'self') && row.amount > 0);
+const paidPartner = (p, s, isOpen) => inPlan(p, s, isOpen) && everPaid(p, s, isOpen);
+// One item per partner: `make(p)` gives the item without its partner's rule, which is `rule(p, s, isOpen)`.
+export function perPartner(make, rule = inPlan) {
+  return PARTNERS.map((p) => ({ ...make(p), partner: p, applies: (s, isOpen) => rule(p, s, isOpen) }));
 }
 // A dollar amount or a percent per partner that takes "None": the state key is `key` + the partner.
-export const partnerZero = (group, label, id, key = id, more = () => ({})) => perPartner((p) => zeroItem(group, label, key + p, { id: id + p, ...more(p) }));
+export const partnerZero = (group, label, id, key = id, more = () => ({}), rule = inPlan) => perPartner((p) => zeroItem(group, label, key + p, { id: id + p, ...more(p) }), rule);
+// A yearly saving out of pay, asked of somebody who is paid.
+export const payZero = (label, id, key) => partnerZero('Yearly saving', label, id, key, undefined, paidPartner);
 
 // The same for a yearly saving with a second way to say it: "None" goes back to the share of the limit, at 0.
 export const saving = (label, id, key, by, more = () => ({})) =>
-  partnerZero('Yearly saving', label, id, key, (p) => ({ by: { mode: by.mode + p, kind: by.kind, key: by.key + p }, none: { [key + p]: 0, [by.mode + p]: 'limit' }, ...more(p) }));
+  partnerZero('Yearly saving', label, id, key, (p) => ({ by: { mode: by.mode + p, kind: by.kind, key: by.key + p }, none: { [key + p]: 0, [by.mode + p]: 'limit' }, ...more(p) }), paidPartner);
 
 export function householdItems() {
   return [
     setupItem('Household', 'One person or a couple', 'household', { keys: ['singlePerson'] }),
     ...perPartner((p) => setupItem('Household', 'Age', 'age' + p)),
-    ...perPartner((p) => setupItem('Work', 'Retirement age', 'retireAge' + p)),
+    ...perPartner((p) => setupItem('Work', 'Retirement age', 'retireAge' + p), paidPartner),
     ...partnerZero('Work', 'Yearly pay', 'income'),
     setupItem('Spending', 'Yearly spending', 'spending'),
   ];

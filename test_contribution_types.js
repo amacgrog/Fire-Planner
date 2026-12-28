@@ -20,6 +20,8 @@ const EARLY = {
       taxable: 10000, cash: 10000, healthcare: 1000, cppMonthlyA: 1000 },
   },
 };
+// A cheap first year, which the pay covers: a first year that falls short is told by the budget line above.
+const FIRST = { spendingTiers: [{ name: 'Now', amount: 12000, startAge: 34, endAge: 34, flat: false, followGrowth: true, growth: 0 }] };
 const PAYS = "you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.";
 
 async function contributionLine(browser, file) {
@@ -30,13 +32,14 @@ async function contributionLine(browser, file) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify({ state: { ...plan, ...patch }, mode: 'real' })]);
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify({ state: { ...plan, ...FIRST, ...patch }, mode: 'real' })]);
     await page.goto('file://' + path.resolve(__dirname, 'dist', file));
     await page.waitForFunction(() => typeof window.__test_flushRender === 'function' && window.__test_planVerdict() !== null);
     await page.evaluate(() => { window.__test_flushRender(); });
     const read = () => page.evaluate(() => {
       const el = document.getElementById('planVerdictContrib');
-      return { hidden: el.hidden, text: el.textContent, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+      const budget = document.getElementById('planVerdictBudget');
+      return { hidden: el.hidden, text: el.textContent, budget: budget.hidden ? null : budget.textContent, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth };
     });
     const line = await read();
     assert.strictEqual(line.wide, false, file + ': no horizontal scroll at 390');
@@ -64,15 +67,22 @@ async function contributionLine(browser, file) {
   assert.strictEqual((await at100.read()).text, at100.line.text, file + ': back after the scenario');
   await at100.close();
 
+  // When the first year falls short already, the budget line says so, and this one keeps only what that costs in penalties.
+  const short = await load({ ...high, spendingTiers: [] });
+  assert.match(short.line.budget, /^Your tax, costs and saving come to about \$[\d,]+ a year more than your (pay|income), and the plan takes it from your savings\./, file + ': the budget line');
+  if (us) assert.match(short.line.text, /^Early-withdrawal penalties from age \d+ to 59 come to about \$[\d.]+K\. Try lower contributions\.$/, file + ': the penalties alone');
+  else assert.deepStrictEqual([short.line.hidden, short.line.text], [true, ''], file + ': nothing left to say');
+  await short.close();
+
   // retiring soon leaves one such year, whose draw costs no penalty
-  const oneYear = await load({ ...high, retireAgeA: us ? 36 : 37 });
-  assert.strictEqual(oneYear.line.text, `At age ${us ? 35 : 36} ` + PAYS, file + ': one year, no penalty, no advice');
+  const oneYear = await load({ ...high, retireAgeA: us ? 37 : 39 });
+  assert.strictEqual(oneYear.line.text, `At age ${us ? 36 : 38} ` + PAYS, file + ': one year, no penalty, no advice');
   await oneYear.close();
 
   // near misses: contributions the pay covers, also with a one-time expense at 40 that savings pay for
   const roof = { lumpExpenses: [{ name: 'Roof', amount: 60000, age: 40, repeatEvery: 0, untilAge: 85, flat: false, followGrowth: true, growth: 3 }] };
   for (const patch of [low, { ...low, ...roof }]) {
-    const near = await load(patch);
+    const near = await load({ ...patch, spendingTiers: [] });
     if (patch.lumpExpenses) {
       const drew = await near.page.evaluate(() => { const r = window.fireProjectionRows.find((x) => x.age === 40); return r.lumpExpense > 1 && r.contributions > 1 && r.traditionalWithdrawn + r.rothWithdrawn > 1; });
       assert.strictEqual(drew, true, file + ': the expense is paid from the retirement accounts (the premise)');
@@ -110,7 +120,7 @@ async function untilRunOut(load, file) {
     };
   });
   // the money runs out while working; and the savings do, and the home pays from then on
-  for (const [name, patch, home] of [['the money runs out', {}, false], ['the home takes over', { tenure: 'own', homeValue: 400000 }, true]]) {
+  for (const [name, patch, home] of [['the money runs out', {}, false], ['the home takes over', { tenure: 'own', homeValue: 400000, spendingTiers: [{ ...FIRST.spendingTiers[0], amount: 1000 }] }, true]]) {
     const plan = await load({ ...high, spending: 45000, ...patch });
     const v = await read(plan.page), at = JSON.stringify(v);
     assert.strictEqual(v.paysAfter, true, `${file}: ${name}: later working years pay in and draw too (the premise): ${at}`);

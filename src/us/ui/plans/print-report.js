@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { bareName } from '../../../shared/core/format/partner-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
@@ -44,7 +45,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
         ['Partner A HSA', state.hsaEnabled ? state.hsaBalanceA : 0],
         ['Partner B HSA', state.hsaEnabled ? b(state.hsaBalanceB) : 0],
       ];
-    const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
+    const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${bareName(k, state.singlePerson)}`, money(v)]);
     return held.length ? held : [['Balances today', 'None entered']];
   }
   // The report's Social Security amount row (SS claiming optimizer PR 1): none while every amount is entered as paid at the start

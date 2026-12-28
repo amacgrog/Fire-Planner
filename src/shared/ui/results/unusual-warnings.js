@@ -1,6 +1,7 @@
 // The unusual-assumption warnings
 
 import { unusualAssumptionImpact, computeUnusualAssumptions, UNUSUAL_RANGES } from '../../core/inputs/estimates.js';
+import { ownName } from '../../core/format/partner-text.js';
 import { applyEdit } from '../../core/edits.js';
 import { mode, state } from '../../core/store.js';
 import { fieldName } from '../inputs/field-edit.js';
@@ -9,6 +10,7 @@ import { switchToDashboardTab } from '../layout/mobile-view.js';
 import { revealField } from '../inputs/reveal-field.js';
 import { render } from '#country/ui/seam-render';
 
+  const nameOf = (item) => ownName(item.label, state.singlePerson);
   // The warning's ✓ dismisses it and, as it always did (the button also has the estimate badge's class), confirms the estimate too:
   // both in one undo entry.
   function dismissUnusualAssumption(id, name) {
@@ -46,7 +48,7 @@ import { render } from '#country/ui/seam-render';
     if (unusualToastArmed && newlyFlagged.length) {
       document.getElementById('unusualToastText').textContent =
         newlyFlagged.length === 1
-          ? `"${newlyFlagged[0].label}" looks unusual`
+          ? `"${nameOf(newlyFlagged[0])}" looks unusual`
           : `${newlyFlagged.length} assumptions look unusual`;
       toast.hidden = false;
       clearTimeout(unusualToastTimer);
@@ -79,10 +81,10 @@ import { render } from '#country/ui/seam-render';
     listEl.innerHTML = flagged
       .map((item) => {
         if (item.check)
-          return `<li><button type="button" class="unusual-jump" data-field="${item.id}"><b>${item.label}</b></button> — ${item.message()}<button type="button" class="estimate-dismiss unusual-dismiss" data-field="${item.id}" aria-label="This is intentional, stop flagging it" title="This is intentional — stop flagging it">✓</button></li>`;
+          return `<li><button type="button" class="unusual-jump" data-field="${item.id}"><b>${nameOf(item)}</b></button> — ${item.message()}<button type="button" class="estimate-dismiss unusual-dismiss" data-field="${item.id}" aria-label="This is intentional, stop flagging it" title="This is intentional — stop flagging it">✓</button></li>`;
         const v = state[item.id];
         const impact = unusualAssumptionImpact(item, selected, state, mode);
-        return `<li><button type="button" class="unusual-jump" data-field="${item.id}"><b>${item.label}</b>: ${v}${item.unit}</button> <span style="color:var(--hint)">(typical ${item.min}–${item.max}${item.unit})</span> — using a typical value ${impact}.<button type="button" class="estimate-dismiss unusual-dismiss" data-field="${item.id}" aria-label="This is intentional, stop flagging it" title="This is intentional — stop flagging it">✓</button></li>`;
+        return `<li><button type="button" class="unusual-jump" data-field="${item.id}"><b>${nameOf(item)}</b>: ${v}${item.unit}</button> <span style="color:var(--hint)">(typical ${item.min}–${item.max}${item.unit})</span> — using a typical value ${impact}.<button type="button" class="estimate-dismiss unusual-dismiss" data-field="${item.id}" aria-label="This is intentional, stop flagging it" title="This is intentional — stop flagging it">✓</button></li>`;
       })
       .join('');
     syncUnusualToast(flagged);

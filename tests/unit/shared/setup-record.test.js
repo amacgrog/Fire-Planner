@@ -428,4 +428,63 @@ describe('the setup record', () => {
     const { setupRecord, ...old } = s;
     expect(t.pensionLeftOutFor(old)).toBe(null);
   });
+
+  it('nobody without pay is asked for a retirement age or yearly saving, until pay is given', async () => {
+    const t = await setup();
+    const saving = t.us ? ['saving401k', 'savingIra'] : ['savingRrsp', 'savingTfsa'];
+    const asked = (s, p) => ['retireAge', ...saving].map((id) => t.needed(s).includes(id + p));
+    const s = t.start();
+    t.type(s, { singlePerson: false, ageA: 40, ageB: 38, incomeA: 85000 });
+    expect([asked(s, 'A'), asked(s, 'B')]).toStrictEqual([[true, true, true], [true, true, true]]);
+    t.type(s, { incomeB: 0 });
+    expect([asked(s, 'A'), asked(s, 'B')]).toStrictEqual([[true, true, true], [false, false, false]]);
+    // No paid work: the age now, which follows an age corrected later; the other partner's stays.
+    expect([s.retireAgeA, s.retireAgeB]).toStrictEqual([t.defaults.retireAgeA, 38]);
+    t.type(s, { ageB: 36 });
+    expect(s.retireAgeB).toBe(36);
+    // Pay brings the questions back, and the resting age.
+    t.type(s, { incomeB: 30000 });
+    expect(asked(s, 'B')).toStrictEqual([true, true, true]);
+    expect(s.retireAgeB).toBe(t.defaults.retireAgeB);
+    // An answer given stands, with and without pay.
+    t.type(s, { retireAgeB: 62 });
+    t.type(s, { incomeB: 0 });
+    expect(s.retireAgeB).toBe(62);
+    expect(t.isOpenKey(s, 'retireAgeB')).toBe(false);
+  });
+
+  it('a job that starts later is pay too; no pay and a single person\'s other partner are not', async () => {
+    const t = await setup();
+    const s = t.start();
+    const change = (owner, more = {}) => [{ owner, startAge: 45, endAge: 55, amount: 30000, unemployed: false, ...more }];
+    t.type(s, { singlePerson: false, ageA: 40, ageB: 38, incomeA: 0, incomeB: 0 });
+    const asks = () => ['A', 'B'].map((p) => t.needed(s).includes('retireAge' + p));
+    expect(asks()).toStrictEqual([false, false]);
+    t.type(s, { incomeChanges: change('B') });
+    expect(asks()).toStrictEqual([false, true]);
+    t.type(s, { incomeChanges: change('B', { unemployed: true, amount: 0 }) });
+    expect(asks()).toStrictEqual([false, false]);
+    // A second job; rent is not one.
+    const job = (kind) => [{ name: 'Job', owner: 'B', kind, amount: 30000, startAge: 38, endAge: 50, taxablePct: 100 }];
+    t.type(s, { incomeChanges: [], incomeSources: job('wages') });
+    expect(asks()).toStrictEqual([false, true]);
+    t.type(s, { incomeSources: job('other') });
+    expect(asks()).toStrictEqual([false, false]);
+    // One person: every row is theirs, as the engine reads it.
+    t.type(s, { singlePerson: true, incomeChanges: change('B') });
+    expect(asks()).toStrictEqual([true, false]);
+  });
+
+  it('a plan saved without pay and without a retirement age rests at the age now when it is loaded', async () => {
+    const t = await setup();
+    const s = t.answered({ singlePerson: true, ageA: 40, incomeA: 0, retireAgeA: 55 });
+    t.reopenKeys(s, ['retireAgeA']);
+    s.retireAgeA = 55;
+    t.reopenUnread(s, structuredClone(s), []);
+    expect([s.retireAgeA, t.isReady(s)]).toStrictEqual([40, true]);
+    // answered: as saved
+    const said = t.answered({ singlePerson: true, ageA: 40, incomeA: 0, retireAgeA: 55 });
+    t.reopenUnread(said, structuredClone(said), []);
+    expect(said.retireAgeA).toBe(55);
+  });
 });
