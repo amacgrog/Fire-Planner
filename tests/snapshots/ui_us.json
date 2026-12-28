@@ -295,24 +295,24 @@
  },
  "surfaces": {
   "std default": {
-   "textHash": "8ccc9efda64df172",
-   "textLength": 38883,
+   "textHash": "55be094fd8dab7d2",
+   "textLength": 38895,
    "projectionHash": "0a223a893fd2cca3",
    "rowsHash": "e1e474f07e84f5ac",
    "histSuccess": "92%",
    "errors": []
   },
   "std R": {
-   "textHash": "3cf8598ae0bb629d",
-   "textLength": 37606,
+   "textHash": "f4a032e3933236bf",
+   "textLength": 37618,
    "projectionHash": "0abfd70c648c850a",
    "rowsHash": "bb59b62d984a87ef",
    "histSuccess": "96%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "38f2d342ea3c0a9f",
-   "textLength": 40087,
+   "textHash": "6487dcf6fe4d0a49",
+   "textLength": 40099,
    "projectionHash": "ab96e12bd84a998f",
    "rowsHash": "e890ec38b9ba469b",
    "histSuccess": "92%",
@@ -335,11 +335,9 @@
     "acaEnhancedField",
     "medicaidWhenEligibleField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e29a21b683b2",
-   "reloadDomHash": "e29a21b683b2",
+   "hiddenNowHidden": [],
+   "domHash": "82637d0cb99b",
+   "reloadDomHash": "82637d0cb99b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -356,11 +354,9 @@
     "acaEnhanced"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1bd19b05c12d",
-   "reloadDomHash": "1bd19b05c12d",
+   "hiddenNowHidden": [],
+   "domHash": "ee757f6e31db",
+   "reloadDomHash": "ee757f6e31db",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -378,11 +374,9 @@
     "wizardAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "96679ada191e",
-   "reloadDomHash": "96679ada191e",
+   "hiddenNowHidden": [],
+   "domHash": "ce4eda486ef8",
+   "reloadDomHash": "ce4eda486ef8",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -400,11 +394,9 @@
     "wizardAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "534f68764f02",
-   "reloadDomHash": "534f68764f02",
+   "hiddenNowHidden": [],
+   "domHash": "73fd5e6570ec",
+   "reloadDomHash": "73fd5e6570ec",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -421,11 +413,9 @@
     "basisRatio"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "50887ff1f5fc",
-   "reloadDomHash": "50887ff1f5fc",
+   "hiddenNowHidden": [],
+   "domHash": "f365cf8e9b34",
+   "reloadDomHash": "f365cf8e9b34",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -442,11 +432,9 @@
     "bondBuyYears"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a040faad73bb",
-   "reloadDomHash": "a040faad73bb",
+   "hiddenNowHidden": [],
+   "domHash": "745a1510ca03",
+   "reloadDomHash": "745a1510ca03",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -463,11 +451,9 @@
     "bondCapPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0d588c0ba632",
-   "reloadDomHash": "0d588c0ba632",
+   "hiddenNowHidden": [],
+   "domHash": "dae802e78e45",
+   "reloadDomHash": "dae802e78e45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -484,11 +470,9 @@
     "bondDrawdownPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "68b9a9de9f83",
-   "reloadDomHash": "68b9a9de9f83",
+   "hiddenNowHidden": [],
+   "domHash": "38f6c5f38f9a",
+   "reloadDomHash": "38f6c5f38f9a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -505,11 +489,9 @@
     "bondGlideYears"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "abe3cd97a5c3",
-   "reloadDomHash": "abe3cd97a5c3",
+   "hiddenNowHidden": [],
+   "domHash": "49a725aa0588",
+   "reloadDomHash": "49a725aa0588",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -526,11 +508,9 @@
     "bondNowRothPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5d9be44a4fe7",
-   "reloadDomHash": "5d9be44a4fe7",
+   "hiddenNowHidden": [],
+   "domHash": "a0b8865840bb",
+   "reloadDomHash": "a0b8865840bb",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -547,11 +527,9 @@
     "bondNowTaxablePct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "01cb8f1ec9a5",
-   "reloadDomHash": "01cb8f1ec9a5",
+   "hiddenNowHidden": [],
+   "domHash": "ee812f7b7574",
+   "reloadDomHash": "ee812f7b7574",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -568,11 +546,9 @@
     "bondNowTradPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "da782221078c",
-   "reloadDomHash": "da782221078c",
+   "hiddenNowHidden": [],
+   "domHash": "e2d9774f801c",
+   "reloadDomHash": "e2d9774f801c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -589,11 +565,9 @@
     "bondReturn"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "225932aae272",
-   "reloadDomHash": "225932aae272",
+   "hiddenNowHidden": [],
+   "domHash": "fd9a9edf549d",
+   "reloadDomHash": "fd9a9edf549d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -610,11 +584,9 @@
     "bondTradPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1f540e271037",
-   "reloadDomHash": "1f540e271037",
+   "hiddenNowHidden": [],
+   "domHash": "d15b1eadce6e",
+   "reloadDomHash": "d15b1eadce6e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -631,11 +603,9 @@
     "bondYears"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d5e768ccb236",
-   "reloadDomHash": "d5e768ccb236",
+   "hiddenNowHidden": [],
+   "domHash": "9a2dec66c172",
+   "reloadDomHash": "9a2dec66c172",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -654,11 +624,9 @@
    "hiddenNowVisible": [
     "bridgeShortNote"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "cac722283d5b",
-   "reloadDomHash": "cac722283d5b",
+   "hiddenNowHidden": [],
+   "domHash": "784ec22f5b01",
+   "reloadDomHash": "784ec22f5b01",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -675,12 +643,10 @@
     "buyAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "af92f488b6a3",
-   "reloadDomHash": "af92f488b6a3",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "bfd305d7d0d0",
+   "reloadDomHash": "b06aa0689ceb",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -696,11 +662,9 @@
     "buyClosingPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ac86e4734421",
-   "reloadDomHash": "ac86e4734421",
+   "hiddenNowHidden": [],
+   "domHash": "8e88ba7df471",
+   "reloadDomHash": "8e88ba7df471",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -717,11 +681,9 @@
     "buyDownPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e37bb0824a7c",
-   "reloadDomHash": "e37bb0824a7c",
+   "hiddenNowHidden": [],
+   "domHash": "d91fe921aa8d",
+   "reloadDomHash": "d91fe921aa8d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -738,11 +700,9 @@
     "buyExtraPrincipal"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "781ce931361a",
-   "reloadDomHash": "781ce931361a",
+   "hiddenNowHidden": [],
+   "domHash": "2e03d89811d1",
+   "reloadDomHash": "2e03d89811d1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -759,11 +719,9 @@
     "buyMonth"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c68beacfbd59",
-   "reloadDomHash": "c68beacfbd59",
+   "hiddenNowHidden": [],
+   "domHash": "225c2f3f5ec9",
+   "reloadDomHash": "225c2f3f5ec9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -780,11 +738,9 @@
     "buyTerm"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "28a82f480c5c",
-   "reloadDomHash": "28a82f480c5c",
+   "hiddenNowHidden": [],
+   "domHash": "2a401f07d522",
+   "reloadDomHash": "2a401f07d522",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -801,11 +757,9 @@
     "cash"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "b5a8858b4928",
-   "reloadDomHash": "945fbb0d876f",
+   "hiddenNowHidden": [],
+   "domHash": "80edda7be11e",
+   "reloadDomHash": "1ac19f4617df",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -822,11 +776,9 @@
     "cashReserve"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f54f08846e28",
-   "reloadDomHash": "f54f08846e28",
+   "hiddenNowHidden": [],
+   "domHash": "14ccb70dfc74",
+   "reloadDomHash": "14ccb70dfc74",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -843,11 +795,9 @@
     "catchupPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "dee60239d1ca",
-   "reloadDomHash": "dee60239d1ca",
+   "hiddenNowHidden": [],
+   "domHash": "c72f98a9e3d7",
+   "reloadDomHash": "c72f98a9e3d7",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -864,11 +814,9 @@
     "catchupPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "65509a2567f0",
-   "reloadDomHash": "65509a2567f0",
+   "hiddenNowHidden": [],
+   "domHash": "461527f0e0ec",
+   "reloadDomHash": "461527f0e0ec",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -885,11 +833,9 @@
     "cliffGuardEnabled"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "28b4788b7177",
-   "reloadDomHash": "28b4788b7177",
+   "hiddenNowHidden": [],
+   "domHash": "eb72f786a92b",
+   "reloadDomHash": "eb72f786a92b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -906,11 +852,9 @@
     "dividendYield"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f4be98170c48",
-   "reloadDomHash": "f4be98170c48",
+   "hiddenNowHidden": [],
+   "domHash": "48f62e243f93",
+   "reloadDomHash": "48f62e243f93",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -927,11 +871,9 @@
     "employerCoversSpouseA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "df17a57875c9",
-   "reloadDomHash": "df17a57875c9",
+   "hiddenNowHidden": [],
+   "domHash": "6b467eea30af",
+   "reloadDomHash": "6b467eea30af",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -948,11 +890,9 @@
     "employerCoversSpouseB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ad5de52d1cbb",
-   "reloadDomHash": "ad5de52d1cbb",
+   "hiddenNowHidden": [],
+   "domHash": "c21850cd89bb",
+   "reloadDomHash": "c21850cd89bb",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -969,11 +909,9 @@
     "extraPrincipal"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f117dab597e7",
-   "reloadDomHash": "f117dab597e7",
+   "hiddenNowHidden": [],
+   "domHash": "b1f66d742b3a",
+   "reloadDomHash": "b1f66d742b3a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -990,11 +928,9 @@
     "fedRateChangeGains"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5bc439620e4d",
-   "reloadDomHash": "5bc439620e4d",
+   "hiddenNowHidden": [],
+   "domHash": "940215b7b494",
+   "reloadDomHash": "940215b7b494",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1011,11 +947,9 @@
     "fedRateChangePct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7fe86841f4d9",
-   "reloadDomHash": "7fe86841f4d9",
+   "hiddenNowHidden": [],
+   "domHash": "214404d5c2d0",
+   "reloadDomHash": "214404d5c2d0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1032,11 +966,9 @@
     "fedRateChangeYear"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f4b4f43abfaa",
-   "reloadDomHash": "f4b4f43abfaa",
+   "hiddenNowHidden": [],
+   "domHash": "5e36ac7c3d13",
+   "reloadDomHash": "5e36ac7c3d13",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1057,11 +989,9 @@
     "movesCard",
     "planVerdictGauge"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "4470c2c82477",
-   "reloadDomHash": "4470c2c82477",
+   "hiddenNowHidden": [],
+   "domHash": "d5cd5860f11b",
+   "reloadDomHash": "d5cd5860f11b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1082,11 +1012,9 @@
     "planVerdictContrib",
     "planVerdictGauge"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2b0c5a302b5f",
-   "reloadDomHash": "2b0c5a302b5f",
+   "hiddenNowHidden": [],
+   "domHash": "873490635262",
+   "reloadDomHash": "873490635262",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1107,11 +1035,9 @@
     "planVerdictContrib",
     "planVerdictGauge"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2c1d63c12093",
-   "reloadDomHash": "2c1d63c12093",
+   "hiddenNowHidden": [],
+   "domHash": "dc124c258625",
+   "reloadDomHash": "dc124c258625",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1128,11 +1054,9 @@
     "healthcare"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2f81ed0e7858",
-   "reloadDomHash": "677102b0633d",
+   "hiddenNowHidden": [],
+   "domHash": "47a970950f2b",
+   "reloadDomHash": "49b21c682198",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1154,11 +1078,9 @@
     "planOptimizerHeirsNote",
     "rothOptimizerHeirsNote"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "51c5f74af8b2",
-   "reloadDomHash": "51c5f74af8b2",
+   "hiddenNowHidden": [],
+   "domHash": "42841f44654b",
+   "reloadDomHash": "42841f44654b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1175,11 +1097,9 @@
     "heirsTaxPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7de2ec1ffceb",
-   "reloadDomHash": "7de2ec1ffceb",
+   "hiddenNowHidden": [],
+   "domHash": "495e5540eee9",
+   "reloadDomHash": "495e5540eee9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1196,11 +1116,9 @@
     "homeGrowth"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "23d05af112d6",
-   "reloadDomHash": "23d05af112d6",
+   "hiddenNowHidden": [],
+   "domHash": "33dd4d10f1a0",
+   "reloadDomHash": "33dd4d10f1a0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1220,11 +1138,9 @@
     "movesCard",
     "planVerdictGauge"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "31e4d4f8d717",
-   "reloadDomHash": "3908b55910d6",
+   "hiddenNowHidden": [],
+   "domHash": "6214d3f2da7d",
+   "reloadDomHash": "b7aeaeda2e5c",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1241,11 +1157,9 @@
     "homeInsuranceGrowth"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9df479f35dff",
-   "reloadDomHash": "9df479f35dff",
+   "hiddenNowHidden": [],
+   "domHash": "46a15efb75ff",
+   "reloadDomHash": "46a15efb75ff",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1262,11 +1176,9 @@
     "homeValue"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0b2fb98bffed",
-   "reloadDomHash": "a1cd1155aab8",
+   "hiddenNowHidden": [],
+   "domHash": "b05e4b58182d",
+   "reloadDomHash": "6582a66534ee",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1283,11 +1195,9 @@
     "hsaBalanceA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "29adbfb43070",
-   "reloadDomHash": "29adbfb43070",
+   "hiddenNowHidden": [],
+   "domHash": "db3a690e8a8b",
+   "reloadDomHash": "db3a690e8a8b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1304,11 +1214,9 @@
     "hsaBalanceB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "13d4746e16d3",
-   "reloadDomHash": "13d4746e16d3",
+   "hiddenNowHidden": [],
+   "domHash": "770a7145a447",
+   "reloadDomHash": "770a7145a447",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1325,11 +1233,9 @@
     "hsaContribA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "fb71a1e820f4",
-   "reloadDomHash": "fb71a1e820f4",
+   "hiddenNowHidden": [],
+   "domHash": "50f36601e86b",
+   "reloadDomHash": "50f36601e86b",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1346,11 +1252,9 @@
     "hsaContribB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "6b3878fc97ea",
-   "reloadDomHash": "6b3878fc97ea",
+   "hiddenNowHidden": [],
+   "domHash": "db37218ef33f",
+   "reloadDomHash": "db37218ef33f",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1367,11 +1271,9 @@
     "hsaCoverage"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d79b639842ad",
-   "reloadDomHash": "d79b639842ad",
+   "hiddenNowHidden": [],
+   "domHash": "22ac82f8f0b4",
+   "reloadDomHash": "22ac82f8f0b4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1388,11 +1290,9 @@
     "hsaEmployerA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "05deb6a39201",
-   "reloadDomHash": "05deb6a39201",
+   "hiddenNowHidden": [],
+   "domHash": "1a724886a716",
+   "reloadDomHash": "1a724886a716",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1409,11 +1309,9 @@
     "hsaEmployerB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0dbaf4a42728",
-   "reloadDomHash": "0dbaf4a42728",
+   "hiddenNowHidden": [],
+   "domHash": "884eea0f47b6",
+   "reloadDomHash": "884eea0f47b6",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1432,11 +1330,9 @@
    "hiddenNowVisible": [
     "hsaFields"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "4ff007e59d36",
-   "reloadDomHash": "4ff007e59d36",
+   "hiddenNowHidden": [],
+   "domHash": "a181e3a7694c",
+   "reloadDomHash": "a181e3a7694c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1453,11 +1349,9 @@
     "hsaUse"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "6d05b4c6fdf2",
-   "reloadDomHash": "6d05b4c6fdf2",
+   "hiddenNowHidden": [],
+   "domHash": "3c6568be7158",
+   "reloadDomHash": "3c6568be7158",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1474,11 +1368,9 @@
     "hysaRate"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c04eecb364d5",
-   "reloadDomHash": "c04eecb364d5",
+   "hiddenNowHidden": [],
+   "domHash": "560439bb7d7e",
+   "reloadDomHash": "560439bb7d7e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1495,11 +1387,9 @@
     "incomeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "10faaea55791",
-   "reloadDomHash": "5b3c8eb73724",
+   "hiddenNowHidden": [],
+   "domHash": "12c165bf4ee0",
+   "reloadDomHash": "3213c36687e1",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1516,11 +1406,9 @@
     "incomeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ad9b67a2ab1a",
-   "reloadDomHash": "0d4060c12291",
+   "hiddenNowHidden": [],
+   "domHash": "9a7ce2c7c1a5",
+   "reloadDomHash": "58f1cf4b8d52",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1537,11 +1425,9 @@
     "incomeGrowth"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e13f999f4cc8",
-   "reloadDomHash": "e13f999f4cc8",
+   "hiddenNowHidden": [],
+   "domHash": "70a2ae836139",
+   "reloadDomHash": "70a2ae836139",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1560,11 +1446,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "3862732bb3ab",
-   "reloadDomHash": "3862732bb3ab",
+   "hiddenNowHidden": [],
+   "domHash": "be8519501913",
+   "reloadDomHash": "be8519501913",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1581,11 +1465,9 @@
     "iraBackdoorA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e71ffaecc9e8",
-   "reloadDomHash": "e71ffaecc9e8",
+   "hiddenNowHidden": [],
+   "domHash": "a704099524fd",
+   "reloadDomHash": "a704099524fd",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1602,11 +1484,9 @@
     "iraBackdoorB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "b2f59e48dc57",
-   "reloadDomHash": "b2f59e48dc57",
+   "hiddenNowHidden": [],
+   "domHash": "dc53c6603954",
+   "reloadDomHash": "dc53c6603954",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1623,12 +1503,10 @@
     "iraPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "09731d5052c8",
-   "reloadDomHash": "09731d5052c8",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "ab021850d669",
+   "reloadDomHash": "d2d3b9946abe",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -1644,12 +1522,10 @@
     "iraPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1cc26a49b1f3",
-   "reloadDomHash": "1cc26a49b1f3",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "2d163aef6746",
+   "reloadDomHash": "348aa3035d6b",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -1665,11 +1541,9 @@
     "irmaaMagiPrior1"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "cc4cc28dc21a",
-   "reloadDomHash": "cc4cc28dc21a",
+   "hiddenNowHidden": [],
+   "domHash": "0e6a1e8e3f86",
+   "reloadDomHash": "0e6a1e8e3f86",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1686,11 +1560,9 @@
     "irmaaMagiPrior2"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e834b0dd4bdb",
-   "reloadDomHash": "e834b0dd4bdb",
+   "hiddenNowHidden": [],
+   "domHash": "1ab01c5e523f",
+   "reloadDomHash": "1ab01c5e523f",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1709,11 +1581,9 @@
    "hiddenNowVisible": [
     "irmaaPriorFields"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5bd729f2557a",
-   "reloadDomHash": "5bd729f2557a",
+   "hiddenNowHidden": [],
+   "domHash": "94aadc234b45",
+   "reloadDomHash": "94aadc234b45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1730,12 +1600,10 @@
     "k401PctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c37586d10c00",
-   "reloadDomHash": "c37586d10c00",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "1131079f72ed",
+   "reloadDomHash": "556c002140b0",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -1751,12 +1619,10 @@
     "k401PctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8481f87773e0",
-   "reloadDomHash": "8481f87773e0",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "25ddf72dbe4f",
+   "reloadDomHash": "5ed0b60fb8d1",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -1775,11 +1641,9 @@
     "unusualAssumptionsBanner",
     "unusualToast"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7218a4ee4a1e",
-   "reloadDomHash": "c47a2c9ffa7f",
+   "hiddenNowHidden": [],
+   "domHash": "8ae319c7edb4",
+   "reloadDomHash": "545677bc2776",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1799,11 +1663,9 @@
     "unusualAssumptionsBanner",
     "unusualToast"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d3cd4073e637",
-   "reloadDomHash": "683a9f66d396",
+   "hiddenNowHidden": [],
+   "domHash": "fc5bffe6e7a4",
+   "reloadDomHash": "225e64c71353",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1816,8 +1678,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "43844870cbf6",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "7014656ddeb0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1834,11 +1696,9 @@
     "ltcAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "89672d8e2932",
-   "reloadDomHash": "89672d8e2932",
+   "hiddenNowHidden": [],
+   "domHash": "5932c433329c",
+   "reloadDomHash": "5932c433329c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1855,11 +1715,9 @@
     "ltcAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "35c4214cc81c",
-   "reloadDomHash": "35c4214cc81c",
+   "hiddenNowHidden": [],
+   "domHash": "003a24aa31d6",
+   "reloadDomHash": "003a24aa31d6",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1879,11 +1737,9 @@
     "ltcFields",
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "99f24c996fea",
-   "reloadDomHash": "99f24c996fea",
+   "hiddenNowHidden": [],
+   "domHash": "aa6b82f382e4",
+   "reloadDomHash": "aa6b82f382e4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1900,11 +1756,9 @@
     "ltcYearlyA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5a2ee4702727",
-   "reloadDomHash": "5a2ee4702727",
+   "hiddenNowHidden": [],
+   "domHash": "34b874743f1d",
+   "reloadDomHash": "34b874743f1d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1921,11 +1775,9 @@
     "ltcYearlyB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7effdc0d5e37",
-   "reloadDomHash": "7effdc0d5e37",
+   "hiddenNowHidden": [],
+   "domHash": "cc2733044f77",
+   "reloadDomHash": "cc2733044f77",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1942,11 +1794,9 @@
     "maintenance"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a18c03add8bc",
-   "reloadDomHash": "54454164fefe",
+   "hiddenNowHidden": [],
+   "domHash": "421deaf51c5b",
+   "reloadDomHash": "6430e9ee19c2",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1963,11 +1813,9 @@
     "marriageAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7bf79c377be4",
-   "reloadDomHash": "7bf79c377be4",
+   "hiddenNowHidden": [],
+   "domHash": "9b7768189ea4",
+   "reloadDomHash": "9b7768189ea4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -1986,11 +1834,9 @@
    "hiddenNowVisible": [
     "marriageAgeField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1e249fffa8fa",
-   "reloadDomHash": "1e249fffa8fa",
+   "hiddenNowHidden": [],
+   "domHash": "5e1563290c67",
+   "reloadDomHash": "5e1563290c67",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2007,12 +1853,10 @@
     "matchA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c2c7c63933fc",
-   "reloadDomHash": "c2c7c63933fc",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "11710bb86a2a",
+   "reloadDomHash": "1d2209a658df",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -2028,12 +1872,10 @@
     "matchB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9a85dd6bc2e5",
-   "reloadDomHash": "9a85dd6bc2e5",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "7ce631a2d63c",
+   "reloadDomHash": "b9ad61367d08",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -2049,11 +1891,9 @@
     "medicaidWhenEligible"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "3c2e9224362f",
-   "reloadDomHash": "3c2e9224362f",
+   "hiddenNowHidden": [],
+   "domHash": "8fdfe0cf24c7",
+   "reloadDomHash": "8fdfe0cf24c7",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2072,12 +1912,10 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c1a83fded2e7",
-   "reloadDomHash": "c1a83fded2e7",
-   "reloadMatchesLive": true,
+   "hiddenNowHidden": [],
+   "domHash": "e29763cd0b36",
+   "reloadDomHash": "d51e29092564",
+   "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -2093,11 +1931,9 @@
     "medicalInflation"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "59283c958362",
-   "reloadDomHash": "59283c958362",
+   "hiddenNowHidden": [],
+   "domHash": "0adacdba3c86",
+   "reloadDomHash": "0adacdba3c86",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2114,11 +1950,9 @@
     "medicareYearly"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8ad4575340e0",
-   "reloadDomHash": "12044ddd251e",
+   "hiddenNowHidden": [],
+   "domHash": "e25a1241975f",
+   "reloadDomHash": "99e783c0e6c1",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2139,11 +1973,9 @@
     "megaBField",
     "planVerdictContrib"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "28a0ec01eb60",
-   "reloadDomHash": "28a0ec01eb60",
+   "hiddenNowHidden": [],
+   "domHash": "398e440d0a62",
+   "reloadDomHash": "398e440d0a62",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2160,11 +1992,9 @@
     "megaPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "36881a978b68",
-   "reloadDomHash": "36881a978b68",
+   "hiddenNowHidden": [],
+   "domHash": "3ec49f13f4f3",
+   "reloadDomHash": "3ec49f13f4f3",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2181,11 +2011,9 @@
     "megaPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5cdd7e72028b",
-   "reloadDomHash": "5cdd7e72028b",
+   "hiddenNowHidden": [],
+   "domHash": "86a75df93251",
+   "reloadDomHash": "86a75df93251",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2202,11 +2030,9 @@
     "mortgage"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "3751c624508a",
-   "reloadDomHash": "f9fadd9f8ebc",
+   "hiddenNowHidden": [],
+   "domHash": "9a7089cafeea",
+   "reloadDomHash": "468bd5a6c2be",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2223,11 +2049,9 @@
     "mortgagePrincipal"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8bc64457c774",
-   "reloadDomHash": "8294a7a133ca",
+   "hiddenNowHidden": [],
+   "domHash": "7b2eddb32f7d",
+   "reloadDomHash": "6aae60f05e0d",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2244,11 +2068,9 @@
     "mortgageRate"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "87f5ef933533",
-   "reloadDomHash": "ab4fdb791adb",
+   "hiddenNowHidden": [],
+   "domHash": "6d7df2055c05",
+   "reloadDomHash": "b7447bf7c88d",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2265,11 +2087,9 @@
     "mortgageYears"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "e1bda2cc2879",
-   "reloadDomHash": "721e1b05deda",
+   "hiddenNowHidden": [],
+   "domHash": "e799ccac2dcb",
+   "reloadDomHash": "a4b472761527",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2282,8 +2102,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "413716408a8e",
-   "reloadDomHash": "413716408a8e",
+   "domHash": "0fbce04c24bb",
+   "reloadDomHash": "0fbce04c24bb",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2296,8 +2116,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "e11e89e093c0",
-   "reloadDomHash": "e11e89e093c0",
+   "domHash": "521c82b31de6",
+   "reloadDomHash": "521c82b31de6",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2310,8 +2130,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "0b3d021eb1a4",
-   "reloadDomHash": "0b3d021eb1a4",
+   "domHash": "386cb84bb122",
+   "reloadDomHash": "386cb84bb122",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2324,8 +2144,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "f407ef1c7363",
-   "reloadDomHash": "f407ef1c7363",
+   "domHash": "a9930bf80967",
+   "reloadDomHash": "a9930bf80967",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2338,8 +2158,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "44ba185dd5c2",
-   "reloadDomHash": "44ba185dd5c2",
+   "domHash": "f91222491739",
+   "reloadDomHash": "f91222491739",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2352,8 +2172,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "9092bbe1333a",
-   "reloadDomHash": "9092bbe1333a",
+   "domHash": "9a6df26dea96",
+   "reloadDomHash": "9a6df26dea96",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2366,8 +2186,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "2578adfeddb5",
-   "reloadDomHash": "2578adfeddb5",
+   "domHash": "99ba478c1cb4",
+   "reloadDomHash": "99ba478c1cb4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2380,8 +2200,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "e7bf8f674079",
-   "reloadDomHash": "e7bf8f674079",
+   "domHash": "cfd064ee6310",
+   "reloadDomHash": "cfd064ee6310",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2397,8 +2217,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "b11344630d72",
-   "reloadDomHash": "b11344630d72",
+   "domHash": "c77159a1a709",
+   "reloadDomHash": "c77159a1a709",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2411,8 +2231,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "3278839f7c6a",
-   "reloadDomHash": "3278839f7c6a",
+   "domHash": "e26a07ad4f3e",
+   "reloadDomHash": "e26a07ad4f3e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2425,8 +2245,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "00cdeedde28a",
-   "reloadDomHash": "00cdeedde28a",
+   "domHash": "4da0059494e1",
+   "reloadDomHash": "4da0059494e1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2439,8 +2259,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "bb8fedbe3f79",
-   "reloadDomHash": "bb8fedbe3f79",
+   "domHash": "a33cd4809e51",
+   "reloadDomHash": "a33cd4809e51",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2453,8 +2273,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "92e0586c5a8e",
-   "reloadDomHash": "92e0586c5a8e",
+   "domHash": "e4bfeb8300ca",
+   "reloadDomHash": "e4bfeb8300ca",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2467,8 +2287,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "1ab45d8af03c",
-   "reloadDomHash": "1ab45d8af03c",
+   "domHash": "dc36c4ed5cd1",
+   "reloadDomHash": "dc36c4ed5cd1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2481,8 +2301,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "d8967e5486f5",
-   "reloadDomHash": "d8967e5486f5",
+   "domHash": "a39ba40ff327",
+   "reloadDomHash": "a39ba40ff327",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2495,8 +2315,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "7dfa92d1f16b",
-   "reloadDomHash": "7dfa92d1f16b",
+   "domHash": "3c239492eb46",
+   "reloadDomHash": "3c239492eb46",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2513,11 +2333,9 @@
     "payFrequency"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "3f9cc13109a4",
-   "reloadDomHash": "3f9cc13109a4",
+   "hiddenNowHidden": [],
+   "domHash": "b88c80a5475a",
+   "reloadDomHash": "b88c80a5475a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2534,11 +2352,9 @@
     "pensionStartAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8a73a436da7f",
-   "reloadDomHash": "8a73a436da7f",
+   "hiddenNowHidden": [],
+   "domHash": "daafc3d61f6c",
+   "reloadDomHash": "daafc3d61f6c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2555,11 +2371,9 @@
     "pensionStartAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "6100382d53be",
-   "reloadDomHash": "6100382d53be",
+   "hiddenNowHidden": [],
+   "domHash": "686e411a4eaf",
+   "reloadDomHash": "686e411a4eaf",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2576,11 +2390,9 @@
     "pensionSurvivorPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "63ffefc2f5cb",
-   "reloadDomHash": "63ffefc2f5cb",
+   "hiddenNowHidden": [],
+   "domHash": "73081b8f69cf",
+   "reloadDomHash": "73081b8f69cf",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2597,11 +2409,9 @@
     "pensionSurvivorPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8750d150b9ff",
-   "reloadDomHash": "8750d150b9ff",
+   "hiddenNowHidden": [],
+   "domHash": "a409978cafcd",
+   "reloadDomHash": "a409978cafcd",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2611,11 +2421,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2625,11 +2433,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2646,11 +2452,9 @@
     "pensionYearlyA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "92354013f6a1",
-   "reloadDomHash": "92354013f6a1",
+   "hiddenNowHidden": [],
+   "domHash": "c298d0b8e1d1",
+   "reloadDomHash": "c298d0b8e1d1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2667,11 +2471,9 @@
     "pensionYearlyB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9cc0329a975e",
-   "reloadDomHash": "9cc0329a975e",
+   "hiddenNowHidden": [],
+   "domHash": "d7a3dec2cf58",
+   "reloadDomHash": "d7a3dec2cf58",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2686,8 +2488,8 @@
    "hiddenNowHidden": [
     "planSearchDeeperWrap"
    ],
-   "domHash": "a8cdc2db18e6",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "638167274826",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2700,8 +2502,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "22473e60fb66",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "27d0289532ad",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2714,8 +2516,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "31c4facb025f",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "eaf55bd8a83c",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2728,8 +2530,8 @@
    ],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "4330532218cf",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "6392e82a66a5",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2752,11 +2554,9 @@
     "ssWithheldAField",
     "ssWithheldBField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ea6dd36d6c41",
-   "reloadDomHash": "ea6dd36d6c41",
+   "hiddenNowHidden": [],
+   "domHash": "bacfbd6657e6",
+   "reloadDomHash": "bacfbd6657e6",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2766,11 +2566,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2780,11 +2578,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2794,11 +2590,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2808,11 +2602,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2822,11 +2614,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2836,11 +2626,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2857,11 +2645,9 @@
     "profitSharingPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "fbeb92e0b244",
-   "reloadDomHash": "fbeb92e0b244",
+   "hiddenNowHidden": [],
+   "domHash": "0c01713dc947",
+   "reloadDomHash": "0c01713dc947",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2878,11 +2664,9 @@
     "profitSharingPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9571ed0a4a80",
-   "reloadDomHash": "9571ed0a4a80",
+   "hiddenNowHidden": [],
+   "domHash": "f35aab1a7fb7",
+   "reloadDomHash": "f35aab1a7fb7",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2901,11 +2685,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a6348cbe7325",
-   "reloadDomHash": "987f30040dfa",
+   "hiddenNowHidden": [],
+   "domHash": "15a753528baa",
+   "reloadDomHash": "4f5e93ecc67e",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2925,11 +2707,9 @@
     "unusualAssumptionsBanner",
     "unusualToast"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "10ce44eaaf3e",
-   "reloadDomHash": "e877ae814dd0",
+   "hiddenNowHidden": [],
+   "domHash": "519834518a88",
+   "reloadDomHash": "fbd5f9daa854",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2946,11 +2726,9 @@
     "qualifiedDivPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9bc454100a8e",
-   "reloadDomHash": "9bc454100a8e",
+   "hiddenNowHidden": [],
+   "domHash": "7e5553b920ee",
+   "reloadDomHash": "7e5553b920ee",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2967,11 +2745,9 @@
     "rent"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7e039402222e",
-   "reloadDomHash": "ef79a03052aa",
+   "hiddenNowHidden": [],
+   "domHash": "bc3f1d129430",
+   "reloadDomHash": "b72b81842620",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2988,11 +2764,9 @@
     "rentGrowth"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "de59ee33951b",
-   "reloadDomHash": "de59ee33951b",
+   "hiddenNowHidden": [],
+   "domHash": "21fedfb88ca9",
+   "reloadDomHash": "21fedfb88ca9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3013,11 +2787,9 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7a0296aecbad",
-   "reloadDomHash": "5008bda4fede",
+   "hiddenNowHidden": [],
+   "domHash": "7081720e3d64",
+   "reloadDomHash": "39ad8ee3d805",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": false,
    "errors": []
@@ -3038,11 +2810,9 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a5a9b4760f56",
-   "reloadDomHash": "ef5b70090103",
+   "hiddenNowHidden": [],
+   "domHash": "6d13c2a449d9",
+   "reloadDomHash": "439e4ac4e46e",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": false,
    "errors": []
@@ -3063,11 +2833,9 @@
     "unusualAssumptionsBanner",
     "unusualToast"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "249fbcde69d0",
-   "reloadDomHash": "be68422bedd8",
+   "hiddenNowHidden": [],
+   "domHash": "7d85af6d6974",
+   "reloadDomHash": "d66343fcc249",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3084,11 +2852,9 @@
     "roth401kA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2173117db754",
-   "reloadDomHash": "0bc0f7c0a75f",
+   "hiddenNowHidden": [],
+   "domHash": "0b2d6aa76d3d",
+   "reloadDomHash": "d6770853825d",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3105,11 +2871,9 @@
     "roth401kB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "6bac8e116b43",
-   "reloadDomHash": "c8db66e440f0",
+   "hiddenNowHidden": [],
+   "domHash": "b6175b4051dc",
+   "reloadDomHash": "1bb485f1fd68",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3126,11 +2890,9 @@
     "roth401kBasisPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7c73f0f94de5",
-   "reloadDomHash": "2518d7d6a9b6",
+   "hiddenNowHidden": [],
+   "domHash": "7c6062fcd1f1",
+   "reloadDomHash": "aca557e900e8",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3147,11 +2909,9 @@
     "roth401kBasisPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "02dc61dba103",
-   "reloadDomHash": "a3790c5b8917",
+   "hiddenNowHidden": [],
+   "domHash": "d0fde76f7801",
+   "reloadDomHash": "918b053466cb",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3168,11 +2928,9 @@
     "rothConvBracket"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9f65112468c6",
-   "reloadDomHash": "9f65112468c6",
+   "hiddenNowHidden": [],
+   "domHash": "537bff529c4e",
+   "reloadDomHash": "537bff529c4e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3191,11 +2949,9 @@
    "hiddenNowVisible": [
     "rothOptimizerCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "81459f3a94ef",
-   "reloadDomHash": "81459f3a94ef",
+   "hiddenNowHidden": [],
+   "domHash": "e4f667a074a4",
+   "reloadDomHash": "e4f667a074a4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3212,11 +2968,9 @@
     "rothConvEndAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5a66a2e731bc",
-   "reloadDomHash": "5a66a2e731bc",
+   "hiddenNowHidden": [],
+   "domHash": "1b7a4f5493ea",
+   "reloadDomHash": "1b7a4f5493ea",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3233,11 +2987,9 @@
     "rothConvStartAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2ec68b9b4877",
-   "reloadDomHash": "2ec68b9b4877",
+   "hiddenNowHidden": [],
+   "domHash": "a819f551e26e",
+   "reloadDomHash": "a819f551e26e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3254,11 +3006,9 @@
     "rothConvStartSearch"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "fd294cd37845",
-   "reloadDomHash": "fd294cd37845",
+   "hiddenNowHidden": [],
+   "domHash": "6dc688be25a2",
+   "reloadDomHash": "6dc688be25a2",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3275,11 +3025,9 @@
     "rothIraA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f23c472f7617",
-   "reloadDomHash": "5fc66404313f",
+   "hiddenNowHidden": [],
+   "domHash": "d22ef2fe1753",
+   "reloadDomHash": "19fe2856d0e7",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3296,11 +3044,9 @@
     "rothIraB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a92523adb0d9",
-   "reloadDomHash": "6e974d5b94b6",
+   "hiddenNowHidden": [],
+   "domHash": "487e548e5d67",
+   "reloadDomHash": "ca67afe2b9ab",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3317,11 +3063,9 @@
     "rothIraBasisA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1b73424b18ab",
-   "reloadDomHash": "d83f287c9bd6",
+   "hiddenNowHidden": [],
+   "domHash": "35ed4ffc2f0f",
+   "reloadDomHash": "fcc128500fea",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3338,11 +3082,9 @@
     "rothIraBasisB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "76c0f14f6e3b",
-   "reloadDomHash": "0af66082fea5",
+   "hiddenNowHidden": [],
+   "domHash": "89e10ccf6f02",
+   "reloadDomHash": "1c110da5e381",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3359,11 +3101,9 @@
     "ruleOf55A"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "4c61da5f2044",
-   "reloadDomHash": "4c61da5f2044",
+   "hiddenNowHidden": [],
+   "domHash": "a7165d475a7a",
+   "reloadDomHash": "a7165d475a7a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3380,11 +3120,9 @@
     "ruleOf55B"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8ee329304568",
-   "reloadDomHash": "8ee329304568",
+   "hiddenNowHidden": [],
+   "domHash": "48a2cc07ea39",
+   "reloadDomHash": "48a2cc07ea39",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3395,8 +3133,8 @@
    "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "88d35760f942",
-   "reloadDomHash": "88d35760f942",
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3408,11 +3146,9 @@
     "scenarioName"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f50f350ccbe8",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "bb7cbcc9020f",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3431,11 +3167,9 @@
    "hiddenNowVisible": [
     "sepp72tIraAAgeField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a558001876c8",
-   "reloadDomHash": "a558001876c8",
+   "hiddenNowHidden": [],
+   "domHash": "b6219cac1c68",
+   "reloadDomHash": "b6219cac1c68",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3452,11 +3186,9 @@
     "sepp72tIraAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "566075b35632",
-   "reloadDomHash": "566075b35632",
+   "hiddenNowHidden": [],
+   "domHash": "32d8a083437e",
+   "reloadDomHash": "32d8a083437e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3473,11 +3205,9 @@
     "sepp72tIraAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "991aa9b917e3",
-   "reloadDomHash": "991aa9b917e3",
+   "hiddenNowHidden": [],
+   "domHash": "eb376babaf60",
+   "reloadDomHash": "eb376babaf60",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3496,11 +3226,9 @@
    "hiddenNowVisible": [
     "sepp72tIraBAgeField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c0323fc6a333",
-   "reloadDomHash": "c0323fc6a333",
+   "hiddenNowHidden": [],
+   "domHash": "77059ce93d9a",
+   "reloadDomHash": "77059ce93d9a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3519,11 +3247,9 @@
    "hiddenNowVisible": [
     "sepp72tK401AAgeField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "312662b7f72e",
-   "reloadDomHash": "312662b7f72e",
+   "hiddenNowHidden": [],
+   "domHash": "8bd7cafa5293",
+   "reloadDomHash": "8bd7cafa5293",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3540,11 +3266,9 @@
     "sepp72tK401AgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0abf5d27841c",
-   "reloadDomHash": "0abf5d27841c",
+   "hiddenNowHidden": [],
+   "domHash": "c0447049321a",
+   "reloadDomHash": "c0447049321a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3561,11 +3285,9 @@
     "sepp72tK401AgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9ffc8b3f3598",
-   "reloadDomHash": "9ffc8b3f3598",
+   "hiddenNowHidden": [],
+   "domHash": "d076d32a4859",
+   "reloadDomHash": "d076d32a4859",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3584,11 +3306,9 @@
    "hiddenNowVisible": [
     "sepp72tK401BAgeField"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "88c43a558afa",
-   "reloadDomHash": "88c43a558afa",
+   "hiddenNowHidden": [],
+   "domHash": "75c94cbcdb0a",
+   "reloadDomHash": "75c94cbcdb0a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3602,8 +3322,7 @@
     ]
    },
    "domChanged": [
-    "singlePerson",
-    "wizardSinglePerson"
+    "singlePerson"
    ],
    "hiddenNowVisible": [
     "movesCard",
@@ -3614,7 +3333,6 @@
     "ageBHead",
     "chartXAxisAgeBBtn",
     "filingStatusFields",
-    "firstRunBanner",
     "healthPremiumBField",
     "hsaEmployerBField",
     "iraBackdoorBField",
@@ -3623,8 +3341,8 @@
     "ssCollectingBField",
     "survivorGroup"
    ],
-   "domHash": "a187e1ffe0f3",
-   "reloadDomHash": "a187e1ffe0f3",
+   "domHash": "5830f1321180",
+   "reloadDomHash": "5830f1321180",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3641,11 +3359,9 @@
     "smoothWithdrawals"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "012a770d1b2f",
-   "reloadDomHash": "012a770d1b2f",
+   "hiddenNowHidden": [],
+   "domHash": "6a07741b959f",
+   "reloadDomHash": "6a07741b959f",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3664,11 +3380,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "3b072c0443d8",
-   "reloadDomHash": "4ee240189a70",
+   "hiddenNowHidden": [],
+   "domHash": "e56ede202a31",
+   "reloadDomHash": "668a320aea23",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3687,11 +3401,10 @@
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "claimingGoToFieldBtn",
-    "claimingStatus",
-    "firstRunBanner"
+    "claimingStatus"
    ],
-   "domHash": "edf2ba85fdc2",
-   "reloadDomHash": "edf2ba85fdc2",
+   "domHash": "6c8951f3c9f4",
+   "reloadDomHash": "6c8951f3c9f4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3710,11 +3423,10 @@
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "claimingGoToFieldBtn",
-    "claimingStatus",
-    "firstRunBanner"
+    "claimingStatus"
    ],
-   "domHash": "896e24200b82",
-   "reloadDomHash": "896e24200b82",
+   "domHash": "6598d2a4d630",
+   "reloadDomHash": "6598d2a4d630",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3733,11 +3445,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "802cb8a89ed3",
-   "reloadDomHash": "802cb8a89ed3",
+   "hiddenNowHidden": [],
+   "domHash": "234b1722e438",
+   "reloadDomHash": "234b1722e438",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3754,11 +3464,9 @@
     "ssBenefitCutStartYear"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8f0baa25c470",
-   "reloadDomHash": "8f0baa25c470",
+   "hiddenNowHidden": [],
+   "domHash": "8747ceba7f67",
+   "reloadDomHash": "8747ceba7f67",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3775,11 +3483,9 @@
     "ssCollectingA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "dbc82d9a74d3",
-   "reloadDomHash": "dbc82d9a74d3",
+   "hiddenNowHidden": [],
+   "domHash": "7da4c200e88d",
+   "reloadDomHash": "7da4c200e88d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3796,11 +3502,9 @@
     "ssCollectingB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "302ee49bed3e",
-   "reloadDomHash": "302ee49bed3e",
+   "hiddenNowHidden": [],
+   "domHash": "d677f031bbdc",
+   "reloadDomHash": "d677f031bbdc",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3817,11 +3521,9 @@
     "ssLateStartEnabled"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "bade6bf18321",
-   "reloadDomHash": "bade6bf18321",
+   "hiddenNowHidden": [],
+   "domHash": "0354bf705fea",
+   "reloadDomHash": "0354bf705fea",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3838,11 +3540,9 @@
     "ssMonthlyA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2de05e057273",
-   "reloadDomHash": "12feb7d29c38",
+   "hiddenNowHidden": [],
+   "domHash": "18f5f342f021",
+   "reloadDomHash": "570e68ee6598",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3859,11 +3559,9 @@
     "ssMonthlyB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f755ad52bbc9",
-   "reloadDomHash": "cb68574ec96e",
+   "hiddenNowHidden": [],
+   "domHash": "d566a351a5f3",
+   "reloadDomHash": "7c11fac67d0c",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3881,11 +3579,9 @@
     "wizardSsStartAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "07f2b079baef",
-   "reloadDomHash": "07f2b079baef",
+   "hiddenNowHidden": [],
+   "domHash": "8dc59a3ecf7a",
+   "reloadDomHash": "8dc59a3ecf7a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3903,11 +3599,9 @@
     "wizardSsStartAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "629967a59e96",
-   "reloadDomHash": "629967a59e96",
+   "hiddenNowHidden": [],
+   "domHash": "74c6b38c152c",
+   "reloadDomHash": "74c6b38c152c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3924,11 +3618,9 @@
     "ssSurvivorCollecting"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "642e6c0dd56e",
-   "reloadDomHash": "642e6c0dd56e",
+   "hiddenNowHidden": [],
+   "domHash": "ffa2b91de592",
+   "reloadDomHash": "ffa2b91de592",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3945,11 +3637,9 @@
     "ssSurvivorCoupleStartAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "693f82a3ad8c",
-   "reloadDomHash": "693f82a3ad8c",
+   "hiddenNowHidden": [],
+   "domHash": "22855b0518d9",
+   "reloadDomHash": "22855b0518d9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3966,11 +3656,9 @@
     "ssSurvivorMonthlyFra"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "15797fd7150a",
-   "reloadDomHash": "15797fd7150a",
+   "hiddenNowHidden": [],
+   "domHash": "eab47d70c72a",
+   "reloadDomHash": "eab47d70c72a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3987,11 +3675,9 @@
     "ssSurvivorQuoteAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "9c293be245aa",
-   "reloadDomHash": "9c293be245aa",
+   "hiddenNowHidden": [],
+   "domHash": "26da7096b5ea",
+   "reloadDomHash": "26da7096b5ea",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4008,11 +3694,9 @@
     "ssSurvivorQuoteMonthly"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "926db6053fc2",
-   "reloadDomHash": "926db6053fc2",
+   "hiddenNowHidden": [],
+   "domHash": "941a6dd9a698",
+   "reloadDomHash": "941a6dd9a698",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4029,11 +3713,9 @@
     "ssSurvivorStartAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "32748b90b573",
-   "reloadDomHash": "32748b90b573",
+   "hiddenNowHidden": [],
+   "domHash": "c6940d3ea149",
+   "reloadDomHash": "c6940d3ea149",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4050,11 +3732,9 @@
     "ssWidowed"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "b692c1c0d75a",
-   "reloadDomHash": "b692c1c0d75a",
+   "hiddenNowHidden": [],
+   "domHash": "f2b1a95f7cd0",
+   "reloadDomHash": "f2b1a95f7cd0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4064,11 +3744,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4078,11 +3756,9 @@
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d382b617e684",
-   "reloadDomHash": "d382b617e684",
+   "hiddenNowHidden": [],
+   "domHash": "ed8e0c9f43b0",
+   "reloadDomHash": "ed8e0c9f43b0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4096,15 +3772,14 @@
     ]
    },
    "domChanged": [
-    "stateTax"
+    "stateTax",
+    "wizardStateTax"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "008c255e83f0",
-   "reloadDomHash": "a6fa080a1230",
-   "reloadMatchesLive": false,
+   "hiddenNowHidden": [],
+   "domHash": "3159ce458ba1",
+   "reloadDomHash": "3159ce458ba1",
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -4120,11 +3795,9 @@
     "survivorDeathAge"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c10b180c628b",
-   "reloadDomHash": "c10b180c628b",
+   "hiddenNowHidden": [],
+   "domHash": "c4cdeff8dbf4",
+   "reloadDomHash": "c4cdeff8dbf4",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4143,11 +3816,9 @@
    "hiddenNowVisible": [
     "survivorFields"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f48eb9f3f3b3",
-   "reloadDomHash": "f48eb9f3f3b3",
+   "hiddenNowHidden": [],
+   "domHash": "498677effde9",
+   "reloadDomHash": "498677effde9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4164,11 +3835,9 @@
     "survivorPartner"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "92046af551e7",
-   "reloadDomHash": "92046af551e7",
+   "hiddenNowHidden": [],
+   "domHash": "08947607dda6",
+   "reloadDomHash": "08947607dda6",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4185,11 +3854,9 @@
     "survivorSpendingPct"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7621912b2629",
-   "reloadDomHash": "7621912b2629",
+   "hiddenNowHidden": [],
+   "domHash": "d438ccfd0cb3",
+   "reloadDomHash": "d438ccfd0cb3",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4206,11 +3873,9 @@
     "taxable"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "1b682b2daed0",
-   "reloadDomHash": "918a9a409a93",
+   "hiddenNowHidden": [],
+   "domHash": "d44e62da6562",
+   "reloadDomHash": "10f306423e45",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4227,11 +3892,9 @@
     "trad401kA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8a6f09373531",
-   "reloadDomHash": "c71288dbe4fd",
+   "hiddenNowHidden": [],
+   "domHash": "d2b37d75493f",
+   "reloadDomHash": "011c68798e4f",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4248,11 +3911,9 @@
     "trad401kB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7ab848eb8782",
-   "reloadDomHash": "d8089cb5cf1b",
+   "hiddenNowHidden": [],
+   "domHash": "3d70454a1d62",
+   "reloadDomHash": "d207155ce260",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4269,11 +3930,9 @@
     "tradIraA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "cb32b2840815",
-   "reloadDomHash": "98f7d3f38183",
+   "hiddenNowHidden": [],
+   "domHash": "4ec7a438609f",
+   "reloadDomHash": "d6eb083575de",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4290,11 +3949,9 @@
     "tradIraB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "16f9a07b6a67",
-   "reloadDomHash": "fa0764cef92c",
+   "hiddenNowHidden": [],
+   "domHash": "93894b1112f1",
+   "reloadDomHash": "40aaab0dee64",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4311,11 +3968,9 @@
     "tradIraBasisPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "b3869c200f59",
-   "reloadDomHash": "b3869c200f59",
+   "hiddenNowHidden": [],
+   "domHash": "1c5137bb64b2",
+   "reloadDomHash": "1c5137bb64b2",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4332,11 +3987,9 @@
     "tradIraBasisPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "04caadff2416",
-   "reloadDomHash": "04caadff2416",
+   "hiddenNowHidden": [],
+   "domHash": "885cea298385",
+   "reloadDomHash": "885cea298385",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4353,11 +4006,9 @@
     "withdrawalMixEnabled"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "eedaca37794f",
-   "reloadDomHash": "eedaca37794f",
+   "hiddenNowHidden": [],
+   "domHash": "2c0198cb7963",
+   "reloadDomHash": "2c0198cb7963",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4375,11 +4026,9 @@
     "wizardAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "96679ada191e",
-   "reloadDomHash": "96679ada191e",
+   "hiddenNowHidden": [],
+   "domHash": "ce4eda486ef8",
+   "reloadDomHash": "ce4eda486ef8",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4397,11 +4046,29 @@
     "wizardAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
+   "hiddenNowHidden": [],
+   "domHash": "73fd5e6570ec",
+   "reloadDomHash": "73fd5e6570ec",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardBuyAge": {
+   "value": "48",
+   "stateDiff": {
+    "buyAge": [
+     50,
+     48
+    ]
+   },
+   "domChanged": [
+    "buyAge",
+    "wizardBuyAge"
    ],
-   "domHash": "534f68764f02",
-   "reloadDomHash": "534f68764f02",
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "b06aa0689ceb",
+   "reloadDomHash": "b06aa0689ceb",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4419,11 +4086,9 @@
     "wizardCash"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "945fbb0d876f",
-   "reloadDomHash": "945fbb0d876f",
+   "hiddenNowHidden": [],
+   "domHash": "1ac19f4617df",
+   "reloadDomHash": "1ac19f4617df",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4441,11 +4106,9 @@
     "wizardHealthcare"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "677102b0633d",
-   "reloadDomHash": "677102b0633d",
+   "hiddenNowHidden": [],
+   "domHash": "49b21c682198",
+   "reloadDomHash": "49b21c682198",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4466,11 +4129,9 @@
     "movesCard",
     "planVerdictGauge"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "61f4f030314c",
-   "reloadDomHash": "61f4f030314c",
+   "hiddenNowHidden": [],
+   "domHash": "78fdea0ce2d0",
+   "reloadDomHash": "78fdea0ce2d0",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4488,11 +4149,9 @@
     "wizardHomeValue"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a1cd1155aab8",
-   "reloadDomHash": "a1cd1155aab8",
+   "hiddenNowHidden": [],
+   "domHash": "6582a66534ee",
+   "reloadDomHash": "6582a66534ee",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4510,11 +4169,9 @@
     "wizardIncomeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5b3c8eb73724",
-   "reloadDomHash": "5b3c8eb73724",
+   "hiddenNowHidden": [],
+   "domHash": "3213c36687e1",
+   "reloadDomHash": "3213c36687e1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4532,11 +4189,89 @@
     "wizardIncomeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
+   "hiddenNowHidden": [],
+   "domHash": "58f1cf4b8d52",
+   "reloadDomHash": "58f1cf4b8d52",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardIraPctA": {
+   "value": "37",
+   "stateDiff": {
+    "iraPctA": [
+     100,
+     37
+    ]
+   },
+   "domChanged": [
+    "iraPctA",
+    "wizardIraPctA"
    ],
-   "domHash": "0d4060c12291",
-   "reloadDomHash": "0d4060c12291",
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "d2d3b9946abe",
+   "reloadDomHash": "d2d3b9946abe",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardIraPctB": {
+   "value": "37",
+   "stateDiff": {
+    "iraPctB": [
+     100,
+     37
+    ]
+   },
+   "domChanged": [
+    "iraPctB",
+    "wizardIraPctB"
+   ],
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "348aa3035d6b",
+   "reloadDomHash": "348aa3035d6b",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardK401PctA": {
+   "value": "37",
+   "stateDiff": {
+    "k401PctA": [
+     100,
+     37
+    ]
+   },
+   "domChanged": [
+    "k401PctA",
+    "wizardK401PctA"
+   ],
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "556c002140b0",
+   "reloadDomHash": "556c002140b0",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardK401PctB": {
+   "value": "37",
+   "stateDiff": {
+    "k401PctB": [
+     100,
+     37
+    ]
+   },
+   "domChanged": [
+    "k401PctB",
+    "wizardK401PctB"
+   ],
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "5ed0b60fb8d1",
+   "reloadDomHash": "5ed0b60fb8d1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4554,11 +4289,71 @@
     "wizardMaintenance"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
+   "hiddenNowHidden": [],
+   "domHash": "6430e9ee19c2",
+   "reloadDomHash": "6430e9ee19c2",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardMatchA": {
+   "value": "37",
+   "stateDiff": {
+    "matchA": [
+     0,
+     37
+    ]
+   },
+   "domChanged": [
+    "matchA",
+    "wizardMatchA"
    ],
-   "domHash": "54454164fefe",
-   "reloadDomHash": "54454164fefe",
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "1d2209a658df",
+   "reloadDomHash": "1d2209a658df",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardMatchB": {
+   "value": "37",
+   "stateDiff": {
+    "matchB": [
+     0,
+     37
+    ]
+   },
+   "domChanged": [
+    "matchB",
+    "wizardMatchB"
+   ],
+   "hiddenNowVisible": [],
+   "hiddenNowHidden": [],
+   "domHash": "b9ad61367d08",
+   "reloadDomHash": "b9ad61367d08",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "wizardMedicalCare": {
+   "value": "12300",
+   "stateDiff": {
+    "medicalCare": [
+     0,
+     12300
+    ]
+   },
+   "domChanged": [
+    "medicalCare",
+    "wizardMedicalCare"
+   ],
+   "hiddenNowVisible": [
+    "movesCard"
+   ],
+   "hiddenNowHidden": [],
+   "domHash": "d51e29092564",
+   "reloadDomHash": "d51e29092564",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4576,11 +4371,9 @@
     "wizardMedicareYearly"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "12044ddd251e",
-   "reloadDomHash": "12044ddd251e",
+   "hiddenNowHidden": [],
+   "domHash": "99e783c0e6c1",
+   "reloadDomHash": "99e783c0e6c1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4598,11 +4391,9 @@
     "wizardMortgage"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "f9fadd9f8ebc",
-   "reloadDomHash": "f9fadd9f8ebc",
+   "hiddenNowHidden": [],
+   "domHash": "468bd5a6c2be",
+   "reloadDomHash": "468bd5a6c2be",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4620,11 +4411,9 @@
     "wizardMortgagePrincipal"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "8294a7a133ca",
-   "reloadDomHash": "8294a7a133ca",
+   "hiddenNowHidden": [],
+   "domHash": "6aae60f05e0d",
+   "reloadDomHash": "6aae60f05e0d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4646,11 +4435,9 @@
     "unusualAssumptionsBanner",
     "unusualToast"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "284052931e35",
-   "reloadDomHash": "f0c2ad303242",
+   "hiddenNowHidden": [],
+   "domHash": "29c5fbc45909",
+   "reloadDomHash": "55dc99f73c37",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4668,11 +4455,9 @@
     "wizardMortgageYears"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ab48849ca011",
-   "reloadDomHash": "ab48849ca011",
+   "hiddenNowHidden": [],
+   "domHash": "5696d2c66442",
+   "reloadDomHash": "5696d2c66442",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4692,11 +4477,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "987f30040dfa",
-   "reloadDomHash": "987f30040dfa",
+   "hiddenNowHidden": [],
+   "domHash": "4f5e93ecc67e",
+   "reloadDomHash": "4f5e93ecc67e",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4714,11 +4497,9 @@
     "wizardRent"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "ef79a03052aa",
-   "reloadDomHash": "ef79a03052aa",
+   "hiddenNowHidden": [],
+   "domHash": "b72b81842620",
+   "reloadDomHash": "b72b81842620",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4739,11 +4520,9 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "7a0296aecbad",
-   "reloadDomHash": "5008bda4fede",
+   "hiddenNowHidden": [],
+   "domHash": "7081720e3d64",
+   "reloadDomHash": "39ad8ee3d805",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": false,
    "errors": []
@@ -4764,11 +4543,9 @@
     "chartShiftModeRow",
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a5a9b4760f56",
-   "reloadDomHash": "ef5b70090103",
+   "hiddenNowHidden": [],
+   "domHash": "6d13c2a449d9",
+   "reloadDomHash": "439e4ac4e46e",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": false,
    "errors": []
@@ -4786,11 +4563,9 @@
     "wizardRoth401kA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0bc0f7c0a75f",
-   "reloadDomHash": "0bc0f7c0a75f",
+   "hiddenNowHidden": [],
+   "domHash": "d6770853825d",
+   "reloadDomHash": "d6770853825d",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4808,11 +4583,9 @@
     "wizardRoth401kB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c8db66e440f0",
-   "reloadDomHash": "c8db66e440f0",
+   "hiddenNowHidden": [],
+   "domHash": "1bb485f1fd68",
+   "reloadDomHash": "1bb485f1fd68",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4830,11 +4603,9 @@
     "wizardRoth401kBasisPctA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "2518d7d6a9b6",
-   "reloadDomHash": "2518d7d6a9b6",
+   "hiddenNowHidden": [],
+   "domHash": "aca557e900e8",
+   "reloadDomHash": "aca557e900e8",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4852,11 +4623,9 @@
     "wizardRoth401kBasisPctB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a3790c5b8917",
-   "reloadDomHash": "a3790c5b8917",
+   "hiddenNowHidden": [],
+   "domHash": "918b053466cb",
+   "reloadDomHash": "918b053466cb",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4874,11 +4643,9 @@
     "wizardRothIraA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "5fc66404313f",
-   "reloadDomHash": "5fc66404313f",
+   "hiddenNowHidden": [],
+   "domHash": "19fe2856d0e7",
+   "reloadDomHash": "19fe2856d0e7",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4896,11 +4663,9 @@
     "wizardRothIraB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "6e974d5b94b6",
-   "reloadDomHash": "6e974d5b94b6",
+   "hiddenNowHidden": [],
+   "domHash": "ca67afe2b9ab",
+   "reloadDomHash": "ca67afe2b9ab",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4918,11 +4683,9 @@
     "wizardRothIraBasisA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d83f287c9bd6",
-   "reloadDomHash": "d83f287c9bd6",
+   "hiddenNowHidden": [],
+   "domHash": "fcc128500fea",
+   "reloadDomHash": "fcc128500fea",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -4940,47 +4703,9 @@
     "wizardRothIraBasisB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "0af66082fea5",
-   "reloadDomHash": "0af66082fea5",
-   "reloadMatchesLive": true,
-   "reloadStateMatchesLive": true,
-   "errors": []
-  },
-  "wizardSinglePerson": {
-   "value": true,
-   "stateDiff": {
-    "singlePerson": [
-     false,
-     true
-    ]
-   },
-   "domChanged": [
-    "singlePerson",
-    "wizardSinglePerson"
-   ],
-   "hiddenNowVisible": [
-    "movesCard",
-    "planVerdictContrib",
-    "ssWidowedField"
-   ],
-   "hiddenNowHidden": [
-    "ageBHead",
-    "chartXAxisAgeBBtn",
-    "filingStatusFields",
-    "firstRunBanner",
-    "healthPremiumBField",
-    "hsaEmployerBField",
-    "iraBackdoorBField",
-    "matchBField",
-    "pensionCoverageField",
-    "ssCollectingBField",
-    "survivorGroup"
-   ],
-   "domHash": "a187e1ffe0f3",
-   "reloadDomHash": "a187e1ffe0f3",
+   "hiddenNowHidden": [],
+   "domHash": "1c110da5e381",
+   "reloadDomHash": "1c110da5e381",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5000,11 +4725,9 @@
    "hiddenNowVisible": [
     "movesCard"
    ],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "4ee240189a70",
-   "reloadDomHash": "4ee240189a70",
+   "hiddenNowHidden": [],
+   "domHash": "668a320aea23",
+   "reloadDomHash": "668a320aea23",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5022,11 +4745,9 @@
     "wizardSsMonthlyA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "12feb7d29c38",
-   "reloadDomHash": "12feb7d29c38",
+   "hiddenNowHidden": [],
+   "domHash": "570e68ee6598",
+   "reloadDomHash": "570e68ee6598",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5044,11 +4765,9 @@
     "wizardSsMonthlyB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "cb68574ec96e",
-   "reloadDomHash": "cb68574ec96e",
+   "hiddenNowHidden": [],
+   "domHash": "7c11fac67d0c",
+   "reloadDomHash": "7c11fac67d0c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5066,11 +4785,9 @@
     "wizardSsStartAgeA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "07f2b079baef",
-   "reloadDomHash": "07f2b079baef",
+   "hiddenNowHidden": [],
+   "domHash": "8dc59a3ecf7a",
+   "reloadDomHash": "8dc59a3ecf7a",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5088,11 +4805,9 @@
     "wizardSsStartAgeB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "629967a59e96",
-   "reloadDomHash": "629967a59e96",
+   "hiddenNowHidden": [],
+   "domHash": "74c6b38c152c",
+   "reloadDomHash": "74c6b38c152c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5110,11 +4825,9 @@
     "wizardStateTax"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "a6fa080a1230",
-   "reloadDomHash": "a6fa080a1230",
+   "hiddenNowHidden": [],
+   "domHash": "3159ce458ba1",
+   "reloadDomHash": "3159ce458ba1",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5132,11 +4845,9 @@
     "wizardTaxable"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "918a9a409a93",
-   "reloadDomHash": "918a9a409a93",
+   "hiddenNowHidden": [],
+   "domHash": "10f306423e45",
+   "reloadDomHash": "10f306423e45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5157,12 +4868,11 @@
     "renterFieldsShared"
    ],
    "hiddenNowHidden": [
-    "firstRunBanner",
     "homeValueFields",
     "ownerFields"
    ],
-   "domHash": "efe5bc7b65c7",
-   "reloadDomHash": "efe5bc7b65c7",
+   "domHash": "619e2d754563",
+   "reloadDomHash": "619e2d754563",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5180,11 +4890,9 @@
     "wizardTrad401kA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "c71288dbe4fd",
-   "reloadDomHash": "c71288dbe4fd",
+   "hiddenNowHidden": [],
+   "domHash": "011c68798e4f",
+   "reloadDomHash": "011c68798e4f",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5202,11 +4910,9 @@
     "wizardTrad401kB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "d8089cb5cf1b",
-   "reloadDomHash": "d8089cb5cf1b",
+   "hiddenNowHidden": [],
+   "domHash": "d207155ce260",
+   "reloadDomHash": "d207155ce260",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5224,11 +4930,9 @@
     "wizardTradIraA"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "98f7d3f38183",
-   "reloadDomHash": "98f7d3f38183",
+   "hiddenNowHidden": [],
+   "domHash": "d6eb083575de",
+   "reloadDomHash": "d6eb083575de",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -5246,11 +4950,9 @@
     "wizardTradIraB"
    ],
    "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "fa0764cef92c",
-   "reloadDomHash": "fa0764cef92c",
+   "hiddenNowHidden": [],
+   "domHash": "40aaab0dee64",
+   "reloadDomHash": "40aaab0dee64",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
