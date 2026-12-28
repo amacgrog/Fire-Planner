@@ -729,6 +729,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/canada/bond-reserve.test.js` (Vitest, in `npm test`, Canada, 64 checks; parity roadmap PR 3) — the reserve's settings against hand-computed
   balances at zero returns: the guards and the Monte Carlo seed, net sizing (CPP, OAS with its 75-plus step, a pension, a half year, a death of
   either partner), the cap, the glide (in a down year too), the split, the buy start, the bonds owned now, the down-market trigger.
+- `tests/unit/us/official-examples.test.js` (Vitest, US, 118 checks) — the worked examples printed in IRS publications and instructions and in federal regulations, expected
+  figures typed from the documents: 46 that match and, in the `DISAGREES` cases, 8 pinned with both figures. The full list: `docs/validation/2026-12-28-official-examples.md`.
 - `tests/unit/canada/cra-payroll-examples.test.js` (Vitest, Canada, 47 checks) — income tax, CPP and EI against the worked examples in the CRA's 2026 payroll guides for the nine
   provinces outside Quebec (British Columbia and Newfoundland and Labrador: the average of the January and July guides), the federal constants, and the spring's changes.
 - `tests/unit/canada/widowed.test.js` (Vitest, Canada, 18 checks) — already widowed: the survivor's pension by hand at 58, 62 and 65, the Allowance for the Survivor, a plan start month, the start-age search, the guards.
