@@ -151,7 +151,9 @@ async function bestYearsOldPlan(browser, P) {
   await side.locator('button').click();
   ok(`${at}: which writes the new one`, (await get(page)).ssMonthlyA < first);
   await page.click('#undoBtn');
-  ok(`${at}: undo brings the first back`, (await get(page)).ssMonthlyA === first);
+  ok(`${at}: undo brings the first back, with the boxes`, (await get(page)).ssMonthlyA === first && (await side.isVisible()));
+  // The ordinary button's amount can still be put right by the best years.
+  ok(`${at}: still offered beside the other button's amount`, await page.isVisible('#inputPanel [data-best-years="B"]'));
   // Retired with a job on the side: still offered.
   await page.evaluate(() => { window.__test_editState((x) => { x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
   ok(`${at}: shown again at 0`, await side.isVisible());
@@ -161,7 +163,16 @@ async function bestYearsOldPlan(browser, P) {
   // A main pay with a retirement age that is reached: the last pay is filled in from it, the age is asked, and the ordinary button is gone.
   await page.evaluate(() => { document.dispatchEvent(new CustomEvent('plan-loaded')); window.__test_editState((x) => { x.incomeA = 80000; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });
   ok(`${at}: retired with the old pay still in the plan`, (await side.isVisible()) && (await page.inputValue(pay)) === '$80,000' && !(await side.locator('button').isVisible()) && !(await page.isVisible('#ssEstimateBtnA')), [await page.inputValue(pay)]);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeKindA = 'self'; }); window.__test_showState(); window.__test_flushRender(); });
+  ok(`${at}: self-employed pay is filled in as the part that counts`, (await page.inputValue(pay)) === '$73,880', [await page.inputValue(pay)]);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeKindA = 'wages'; }); window.__test_showState(); window.__test_flushRender(); });
   await fill(page, to, 50);
+  // The example is somebody else; what was typed is there again on the way back.
+  await page.evaluate(() => document.getElementById('exampleBtn').click());
+  const there = await page.inputValue(to);
+  await page.evaluate(() => document.getElementById('exampleBackBtn').click());
+  ok(`${at}: the example has boxes of its own`, there === '' && (await page.inputValue(to)) === '50', [there, await page.inputValue(to)]);
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
   await side.locator('button').click();
   ok(`${at}: counts the work up to the age typed`, (await get(page)).ssMonthlyA > 2000 && (await get(page)).incomeA === 80000 && (await side.locator('.range-note').textContent()) === 'Assumes about $80,000 a year from 22 to 50.', (await get(page)).ssMonthlyA);
   await page.evaluate(() => { window.__test_editState((x) => { x.incomeA = 0; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });

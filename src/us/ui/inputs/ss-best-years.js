@@ -6,13 +6,16 @@ import { ownName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 import { answerBy } from '../../../shared/ui/plans/setup-panel.js';
 import { attachMoneyPreview } from '../../../shared/ui/inputs/money-format.js';
-import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
+import { exampleVisit } from '../../../shared/ui/plans/example-snapshot.js';
+import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
 
   // What was typed, as text. It serves the button only: not in the plan, not stored, and no projection reads it. Plain text in the page,
   // so a reload empties the boxes and keeps the amount. A pay of null is untouched: for somebody retired the box shows the pay in the plan.
-  const typed = { A: { pay: null, to: '' }, B: { pay: null, to: '' } };
-  // The amount the button wrote last: a plan from before the setup record does not hold where its amount came from.
-  const wrote = { A: null, B: null };
+  // `wrote`: the amounts the button gave: a plan from before the setup record does not hold where its amount came from, and an undo brings one back.
+  const blank = () => ({ pay: null, to: '', wrote: [] });
+  let typed = { A: { pay: null, to: '', wrote: [] }, B: { pay: null, to: '', wrote: [] } };
+  // The person's own, while they look at the example plan.
+  let own = null;
   // Whether the boxes were the only way to an estimate at the last render: they open when that becomes so, and are folded otherwise.
   const alone = { A: false, B: false };
   const HINT = 'Used for this estimate only, and not saved.';
@@ -20,16 +23,15 @@ import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
 
   const isMarked = (p) => isTracked(state) && state.setupRecord.typical.includes('ssMonthly' + p);
   const retiredWithPay = (p) => state['income' + p] > 0 && state['retireAge' + p] <= state['age' + p];
-  const textOf = (p) => ({ pay: typed[p].pay ?? (retiredWithPay(p) ? moneyText(state['income' + p]) : ''), to: typed[p].to });
+  const textOf = (p) => ({ pay: typed[p].pay ?? (retiredWithPay(p) ? moneyText(Math.round(state['income' + p] * (state['incomeKind' + p] === 'self' ? SELF_COUNTED : 1))) : ''), to: typed[p].to });
   function forget(p) {
-    typed[p] = { pay: null, to: '' };
-    wrote[p] = null;
+    typed[p] = blank();
   }
   // Offered once the age and the pay are answered (with pay, the retirement age too), to somebody not collecting yet, while there is no
   // amount or only an estimated one.
   function offered(p) {
     const key = 'ssMonthly' + p,
-      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || state[key] === wrote[p])),
+      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || typed[p].wrote.includes(state[key]) || state[key] === ssEstimate(state, p)?.monthly)),
       answered = !isOpenKey(state, 'age' + p) && !isOpenKey(state, 'income' + p) && !(state['income' + p] > 0 && isOpenKey(state, 'retireAge' + p));
     return waiting && answered && state['ssCollecting' + p] !== true;
   }
@@ -73,6 +75,7 @@ import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
   }
   // Part of render(). Whether the line under the other button has nothing to add: the boxes are the only way, or gave the amount.
   export function renderBestYears(p) {
+    if ((exampleVisit !== null) !== (own !== null)) [typed, own] = own === null ? [{ A: blank(), B: blank() }, typed] : [own, null];
     const show = offered(p),
       only = show && ssEstimate(state, p) === null;
     if (isOpenKey(state, 'income' + p)) forget(p);
@@ -83,7 +86,7 @@ import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
     }
     alone[p] = only;
     paint(p);
-    return only || (show && wrote[p] !== null && wrote[p] === state['ssMonthly' + p]);
+    return only || (show && typed[p].wrote.includes(state['ssMonthly' + p]));
   }
   function box(p, key, text, note = '') {
     const wrap = document.createElement('label'),
@@ -119,7 +122,7 @@ import { ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
         btn.addEventListener('click', () => {
           const e = answerOf(p);
           if (e === null) return;
-          wrote[p] = e.amount;
+          typed[p].wrote.push(e.amount);
           answerBy(ownName(`Partner ${p} Social Security: a rough estimate`, state.singlePerson), (s) => answerEstimate(s, 'ss' + p, e));
         });
         line.className = 'range-note';

@@ -28,7 +28,7 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
     const { from, to } = ssEstimate(state, p);
     if (state['ssMonthly' + p] === e.amount && state['ssBenefitBasis' + p] === 'pia')
       return `Assumes work from ${from} to ${to} at about today's pay.`;
-    return marked ? 'A rough estimate made from other pay or ages. Press the button to work it out again.' : '';
+    return marked ? 'A rough estimate made from other answers than the button above uses now.' : '';
   }
   // Part of render().
   export function renderSsEstimate() {

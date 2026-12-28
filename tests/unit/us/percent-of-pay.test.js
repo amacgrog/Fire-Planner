@@ -120,6 +120,10 @@ it('the rough estimate: a career from 22 at today\'s pay', async () => {
   // Side income entered as a stream counts the same way, self-employed at 92.35% (23,087.50): 2,681,612.5 / 35 / 12 = 6,384; 2,788.76
   const side = { name: '', owner: 'A', kind: 'self', amount: 25000, startAge: 60, endAge: 69, growth: 0 };
   expect(best(90000, 50, { incomeSources: [side] })).toStrictEqual({ monthly: 2800, from: 22, to: 50, after: true });
+  // a stream counts from its own start: 18 years at 90,000 (to 40) and 10 at 23,087.50, not 30: 1,850,875 / 35 / 12 = 4,406; 1,157.40 + 0.32 x 3,120 = 2,155.80
+  expect(best(90000, 40, { incomeSources: [side] }).monthly).toBe(2150);
+  // lower pay after 35 better years changes nothing, and is not named: 35 at 70,000
+  expect(best(70000, 60, { incomeSources: [side] })).toStrictEqual({ monthly: 2600, from: 22, to: 60, after: false });
   // not income that is not from work, nor the partner's
   expect(best(90000, 50, { incomeSources: [{ ...side, kind: 'other' }] }).after).toBe(false);
   expect(best(90000, 50, { singlePerson: false, incomeSources: [{ ...side, owner: 'B' }] }).after).toBe(false);

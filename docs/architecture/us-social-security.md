@@ -181,10 +181,10 @@ gives none. Pay and bend points of the same year put the answer in today's dolla
   answered, while the partner is not collecting and has no amount or an estimated one; folded beside the ordinary button, open when that has nothing to go
   on: no pay, or a retirement age that is reached (it is never below the age now, so the plan does not hold when work ended; the pay box then starts from the plan's pay).
 - **The sum:** `ssEstimate(s, p, { pay, to })` counts that pay from 22 to `to`, then the pay in the plan (`payAt`: the main job until the retirement age, and
-  `wages` / `self` income streams at their ages, all to 70), and takes the best 35 years. Years between `to` and now count at today's pay. Income changes and
-  a stream's growth are left out. The pay typed counts in full, also for a self-employed person; the plan's own `self` pay at 0.9235.
+  `wages` / `self` income streams at their ages, all to 70), and takes the best 35 years. The main job's years between `to` and now count at today's pay. Income changes and
+  a stream's growth are left out. The pay typed counts in full, also for a self-employed person; the plan's own `self` pay at 0.9235, also when it starts the pay box.
 - What is typed lives in that module only, never in `state`: no default, seed, fingerprint, autosave or export holds it, and a reload or loading a scenario
-  (`plan-loaded`) empties the boxes. The boxes have no `id`, so the field guards and the snapshot's controls do not count them.
+  (`plan-loaded`) empties the boxes; a visit to the example has its own. The boxes have no `id`, so the field guards and the snapshot's controls do not count them.
 - **Bend points:** ssa.gov refused automated reading, so both years rest on Federal Register notices seen in a search; 2027's was worked out by hand too.
 - Canada has none (proposed, not built): CPP turns on the years worked and on the enhancement phased in from 2019, so it needs its own rules.
 
