@@ -49,7 +49,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | Whole projection | a separate model, 3 retired Texas households | C | V298 | two within 0.2%; the third runs short at the same age | very few households |
 | Market history | Shiller's data, 66 start years, six spending levels | B | V298 | 0 to 2 start years differ at each level | stocks only; the planner's named source not read |
 | The market history itself | the copy of the same table inside Owl, and Shiller's price index | B | V327 | 98 years: bonds equal, stocks within 0.01 but 2025 (17.78 here, 17.72 there), inflation within 0.06; inflation within 0.03 of Shiller in every year | Owl's copy has the same source, so an error of the source would not show |
-| Success rates under other assumptions | the planner's own engine, two households, 1,500 paths (`mc-sensitivity.mjs`) | D | V327 | stocks 1, 2 and 3 points a year below the record: Monte Carlo 93%, 88%, 81%, 74% and 92%, 86%, 79%, 70%; blocks of 1 to 20 years instead of 5: 90% to 98% and 89% to 95% | not a check of correctness: it shows how much rests on the record repeating. Both with the default bond reserve. The entered return is not used in these rates, but any changed input draws new random paths, which can move Monte Carlo by a point or two |
+| Success rates under other assumptions | the planner's own engine, two households, 1,500 paths (`mc-sensitivity.mjs`) | D | V327 | stocks 1, 2 and 3 points a year below the record: Monte Carlo 93%, 88%, 81%, 74% and 92%, 86%, 79%, 70%; blocks of 1 to 20 years instead of 5: 90% to 98% and 89% to 95% | not a check of correctness: it shows how much rests on the record repeating. Both with the default bond reserve. The entered return is not used in these rates, but any changed input draws new random paths, which can move Monte Carlo by a point or two. Since US V328 / Canada V181 both views show the rate for the plan on screen at 1, 2 and 3 points lower |
 | Bucket strategy and Monte Carlo | a separate copy of the method; 20,000 separate paths | C | V298 | start years that last: 0 to 2 apart; Monte Carlo within 2.2 points | balances with bonds differ, the copy does not trim the reserve as the planner does |
 | Spending room | brute force on the same engine, 44 households | C | V301 | match | an engine error would not show |
 | Retirement age, optimizer, claiming age | brute force on the same engine | C | V298 | match | an engine error would not show |
@@ -81,8 +81,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
 | 12 | Rerun every row not marked V327, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
 | 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
-| 14 | Show the success rates under lower returns, and correct the Monte Carlo note ("instead of allowing unrealistic runs": 81% of 30-year paths repeat a calendar year, and the worst are far below the record) | the rate falls 5 to 10 points for each point of return, and the page does not say so | the owner, then a session |
-| 15 | The state comparison with a couple's investments split half each, then a status per state | the present run blames the planner for gaps of the comparison | a session |
+| 14 | The state comparison with a couple's investments split half each, then a status per state | the present run blames the planner for gaps of the comparison | a session |
 
 ## Rules for a new check
 

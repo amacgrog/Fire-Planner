@@ -341,6 +341,12 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   MCP and `normalizeState` share their value lists.
   The `pensionCoverage` row (`#pensionCoverageField`) carries `data-partner-b`: a single person never sees it, and the engine pays
   Partner A's pension for a single person whatever the stored value (`pension-income.js`, the US cliff-plan solver).
+- **The lower-return rates** (`src/shared/ui/charts/lower-returns.js`, US V328 / Canada V181) under the Historical and Monte Carlo rates: the
+  same starting years or paths with 1, 2 and 3 points off each year's stock return (`lowerReturnSteps`, `simulate.js`; the plan, bonds and
+  inflation stay). A sliced job (30 ms), started by `renderChartView`, held by `__testHoldGuidance` and run to its end by
+  `__test_flushLowerReturns()`; it stops when its card goes stale, the view changes or the plan is unfinished. Finished rates are kept by the
+  identity of the view's own cached result, so a changed plan never shows an old rate; the job
+  runs on its own copy of the inputs, because an edit writes the store's in place before any render.
 - `render()` — the "redraw everything" function called after every input
   change. Expensive collapsible results (Roth/RRSP bracket
   optimizer, cash-flow Sankey) are only computed when their card is open,

@@ -46,7 +46,7 @@ Each try uses the real returns and inflation of the years that followed, from 19
 one path = blocks of 5 past years in a row, drawn at random until the plan is full
 success rate = paths that last ÷ all paths
 ```
-Blocks keep some of the way bad years follow each other. The same plan always gives the same paths.
+Blocks keep some of the way bad years follow each other. The same plan always gives the same paths. The rates for lower returns use the same starting years or paths, with 1, 2 or 3 points taken off each year's stock return.
 :::
 
 ::: formula id="end-value" title="What is left after tax" source="planner-rule irc-1014" row="Retirement age, optimizer, claiming age"

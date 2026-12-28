@@ -1,5 +1,6 @@
 // Test hooks shared by both planners, exposed on window
 
+import { flushLowerReturns } from './charts/lower-returns.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
@@ -219,6 +220,8 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
     // The memo key of the measuring jobs, for the plan with `patch` over it.
     window.__test_impactKey = (patch) => impactKey({ ...state, ...patch });
     // Runs both background jobs to their end: the guidance list's figures, then the goal answers and moves.
+    // The lower-return rates under the Historical and Monte Carlo rates: run their job to its end.
+    window.__test_flushLowerReturns = flushLowerReturns;
     window.__test_flushGuidance = () => {
       runGuidanceJobToEnd();
       runGuidanceAnswersToEnd();
