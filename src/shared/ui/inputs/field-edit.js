@@ -1,6 +1,8 @@
 // Field names and the undo labels of a sidebar field edit ("Annual household spending: $60,000 → $72,000")
 
 import { moneyText } from '../../core/format/money-text.js';
+import { ownName } from '../../core/format/partner-text.js';
+import { state } from '../../core/store.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 
   // mainLabelText() pulls only a label's direct text nodes, skipping the nested <small> help blurb, checkbox and "Estimated"
@@ -55,7 +57,9 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
   function crumbName(crumb) {
     return crumb.replace(/\s*\([^()]*\)\s*$/, '') || crumb;
   }
-  export function fieldName(id) {
+  // As a one-person plan says it: "Your income", not "Partner A income".
+  export const fieldName = (id) => ownName(fullName(id), state.singlePerson);
+  function fullName(id) {
     if (nameCache.has(id)) return nameCache.get(id);
     const base = baseName(id);
     const clash = FIELDS.filter((f) => f.key !== id && baseName(f.key) === base);

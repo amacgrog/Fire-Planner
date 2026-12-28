@@ -2,6 +2,7 @@
 
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { simulateWithAccountLog } from '../../../shared/core/projection/runs.js';
+import { bareName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
 import { storeContext } from '../../core/projection/store-context.js';
 
@@ -110,5 +111,5 @@ import { storeContext } from '../../core/projection/store-context.js';
       bal('Inherited Roth', 'inheritedRoth'),
       bal('IRA basis (after-tax dollars)', 'iraBasis'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'outlast-annual-projection' };
+    return { rows: sim.rows, columns: columns.map((c) => ({ ...c, label: bareName(c.label, single) })), fileStem: 'outlast-annual-projection' };
   }

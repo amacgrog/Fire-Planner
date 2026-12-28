@@ -23,7 +23,7 @@ import { displayValueOf } from '../format/display-value.js';
 
   // A one-off cost explains the year's draw: a one-time expense, another asset or a home bought (futureHomePurchase's buyYear), or a death
   // (the loans are paid off in that year). Canada's RESP contributions are in lumpExpense every year they are made, and are not one-off.
-  function oneOffYear(row, inputs) {
+  export function oneOffYear(row, inputs) {
     return (
       row.lumpExpense - (row.respContrib ?? 0) > DUST ||
       (row.assetBuy ?? 0) > DUST ||

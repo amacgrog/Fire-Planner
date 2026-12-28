@@ -1,20 +1,22 @@
-// Writes the employer match and the contributions set as a percent of pay or in dollars under their boxes
+// Writes the dollars under a box: the employer match, a contribution set as a percent of pay or in dollars, and what a yearly cost is a month
 
 import { LEFT_OUT_ITEMS } from '../../core/inputs/setup-common-items.js';
 import { isOpenKey } from '../../core/inputs/setup-record.js';
 import { matchText } from '../../core/format/match-text.js';
 import { state } from '../../core/store.js';
 import { savings, setTheirWay } from '../../core/inputs/saving-kind.js';
+import { monthlyText, spendingText } from '../../core/format/budget-text.js';
 import { savingText } from '../../core/format/saving-text.js';
 import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
 
+  const boxesOf = (key) => [document.getElementById(key), document.querySelector(`[data-wizard-mirror="${key}"]`)];
   // Part of render(): the setup's boxes write through the sidebar's, so both follow it.
   export function renderMatchNotes() {
     for (const p of ['A', 'B']) {
       const key = 'match' + p,
         pays = LEFT_OUT_ITEMS.find((item) => item.id === key).applies(state, (k) => isOpenKey(state, k)) && !isOpenKey(state, 'income' + p),
         { text, warn } = pays ? matchText(state[key], yearlyMatch(state, p)) : { text: '', warn: false };
-      for (const box of [document.getElementById(key), document.querySelector(`[data-wizard-mirror="${key}"]`)]) writeNote(box, text, warn);
+      for (const box of boxesOf(key)) writeNote(box, text, warn);
     }
   }
   // The dollars of a contribution set as a percent of pay or in dollars, with the most allowed; '' while it cannot be known, or for
@@ -27,6 +29,21 @@ import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
   // Part of render(), after the match's.
   export function renderSavingNotes() {
     for (const saving of savings()) writeNote(document.getElementById(saving.key), saving.partner === 'B' && state.singlePerson ? '' : savingLine(saving), false);
+  }
+  // The household's yearly pay while it is still earned; 0 while no pay is known.
+  function payNow() {
+    return ['A', 'B'].reduce((sum, p) => {
+      if ((p === 'B' && state.singlePerson) || isOpenKey(state, 'income' + p)) return sum;
+      const working = isOpenKey(state, 'retireAge' + p) || state['retireAge' + p] > state['age' + p];
+      return working ? sum + state['income' + p] : sum;
+    }, 0);
+  }
+  // Part of render(), after them: a yearly cost per month, so that a month's figure in a yearly box shows itself.
+  export function renderMonthlyNotes() {
+    for (const key of ['spending', 'homeInsurance', 'maintenance']) {
+      const { text, warn } = isOpenKey(state, key) ? { text: '', warn: false } : key === 'spending' ? spendingText(state[key], payNow()) : monthlyText(state[key]);
+      for (const box of boxesOf(key)) writeNote(box, text, warn);
+    }
   }
   function writeNote(box, text, warn) {
     let note = box.parentNode.querySelector(':scope > .match-amount');

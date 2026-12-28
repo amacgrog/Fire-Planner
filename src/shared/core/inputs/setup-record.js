@@ -3,7 +3,7 @@
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
 import { askedKey, savingOf, setTheirWay } from './saving-kind.js';
-import { LEFT_OUT_ITEMS } from './setup-common-items.js';
+import { everPaid, LEFT_OUT_ITEMS } from './setup-common-items.js';
 
 // A blank plan's age, the lowest one: a load lifts a retirement age to the age, so a higher one would change a retirement age typed first.
 export const AGE_PLACEHOLDER = 18;
@@ -91,6 +91,17 @@ function settleFinished(s, keys, wasOpen, wasReady) {
   }
 }
 
+// The retirement age of somebody without pay is not asked for: until it is given, the plan holds the age now, which is no paid work and no
+// employer's health cover. When pay comes the question is back, resting where a new plan's does.
+function restRetireAges(s, keys) {
+  for (const p of ['A', 'B']) {
+    const [age, retire] = ['age' + p, 'retireAge' + p];
+    if (!isOpenKey(s, retire)) continue;
+    if (!everPaid(p, s, openTest(s))) s[retire] = s[age];
+    else if (keys.includes('income' + p) && s[retire] <= s[age]) s[retire] = Math.max(s[age], defaults[retire]);
+  }
+}
+
 // The person gave these keys their values (already written to `s`).
 export function answerKeys(s, given) {
   if (!isTracked(s)) return;
@@ -104,6 +115,7 @@ export function answerKeys(s, given) {
   r.open = without(r.open, keys);
   r.typical = without(r.typical, keys);
   settleFinished(s, keys, wasOpen, wasReady);
+  restRetireAges(s, keys);
   if (keys.includes('singlePerson')) resizeTypical(s);
   const idsWhere = (answer) => LEFT_OUT_ITEMS.filter((item) => settlesLeftOut(s, item, keys, grew) === answer).map((item) => item.id);
   r.skipped = without(r.skipped, idsWhere(true));
@@ -217,4 +229,6 @@ export function reopenUnread(s, raw, problems) {
       s['age' + p] = AGE_PLACEHOLDER;
       if (!unread('retireAge' + p)) s['retireAge' + p] = Math.max(AGE_PLACEHOLDER, Number(raw['retireAge' + p]));
     }
+  // A plan saved before nobody without pay was asked for the retirement age may hold the example's there.
+  restRetireAges(s, []);
 }

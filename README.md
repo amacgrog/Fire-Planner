@@ -125,7 +125,8 @@ keep separate data; use scenario export and import to move a plan between copies
   with a 0% minimum, a $0 floor and no payment is read as a 1% minimum. When the money runs out while somebody still works, the sentence
   says so. When the word is Short but most past starting years lasted, the history line says those runs use real market returns, not
   the one you entered. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
-  gives the ages and, in the US, the early-withdrawal penalties it costs.
+  gives the ages and, in the US, the early-withdrawal penalties it costs. While you work, a line gives what a year leaves over, which the plan
+  invests, or how much more than your pay it costs (said instead of the line before, which then keeps only the penalties).
 - Headline tiles: assets at retirement, the FIRE number (the nest egg for your retirement) at an adjustable withdrawal rate, and how long the
   portfolio lasts, three in a row on a wide screen, with colour only on a figure that carries a status (green when the money
   lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
@@ -173,7 +174,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Under the verdict of a new plan: what you left out for now (a pension, an employer match), with Add and None, and a list of the assumptions the planner chose,
   each with a link to change it. In Canada a left-out pension is also noted in the printed report and the CSV, since GIS may then show too high.
 - On a plan saved before this, while any of the example's numbers are left in it, a line under the verdict names them, with "Enter yours" and "They are right".
-- A guided setup in six steps (you and your pay, what you have saved, what you put away each year, your home, income and costs later, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, what each still misses, the close button and Back / Next always in view (on a phone the back gesture goes back a step), the employer match shown in dollars with a warning when it reads like a share of the contribution, a field search, short field descriptions with info bubbles, and summaries on collapsed
+- A guided setup in six steps (you and your pay, what you have saved, what you put away each year, your home, income and costs later, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, what each still misses, the close button and Back / Next always in view (on a phone the back gesture goes back a step), the employer match shown in dollars with a warning when it reads like a share of the contribution, yearly spending, home insurance and upkeep shown per month with a warning when the spending looks like one month's, no retirement age or yearly saving asked of anyone without pay, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each a name on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus one for a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a

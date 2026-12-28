@@ -148,7 +148,7 @@ async function gapsAndWarning(browser, P) {
   await page.click('#wizardBtn');
   for (let i = 0; i < 5; i++) await page.click('#wizardNextBtn');
   const warn = page.locator('[data-wizard-step]:not([hidden]) [data-setup-warning]');
-  ok(`${P.name}: pay that does not cover the plan is said on the last step`, (await warn.isVisible()) && /pay into retirement accounts/.test(await warn.textContent()));
+  ok(`${P.name}: pay that does not cover the plan is said on the last step`, (await warn.isVisible()) && /^Your tax, costs and saving come to about \$[\d,]+ a year more than your pay, .* check the spending figure\./.test(await warn.textContent()));
   await page.context().close();
 }
 

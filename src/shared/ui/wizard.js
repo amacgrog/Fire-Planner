@@ -12,7 +12,7 @@ import { dropSetupEntries, offerSetupReturn, onSetupStepBack, phoneScreen, pushS
 import { revealField } from './inputs/reveal-field.js';
 import { planReady } from './plans/plan-ready.js';
 import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers } from './plans/setup-panel.js';
-import { contributionWarning } from './results/plan-verdict.js';
+import { setupWarning } from './results/plan-verdict.js';
 import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
 import { leaveForSetup } from './plans/example-mode.js';
@@ -25,6 +25,7 @@ import { dismissEstimateField } from './inputs/estimate-badges.js';
 import { copyNote, noteText } from './inputs/field-note.js';
 import { refreshMoneyPreviews } from './inputs/money-format.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
+import { pressThenLeave } from './inputs/press-then-leave.js';
 import { savingLine } from './inputs/match-note.js';
 import { savingOf, setTheirWay } from '../core/inputs/saving-kind.js';
 import { yearlySaving } from '#country/core/seam-yearlySaving';
@@ -110,13 +111,13 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       else li.removeAttribute('aria-current');
     });
   }
-  // The one figure the setup works out: pay that does not cover both the spending and the saving. It needs the ages, the pay, the
+  // The one thing the setup works out: what a year leaves over or lacks, and pay that does not cover both the spending and the saving. It needs the ages, the pay, the
   // spending and the home, so it shows on the saving step when one comes back to it, and on the last one.
   function paintWarning() {
     const el = wizardSteps[wizardStep - 1].querySelector('[data-setup-warning]');
     if (!el || !wizardOverlay.classList.contains('open')) return;
     const known = !neededItems(state).some((item) => ['Household', 'Work', 'Spending', 'Place', 'Home'].includes(item.group));
-    const text = known ? contributionWarning(simulate()) : '';
+    const text = known ? setupWarning(simulate()) : '';
     if (el.textContent !== text) el.textContent = text;
     el.hidden = text === '';
   }
@@ -169,6 +170,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       const item = itemOf(el.dataset.wizardApplies);
       el.hidden = !item.applies(state, (key) => isOpenKey(state, key));
     });
+    // Yearly saving is not asked of somebody without pay.
+    document.querySelectorAll('[data-setup-saving]').forEach((el) => {
+      el.hidden = !savingApplies(el.dataset.setupSaving);
+    });
+    document.querySelectorAll('[data-retire-note]').forEach((el) => {
+      const p = el.dataset.retireNote;
+      el.hidden = !isOpenKey(state, 'retireAge' + p) || itemOf('retireAge' + p).applies(state, (key) => isOpenKey(state, key));
+    });
     // A match nobody is asked about says why, or a partner looks forgotten.
     document.querySelectorAll('[data-match-note]').forEach((el) => {
       const text = matchNote(el.dataset.matchNote);
@@ -194,10 +203,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     });
     paintStepBar();
   }
+  const savingApplies = (key) => SETUP_ITEMS.find((item) => item.keys.includes(key)).applies(state, (k) => isOpenKey(state, k));
   function matchNote(p) {
     const single = isOpenKey(state, 'singlePerson') || state.singlePerson;
     if ((p === 'B' && single) || itemOf('match' + p).applies(state, (key) => isOpenKey(state, key))) return '';
-    const who = single ? 'Employer match' : `Employer match, Partner ${p}`;
+    // Without pay the saving above it is not asked either: one line says so for both.
+    const saving = SETUP_ITEMS.filter((item) => item.group === 'Yearly saving' && item.partner === p).every((item) => !savingApplies(item.keys[0]));
+    const what = saving ? 'Yearly saving and employer match' : 'Employer match',
+      who = single ? what : `${what}, Partner ${p}`;
     if (isOpenKey(state, 'income' + p)) return `${who}: enter the yearly pay in step 1 and this asks for it.`;
     const work = state['income' + p] > 0 && state['incomeKind' + p] !== 'self';
     if (work && (isOpenKey(state, 'age' + p) || isOpenKey(state, 'retireAge' + p))) return `${who}: enter the age now and the retirement age in step 1 and this asks for it.`;
@@ -377,6 +390,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       });
   }
   export function wireWizard() {
+    pressThenLeave(document.getElementById('wizardModal'));
     document.querySelectorAll('select[data-wizard-mirror]').forEach(fillWizardSelect);
     document.getElementById('wizardOneBtn').addEventListener('click', () => answerHousehold(true));
     document.getElementById('wizardCoupleBtn').addEventListener('click', () => answerHousehold(false));

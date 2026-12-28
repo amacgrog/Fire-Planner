@@ -7,7 +7,7 @@ Open [[Spending]].
 
 ## Everyday spending
 
-[[Annual household spending]] is groceries, eating out, utilities, transport, travel, clothes, hobbies and gifts. Add up the last twelve months from your bank and card statements.
+[[Annual household spending]] is groceries, eating out, utilities, transport, travel, clothes, hobbies and gifts. Add up the last twelve months from your bank and card statements. A line under the box shows what it is per month, and warns you when the figure looks like one month's: enter $42,000, not $3,500.
 
 **Leave these out.** They have their own boxes:
 
