@@ -19,13 +19,17 @@ Your plan is replayed from every past starting year that has enough data after i
 - This view uses real stock, bond and inflation figures, so it ignores the rates you typed for them.
 - **Look at the lines that failed.** They show what a bad start does to your plan.
 - The starts overlap. 41 starting years are not 41 separate tests, and the page says how few are fully independent.
-- History is one country's markets, and a good one. The future can be worse.
+- History is one country's markets, and a good one. The future can be worse, so look at the lower returns below too.
 
 ## Monte Carlo
 
 The planner builds up to 2,000 possible futures from five-year pieces of real history, in random order. The dark band holds the middle half of them. The success rate counts those that lasted. The same plan always gives the same result, because the random order is set by your inputs.
 
-It is usually harsher than the Historical view, because it can put several bad stretches in one lifetime.
+Because the pieces come at random and can repeat, one path can hold more bad years, or more good ones, than any real lifetime did. On average, though, the paths return what the past did. They don't test a future in which stocks simply earn less.
+
+## Lower returns
+
+Under both success rates, [[If stocks return less than they did:]] repeats the same test with 1, 2 and 3 points taken off every year's stock return. Bonds and inflation stay as they were. Look at how fast the rate falls. A plan that drops from 90% to 60% with 2 points less leans heavily on markets doing as well as before.
 
 ## Cash flow
 

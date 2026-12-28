@@ -12,6 +12,7 @@ import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, bondSizingNet } from '../../../shared/core/projection/year-factors.js';
+import { renderLowerReturns, stopLowerReturns } from '../../../shared/ui/charts/lower-returns.js';
 import { renderMonteCarloChart } from '../../../shared/ui/charts/monte-carlo-chart.js';
 import { renderChart } from '../../../shared/ui/charts/projection-chart.js';
 import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.js';
@@ -29,6 +30,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       canvas = document.getElementById('chart'),
       histCard = document.getElementById('histSuccessCard'),
       mcCard = document.getElementById('mcSuccessCard');
+    if (chartView !== 'hist' && chartView !== 'mc') stopLowerReturns();
     histCard.hidden = chartView !== 'hist';
     mcCard.hidden = chartView !== 'mc';
     // renderChart() sets it again when it names the lines at their ends.
@@ -80,16 +82,19 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       subEl.textContent =
         'Shaded bands show total assets by age across all simulated paths: the darker band is where the middle 50% of paths landed (25th–75th percentile), the lighter band is the middle 80% (10th–90th percentile). The line is the median (50th percentile) path. Narrower bands with even fewer paths (500) can look artificially tight — 1,000–2,000 gives a smoother read.';
       legend.innerHTML = `<span><i class="swatch" style="background:var(--plan)"></i><span>Median</span></span><span><i class="swatch" style="background:var(--mc-inner)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:var(--mc-outer)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
-      noteEl.textContent = `Each path stitches together 5-year blocks (picked pseudo-randomly, seeded by your inputs) of real historical stock/inflation/bond returns (block bootstrap), rather than sampling each year independently — this preserves real sequencing and market regime behavior instead of allowing unrealistic runs. Bond reserve sized to ${getBondYears(state)} years of ${getBondYears(state) > 0 && bondSizingNet(state) ? 'the net draw (spending less CPP, OAS and pensions)' : 'expenses'}${getBondYears(state) > 0 && getBondCapPct(state) > 0 ? `, capped at ${getBondCapPct(state)}% of the portfolio` : ''}${getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? ` (or moved to stocks over ${getBondGlideYears(state)} years)` : ''}, same withdrawal order as the historical backtest${getBondDrawdownPct(state) > 0 ? `, with a down market meaning stocks more than ${getBondDrawdownPct(state)}% below their peak after inflation, at last year's close` : ''}.`;
+      noteEl.textContent = `Each path joins 5-year pieces of real history, so the stock, bond and inflation figures of those years stay together. The pieces come in random order and can repeat, so the worst and best paths go beyond anything that really happened. On average, though, returns match the past: these paths don’t test a future with lower returns. The rates marked “If stocks return less than they did”, under the normal-size chart, do. Bond reserve sized to ${getBondYears(state)} years of ${getBondYears(state) > 0 && bondSizingNet(state) ? 'the net draw (spending less CPP, OAS and pensions)' : 'expenses'}${getBondYears(state) > 0 && getBondCapPct(state) > 0 ? `, capped at ${getBondCapPct(state)}% of the portfolio` : ''}${getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? ` (or moved to stocks over ${getBondGlideYears(state)} years)` : ''}, same withdrawal order as the historical backtest${getBondDrawdownPct(state) > 0 ? `, with a down market meaning stocks more than ${getBondDrawdownPct(state)}% below their peak after inflation, at last year's close` : ''}.`;
       canvas.setAttribute(
         'aria-label',
         `Projected total assets by age across ${mc.pathCount} Monte Carlo simulated paths`,
       );
       renderMonteCarloChart(mc);
+      renderLowerReturns('mc', mc);
       return;
     }
     if (chartView === 'hist') {
-      const { cycles, successRate, projectionYears } = runHistoricalCycles();
+      const hist = runHistoricalCycles(),
+        { cycles, successRate, projectionYears } = hist;
+      renderLowerReturns('hist', hist);
       const rate = document.getElementById('histSuccessRate'),
         sub = document.getElementById('histSuccessSub');
       if (!cycles.length) {

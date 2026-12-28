@@ -43,7 +43,6 @@
     "11": "Update the planner page's own “How this was checked” text, which is older and narrower than this list.",
     "12": "Repeat the checks that are older than the current planner, and the outside comparisons with the 2027 amounts.",
     "13": "Check the Canadian planner: tax, benefits and credits.",
-    "14": "Show success rates under lower returns, and correct the note under the Monte Carlo chart.",
-    "15": "Repeat the state comparison with a couple's investments split between them, and give each state its own status."
+    "14": "Repeat the state comparison with a couple's investments split between them, and give each state its own status."
   }
 }

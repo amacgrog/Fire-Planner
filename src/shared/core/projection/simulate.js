@@ -15,9 +15,10 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // reversion, no regime clustering, no macro coherence between stocks,
   // bonds, and inflation), each simulated path is built by randomly
   // stitching together contiguous 5-year blocks of the actual 1928-2025
-  // historical record. Every block is something that really happened, so a
-  // path structurally cannot contain an unrealistic run (e.g. decades of
-  // one-directional returns) the way independent-draw Monte Carlo can.
+  // historical record. A block keeps its own years together; between blocks
+  // the order is random and a calendar year can come up twice, so the worst
+  // and best paths go beyond any real 30 years. The average return stays the
+  // record's: lowerReturnSteps, below, is what tests a lower one.
   // The block draws are seeded from the inputs (monteCarloSeed), so the same
   // plan always gets the same paths and success rate.
   const MC_BLOCK_SIZE = 5;
@@ -257,6 +258,29 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
         },
       };
     });
+  }
+  // load-time: freezes a literal; reads nothing
+  // The points a year taken off stock returns in the lines under the Historical and Monte Carlo success rates.
+  export const LOWER_RETURN_POINTS = Object.freeze([1, 2, 3]);
+  // The success rate of the same runs with every year's stock return some points lower (inflation, bonds and the plan stay): the past
+  // starting years when pathCount is null, else the very Monte Carlo paths of the inputs' own seed. A generator that yields after each
+  // market path (one run per cut), so a caller can run it in timer slices; it returns one rate per entry of cuts, or
+  // null without a full run of data.
+  export function* lowerReturnSteps(ctx, pathCount = null, cuts = LOWER_RETURN_POINTS) {
+    const projectionYears = projectionYearsOf(ctx.inputs),
+      count = pathCount === null ? HIST.length - projectionYears : pathCount;
+    if (count <= 0) return null;
+    const rand = pathCount === null ? null : mulberry32(monteCarloSeed(ctx.taxYear, pathCount, ctx.inputs)),
+      survived = cuts.map(() => 0);
+    for (let i = 0; i < count; i++) {
+      const series = rand === null ? HIST.slice(i, i + projectionYears + 1) : bootstrapReturnSeries(projectionYears + 1, rand);
+      cuts.forEach((points, k) => {
+        const rows = series.map(([year, stocks, ...others]) => [year, stocks - points, ...others]);
+        if (!simulateHistoricalWith(pathContext(ctx), (y) => rows[y]).depletedAge) survived[k]++;
+      });
+      yield;
+    }
+    return survived.map((n) => n / count);
   }
   // Real-CAGR sweep: runs a shallow copy of `base` whose nominal investment
   // return is the nominal rate equivalent to the given real CAGR compounded on
