@@ -10,6 +10,8 @@ import { state } from '../../../shared/core/store.js';
   export function csvColumns() {
     const sim = simulate(),
       single = !!state.singlePerson,
+      // Partner B's columns, and the one for either of them: only in a couple's plan.
+      couple = (...cols) => (single ? [] : cols),
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
       bal = (label, key) => ({ ...f(label, key), balance: true }),
       // the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice)
@@ -22,10 +24,9 @@ import { state } from '../../../shared/core/store.js';
       // Months PR 1: the months a row covers, only when a row has `share` (a stub year 0: a plan start month is set).
       ...(sim.rows.some((r) => r.share !== undefined) ? [{ label: 'Months', value: (r) => Math.round((r.share ?? 1) * 12) }] : []),
       { label: 'Partner A age', value: (r) => r.age },
-      { label: 'Partner B age', value: (r) => (single ? '' : r.ageB) },
-      { label: 'Any partner working', value: (r) => r.working },
+      ...couple({ label: 'Partner B age', value: (r) => r.ageB }, { label: 'Any partner working', value: (r) => r.working }),
       { label: 'Partner A working', value: (r) => r.workingA },
-      { label: 'Partner B working', value: (r) => (single ? '' : r.workingB) },
+      ...couple({ label: 'Partner B working', value: (r) => r.workingB }),
       // Income
       f('Wages', 'wages'),
       f('CPP / OAS (after recovery tax)', 'ss'),
