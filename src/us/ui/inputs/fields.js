@@ -224,7 +224,7 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'smoothWithdrawals', type: 'bool', sync: 'controls', resync: [] },
     { key: 'guardrailsEnabled', type: 'bool', sync: 'controls', resync: ['controls'] },
     { key: 'payFrequency', type: 'choice', sync: 'controls', resync: [], values: ['weekly', 'biweekly', 'semimonthly', 'monthly'], fallback: 'biweekly' },
-    { key: 'stateTax', type: 'choice', sync: 'controls', resync: [] },
+    { key: 'stateTax', type: 'choice', sync: 'controls', resync: ['controls'] },
     { key: 'rothConvBracket', type: 'choice', sync: 'contrib', resync: [], valueAs: 'number', values: [10, 12, 22, 24, 32, 35], fallback: 22 },
     { key: 'rothConvStartSearch', type: 'choice', sync: 'contrib', resync: [], values: ['off', 'quick', 'thorough'], fallback: 'quick' },
   ];

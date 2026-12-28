@@ -91,7 +91,7 @@ const HELPERS = `
     testValue(e) {
       if (e.type === 'checkbox') return !e.checked;
       if (e.tagName === 'SELECT') {
-        const o = [...e.options].find((x) => x.value !== e.value);
+        const o = [...e.options].find((x) => x.value !== e.value && x.textContent.trim() !== 'Choose'); // the placeholder answers nothing
         return o ? o.value : e.value;
       }
       const cur = Number(String(e.value).replace(/[^0-9.-]/g, '')) || 0;

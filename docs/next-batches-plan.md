@@ -11150,8 +11150,13 @@ recommendations). See "A blank first visit" in `docs/architecture/inputs-and-ui.
   below what is owed is asked for. A 4% match for both moves the US example at $80,000 of spending from Tight to Comfortable (room $6,800 to $8,200). Canada, a
   couple of 64 already retired on $40,000 of spending: with CPP left out the plan counts $896,000 of lifetime GIS instead of $258,000 and still turns from Tight to
   running out, which is why CPP must be answered and a left-out pension is asked about before Apply.
-- **Longest setup step** at 390 px, a couple who own a home: US 1,350 px (step 2), Canada 1,232 px (step 5); the limit was about 1,400.
+- **Longest setup step** at 390 px, a couple who own a home: US 1,350 px (step 2), Canada about 1,300 px (step 5); the limit was about 1,400. With every balance filled in (four Roth basis
+  boxes) US step 2 is 1,709 px, and with every "Part of it" open step 3 is about 1,500 px. Not split further: that needs the owner.
 - The example is the only made-up household left in the app: `EXAMPLE_GROUPS` and the example dots serve old plans only.
+- **Reviews:** two independent reviews found that typing key by key, clicking a label, and undoing exposed answers the person never gave;
+  `test_fresh_typing.js` was written to fail on each first. Also fixed: Canada's TFSA share was labelled as a share of the maximum, and the
+  CPP and OAS boxes had stopped saying the amount is the one at 65.
+- **Differs from the plan:** Canada's CSV and timeline table do not repeat that GIS may be too high; the verdict and the printed report do.
 - Left for PR 3: the help's other pages, the landing page's sentence and the phone test fixes.
 
 ## Verification backlog (primary sources, to do at the end)

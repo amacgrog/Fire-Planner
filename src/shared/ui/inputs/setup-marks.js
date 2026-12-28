@@ -6,9 +6,10 @@ import { LEFT_OUT_ITEMS } from '../../core/inputs/setup-common-items.js';
 import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
 import { answerHousehold, controlFor } from '../plans/setup-panel.js';
-import { answerInput } from './answer-input.js';
+import { answerInput, dropOldAgeNotes } from './answer-input.js';
 import { fieldName } from './field-edit.js';
-import { isTyping } from './field-note.js';
+import { isTyping, noteText } from './field-note.js';
+import { moneyText } from '../../core/format/money-text.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -117,6 +118,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
 
   // Written after every sync of the controls: a box not answered yet is empty, whatever placeholder the plan holds for it.
   export function syncSetup() {
+    dropOldAgeNotes();
     if (!isTracked(state) && !drawn) return;
     for (const key of setupKeys()) {
       const open = isOpenKey(state, key),
@@ -153,10 +155,21 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (after) after.before(badge);
     else label.append(badge);
   }
+  // An original mortgage below what is still owed was typed, yet is still needed: both its boxes say why.
+  function noteLowOriginal() {
+    const low = !isOpenKey(state, 'mortgagePrincipal') && neededItems(state).some((item) => item.id === 'mortgagePrincipal');
+    for (const id of ['mortgagePrincipal', 'wizardMortgagePrincipal']) {
+      const el = document.getElementById(id);
+      if (low) noteText(el, `It can't be less than the ${moneyText(state.mortgage)} still owed.`);
+      else if ('lowNote' in el.dataset) noteText(el, '');
+      el.toggleAttribute('data-low-note', low);
+    }
+  }
   // Part of render(), once the group lines are written: which boxes are needed or left out, and how many in each group.
   export function renderSetupMarks() {
     if (!isTracked(state) && !drawn) return;
     drawn = isTracked(state);
+    noteLowOriginal();
     const wanted = new Map(),
       groups = new Map();
     const want = (items, text) => {
@@ -199,8 +212,14 @@ import { syncControls } from '#country/ui/seam-syncControls';
     for (const key of setupKeys()) {
       const el = document.getElementById(key);
       if (!el || el.type !== 'range') continue;
-      // A click or a key press on the slider that leaves it where it rests is an answer too.
-      el.addEventListener('click', () => keepAsIs(key));
+      // A click or a key press on the slider that leaves it where it rests is an answer too. The browser also sends the slider a click
+      // when its label is clicked, so only a press that began on the slider counts.
+      let pressed = false;
+      el.addEventListener('pointerdown', () => { pressed = true; });
+      el.addEventListener('click', () => {
+        if (pressed) keepAsIs(key);
+        pressed = false;
+      });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Home' || e.key === 'End' || e.key.startsWith('Arrow') || e.key.startsWith('Page')) queueMicrotask(() => setTimeout(() => keepAsIs(key), 0));
       });

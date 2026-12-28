@@ -23,6 +23,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   const $ = (id) => document.getElementById(id);
   // Whether the page last drew an unfinished plan. The render that brings the results back must be a full one (comesReady).
   let unfinished = false;
+  // The count the scenario card was last drawn with.
+  let countShown = '';
   export const comesReady = () => unfinished && planReady();
 
   // Called by each country's render() after the sidebar's part. True: the plan needs answers, the panel shows and there is nothing to work
@@ -54,11 +56,15 @@ import { syncControls } from '#country/ui/seam-syncControls';
       panel.hidden = false;
       clearResults();
       lockResultButtons(true);
-      renderScenarioList();
+      countShown = '';
       // Explore and a card's screen have nothing to show.
       if (phoneScreen === 'explore' || phoneScreen === 'card') showPhoneScreen('dashboard', { push: false });
     }
     paintPanel(panel);
+    if (countShown !== answersToGo()) {
+      countShown = answersToGo();
+      renderScenarioList();
+    }
     paintPlanStatusBar(answersToGo());
     return true;
   }

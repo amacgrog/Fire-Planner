@@ -212,6 +212,20 @@ ones). **An unfinished plan shows no result anywhere.**
   Start over removes only the text this page wrote or loaded, so a blank second tab takes nothing away. A save that cannot be read is left
   alone, with a note, until something is entered (`saved-plan.js`).
 
+**Only the person's own answer counts** (review findings, `test_fresh_typing.js`; `fill()` in a test hides most of these, so type):
+- A slider is answered by a press that began on it. The browser also sends it a click when its label is clicked, which does not count.
+- "Choose" picked again answers nothing: the listener syncs the list back.
+- While a first answer is half typed the plan holds a placeholder, and `syncControls()` never leaves that in the box (`field-listeners.js`).
+- An edit that only restores what a refused text replaced passes `restores: true` to `answerInput`, so no retirement age counts as moved.
+- The note about a moved retirement age shows under the sidebar's and the setup's box, and `dropOldAgeNotes()` takes it off once the plan
+  holds something else.
+- An emptied percent or age in the setup goes back to the answer given (a range input set to '' jumps to its middle).
+
+An original mortgage below what is owed keeps its value and stays needed, with a note under both boxes. Canada's TFSA slider is a share
+of pay, the other saving sliders a share of the yearly maximum, and the setup's labels say which. CPP and OAS default to the amount at 65
+(`data-wizard-basis` writes the hint from the plan's own setting). Start over clears whatever is stored, by any tab (`claimStoredPlan`).
+The example keeps the dollar view and the log scale of the person's plan in `exampleVisit`.
+
 ### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 
 `planStartMonth` and the before-start keys (`preStartIncomeX`, `preStartKindX`, `preStartWithheldX`, `pensionWithheldX`, US

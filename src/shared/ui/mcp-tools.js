@@ -6,6 +6,7 @@ import { fieldEditLabel, fieldName } from './inputs/field-edit.js';
 import { exampleVisit } from './plans/example-snapshot.js';
 import { missingAnswers, planReady } from './plans/plan-ready.js';
 import { saveInputs } from './plans/autosave.js';
+import { flushRender } from './results/render-scheduler.js';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
 import { planStartAccepts, planStartEditLabel, planStartEditName, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
@@ -38,7 +39,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // What both tools answer: the results, or, while the plan is not complete, what it still needs.
   function toolReply() {
     if (exampleVisit) return { ...window.fireProjection, note: 'These are the results of an example household, not the person\'s plan.' };
-    if (planReady()) return window.fireProjection;
+    if (planReady()) {
+      if (window.fireProjection === null) flushRender(); // the last answer was given a moment ago, and is not drawn yet
+      return window.fireProjection;
+    }
     return { status: 'needs answers', message: 'There are no results until the plan has these answers. An item marked onPageOnly is answered on the page.', missing: missingAnswers(MCP_FIELDS.map((field) => field.key)) };
   }
   export function registerMcpTools() {

@@ -11,11 +11,15 @@ function total(inputs) {
   return traditionalContrib + rothContrib;
 }
 
-// `key` at `pct`, with the rest of the plan as it is; a 401(k) share sets the catch-up share too, as the setup's answer does.
+// `key` at `pct`, with the rest of the plan as it is; a 401(k)'s figure includes the
+// catch-up, whose share follows the 401(k)'s until the plan has its own.
 // null for a self-employed partner, whose limit rests on the profit after self-employment tax.
 export function yearlySaving(s, key, pct) {
   const p = key.slice(-1);
   if (s['incomeKind' + p] === 'self') return null;
-  const at = (v) => ({ ...s, [key]: v, ...(key.startsWith('k401Pct') ? { ['catchupPct' + p]: v } : {}) });
-  return total(at(pct)) - total(at(0));
+  const catchup = 'catchupPct' + p,
+    is401k = key.startsWith('k401Pct'),
+    none = { ...s, [key]: 0, ...(is401k ? { [catchup]: 0 } : {}) },
+    at = { ...s, [key]: pct, ...(is401k && s.setupRecord?.open.includes(catchup) ? { [catchup]: pct } : {}) };
+  return total(at) - total(none);
 }

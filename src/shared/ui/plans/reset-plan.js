@@ -6,7 +6,8 @@ import { applyEdit, replaceState } from '../../core/edits.js';
 import { setMcPathCount } from '../charts/chart-toolbar.js';
 import { setChartView, setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
-import { saveInputs } from './autosave.js';
+import { forgetSetupStep } from '../wizard.js';
+import { claimStoredPlan, saveInputs } from './autosave.js';
 import { exampleVisit } from './example-snapshot.js';
 import { revertMarketScenario } from './market-scenario-mode.js';
 import { revertMove } from './move-preview.js';
@@ -22,6 +23,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         )
       )
         return;
+      forgetSetupStep();
       revertMove();
       revertMarketScenario();
       applyEdit('Started over with a blank plan', () => {
@@ -35,6 +37,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       syncContributionControls();
       setMode('real');
       setChartView('3yr');
+      claimStoredPlan(); // another tab may have saved since
       saveInputs();
     });
   }

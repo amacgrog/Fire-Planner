@@ -46,9 +46,14 @@ import { syncControls } from '#country/ui/seam-syncControls';
           if (dismissedIdx !== -1) s.dismissedEstimates.splice(dismissedIdx, 1);
           if (field.onInput) field.onInput(s);
           if (reopens) Object.assign(s, JSON.parse(JSON.stringify(refused.more)));
-        }, { merge: 'field:' + id });
+        }, { merge: 'field:' + id, restores: refused !== null });
         if (field.inlineOut) syncFieldOut(field);
-        if (field.resync) syncControls();
+        if (field.resync) {
+          const typed = e.target.value;
+          syncControls();
+          // A half-typed first answer stays as typed: the plan holds only a placeholder to write there.
+          if (isOpenKey(state, id) && e.target.value !== typed) e.target.value = typed;
+        }
         scheduleRender(e.target);
         saveInputs();
         if (field.syncAfter === 'contrib') syncContributionControls();
@@ -71,6 +76,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
     });
     FIELDS.filter(isDomWired).forEach((field) => {
       document.getElementById(field.key).addEventListener('change', (e) => {
+        // "Choose" (a state or province not picked yet) answers nothing: the list goes back to the one in use.
+        if (e.target.value === '' && CHOICE_ESTIMATE_IDS.includes(field.key)) return syncControls();
         const value =
           field.type === 'bool' ? e.target.checked : field.valueAs === 'number' ? Number(e.target.value) : e.target.value;
         answerInput(fieldEditLabel(field), [field.key], (s) => {

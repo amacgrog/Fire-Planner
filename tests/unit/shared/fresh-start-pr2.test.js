@@ -126,6 +126,16 @@ describe('the contribution in dollars', () => {
     expect(us ? yearlySaving(s, 'k401PctB', 50) : yearlySaving(s, 'rrspPctB', 50)).toBe(us ? 12250 : 9000);
     if (us) expect(yearlySaving({ ...s, incomeKindB: 'self' }, 'k401PctB', 50)).toBe(null);
   });
+  it('counts the US catch-up at its own share, and at the 401(k) share until it has one', async () => {
+    const { w, us } = await setup();
+    if (!us) return;
+    const { yearlySaving } = await w.load('us/core/income/yearly-saving.js');
+    // 2026 at 52: a $24,500 deferral limit and an $8,000 catch-up.
+    const s = await w.setState({ ageA: 52, k401PctA: 100, catchupPctA: 0 });
+    expect(yearlySaving(s, 'k401PctA', 100)).toBe(24500);
+    expect(yearlySaving({ ...s, catchupPctA: 100 }, 'k401PctA', 100)).toBe(32500);
+    expect(yearlySaving({ ...s, setupRecord: { open: ['catchupPctA'], skipped: [], typical: [] } }, 'k401PctA', 100)).toBe(32500);
+  });
 });
 
 describe('the example household', () => {

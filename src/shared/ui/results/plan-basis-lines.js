@@ -14,6 +14,8 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     const names = [...new Set(leftOutItems(state).map((item) => item.label))];
     return names.map((name) => name[0].toLowerCase() + name.slice(1)).join(', ');
   }
+  // What the country adds, when pensions are among them (they decide the benefits that depend on income).
+  export const leftOutNote = () => (leftOutItems(state).some((item) => item.id === 'pension') ? LEFT_OUT_NOTE : '');
   function linkButton(text, name, run) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -43,18 +45,33 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
       );
       list.append(li);
     }
-    box.replaceChildren(items.length ? `Left out for now: ${leftOutText()}. Leaving out income makes these results look worse than they are.${LEFT_OUT_NOTE}` : '', ...(items.length ? [list] : []));
+    box.replaceChildren(items.length ? `Left out for now: ${leftOutText()}. Leaving out income makes these results look worse than they are.${leftOutNote()}` : '', ...(items.length ? [list] : []));
     if (hadFocus) (box.querySelector('button') ?? document.querySelector('#planVerdictAssumptions summary')).focus({ preventScroll: true });
   }
-  // One assumption's words; the two that are choices are said, not shown as a raw value.
+  const BASIS = { atClaim: 'the amount at the start age', at65: 'the amount at 65', pia: 'the amount at full retirement age' };
+  const BENEFIT = { ss: 'Social Security', cpp: 'CPP', oas: 'OAS' };
+  // One assumption's words; the choices, and names that say little outside their place in the sidebar, are written out.
   function assumptionText(key) {
-    if (key === 'filingStatus') return ['Filing status', document.querySelector('#filingStatusFields .choice .active')?.textContent.trim() ?? ''];
+    const who = state.singlePerson ? '' : `, Partner ${key.slice(-1)}`,
+      choice = key.match(/^(ss|cpp|oas)BenefitBasis|^(k401|ira)Type/);
+    if (choice?.[1]) return [`${BENEFIT[choice[1]]} you entered${who}`, BASIS[state[key]]];
+    if (choice?.[2]) return [`New ${choice[2] === 'ira' ? 'IRA' : '401(k)'} saving${who}`, state[key] === 'roth' ? 'Roth' : 'traditional'];
+    if (/^lifeExpectancy/.test(key)) return [`Plan through${who}`, `age ${state[key]}`];
+    if (key === 'buyCash') return ['Paying for the new home', state.buyCash ? 'in cash' : 'with a mortgage'];
+    if (key === 'buyTerm') return ['New mortgage', `${state.buyTerm} years`];
+    if (key === 'filingStatus') return ['Filing status', state.filingStatus === 'mfj' ? 'married filing jointly' : 'two single filers'];
     if (key === 'acaEnabled') return ['ACA subsidy', 'not counted'];
     if (/^rothIraBasis/.test(key) && state[key] === 0) return [fieldName(key), 'half the balance'];
     const field = FIELDS.find((f) => f.key === key),
       value = fieldValueText(field, state[key]),
-      percent = /^\d/.test(value) && !/[%$]/.test(value) && /Rate$|Return$|Growth$|inflation$|Inflation$|Pct$|^inflation$|^basisRatio$/.test(key);
+      percent = /^\d/.test(value) && !/[%$]/.test(value) && /Rate$|Return$|Yield$|Growth$|inflation$|Inflation$|Pct$|^inflation$|^basisRatio$/.test(key);
     return [fieldName(key).replace(/,?\s*%$/, ''), percent ? `${value}%` : /Years$/.test(key) ? `${value} years` : value];
+  }
+  // The control of a choice made with buttons, or the field itself.
+  function controlOf(key) {
+    const type = key.match(/^(k401|ira)Type([AB])$/);
+    if (type) return document.getElementById(`${type[1]}TraditionalBtn${type[2]}`);
+    return document.getElementById({ filingStatus: 'mfjBtn', buyCash: 'buyMortgageBtn' }[key] ?? key);
   }
   function paintAssumptions() {
     const box = document.getElementById('planVerdictAssumptions'),
@@ -66,7 +83,7 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     box.querySelector('ul').replaceChildren(
       ...rows.map(([key, name, value]) => {
         const li = document.createElement('li');
-        li.append(`${name}: `, linkButton(value, `Change ${name}, now ${value}`, () => revealField(document.getElementById(key === 'filingStatus' ? 'mfjBtn' : key))));
+        li.append(`${name}: `, linkButton(value, `Change ${name}, now ${value}`, () => revealField(controlOf(key))));
         return li;
       }),
     );

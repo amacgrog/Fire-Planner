@@ -23,6 +23,8 @@ import { controlFor, giveNone } from '../../../shared/ui/plans/setup-panel.js';
     const none = make('No pension: apply', () => {
       giveNone(LEFT_OUT_ITEMS.find((item) => item.id === 'pension'));
       apply();
+      note.setAttribute('tabindex', '-1');
+      note.focus({ preventScroll: true });
     });
     note.replaceChildren('You left out pensions, and GIS depends on them. ', none, ' ', make('Add a pension', () => revealField(controlFor('pensionCoverage'))));
     none.focus();

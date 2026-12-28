@@ -22,13 +22,13 @@ Have these to hand. A rough figure is fine for a first try.
 
 1. Press [[Enter your numbers]]. Later, the same guide is behind [[Get started]] in the top bar. On a phone, tap **⋯** first.
 2. Go through the six steps: you and your pay, what you have saved, what you put away each year, your home, income and costs later, then what you want to decide.
-3. Give every question an answer. **None** counts as one, and some health costs have a typical amount to use. The planner never fills in a number for you without saying so.
+3. Give every question an answer. **None** counts as one. In the US planner, two health costs have a typical amount to use.
 4. Stop whenever you like with [[Save and close]]. The page lists what is still missing, and [[Continue setup]] picks up there.
 5. On the last step, tick your goals, then press [[Done]].
 
 You can also fill in the boxes at the side yourself. The ones marked **Needed** are what the results wait for.
 
-Under the verdict, **Left out for now** names a pension or an employer match you have not added yet, and [[Assumptions we chose]] lists what the planner assumed for you, each with a link to change it.
+Under the verdict, **Left out for now** names a pension or an employer match you have not added yet, and [[Assumptions we chose]] lists the main things the planner assumed for you, each with a link to change it.
 
 Already have a saved plan? Press [[Import a saved plan]] instead.
 

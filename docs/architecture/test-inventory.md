@@ -854,6 +854,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   come in any order, "None", typical amounts, the left-out list, moved retirement ages), `fresh-plan.test.js` (every placeholder, no example amount
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
+- `test_fresh_typing.js` — a new plan filled in key by key (both planners): typos, emptied boxes, a label clicked instead of its slider,
+  "Choose" picked again, a refused age; the notes and words the setup, the sidebar and the assumptions list show; and what must not stay
+  after an undo, Start over or an example visit (a note, a step, the cash flow diagram, the dollar view, a plan saved by another tab).
 - A blank first visit (fresh start PR 2), both planners: `test_fresh_first_visit.js` (at 390 and 1280 px every setup question left open alone, on a household that uses it: no result in
   the page, on `window`, in print, CSV or the assistant tools, then answered from its row; results taken back by an undo with every job pending, and brought back by a redo;
   what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new), `test_fresh_setup.js` (a couple through the six steps, with the keyboard

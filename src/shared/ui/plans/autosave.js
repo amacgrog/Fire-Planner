@@ -27,6 +27,12 @@ import { storage, storageKey } from './storage.js';
   export function assignStoredText(text) {
     storedText = text;
   }
+  // Start over: whatever is stored now, by this page or by another tab, is what the person asked to clear.
+  export function claimStoredPlan() {
+    try {
+      storedText = storage?.getItem(storageKey) ?? null;
+    } catch {}
+  }
   // A plan with nothing entered is never stored. One that was started over takes the stored plan away, but only the one this page
   // itself put or found there: a blank page in a second tab deletes nothing.
   function writeNothing() {
@@ -34,7 +40,9 @@ import { storage, storageKey } from './storage.js';
       if (storedText !== null && storage?.getItem(storageKey) === storedText) storage.removeItem(storageKey);
     } catch {}
     storedText = null;
-    setSaveStatus('Changes save in this browser', false);
+    if (exampleVisit) setSaveStatus('Example: changes here are not saved', true);
+    else if (!storage) setSaveStatus('Not autosaved — storage unavailable', true);
+    else setSaveStatus('Changes save in this browser', false);
   }
   function writeStorageNow() {
     const plan = exampleVisit?.real ?? movePreview?.real ?? scenarioSnapshot ?? state;
@@ -47,7 +55,7 @@ import { storage, storageKey } from './storage.js';
       return;
     }
     try {
-      const text = JSON.stringify({ state: plan, mode });
+      const text = JSON.stringify({ state: plan, mode: exampleVisit?.mode ?? mode });
       storage.setItem(storageKey, text);
       storedText = text;
       if (exampleVisit) setSaveStatus('Example: changes here are not saved', true);

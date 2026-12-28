@@ -2,7 +2,9 @@
 
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
 import { restoreHistory, stashHistory, swapState } from '../../core/edits.js';
-import { state } from '../../core/store.js';
+import { assignLogScale, logScale } from '../../core/chart-prefs.js';
+import { mode, state } from '../../core/store.js';
+import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { setMobileView } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
@@ -46,7 +48,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     flushRender();
     hidePlanNote();
     const real = cloneState(state);
-    assignExampleVisit({ real, history: stashHistory() });
+    assignExampleVisit({ real, history: stashHistory(), mode, logScale });
     swapState(exampleHousehold());
     showMode();
     setMobileView('dashboard');
@@ -57,10 +59,13 @@ import { syncControls } from '#country/ui/seam-syncControls';
   export function leaveExample() {
     if (!exampleVisit) return false;
     flushRender();
-    const { real, history } = exampleVisit;
+    const { real, history, mode: shownMode, logScale: shownLog } = exampleVisit;
     swapState(real);
     restoreHistory(history);
     assignExampleVisit(null);
+    assignLogScale(shownLog);
+    $('logScaleToggle').checked = shownLog;
+    if (mode !== shownMode) setMode(shownMode);
     showMode();
     return true;
   }

@@ -22,7 +22,7 @@ import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
 import { EXAMPLE_GROUPS, isExampleValue } from '../core/inputs/example-values.js';
 import { dismissEstimateField } from './inputs/estimate-badges.js';
-import { copyNote } from './inputs/field-note.js';
+import { copyNote, noteText } from './inputs/field-note.js';
 import { refreshMoneyPreviews } from './inputs/money-format.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { yearlySaving } from '#country/core/seam-yearlySaving';
@@ -166,11 +166,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     press(document.getElementById('wizardCoupleBtn'), household === false);
     document.querySelectorAll('[data-setup-saving]').forEach(syncSaving);
     document.querySelectorAll('[data-setup-quick]').forEach(syncQuick);
-    document.getElementById('wizardRestNoneBtn').hidden = blankSavings().length === 0;
+    for (const btn of document.querySelectorAll('[data-setup-rest]')) btn.hidden = blankIn(btn.dataset.setupRest).length === 0;
+    document.querySelectorAll('[data-wizard-basis]').forEach((el) => {
+      el.textContent = state[el.dataset.wizardBasis] === 'at65' ? 'The amount at 65: it is adjusted to your start age.' : 'The amount at your start age.';
+    });
     paintStepBar();
   }
   const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);
-  const blankSavings = () => neededItems(state).filter((item) => item.group === 'Savings');
+  const blankIn = (group) => neededItems(state).filter((item) => item.group === group);
   function press(btn, on) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
@@ -225,11 +228,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     closeWizard();
     revealField(controlFor(item.keys[0]));
   }
+  // A new plan has no step to come back to.
+  export function forgetSetupStep() {
+    leftFrom = null;
+  }
   // The panel's Continue setup: the step an Add left from, else the one asking for `key`.
   export function continueWizard(key) {
-    if (leftFrom === null) return openWizardAt(key);
     const step = leftFrom;
-    leftFrom = null;
+    if (step === null) return openWizardAt(key);
     document.getElementById('wizardBtn').click();
     showStep(step);
   }
@@ -294,10 +300,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.getElementById('wizardOneBtn').addEventListener('click', () => answerHousehold(true));
     document.getElementById('wizardCoupleBtn').addEventListener('click', () => answerHousehold(false));
     document.querySelectorAll('[data-setup-saving]').forEach(wireSaving);
-    document.getElementById('wizardRestNoneBtn').addEventListener('click', () => {
-      answerNoneAll(blankSavings());
-      document.getElementById('wizardNextBtn').focus({ preventScroll: true });
-    });
+    for (const btn of document.querySelectorAll('[data-setup-rest]'))
+      btn.addEventListener('click', () => {
+        answerNoneAll(blankIn(btn.dataset.setupRest));
+        document.getElementById('wizardNextBtn').focus({ preventScroll: true });
+      });
     document.getElementById('wizardTenure').addEventListener('change', (e) => {
       const id = { own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }[e.target.value];
       if (id) document.getElementById(id).click();
@@ -321,7 +328,19 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // state, visibility and render logic runs once, from one source of truth.
     document.querySelectorAll('[data-wizard-mirror]').forEach((wizardEl) => {
       wizardEl.addEventListener('change', (e) => {
-        const real = drive(wizardEl.dataset.wizardMirror, e.target.value);
+        const key = wizardEl.dataset.wizardMirror,
+          slider = document.getElementById(key).type === 'range';
+        // A slider has no empty state (the browser would put it in the middle), so an emptied box goes back to the answer given.
+        if (slider && e.target.value.trim() === '') {
+          if (!isOpenKey(state, key)) {
+            wizardEl.value = state[key];
+            noteText(wizardEl, `This box can't be empty. Still using ${state[key]}.`);
+          }
+          return;
+        }
+        const real = drive(key, e.target.value);
+        // What the plan now holds: a slider's nearest step, or the $0 an emptied box counts as.
+        if (!isOpenKey(state, key) && (slider || wizardEl.value.trim() === '')) wizardEl.value = real.value;
         // A value the sidebar box refused: this box shows the one still in use, with the same note.
         const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
         if (note) wizardEl.value = real.value;
@@ -354,6 +373,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         return;
       }
       wizardOpener = document.activeElement;
+      leftFrom = null;
       resetSetupFeatures();
       const locked = currentMarketScenarioText() !== null || movePreview !== null;
       goalList.querySelectorAll('[data-wizard-goal]').forEach((box) => {
@@ -383,54 +403,64 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       showStep(Math.max(1, wizardStep - 1));
     });
   }
+  // Left without Done: a new plan lands where Save and close does, any other plan goes back to what opened the setup.
+  function dismissWizard() {
+    if (!wizardOverlay.classList.contains('open')) return;
+    const opener = wizardOpener;
+    closeWizard();
+    if (!planReady() || !readyAtOpen) return landAfterSetup();
+    if (document.activeElement === document.body) opener?.focus?.({ preventScroll: true });
+  }
   export function wireWizardDismiss() {
     wizardOverlay.addEventListener('click', (e) => {
-      if (e.target === wizardOverlay) closeWizard();
+      if (e.target === wizardOverlay) dismissWizard();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) closeWizard();
+      if (e.key === 'Escape' && !e.defaultPrevented) dismissWizard();
     });
     // Visible on every wizard step (unlike wizardBackBtn/wizardNextBtn/
     // wizardCloseBtn, which the wizardStep hidden-toggling logic above
     // governs) — does exactly what Escape/outside-click already do.
-    document.getElementById('wizardXBtn').addEventListener('click', () => {
-      closeWizard();
-    });
+    document.getElementById('wizardXBtn').addEventListener('click', dismissWizard);
+  }
+  // Where a finished or unfinished setup leaves the person.
+  function landAfterSetup() {
+    // "What's visible after the wizard is done" should be the plan itself,
+    // not the input form they just finished with — on mobile, that means
+    // landing on the Dashboard tab (harmless to call on desktop too, where
+    // setMobileView has no visible effect; see the CSS note above).
+    setMobileView('dashboard');
+    // Something is still missing: the list of it.
+    if (!planReady()) return openSetupPanel();
+    // The first results: the verdict.
+    if (!readyAtOpen) {
+      const verdict = document.getElementById('planVerdict');
+      expandBanner('planVerdict');
+      verdict.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      verdict.setAttribute('tabindex', '-1');
+      verdict.focus({ preventScroll: true });
+      flashDone(verdict);
+      return;
+    }
+    // The guidance card is where the goals just chosen take effect.
+    // On the phone the card is one folded line without the chips (they are in the goals pop-up): the goal answers show
+    // the goals' effect, or, with none chosen, the "Goals ✎" row that opens them.
+    if (isPhone()) {
+      const answers = document.getElementById('goalAnswers');
+      const target = !answers.hidden && answers.getClientRects().length > 0 ? answers : document.getElementById('goalsEditRow');
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      flashDone(target);
+      return;
+    }
+    expandBanner('guidanceCard');
+    const card = document.getElementById('guidanceCard');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    flashDone(card);
   }
   export function wireWizardClose() {
     document.getElementById('wizardCloseBtn').addEventListener('click', () => {
       closeWizard();
-      // "What's visible after the wizard is done" should be the plan itself,
-      // not the input form they just finished with — on mobile, that means
-      // landing on the Dashboard tab (harmless to call on desktop too, where
-      // setMobileView has no visible effect; see the CSS note above).
-      setMobileView('dashboard');
-      // Something is still missing: the list of it.
-      if (!planReady()) return openSetupPanel();
-      // The first results: the verdict.
-      if (!readyAtOpen) {
-        const verdict = document.getElementById('planVerdict');
-        expandBanner('planVerdict');
-        verdict.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        verdict.setAttribute('tabindex', '-1');
-        verdict.focus({ preventScroll: true });
-        flashDone(verdict);
-        return;
-      }
-      // The guidance card is where the goals just chosen take effect.
-      // On the phone the card is one folded line without the chips (they are in the goals pop-up): the goal answers show
-      // the goals' effect, or, with none chosen, the "Goals ✎" row that opens them.
-      if (isPhone()) {
-        const answers = document.getElementById('goalAnswers');
-        const target = !answers.hidden && answers.getClientRects().length > 0 ? answers : document.getElementById('goalsEditRow');
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        flashDone(target);
-        return;
-      }
-      expandBanner('guidanceCard');
-      const card = document.getElementById('guidanceCard');
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      flashDone(card);
+      landAfterSetup();
     });
   }
   // Done's flash (2.6 s). A second Done within it ends the first one's flash and timer first, so the old timer never takes the

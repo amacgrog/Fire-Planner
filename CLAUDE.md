@@ -81,7 +81,7 @@ read the topic file before touching its area.
   The runner also starts every root script but the `test_fresh_*.js` ones on the finished example plan (`tests/helpers/example-start.js`; the real
   page starts blank), so a single-script run adds `-r ./tests/helpers/example-start.js`; each `tests/*.js` browser check requires it at its top.
   The runner shows every input section to every root script but `test_input_rail.js`, `test_phone_inputs.js`,
-  `test_card_layout.js` and `test_phone_first_screen.js`; a
+  `test_card_layout.js`, `test_phone_first_screen.js` and three of the `test_fresh_*.js`; a
   single-script run of another one that touches a sidebar field is `node -r ./tests/helpers/show-all-sections.js test_foo.js`
   (the Inputs invariant below).
 - Syntax-check without a browser: `node --check src/us/ui/results/render.js` (any module; `src/` is plain

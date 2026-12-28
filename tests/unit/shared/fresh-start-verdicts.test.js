@@ -1,12 +1,12 @@
 // Fresh start PR 2: for invented households in each country, answering only the setup gives the same verdict word as the plan with
-// everything entered. The full plan also holds what the setup never asks (its own returns, a cost basis, a cash reserve, a pension's
-// growth, home cost growth), or the check would prove nothing.
+// everything entered. The full plan also holds what the setup never asks (its own returns, a cost basis, a cash reserve, a paycheck
+// premium, home cost growth), or the check would prove nothing.
 import { describe, it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 
 const ONE = { singlePerson: true };
 const OWN = { tenure: 'own', homeValue: 480000, mortgage: 210000, mortgagePrincipal: 320000, mortgageRate: 4.5, mortgageYears: 25, propertyTax: 5200, homeInsurance: 1900, maintenance: 4200 };
-const EXTRA = { basisRatio: 70, cashReserve: 20000, returnRate: 6.8, bondReturn: 3.8, incomeGrowth: 2.8, homeGrowth: 2.8, propertyTaxGrowth: 2.8 };
+const EXTRA = { healthPremiumA: 40, basisRatio: 70, cashReserve: 20000, returnRate: 6.8, bondReturn: 3.8, incomeGrowth: 2.8, homeGrowth: 2.8, propertyTaxGrowth: 2.8 };
 const HOUSEHOLDS = {
   'one person who rents': { ...ONE, ageA: 34, retireAgeA: 60, incomeA: 95000, spending: 34000, tenure: 'rent', rent: 1500, saved: 90000, share: 100 },
   'one person who saves too little': { ...ONE, ageA: 50, retireAgeA: 57, incomeA: 80000, spending: 55000, tenure: 'rent', rent: 1700, saved: 150000, share: 20 },
