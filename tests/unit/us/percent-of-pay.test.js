@@ -112,6 +112,11 @@ it('the rough estimate: a career from 22 at today\'s pay', async () => {
   expect([last(0, 60), last(NaN, 60), last(70000, NaN), last(70000, 31), last(70000, 64), last(70000, 60, { ssCollectingA: true })]).toStrictEqual([null, null, null, null, null, null]);
   // the plan's own pay kind belongs to its own pay
   expect(last(70000, 60, { incomeKindA: 'self' }).monthly).toBe(2600);
+  // retired with the old pay still in the plan: only with the age it ended; 28 years as above, and a self-employed pay counts at 92.35%
+  expect(ssEstimate({ ...base, ageA: 63, retireAgeA: 63 }, 'A')).toBe(null);
+  expect(last(70000, 50, { incomeA: 70000 }).monthly).toBe(2250);
+  // 70,000 x 0.9235 x 28 / 35 / 12 = 4,309; 1,157.40 + 0.32 x 3,023 = 2,124.76
+  expect(last(70000, 50, { incomeA: 70000, incomeKindA: 'self' }).monthly).toBe(2100);
   expect(ssEstimateAnswer({ ...base, ...retired }, 'A', { pay: 70000, to: 60 })).toStrictEqual({ amount: 2600, set: { ssMonthlyA: 2600, ssBenefitBasisA: 'pia' }, needs: ['ageA'] });
   // The other tax year's figures: 1,206 + 0.32 x (7,083 - 1,340) = 3,043.76
   w.setTaxYear(2027);

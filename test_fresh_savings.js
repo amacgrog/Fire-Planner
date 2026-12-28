@@ -93,7 +93,7 @@ async function lastWork(browser, P, size) {
   await fill(page, '#wizardStep5 [data-last-work="A"] [data-last="pay"]', 70000);
   await fill(page, '#wizardStep5 [data-last-work="A"] [data-last="to"]', 64);
   await page.waitForFunction(() => /after the age now/.test(document.querySelector('#wizardStep5 [data-last-work="A"] .range-note').textContent));
-  ok(`${at}: a stop after the age now gives none, and says so`, (await line.textContent()) === "The age work stopped can't be after the age now, 63." && !(await btn.isVisible()));
+  ok(`${at}: a stop after the age now gives none, and says so`, (await line.textContent()) === "The main job can't have ended after the age now, 63." && !(await btn.isVisible()));
   await fill(page, '#wizardStep5 [data-last-work="A"] [data-last="to"]', 60);
   ok(`${at}: the button shows the amount`, /^Use a rough estimate: \$2,[67]\d0$/.test(await btn.textContent()), await btn.textContent());
   ok(`${at}: the boxes change nothing in the plan`, JSON.stringify(await get(page)) === JSON.stringify(before));
@@ -107,8 +107,8 @@ async function lastWork(browser, P, size) {
   // An amount of the person's own ends it; pay brings back the other button, and forgets what was typed.
   await fill(page, '#wizardSsMonthlyA', 2100);
   ok(`${at}: gone once the real amount is in`, !(await a.isVisible()));
-  await page.evaluate(() => { document.getElementById('wizardCloseBtn').click(); window.__test_editState((x) => { x.incomeA = 60000; window.__test_showState(); }); window.__test_flushRender(); });
-  ok(`${at}: with pay again nothing is kept`, (await page.locator('#inputPanel [data-last-work="A"] [data-last="pay"]').inputValue()) === '');
+  await page.evaluate(() => { document.getElementById('wizardCloseBtn').click(); window.__test_editState((x) => { x.incomeA = 60000; x.retireAgeA = 66; window.__test_showState(); }); window.__test_flushRender(); });
+  ok(`${at}: with pay again nothing is kept`, (await page.locator('#inputPanel [data-last-work="A"] [data-last="pay"]').inputValue()) === '$60,000' && !(await page.isVisible('#inputPanel [data-last-work="A"]')));
   await page.context().close();
 }
 
@@ -144,12 +144,19 @@ async function lastWorkOldPlan(browser, P) {
   ok(`${at}: which writes the new one`, (await get(page)).ssMonthlyA < first);
   await page.click('#undoBtn');
   ok(`${at}: undo brings the first back`, (await get(page)).ssMonthlyA === first);
-  // Work by an income stream is work.
+  // Retired from the main job with a job on the side: still offered.
   await page.evaluate(() => { window.__test_editState((x) => { x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); window.__test_revealField('ssMonthlyA'); });
   ok(`${at}: shown again at 0`, await side.isVisible());
   await page.evaluate(() => { window.__test_editState((x) => { x.incomeSources = [{ name: '', owner: 'A', kind: 'self', amount: 80000, startAge: 63, endAge: 70, growth: 0 }]; }); window.__test_showState(); window.__test_flushRender(); });
-  ok(`${at}: not for somebody with a job by an income stream`, !(await side.isVisible()));
+  ok(`${at}: also for somebody retired who still works on the side`, await side.isVisible());
   await page.evaluate(() => { window.__test_editState((x) => { x.incomeSources = []; }); window.__test_showState(); window.__test_flushRender(); });
+  // A main pay with a retirement age that is reached: the last pay is filled in from it, the age is asked, and the ordinary button is gone.
+  await page.evaluate(() => { document.dispatchEvent(new CustomEvent('plan-loaded')); window.__test_editState((x) => { x.incomeA = 80000; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });
+  ok(`${at}: retired with the old pay still in the plan`, (await side.isVisible()) && (await page.inputValue(pay)) === '$80,000' && !(await side.locator('button').isVisible()) && !(await page.isVisible('#ssEstimateBtnA')), [await page.inputValue(pay)]);
+  await fill(page, to, 50);
+  await side.locator('button').click();
+  ok(`${at}: counts the work up to the age typed`, (await get(page)).ssMonthlyA > 2000 && (await get(page)).incomeA === 80000 && (await side.locator('.range-note').textContent()) === 'Assumes work from 22 to 50 at about that pay.', (await get(page)).ssMonthlyA);
+  await page.evaluate(() => { window.__test_editState((x) => { x.incomeA = 0; x.ssMonthlyA = 0; }); window.__test_showState(); window.__test_flushRender(); });
   // Another plan, another person.
   await fill(page, pay, 70000);
   await page.evaluate(() => { document.getElementById('saveScenarioBtn').click(); document.querySelector('[data-load]').click(); window.__test_flushRender(); });

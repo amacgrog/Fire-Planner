@@ -9051,8 +9051,9 @@ Detail: `docs/architecture/inputs-and-ui.md` (the setup record; the yearly budge
 
 ## A rough benefit without pay, and one person's CSV (2026-12-28; US V329, Canada V182)
 
-- *Already retired (US)*: the rough Social Security estimate needed pay, so somebody retired got none. Two boxes now ask for the last yearly pay and the
-  age work stopped. They serve the button only and are not stored, so no plan, seed or fingerprint changes.
+- *Already retired (US)*: the rough Social Security estimate needed pay, so somebody retired got none, and one with the old pay still in the plan was
+  counted as working until now. Two boxes now ask for the last yearly pay and the age the main job ended (owner: somebody retired can still work, so
+  work on the side does not hide them). They serve the button only and are not stored, so no plan, seed or fingerprint changes.
 - *CSV*: a single person's file had seven columns too many: six blank ones for Partner B (two in Canada) and "Any partner working", the same as
   "Working". They are left out (US 67 columns to 60, Canada 57 to 54). A couple's file is unchanged.
 Detail: `docs/architecture/us-social-security.md` (the rough estimate), `inputs-and-ui.md` (CSV export).

@@ -19,10 +19,12 @@ export function benefitFromAverage(ctx, monthlyPay) {
 }
 
 // { monthly, from, to } for partner `p`, from the plan's pay, or from `last` = { pay (a year, today's dollars), to (the age work stopped) } of
-// somebody who no longer works. In today's dollars at full retirement age, to the nearest $50; null without pay, for a stop after the age now, when already
+// somebody whose main job is over. In today's dollars at full retirement age, to the nearest $50; null without pay, for a stop after the age now, when already
 // collecting (the real amount is known then), and with less than ten years of work. Somebody who stops at 45 has 23 years, and 12 of zero.
 export function ssEstimate(s, p, last = null) {
-  const pay = last !== null ? last.pay : s['income' + p] * (s['incomeKind' + p] === 'self' ? 0.9235 : 1),
+  // Work that is over has an end the plan does not hold (a retirement age is never below the age now): only `last` can say it.
+  if (last === null && s['retireAge' + p] <= s['age' + p]) return null;
+  const pay = (last !== null ? last.pay : s['income' + p]) * (s['income' + p] > 0 && s['incomeKind' + p] === 'self' ? 0.9235 : 1),
     to = Math.floor(last !== null ? last.to : s['retireAge' + p]),
     years = Math.min(COUNTED_YEARS, to - CAREER_START);
   if (!(pay > 0) || !(years >= LEAST_YEARS) || (last !== null && last.to > s['age' + p]) || s['ssCollecting' + p] === true) return null;
