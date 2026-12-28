@@ -3,10 +3,10 @@
 The register of every check of the planners' results: what was checked, against what, the result, and what is still open. Update it in the
 same commit as a new check, and mark a row stale when the code or the tax year behind it changes.
 
-**In one line (2026-12-28, US V327):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
+**In one line (2026-12-28, US V331):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
 with two planners written by other people, apart from named causes, and seven with fixed Roth conversions or real market years agree with one of
 them, but for one with very large conversions (3.2%, explained);
-state tax is an estimate; success rates rest on markets like those of the US record; Canadian taxes have not been checked with outside software.
+state tax is an estimate (71% of 960 households within $5 of one outside program, 83% within $100, every gap with a named cause); success rates rest on markets like those of the US record; Canadian taxes have not been checked with outside software.
 
 ## How strong is a check
 
@@ -33,8 +33,8 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included | the same two, 3,480 households | B | V327, frozen | 3,466 within $1 of one of them; 2 of the rest are $1,686 to $2,380 too high | where the two disagree, one of them may be right by chance |
 | Federal tax in later years | a calculator written from the statute, 20,712 cases | C | V298 | 20,711 match | the law as read by an AI, partly from memory |
 | Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties | hand figures and formulas | C | V298 | 0 wrong | same |
-| State income tax | PolicyEngine, 960 households in 39 states and DC (Maryland, Indiana and the nine states without a tax on this income left out) | B | V327, frozen | 68% within $5, 80% within $100, 93% within $500 (V300: 61%, 77%, 92%); all 24 within $100 in AZ, CA, CT, IA, KS, LA, MI, MT, NC, ND, NE, NM, NY, OK, PA, UT; over $500 most often in ME, DC, DE, HI, RI | rests on one outside program, which is given a couple's investments all on one spouse: part of the gaps come from that, not from the planner |
-| Spouses taxed separately on one state return (AR, DC, DE, KY, MS, MO) | PolicyEngine, 72 couples, investments half each | B | V300 | 41 of the 48 in KY, MS, DE and MO within $5 (all 12 in Delaware, 7 before V300), 18 of the 24 in DC and AR within $100 | the law was read in excerpts for five of the six |
+| State income tax | PolicyEngine 2.273.0, 960 households in 39 states and DC, a couple's investments half each on both sides (Maryland, Indiana and the nine states without a tax on this income left out) | B | V331, 2026-12-28, frozen | 71% within $5, 83% within $100, 95% within $500 (68%, 80%, 93% while PolicyEngine had them all on one spouse); all 24 within $5 in AZ, CT, DE, GA, KY, LA, MI, NC, ND, NM, NY, OK, PA, within $100 in CA, IA, KS, MT, NE, UT; the other 21 have named causes, which close every gap to $5 (`state-causes.mjs`); most too low: ME, RI, CO. Status per state: `2026-12-28-state-tax-by-state.md` | rests on one outside program; most of the laws behind the causes were seen in excerpts or in that program's code only |
+| Spouses taxed separately on one state return (AR, DC, DE, KY, MS, MO) | PolicyEngine, 72 couples, investments half each (since V331 part of the row above) | B | V331, 2026-12-28, frozen with it | 41 of the 48 in KY, MS, DE and MO within $5 (all 12 in Delaware, 7 before V300), 18 of the 24 in DC and AR within $100 | the law was read in excerpts for five of the six |
 | State tax in single years of whole plans | PolicyEngine, 294 household-years in CA, GA, IL, MN, NC, NY, PA | B | V298 | 267 within $5, worst $264 (California's 2025 amounts); federal 294 of 294 | seven states |
 | Health insurance credit | PolicyEngine, 1,632 households | B | V327, frozen | 1,533 within $25; the rest: 52 with Medicaid in the household, 25 Basic Health Program, 18 Alaska and Hawaii, 4 rounding | one outside program. The 1,460 published before counted 84 households whose children alone are on Medicaid as paying nothing; that was the comparison's error |
 | Money conservation | 8,100 random households, about 348,000 years, and 95,474 years of past markets | C | V301 | no leak, and no "not a number" (one household before V301) | an error that keeps the total does not show |
@@ -81,7 +81,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
 | 12 | Rerun every row not marked V327, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
 | 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
-| 14 | The state comparison with a couple's investments split half each, then a status per state | the present run blames the planner for gaps of the comparison | a session |
+| 14 | Decide which state rules to add or correct, in the order of `2026-12-28-state-tax-by-state.md`: Maine, New Jersey and Vermont first | Maine's tax is up to $4,941 a year too low above an ordinary income; New Jersey's is too high for retirees living on a brokerage account | the owner, then a session, after a person has opened the state pages it names |
 
 ## Rules for a new check
 
@@ -95,6 +95,7 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 
 ## Files
 
+- `2026-12-28-state-tax-by-state.md`: a status for each state's income tax, the cause of every gap, and what to fix first.
 - `2026-12-25-veracity-checks.md`: the checks of V298, the findings ranked, and what looked wrong but was not.
 - `2026-12-25-household-sheet.md`: eleven households with our results, to enter by hand in another planner.
 - `2026-12-25-first-user-trust-review.md`: the review, the ranked list, the owner's decisions and the draft text for users.

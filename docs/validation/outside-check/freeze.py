@@ -1,10 +1,10 @@
 # Turns the outside programs' answers into the fixtures of tests/unit/us/outside-answers.test.js.
-# python3 -I freeze.py <repo> <basic folder> <wide folder> <aca folder> <plans folder>
+# python3 -I freeze.py <repo> <basic folder> [<wide folder> <aca folder> <plans folder>]   (with the first two only, tax-2026.json alone)
 #   basic: hh.json, pe_fed.json, tc.json, cmp.json (households.mjs, policyengine_check.py, taxcalc_check.py, compare.py)
 #   wide: hh.json, pe.json, tc.json (engine-checks/mk.mjs, pex.py, tcx.py)    aca: aca.json, acape.json    plans: owl_TX.json, owl_cm.json (owl.py)
 # Only the made-up households and the outside answers go in, never a figure of this planner.
 import json,sys,os,collections
-repo,B,W,A,P=sys.argv[1:];out=repo+'/tests/fixtures/outside-answers/'
+repo,B,*rest=sys.argv[1:];out=repo+'/tests/fixtures/outside-answers/'
 sys.path.insert(0,repo+'/docs/validation/outside-check/engine-checks')
 from returns import returns
 L=lambda d,f:json.load(open(os.path.join(d,f)))
@@ -16,6 +16,8 @@ PE,TC='PolicyEngine US 2.273.0','Tax-Calculator 6.9.1'
 hh,tc=L(B,'cmp.json'),L(B,'tc.json')['iitax'];pe=L(B,'pe_fed.json')['income_tax']
 K=['st','kind','joint','ageA','ageB','wageA','wageB','pensionA','trad','ssA','ssB','gain','qdiv','int']
 save('tax-2026.json',f'{PE} and {TC}, tax year 2026',K+['federalPE','federalTC','statePE'],[[h[k] if not isinstance(h[k],bool) else int(h[k]) for k in K]+[c(pe[i]),c(tc[i]),c(h['pst'])] for i,h in enumerate(hh)])
+if not rest: sys.exit()
+W,A,P=rest
 hh,t,p=L(W,'hh.json'),L(W,'tc.json'),L(W,'pe.json')
 T=collections.Counter();Q=collections.Counter()
 for n,r in enumerate(returns(hh)):

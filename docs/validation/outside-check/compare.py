@@ -17,10 +17,13 @@ c=collections.Counter()
 for h in hh:
     c[(round(h['d1']/50)*50,round(h['d2']/50)*50)]+=1
 print(c.most_common(12))
-print('STATE: st n within $5, within$100, median diff, max')
+# Maryland, Indiana (local tax) and the states without a tax on this income are left out of the state comparison
+OUT='ak fl nv nh sd tn tx wa wy md in'.split();S=[abs(h['ds']) for h in hh if h['st'] not in OUT]
+print('STATE all',len(S),'within $5, $100, $500:',*[sum(v<=x for v in S) for x in(5,100,500)])
+print('STATE: st n within $5, within $100, median diff, max')
 import statistics as s
 R=[]
-for st in dict.fromkeys(h['st'] for h in hh):
+for st in dict.fromkeys(h['st'] for h in hh if h['st'] not in OUT):
     x=[h for h in hh if h['st']==st];d=[h['ds'] for h in x]
     R.append((sum(abs(v)<=5 for v in d),st,sum(abs(v)<=100 for v in d),round(s.median(d)),round(max(d,key=abs))))
 for r in sorted(R,reverse=True):print(r[1],r[0],r[2],r[3],r[4],end=' | ')

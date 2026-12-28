@@ -14,7 +14,9 @@ mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 |---|---|
 | The fixes of V275 to V298, by hand figures | `node R/fix-review.mjs` (under a second) |
 | Balances in today's dollars, in the page | `npm run build`, then `node R/page-dollars.js` (`CHROME=<path>` if Playwright finds no browser) |
-| Federal and state tax of 1,224 and 960 households | `node R/households.mjs`, `policyengine_check.py`, `taxcalc_check.py`, `compare.py` |
+| Federal and state tax of 1,224 and 960 households | `node R/households.mjs`, `policyengine_check.py`, `taxcalc_check.py`, `compare.py`: `node R/households.mjs`; `pe/bin/python R/policyengine_check.py fed`, then `0` and `1` (the two halves of the states); `tc/bin/python R/taxcalc_check.py`; `python3 R/compare.py` |
+| The same with a couple's investments all on one spouse, as before 2026-12-28 | `policyengine_check.py 0 one` and `1 one` |
+| What causes each state's gap | `policyengine_check.py 0 nopremium` and `1 nopremium` as well, then `node R/state-causes.mjs` (under a second; add states to see only those) |
 | Couples who file separately in one state return | the same `hh.json`, then `pe/bin/python R/separate-filing.py` |
 | Whole projections, market history | `node R/projection.mjs`, `python3 R/replica.py`, `python3 R/backtest.py` (Shiller's data as `data/shiller.csv`, from github.com/datasets/s-and-p-500) |
 | Eleven whole plans | `node R/whole-plans/ours.mjs TX ours.json`; `node R/whole-plans/retiregolden.mjs rg/node_modules TX rg.json`; `OMP_NUM_THREADS=1 owl/bin/python -I R/whole-plans/owl.py R/whole-plans TX owl.json`; then `python3 R/whole-plans/yearly.py ours.json owl.json` |
@@ -23,7 +25,7 @@ mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 | Fixed Roth conversions, real market years | the same with `SET=conversions-markets.json` on `ours.mjs` and `owl.py` (3 minutes) |
 | The market history | `python3 -I R/history-data.py <repo> <Owl's owlplanner/data/rates.csv> data/shiller.csv` |
 | Success rates under lower returns and other block lengths | `node R/mc-sensitivity.mjs` (a minute) |
-| Freeze the outside answers for the tests | `python3 -I R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says |
+| Freeze the outside answers for the tests | `python3 -I R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says; with only `<repo> <basic>` it writes `tax-2026.json` alone |
 | State tax inside those plans | `ours.mjs CA ours_CA.json` and so on, `state-years.mjs ours_CA.json ...`, then `pe/bin/python R/whole-plans/state_years_policyengine.py` |
 
 `engine-checks/` holds the wider scripts (levels B and C): `mk.mjs` (3,480 households) with `pex.py`, `tcx.py`, `cmp.py`; `law.mjs` (later years, needs
