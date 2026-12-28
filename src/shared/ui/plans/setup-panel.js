@@ -193,7 +193,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       buttons.append(button('Enter', `Enter ${rest}`, () => revealField(controlFor(give[0])), null));
       for (const { label, name: full, run } of quickAnswers(item)) buttons.append(button(label, full, run, li));
       if (typicalAmount(state, item) !== null) text.append(small(typicalText(item)));
-      if (estimateFor(state, item) !== null) text.append(small("The estimate takes a career at about today's pay"));
+      if (isOpenKey(state, item.keys[0]) && estimateFor(state, item) !== null) text.append(small("The estimate takes a career at about today's pay"));
     }
     li.append(text, buttons);
     return li;

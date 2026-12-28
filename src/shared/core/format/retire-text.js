@@ -13,6 +13,11 @@
     if (b) return `With A retiring at ${s.retireAgeA} and B retired now`;
     return s.retireAgeA === s.retireAgeB ? `Retiring at ${s.retireAgeA}` : `Retiring at A ${s.retireAgeA} / B ${s.retireAgeB}`;
   }
+  // For the collapsed verdict: "Retire at 60", "Retired now", "Retire at 60 · 62", "A retired now · B at 60".
+  export function retireLine(s) {
+    const part = (p, age) => (age === 'now' ? `${p} retired now` : `${p} at ${age}`);
+    return retireShort(s, (a) => `Retire at ${a}`, (a, b) => (a === 'now' || b === 'now' ? `${part('A', a)} · ${part('B', b)}` : `Retire at ${a} · ${b}`));
+  }
   // The same in a few words: `one(age)` words one person's age, `two(a, b)` a couple's (each an age, or "now").
   export function retireShort(s, one, two) {
     const at = (p) => (retiredNow(s, p) ? 'now' : s['retireAge' + p]);

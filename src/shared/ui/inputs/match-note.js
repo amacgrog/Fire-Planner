@@ -17,10 +17,12 @@ import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
       for (const box of [document.getElementById(key), document.querySelector(`[data-wizard-mirror="${key}"]`)]) writeNote(box, text, warn);
     }
   }
-  // The dollars of a contribution set as a percent of pay or in dollars, with the most allowed; '' while it cannot be known.
+  // The dollars of a contribution set as a percent of pay or in dollars, with the most allowed; '' while it cannot be known, or for
+  // somebody already retired, who pays in nothing.
   export function savingLine(saving) {
     const known = [saving.main, 'income' + saving.partner, 'age' + saving.partner].every((key) => !isOpenKey(state, key));
-    return known && setTheirWay(state, saving) ? savingText(savingNow(state, saving.main)) : '';
+    const working = isOpenKey(state, 'retireAge' + saving.partner) || state['retireAge' + saving.partner] > state['age' + saving.partner];
+    return known && working && setTheirWay(state, saving) ? savingText(savingNow(state, saving.main)) : '';
   }
   // Part of render(), after the match's.
   export function renderSavingNotes() {

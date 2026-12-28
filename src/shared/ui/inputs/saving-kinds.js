@@ -2,7 +2,7 @@
 
 import { applyEdit } from '../../core/edits.js';
 import { savings, setTheirWay } from '../../core/inputs/saving-kind.js';
-import { isOpenKey } from '../../core/inputs/setup-record.js';
+import { isOpenKey, isTracked, reopenKeys } from '../../core/inputs/setup-record.js';
 import { state } from '../../core/store.js';
 import { choiceEditLabel, fieldName } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
@@ -30,12 +30,16 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
 
   // The other way of saying the same amount: the value is worked out so that this year's dollars stay about as they are. An unanswered
-  // question stays one, and with no pay there are no dollars to keep.
+  // question stays one.
   function convert(s, saving, toTheirs) {
-    const { amount, most } = savingNow(s, saving.main), // before the way is changed: `s` is the state itself
-      pay = s['income' + saving.partner];
+    // Read before the way is changed: `s` is the state itself. A pay of 0 (all of it from later raises or other jobs) is worked out at 100,000.
+    const income = 'income' + saving.partner,
+      pay = s[income] > 0 ? s[income] : 100000,
+      { amount, most } = savingNow({ ...s, [income]: pay }, saving.main);
     s[saving.mode] = toTheirs ? saving.kind : 'limit';
     if (isOpenKey(s, saving.main)) return;
+    // Without the pay there are no dollars to keep, so the question is asked again.
+    if (isTracked(s) && isOpenKey(s, income)) return reopenKeys(s, [saving.main]);
     if (!(most > 0)) return;
     if (toTheirs) s[saving.key] = saving.kind === 'pay' ? Math.min(100, Math.round((amount / pay) * 1000) / 10) : Math.round(amount);
     else {

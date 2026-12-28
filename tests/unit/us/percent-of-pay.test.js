@@ -67,6 +67,9 @@ it('a self-employed partner: a percent of the profit, inside the Solo 401(k) lim
   expect([ten.asked, ten.amount, ten.most]).toStrictEqual([8500, 8500, 24500]);
   const all = savingNow({ ...s, k401PayPctA: 60 }, 'k401PctA');
   expect([all.asked, all.amount]).toStrictEqual([51000, 24500]);
+  // Profit sharing that fills the plan's room is not the deferral's limit.
+  const big = savingNow({ ...s, ageA: 45, incomeA: 320000, profitSharingPctA: 25, k401PayPctA: 50 }, 'k401PctA');
+  expect([big.asked, big.amount, big.most]).toStrictEqual([160000, 24500, 24500]);
   const ira = savingNow({ ...s, iraModeA: 'dollars', iraYearlyA: 9000 }, 'iraPctA');
   expect([ira.asked, ira.amount, ira.most]).toStrictEqual([9000, 7500, 7500]);
 });

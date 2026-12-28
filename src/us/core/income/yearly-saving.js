@@ -30,12 +30,13 @@ export function yearlySaving(s, key, pct) {
 }
 
 // The same for a saving as the plan has it set now (`key`: its share-of-the-limit key), self-employed partners included: { asked, amount, most },
-// before and after the limit, and the limit, which for a 401(k) from 50 has the whole catch-up in it. In-plan after-tax money is left out.
+// before and after the limit, and the limit, which for a 401(k) from 50 has the whole catch-up in it. In-plan after-tax money and a Solo
+// 401(k)'s profit sharing are left out: they fill the room the deferral leaves, so a difference of totals would miss that much of it.
 export function savingNow(s, key) {
   const p = key.slice(-1),
     is401k = key.startsWith('k401Pct'),
     mode = (is401k ? 'k401Mode' : 'iraMode') + p,
-    plain = { ...s, megaBackdoor: false, ...(is401k ? { ['iraMode' + p]: 'limit', ['iraPct' + p]: 0 } : {}) },
+    plain = { ...s, megaBackdoor: false, ...(is401k ? { ['iraMode' + p]: 'limit', ['iraPct' + p]: 0, ['profitSharingPct' + p]: 0 } : {}) },
     at = (share) => ({ ...plain, [mode]: 'limit', [key]: share, ...(is401k ? { ['catchupPct' + p]: share } : {}) }),
     none = totalWithSelf(at(0)),
     amount = totalWithSelf(plain) - none,

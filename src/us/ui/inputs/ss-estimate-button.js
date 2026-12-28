@@ -15,7 +15,7 @@ import { ssEstimate } from '../../core/inputs/ss-estimate.js';
       open = isOpenKey(state, 'ssMonthly' + p),
       marked = state.setupRecord?.typical.includes('ssMonthly' + p) === true;
     if (e === null) {
-      if (!open) return '';
+      if (!open) return marked ? 'A rough estimate made from other pay or ages. Use the amount on your statement.' : '';
       return ['income', 'age', 'retireAge'].some((k) => isOpenKey(state, k + p))
         ? 'Once the pay and the ages are in, a button here gives a rough estimate.'
         : 'There is no pay or too little work in the plan to estimate from: use the amount on your statement.';

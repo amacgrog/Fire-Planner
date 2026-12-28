@@ -1,6 +1,6 @@
 // The render() function: redraws every result from the current state
 
-import { retireShort } from '../../../shared/core/format/retire-text.js';
+import { retireLine } from '../../../shared/core/format/retire-text.js';
 import { compact, money } from '../../../shared/core/format/numbers.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { monthYear } from '../../../shared/core/format/stub-label.js';
@@ -127,7 +127,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       balanceValue(retirement.investable, retirement),
     );
     // Shown while the verdict is collapsed (CSS): its text, which names the ages, is hidden then.
-    document.getElementById('planVerdictRetire').textContent = retireShort(state, (a) => `Retire at ${a}`, (a, b) => `Retire at ${a} · ${b}`);
+    document.getElementById('planVerdictRetire').textContent = retireLine(state);
     document.getElementById('retireNW').textContent = compact(
       balanceValue(retirement.total, retirement),
     );

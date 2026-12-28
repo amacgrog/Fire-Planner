@@ -66,6 +66,6 @@ import { setMobileView } from '../layout/mobile-view.js';
       setTimeout(finish, 300);
     } else requestAnimationFrame(land);
     // A control (named by its id, a button too) takes the focus itself; a .field takes it on its first control.
-    const focusable = el !== fieldEl || el.matches('button') ? el : fieldEl.querySelector('input,select,textarea');
+    const focusable = el !== fieldEl || el.matches('button') ? el : fieldEl.querySelector('input,select,textarea') ?? fieldEl.querySelector('.choice button');
     if (focusable) focusable.focus({ preventScroll: true });
   }

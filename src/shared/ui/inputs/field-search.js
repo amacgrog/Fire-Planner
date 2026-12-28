@@ -116,10 +116,11 @@ import { revealField } from './reveal-field.js';
           // A query searches every section: the section filter is suspended until it is cleared.
           setShowAll(true);
         }
+        // A field hidden by its feature or by the other way of setting it is not found: nothing could be shown.
         // Gather each field's own name and section once, up front, so both
         // matching passes below read the same data without re-querying the
         // DOM or re-deriving text twice.
-        const fieldInfo = Array.from(panelFields()).map((fieldEl) => {
+        const fieldInfo = Array.from(panelFields()).filter((el) => !el.hidden).map((fieldEl) => {
           const label = fieldEl.querySelector('label');
           return {
             fieldEl,

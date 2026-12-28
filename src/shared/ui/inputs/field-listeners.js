@@ -6,7 +6,7 @@ import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
 import { closeEdit } from '../../core/edits.js';
 import { isOpenKey, isTracked } from '../../core/inputs/setup-record.js';
-import { savings } from '../../core/inputs/saving-kind.js';
+import { savings, shownKey } from '../../core/inputs/saving-kind.js';
 import { FIELD_LIMITS } from '../../core/inputs/field-limits.js';
 import { moneyText } from '../../core/format/money-text.js';
 import { answerInput, noteRaisedAge } from './answer-input.js';
@@ -32,7 +32,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
     FIELDS.filter((field) => field.type === 'number').forEach((field) => {
       const id = field.key;
       const limit = FIELD_LIMITS[id];
-      const shownValue = () => (isOpenKey(state, id) ? null : document.getElementById(id).classList.contains('money') ? moneyText(state[id]) : String(state[id]));
+      const shownValue = () => (isOpenKey(state, id) || shownKey(state, id) !== id ? null : // null too for a saving's box not in use
+         document.getElementById(id).classList.contains('money') ? moneyText(state[id]) : String(state[id]));
       document.getElementById(id).addEventListener('input', (e) => {
         // Text that cannot be used (empty, out of range) leaves the plan at the value before this edit; leaving the box says so.
         const refused = held(e.target, limit, state[id], answersNow());
