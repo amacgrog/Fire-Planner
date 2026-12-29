@@ -1,6 +1,6 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
-ensureUsConditions();const E=await loadEngine();
+ensureUsConditions();const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 const base={stateTax:'tx',tenure:'rent',rent:0,singlePerson:true,ageA:66,retireAgeA:66,lifeExpectancyA:95,taxable:0,trad401kA:0,tradIraA:0,rothIraA:1e6,rothIraBasisA:1e6,roth401kA:0,cash:0,cashReserve:0,ssMonthlyA:0,incomeA:0,healthcare:0,medicareYearly:0,healthPremiumA:0,cliffGuardEnabled:false,bondGlideYears:0,bondDrawdownPct:0,bondCapPct:0,bondSizing:'gross',bondStart:'build',withdrawalTiming:'end'};
 const o={};
 for(const by of [0,2,4,8]) for(const sp of [35000,40000,45000,50000]) for (const t of ['end','start','mid']){const i=E.inputsOf({...base,bondYears:by,spending:sp,withdrawalTiming:t});const c=E.historical(E.ctxOf(i));

@@ -1,6 +1,6 @@
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
-ensureUsConditions();const E=await loadEngine();
+ensureUsConditions();const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 const base={stateTax:'tx',tenure:'rent',rent:0,bondYears:0,cliffGuardEnabled:false,medicareYearly:0,healthcare:0,healthPremiumA:0,healthPremiumB:0};
 const C={
  single65:{singlePerson:true,ageA:65,retireAgeA:65,lifeExpectancyA:95,spending:60000,taxable:300000,basisRatio:60,trad401kA:0,tradIraA:700000,rothIraA:100000,rothIraBasisA:100000,cash:30000,cashReserve:30000,ssMonthlyA:2000,ssStartAgeA:67},

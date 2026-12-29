@@ -1,6 +1,7 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import {rng} from './gen.mjs';
-ensureUsConditions();const E=await loadEngine();
+const Y0=+(process.env.TAX_YEAR||2026); // the plan's first year; birth years follow from it
+ensureUsConditions();const E=await loadEngine({ taxYear: Y0 });
 const {runProjection}=await E.src('us/core/projection/run-projection.js'),{standardYearSource}=await E.src('shared/core/projection/year-sources.js'),{STANDARD_MODE}=await E.src('us/core/projection/year-modes.js');
 const B={stateTax:'tx',tenure:'rent',rent:0,bondYears:0,cliffGuardEnabled:false,medicareYearly:0,healthcare:0,healthPremiumA:0,healthPremiumB:0,singlePerson:true,ageA:60,ageB:60,retireAgeA:60,retireAgeB:60,lifeExpectancyA:95,lifeExpectancyB:95,incomeA:0,incomeB:0,spending:0,taxable:0,tradIraA:0,tradIraB:0,trad401kA:0,trad401kB:0,rothIraA:0,rothIraB:0,roth401kA:0,roth401kB:0,cash:0,cashReserve:0,ssMonthlyA:0,ssMonthlyB:0,pensionCoverage:'none',inflation:0,returnRate:0,bondReturn:0,hysaRate:0,dividendYield:0,incomeGrowth:0,withdrawalTiming:'end',rothConvEnabled:false,survivorEnabled:false,acaEnabled:false,ltcEnabled:false,medicalInflation:0,tradIraBasisPctA:0,tradIraBasisPctB:0,basisRatio:100,ruleOf55A:false,ruleOf55B:false,rothIraBasisA:0,rothIraBasisB:0};
 const run=(p)=>{const i=E.inputsOf({...B,...p}),ctx=E.ctxOf(i),trace=[];const s=runProjection(ctx,{mode:STANDARD_MODE,source:standardYearSource(i),retireAgeA:i.retireAgeA,retireAgeB:i.retireAgeB,trace});s.i=i;s.trace=trace;return s};
@@ -9,14 +10,19 @@ const R=rng(4242),I=(a,b)=>a+Math.floor(R()*(b-a+1)),C=a=>a[I(0,a.length-1)];
 const pmt=(p,r,n)=>r?p*r/(1-Math.pow(1+r,-n)):p/n;
 // month-by-month fixed loan. returns per-year {paid,bal}
 const am=(bal,p0,apr,yrs,extra,startM,years)=>{const r=apr/1200,n=yrs*12,P=pmt(p0,r,n);let k=0,o=[];for(let y=0;y<years;y++){let paid=0;for(let m=0;m<12;m++){if(y*12+m<startM||bal<=1e-9||k>=n)continue;const it=bal*r;let pr=Math.min(bal,P-it+extra);if(P<it)pr=Math.min(bal,extra);bal-=pr;paid+=pr+it;k++}o.push({paid,bal:(y+1)*12<=startM?0:bal})}return o};
+// The year's limits: Notice 2025-67 and Notice 2026-66 (read 2026-12-29). roth0: where a single person's Roth IRA contribution starts to shrink, over $15,000 of
+// income (IRC 408A(c)(3)), the cut rounded down to $10 and at least $200 until it is gone (IRC 219(g)(2)(B) and (C)); income here is pay less traditional deferrals.
+const K={2026:{d:24500,c50:8000,c60:11250,all:72000,comp:360000,cuRoth:150000,roth0:153000},2027:{d:25500,c50:8500,c60:11750,all:75000,comp:375000,cuRoth:155000,roth0:158000}}[+(process.env.TAX_YEAR||2026)];
+const rothRoom=(lim,magi,lo)=>magi<=lo?lim:magi>=lo+15000?0:Math.min(lim,Math.max(200,lim-Math.floor(lim*(magi-lo)/15000/10)*10));
 sec='working: contributions and match';
 for(let t=0;t<400;t++){const a=I(25,66),inc=I(20,420)*1000,k=I(0,100),c=I(0,100),ip=I(0,100),m=I(0,8),ps=C([0,0,5]),g=I(0,50)/10,inf=I(0,40)/10,kt=C(['traditional','roth']),it=C(['roth','traditional']),bs=R()<.25?C([.4,.7]):1;
  const s=run({ageA:a,retireAgeA:a+8,lifeExpectancyA:a+15,incomeA:inc,k401PctA:k,catchupPctA:c,iraPctA:ip,matchA:m,profitSharingPctA:ps,incomeGrowth:g,inflation:inf,k401TypeA:kt,iraTypeA:it,iraBackdoorA:false,taxable:5e6,megaBackdoor:false,returnRate:0});
  s.rows.forEach((r,y)=>{const x=a+y;if(y>=8){ck('no contrib retired',r.contributions+r.employerContrib,0);return}const f=(1+inf/100)**y,w=inc*(1+g/100)**y;
-  const base=Math.min(24500*f,w)*k/100,cul=x>=60&&x<=63?11250:x>=50?8000:0,cu=Math.min(cul*f*c/100,Math.max(0,w-base));const ira=Math.min((7500+(x>=50?1100:0))*f*ip/100,Math.max(0,w));
-  const cw=Math.min(w,360000*f);let em=cw*(m+ps)/100;em=Math.min(em,Math.max(0,Math.min(72000*f,w)-base));
+  const base=Math.min(K.d*f,w)*k/100,cul=x>=60&&x<=63?K.c60:x>=50?K.c50:0,cu=Math.min(cul*f,Math.max(0,w-base))*c/100;let ira=Math.min((7500+(x>=50?1100:0))*f,Math.max(0,w-(kt==='traditional'?base+(w>K.cuRoth*f?0:cu):0)))*ip/100;
+  if(it==='roth')ira=Math.min(ira,rothRoom((7500+(x>=50?1100:0))*f,w-(kt==='traditional'?base+(w>K.cuRoth*f?0:cu):0),K.roth0*f));
+  const cw=Math.min(w,K.comp*f);let em=cw*(m+ps)/100;em=Math.min(em,Math.max(0,Math.min(K.all*f,w)-base));
   ck(`wages y${y}`,r.wages,w);ck(`match y${y} inc${inc} k${k} m${m} ps${ps}`,r.employerContrib,em,.5);ck(`contrib y${y} a${x} inc${inc} k${k} c${c} ip${ip}`,r.contributions,base+cu+ira,.5);
-  const rothCU=w>150000*f; const kt2=kt==='roth'?base+cu:(rothCU?cu:0);ck(`contribRoth y${y} x${x} w${Math.round(w)}`,r.contribRoth-(it==='roth'?ira:0),kt2,.5)})}
+  const rothCU=w>K.cuRoth*f; const kt2=kt==='roth'?base+cu:(rothCU?cu:0);ck(`contribRoth y${y} x${x} w${Math.round(w)}`,r.contribRoth-(it==='roth'?ira:0),kt2,.5)})}
 sec='surplus routing';
 for(let t=0;t<200;t++){const inc=I(80,300)*1000,cr=I(0,80)*1000,sp=I(10,60)*1000,g=I(0,30)/10;const s=run({ageA:35,retireAgeA:45,lifeExpectancyA:50,incomeA:inc,k401PctA:0,iraPctA:0,catchupPctA:0,matchA:0,profitSharingPctA:0,spending:sp,cashReserve:cr,inflation:g,taxable:100000});let cash=0,tx=1e5;s.rows.forEach((r,y)=>{if(y>=10)return;const tgt=cr*(1+g/100)**y;const net=r.wages-r.tax-r.expenses;if(net<0)return;const toC=Math.max(0,Math.min(net,tgt-cash));cash+=toC;tx+=net-toC;ck('cash y'+y,r.cash,cash,.5);ck('taxable y'+y,r.taxable,tx,.5)})}
 sec='income streams and changes';
@@ -26,7 +32,7 @@ for(let t=0;t<200;t++){const la=I(60,80),ev=C([0,3,7]),am=I(1,50)*1000,flat=R()<
 sec='inherited 10-year and stretch';
 const SL=a=>[84.6,83.7,82.8,81.8,80.8,79.8,78.8,77.9,76.9,75.9,74.9,73.9,72.9,71.9,70.9,69.9,69,68,67,66,65,64.1,63.1,62.1,61.1,60.2,59.2,58.2,57.3,56.3,55.3,54.4,53.4,52.5,51.5,50.5,49.6,48.6,47.7,46.7,45.7,44.8,43.8,42.9,41.9,41,40,39,38.1,37.1,36.2,35.3,34.3,33.4,32.5,31.6,30.6,29.8,28.9,28,27.1,26.2,25.4,24.5,23.7,22.9,22,21.2,20.4,19.6,18.8,18,17.2,16.4,15.6,14.8,14.1,13.3,12.6,11.9,11.2,10.5,9.9,9.3,8.7,8.1,7.6,7.1,6.6,6.1,5.7][a];
 for(let t=0;t<200;t++){const a=I(35,70),rcv=I(-9,12),amt=I(20,900)*1000,rr=I(-5,9),kind=C(['inheritedTrad','inheritedRoth']);const s=run({ageA:a,retireAgeA:a,lifeExpectancyA:Math.max(a+26,90),taxable:9e6,returnRate:rr,inflation:2,oneTimeIncome:[{amount:amt,age:a+rcv,flat:false,kind,owner:'A'}]});
- const L=SL(a+rcv+1),str=2026+rcv<2020;let b=rcv<0?amt:0;s.rows.forEach((r,y)=>{const k=y-rcv;let d=0;if(k===0)b=amt*1.02**y;else if(k>0&&b>0){const gB=b*(1+rr/100),den=L-k+1;if(str)d=den<=1?gB:Math.min(gB,b/den);else if(kind==='inheritedRoth')d=k>=10?gB:0;else d=k>=10||den<=1?gB:Math.min(gB,Math.max(gB/(11-k),b/den));b=gB-d}ck(`bal k${k} ${kind}`,(kind==='inheritedTrad'?r.inheritedTrad:r.inheritedRoth)||0,b,.5)})}
+ const L=SL(a+rcv+1),str=Y0+rcv<2020;let b=rcv<0?amt:0;s.rows.forEach((r,y)=>{const k=y-rcv;let d=0;if(k===0)b=amt*1.02**y;else if(k>0&&b>0){const gB=b*(1+rr/100),den=L-k+1;if(str)d=den<=1?gB:Math.min(gB,b/den);else if(kind==='inheritedRoth')d=k>=10?gB:0;else d=k>=10||den<=1?gB:Math.min(gB,Math.max(gB/(11-k),b/den));b=gB-d}ck(`bal k${k} ${kind}`,(kind==='inheritedTrad'?r.inheritedTrad:r.inheritedRoth)||0,b,.5)})}
 sec='other assets';
 for(let t=0;t<200;t++){const inf=I(0,40)/10,o=R()<.5,ba=60+I(0,8),p=I(10,400)*1000,pd=I(5,300)*1000,g=I(-10,30)/10,dep=C([0,8]),ca=I(0,6)*1000,se=R()<.6?ba+I(1,15):'keep',ty=C(['property','vehicle']);const s=run({inflation:inf,rothIraA:9e6,otherAssets:[{type:ty,owned:o,buyAge:ba,price:p,paid:pd,growth:g,depreciation:dep,carry:ca,sell:se,loan:-1,owner:'A',priceBasis:'market'}]});const b=o?0:ba-60,sl=se==='keep'?1e9:se-60;s.rows.forEach((r,y)=>{const f=(1+inf/100)**y,v=t=>p*(1+inf/100)**t*(1+g/100)**t*(1-dep/100)**(o?t:t-b);ck('val',r.otherAssets||0,y>=b&&y<sl?v(y):0,.1);ck('buy',r.assetBuy||0,!o&&y===b?v(y):0,.1);ck('carry',r.assetCarry||0,y>=b&&y<sl?ca*f:0,.1);ck('sale',r.assetSale||0,y===sl?v(y):0,.1);ck('gain',r.assetGain||0,y===sl&&ty==='property'?Math.max(0,v(y)-(o?pd:v(b))):0,.1)})}
 sec='guardrails';
@@ -39,8 +45,8 @@ const fraM=by=>by>=1960?804:by>=1955?792+2*(by-1954):by>=1943?792:780+2*(by-1937
 sec='survivor SS, SSA rules (pia)';
 const sF=by=>by>=1962?804:by>=1957?792+2*(by-1956):by>=1945?792:by>=1940?780+2*(by-1939):780;
 for(let t=0;t<400;t++){const a=I(50,70),b=a+I(-8,8),dA=R()<.5,yr=I(1,18),pa=I(5,40)*100,pb=I(5,40)*100,ca=Math.max(a,I(62,70)),cb=Math.max(b,I(62,70));if(ca>70||cb>70)continue;const s=run({singlePerson:false,filingStatus:'mfj',ageA:a,ageB:b,retireAgeA:a,retireAgeB:b,lifeExpectancyA:92,lifeExpectancyB:92,rothIraA:9e6,ssMonthlyA:pa,ssMonthlyB:pb,ssBenefitBasisA:'pia',ssBenefitBasisB:'pia',ssStartAgeA:ca,ssStartAgeB:cb,survivorEnabled:true,survivorPartner:dA?'A':'B',survivorDeathAge:(dA?a:b)+yr});
- const of=(x,c)=>{const d=fraM(2026-x)-12*c;return d>0?1-Math.min(d,36)*5/900-Math.max(0,d-36)*5/1200:1-d*2/300};
- const [D,cd,Pd,Sx,cs,Ps]=dA?[a,ca,pa,b,cb,pb]:[b,cb,pb,a,ca,pa];s.rows.forEach((r,y)=>{if(y<yr)return;const own=Sx+y>=cs?Ps*of(Sx,cs):0;const st=Math.max(60,Sx+yr),x=Sx+y;let w=0;if(x>=st){const fr=sF(2026-Sx),f=1-.285*Math.max(0,Math.min(fr-720,fr-12*st))/(fr-720);const cl=D+yr>cd;const rf=cl?of(D,cd):Math.max(1,of(D,Math.min(70,D+yr)));w=rf<1?Math.min(Pd*f,Math.max(.825*Pd,Pd*rf)):Pd*rf*f}ck(`a${a} b${b} dA${dA} yr${yr} c${ca}/${cb}`,r.ss,12*Math.max(own,w),.1)})}
+ const of=(x,c)=>{const d=fraM(Y0-x)-12*c;return d>0?1-Math.min(d,36)*5/900-Math.max(0,d-36)*5/1200:1-d*2/300};
+ const [D,cd,Pd,Sx,cs,Ps]=dA?[a,ca,pa,b,cb,pb]:[b,cb,pb,a,ca,pa];s.rows.forEach((r,y)=>{if(y<yr)return;const own=Sx+y>=cs?Ps*of(Sx,cs):0;const st=Math.max(60,Sx+yr),x=Sx+y;let w=0;if(x>=st){const fr=sF(Y0-Sx),f=1-.285*Math.max(0,Math.min(fr-720,fr-12*st))/(fr-720);const cl=D+yr>cd;const rf=cl?of(D,cd):Math.max(1,of(D,Math.min(70,D+yr)));w=rf<1?Math.min(Pd*f,Math.max(.825*Pd,Pd*rf)):Pd*rf*f}ck(`a${a} b${b} dA${dA} yr${yr} c${ca}/${cb}`,r.ss,12*Math.max(own,w),.1)})}
 sec='72(t)';
 for(let t=0;t<60;t++){const a=I(40,58),rr=I(-3,8),V0=I(2,20)*1e5;const s=run({ageA:a,retireAgeA:a,lifeExpectancyA:75,tradIraA:V0,sepp72tIraA:true,taxable:9e6,returnRate:rr});let V=V0;const end=Math.max(a+5,59.5);s.rows.forEach((r,y)=>{const x=a+y,p=x<end?V/SL(x):0;if(x>=73)return;ck(`x${x}`,r.sepp72||0,p,.5);V=V*(1+rr/100)-p;ck('bal',r.traditional,V,.5)})}
 for(const [k,v] of Object.entries(S))console.log(k,`n=${v.n} bad=${v.bad} `+v.ex.join(' | '));

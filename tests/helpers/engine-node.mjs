@@ -23,10 +23,10 @@ export function ensureUsConditions() {
   process.exit(r.status === null ? 1 : r.status);
 }
 
-// load-time-free helper: pins Date to 2026-06-15T12:00:00Z (new Date() and Date.now(); dates with arguments are untouched).
-function pinClock() {
+// load-time-free helper: pins Date to 15 June 2026 (or of `year`), 12:00 UTC (new Date() and Date.now(); dates with arguments are untouched).
+function pinClock(year) {
   const Real = Date,
-    PIN = Real.UTC(2026, 5, 15, 12, 0, 0);
+    PIN = Real.UTC(year, 5, 15, 12, 0, 0);
   class Pinned extends Real {
     constructor(...a) {
       if (a.length) super(...a);
@@ -91,14 +91,16 @@ export async function shippedSizing() {
   const { testHooks } = await import(pathToFileURL(path.join(ROOT, 'src', 'us/core/test-hooks.js')).href);
   return !testHooks.testConvSizingOff;
 }
-let pinned = false;
+let pinned = null;
 // retireNowBuild: ctx.test.retireNowBuild (bond reserve Step 4's test-only switch: the pre-Step 4 retire-now build).
 // acaRetryMode: ctx.test.acaRetryMode (null as shipped, 'off', 'dry': the ACA under-the-line try, run-projection.js).
 // patches: [[rel, from, to], ...] loads a patched copy of src/ (patchedCopy; not with fillUnder); the returned `src(rel)` imports a
 // module of the loaded tree (the copy's own module graph), so a script's other engine imports share it.
-export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false, acaRetryMode = null, patches = null } = {}) {
-  if (!pinned) pinClock();
-  pinned = true;
+// taxYear: the year the clock is pinned to, so the plan's first tax year (2026 unless a script asks for another; one per process).
+export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false, acaRetryMode = null, patches = null, taxYear = 2026 } = {}) {
+  if (pinned === null) pinClock(taxYear);
+  else if (pinned !== taxYear) throw new Error(`loadEngine: the clock is already pinned to ${pinned}`);
+  pinned = taxYear;
   if (fillUnder && patches) throw new Error('loadEngine: fillUnder and patches together');
   const base = fillUnder ? patchedCopy(UNDER_PATCHES, '5a-under') : patches && patches.length ? patchedCopy(patches, 'patched') : ROOT,
     src = (rel) => import(pathToFileURL(path.join(base, 'src', rel)).href);
@@ -118,7 +120,7 @@ export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null
   const { runHistoricalCyclesWith, monteCarloSummaryWith } = await src('shared/core/projection/simulate.js');
   const { testHooks } = await src('us/core/test-hooks.js');
   const sizingOn = sizing === undefined ? !testHooks.testConvSizingOff : sizing;
-  if (currentYear !== 2026) throw new Error(`tax year ${currentYear}, expected 2026 (clock not pinned)`);
+  if (currentYear !== taxYear) throw new Error(`tax year ${currentYear}, expected ${taxYear} (clock not pinned)`);
   const NO_MAPS = Object.freeze({ rothBracketByAge: null, withdrawalMixByAge: null, rothAmountByAge: null });
   const TEST = Object.freeze({ ...NO_TEST, convSizingOff: !sizingOn, sizedTrials, retireNowBuild: retireNowBuild === true, acaRetryMode });
   const ctxOf = (inputs, { planMode = 'off', plan = null, overrides = NO_MAPS } = {}) =>

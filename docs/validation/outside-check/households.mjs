@@ -2,7 +2,7 @@
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
 ensureUsConditions();
-const E=await loadEngine();
+const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 const {taxFor}=await E.src('us/core/tax/federal-tax.js');
 const {stateIncomeTax,SOURCES_JOINT,SOURCES_SINGLE}=await E.src('us/core/tax/state-tax.js');
 const {taxableSocialSecurity}=await E.src('us/core/tax/social-security-tax.js');

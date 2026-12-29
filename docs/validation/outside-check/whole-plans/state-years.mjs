@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
-const E = await loadEngine(), here = path.dirname(fileURLToPath(import.meta.url));
+const E = await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) }), here = path.dirname(fileURLToPath(import.meta.url));
 const { taxFor } = await E.src('us/core/tax/federal-tax.js'), { stateIncomeTax, SOURCES_JOINT, SOURCES_SINGLE } = await E.src('us/core/tax/state-tax.js');
 const { households, common: C } = JSON.parse(fs.readFileSync(path.join(here, 'households.json'), 'utf8')), out = [];
 for (const f of process.argv.slice(2)) {

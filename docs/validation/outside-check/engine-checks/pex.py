@@ -1,8 +1,9 @@
-import json,numpy as np
+import json,os,numpy as np
 from returns import returns
 from policyengine_us import Simulation
+YEAR=os.environ.get('TAX_YEAR','2026')
 hh=json.load(open('hh.json'));rs=returns(hh)
-P={};T={};H={};M={};Y=lambda x:{"2026":x}
+P={};T={};H={};M={};Y=lambda x:{YEAR:x}
 FS=dict(mfj='JOINT',single='SINGLE',hoh='HEAD_OF_HOUSEHOLD',qss='SURVIVING_SPOUSE')
 for n,(i,st,ps,trad,gain,qd,it,kids,pt,mo,med) in enumerate(rs):
     m=[];adults=[]
@@ -19,7 +20,7 @@ for n,(i,st,ps,trad,gain,qd,it,kids,pt,mo,med) in enumerate(rs):
     H[g]={"members":m,"state_name":Y('TX')}
 G={k:{"members":v["members"]} for k,v in H.items()}
 s=Simulation(situation=dict(people=P,tax_units=T,marital_units=M,households=H,spm_units=G,families=G))
-tu=lambda v:np.array(s.calculate(v,2026,map_to='tax_unit')).tolist()
+tu=lambda v:np.array(s.calculate(v,int(YEAR),map_to='tax_unit')).tolist()
 o={}
 for v in ["income_tax","adjusted_gross_income","eitc","alternative_minimum_tax","net_investment_income_tax","taxable_income","tax_unit_taxable_social_security","self_employment_tax","additional_medicare_tax","taxable_income_deductions","itemized_taxable_income_deductions_reduction","qualified_business_income_deduction","ctc","refundable_ctc","non_refundable_ctc","salt_deduction","additional_senior_deduction","savers_credit","income_tax_before_credits","premium_tax_credit","elderly_disabled_credit","recovery_rebate_credit"]:
     try:o[v]=tu(v)

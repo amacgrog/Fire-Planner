@@ -5,7 +5,7 @@ related: f-gains f-other-federal f-social-security-tax roth-conversions
 ---
 The planner works out a federal return for every year of the plan. All amounts below are for {{year}}. In later years the brackets and deductions rise with the inflation rate you set, as the law does with actual inflation.
 
-::: formula id="brackets" title="Tax on ordinary income" source="rp-2026-35" row="Federal income tax, 2026"
+::: formula id="brackets" title="Tax on ordinary income" source="rp-2026-35" row="Federal income tax, 2026 and 2027"
 ```
 taxable income = ordinary income − deduction   (never below 0)
 tax = the sum, over every bracket, of: rate × the part of taxable income inside that bracket
@@ -23,7 +23,7 @@ Each rate applies only to the money inside its bracket. Moving into a higher bra
 
 If you set “Federal income tax rates change, %” (in Profile), every rate is multiplied by 1 plus that percentage from the year you choose. The brackets stay where they are.
 
-::: formula id="standard-deduction" title="Standard deduction and the deductions from 65" source="rp-2026-35 sched-1a" row="Federal income tax, 2026"
+::: formula id="standard-deduction" title="Standard deduction and the deductions from 65" source="rp-2026-35 sched-1a" row="Federal income tax, 2026 and 2027"
 ```
 deduction = standard deduction
           + extra amount × number of people aged 65 or older

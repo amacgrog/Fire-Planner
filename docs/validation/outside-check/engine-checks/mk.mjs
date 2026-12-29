@@ -2,14 +2,17 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
 ensureUsConditions();
-const E=await loadEngine();
+const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 const T=await E.src('us/core/tax/federal-tax.js');
 let s=77003311;const R=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};
 const U=(a,b)=>Math.round(a+(b-a)*R()), pick=a=>a[Math.floor(R()*a.length)];
 const logU=(m)=>R()<0.12?0:Math.round(Math.exp(Math.log(500)+R()*(Math.log(m)-Math.log(500))));
-const STD={mfj:32200,single:16100,hoh:24150,qss:32200},EX={mfj:1650,single:2050,hoh:2050,qss:1650};
-const BR={mfj:[24800,100800,211400,403550,512450,768700],single:[12400,50400,105700,201775,256225,640600],hoh:[17700,67450,105700,201750,256200,640600]};BR.qss=BR.mfj;
-const GB={mfj:[98900,613700],single:[49450,545500],hoh:[66200,579600]};GB.qss=GB.mfj;
+// Where the edges are: the year's own lines (Rev. Proc. 2025-32 and 2026-35). They only place test households; no expected value comes from here.
+const LINES={2026:{STD:{mfj:32200,single:16100,hoh:24150},EX:{mfj:1650,single:2050,hoh:2050},SALT:[40400,505000],
+ BR:{mfj:[24800,100800,211400,403550,512450,768700],single:[12400,50400,105700,201775,256225,640600],hoh:[17700,67450,105700,201750,256200,640600]},GB:{mfj:[98900,613700],single:[49450,545500],hoh:[66200,579600]}},
+2027:{STD:{mfj:33200,single:16600,hoh:24925},EX:{mfj:1700,single:2100,hoh:2100},SALT:[40804,510050],
+ BR:{mfj:[25600,104050,218250,416650,529100,793650],single:[12800,52025,109125,208325,264550,661375],hoh:[18250,69650,109100,208300,264550,661350]},GB:{mfj:[102100,633600],single:[51050,563200],hoh:[68350,598400]}}};
+const {STD,EX,BR,GB,SALT}=LINES[+(process.env.TAX_YEAR||2026)];for(const x of [STD,EX,BR,GB])x.qss=x.mfj;
 const hh=[];
 const base=(st)=>({st,set:'',ageA:45,ageB:st==='mfj'||st==='two'?44:0,wageA:0,wageB:0,pensionA:0,pensionB:0,trad:0,ssA:0,ssB:0,gain:0,qdiv:0,int:0,kids:st==='hoh'||st==='qss'?[10]:[],ptax:0,mort:0,med:0,seA:0,seB:0});
 const add=(set,st,o)=>hh.push({...base(st),...o,set});
@@ -29,8 +32,8 @@ for(const st of ST){
  for(const b of [sp,se]) for(const d of D){ add('edge-senior-one',st,{ageA:65,ageB:st==='mfj'?64:0,trad:b+d}); add('edge-senior-two',st,{ageA:70,ageB:st==='mfj'?68:0,pensionA:b+d-1000,int:1000}); }
  const n=st==='mfj'||st==='qss'?250000:200000;
  for(const d of D){ add('edge-niit',st,{trad:n-20000+d,int:10000,gain:10000}); add('edge-niit-gainonly',st,{gain:n+d}); add('edge-niit-inv<excess',st,{trad:n+d+5000,int:5000}); }
- for(const b of [505000,Math.ceil(505000+30400/.3)]) for(const d of D){ add('edge-salt',st,{trad:b+d,ptax:45000,mort:20000}); }
- for(const d of [-1,0,1]) add('edge-salt-cap',st,{trad:300000,ptax:40400+d,mort:10000});
+ for(const b of [SALT[1],Math.ceil(SALT[1]+(SALT[0]-10000)/.3)]) for(const d of D){ add('edge-salt',st,{trad:b+d,ptax:45000,mort:20000}); }
+ for(const d of [-1,0,1]) add('edge-salt-cap',st,{trad:300000,ptax:SALT[0]+d,mort:10000});
  const c=st==='mfj'?400000:200000; for(const d of [-1,0,1,1000,1001,25000]) add('edge-ctc',st,{wageA:c+d,kids:[5,9]});
  const am=st==='mfj'?250000:200000; void am;
 }

@@ -1,7 +1,7 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import {household} from './gen.mjs';import fs from 'node:fs';
 ensureUsConditions();const fix=process.argv[4]==='fix';
-const E=await loadEngine(fix?{patches:[['us/core/withdrawals/roth-conversion.js','fromBondConv = conversionAmount - fromTradConv;','fromBondConv = Math.min(bal.bondTraditional, conversionAmount - fromTradConv);']]}:{});
+const E=await loadEngine(fix?{patches:[['us/core/withdrawals/roth-conversion.js','fromBondConv = conversionAmount - fromTradConv;','fromBondConv = Math.min(bal.bondTraditional, conversionAmount - fromTradConv);']], taxYear: +(process.env.TAX_YEAR || 2026)}:{taxYear: +(process.env.TAX_YEAR || 2026)});
 const {HIST}=await E.src('shared/core/projection/historical-data.js');
 const N0=+process.argv[2],N=+process.argv[3];let bad=[],yrs=0,runs=0,skipped=0;
 for(let s=N0;s<N0+N;s++){const i=E.inputsOf(household(s));let ctx=E.ctxOf(i);if(i.cliffGuardEnabled){const p=E.autoPlan(i,{search:false}).plan;ctx=E.ctxOf(i,{plan:p,planMode:p?'apply':'off'})}

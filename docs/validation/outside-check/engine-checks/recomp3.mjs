@@ -1,6 +1,7 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import {rng} from './gen.mjs';
-ensureUsConditions();const E=await loadEngine();
+const Y0=+(process.env.TAX_YEAR||2026); // the plan's first year; birth years follow from it
+ensureUsConditions();const E=await loadEngine({ taxYear: Y0 });
 const {runProjection}=await E.src('us/core/projection/run-projection.js'),{standardYearSource}=await E.src('shared/core/projection/year-sources.js'),{STANDARD_MODE}=await E.src('us/core/projection/year-modes.js');
 const B={stateTax:'tx',tenure:'rent',rent:0,bondYears:0,cliffGuardEnabled:false,medicareYearly:0,healthcare:0,healthPremiumA:0,healthPremiumB:0,singlePerson:true,ageA:60,ageB:60,retireAgeA:60,retireAgeB:60,lifeExpectancyA:95,lifeExpectancyB:95,incomeA:0,incomeB:0,spending:0,taxable:0,tradIraA:0,tradIraB:0,trad401kA:0,trad401kB:0,rothIraA:0,rothIraB:0,roth401kA:0,roth401kB:0,cash:0,cashReserve:0,ssMonthlyA:0,ssMonthlyB:0,pensionCoverage:'none',inflation:0,returnRate:0,bondReturn:0,hysaRate:0,dividendYield:0,incomeGrowth:0,withdrawalTiming:'end',rothConvEnabled:false,survivorEnabled:false,acaEnabled:false,ltcEnabled:false,medicalInflation:0,tradIraBasisPctA:0,tradIraBasisPctB:0,basisRatio:100,ruleOf55A:false,ruleOf55B:false,rothIraBasisA:0,rothIraBasisB:0};
 const run=(p)=>{const i=E.inputsOf({...B,...p}),ctx=E.ctxOf(i),trace=[];const s=runProjection(ctx,{mode:STANDARD_MODE,source:standardYearSource(i),retireAgeA:i.retireAgeA,retireAgeB:i.retireAgeB,trace});s.i=i;s.trace=trace;return s};
