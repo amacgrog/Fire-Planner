@@ -1,7 +1,7 @@
 # Canada validation, step 1: the trial (2026-12-29, Canada V186)
 
 Nine made-up households in nine provinces, on the 2026 and 2027 amounts: 162 returns, against TaxTips' calculator (level B, written by a retired accountant and spouse).
-Scripts in `outside-check/canada/`. The planner was not changed.
+The scripts in `outside-check/canada/` are those of the larger check that followed (`2026-12-29-canada-tax-check.md`). The planner was not changed.
 
 **Result.** 124 of 162 agree within $2 (2026: 65 of 81; 2027: 59 of 81). That covers pensions, the age and pension credits, RRSP draws, dividends, gains, medical expenses and the OAS recovery
 tax. Every other cell is explained below.
@@ -17,7 +17,7 @@ tax. Every other cell is explained below.
 | 7 | Prince Edward Island's low-income reduction at 70 | $132 | The planner on the 250 for age, which is on the 2025 form; TaxTips seems to leave it out. Its base amount (22,650 in 2025) is to be checked for 2026 |
 
 **Caution.** The planner's age, pension and spouse amounts for some provinces were first taken from TaxTips' tables, so agreement there checks the arithmetic, not the amount. Step 2 of the plan
-(the official pages) is still needed for those.
+(the official pages) has since settled it: they match.
 
 **The other programs.** T4127 Engine, SRD and SRPP: not tried, the session did not allow installing them. TaxTips makes T4127 Engine unnecessary and covers Quebec on a second page (not tried yet), so SRD
 and SRPP matter only for GIS, CPP and QPP. RetireePlan is MIT-licensed TypeScript that runs on one's own computer; its code has not been read, so whether it can check whole plans is open.

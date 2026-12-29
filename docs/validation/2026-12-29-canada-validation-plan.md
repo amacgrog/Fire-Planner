@@ -1,6 +1,6 @@
 # Checking the Canadian planner: the plan (2026-12-29)
 
-Written at the owner's request (to-do 13). Step 1 has been run in part: `2026-12-29-canada-trial.md`. Canada's tax, benefits and whole plans have not been compared with outside software; what exists
+Written at the owner's request (to-do 13). Step 1 was run in part (`2026-12-29-canada-trial.md`), then steps 2 and 3 (`2026-12-29-canada-tax-check.md`). Canada's tax, benefits and whole plans have not been compared with outside software; what exists
 is the planner's own tests, the worked examples of the CRA's 2026 payroll guides (nine provinces, pay only), and figures read on official pages.
 
 ## What there is to compare with
