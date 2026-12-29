@@ -21,6 +21,7 @@ const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-ste
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
 
 const c = makeCounter();
+// Medicaid declined with the fixture: its figures were recorded when a retired couple paid the full premium under the Medicaid line from 2027 (before US V335).
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
 // Timing pinned to 'end': this test's subject is the conversion's held kinds in households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
 // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
@@ -50,7 +51,7 @@ const at = (sim, trace, age) => {
 
 it('the fixture: the dashboard run', async () => {
   const w = await pickedWorld();
-  await w.setState({ ...PRE_STEP6_BOND, ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it); the bond settings before Step 6 (bond reserve Step 6)
+  await w.setState({ ...PRE_STEP6_BOND, ...FIXTURE.state, medicaidWhenEligible: false, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it); the bond settings before Step 6 (bond reserve Step 6)
   const ctx = await w.ctx({ withPlan: true });
   // premises (docs/next-batches-plan.md, S3 results): the plan keeps the 10% bracket for the 22% setting; run-out 95 (a depletion
   // age, measured on Node 24: a last-bit difference on Node 22 could in principle move it, but the S3 figures carry years of margin)
@@ -79,7 +80,7 @@ it('the fixture: the dashboard run', async () => {
 
 it("the fixture: the card's 22% row", async () => {
   const w = await pickedWorld();
-  await w.setState({ ...PRE_STEP6_BOND, ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it); the bond settings before Step 6 (bond reserve Step 6)
+  await w.setState({ ...PRE_STEP6_BOND, ...FIXTURE.state, medicaidWhenEligible: false, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it); the bond settings before Step 6 (bond reserve Step 6)
   const store = await w.load('shared/core/store.js');
   const { optimizerState } = await w.load('us/core/optimizer-state.js');
   const { planForState } = await w.load('us/core/cliff-plan/planning.js');

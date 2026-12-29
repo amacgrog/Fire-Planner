@@ -309,7 +309,8 @@ it("never earlier: the scan grid's first 24 converting households never deplete 
 // the bond reserve held: stage 0 keeps another bracket than the user's 22%, but the user's bracket sized lasts longer than that
 // bracket sized, so the kept plan must be the user's sized plan (the search's promise: never earlier than search off, which sizes
 // the user's bracket). Relations between two plannings, never engine literals (rule 6).
-const RI_HELD = { ...scanHouseholds({ conversions: true })[0].patch, stateTax: 'ri', bondStart: 'held' };
+// Medicaid declined: picked when a retired couple paid the full premium under the Medicaid line from 2027 (before US V335).
+const RI_HELD = { ...scanHouseholds({ conversions: true })[0].patch, stateTax: 'ri', bondStart: 'held', medicaidWhenEligible: false };
 const keptCand = (report) => report.candidates[report.keptIndex];
 const SIZED_KEYS = ['proposed', 'tried', 'accepted', 'budgetHit', 'kept', 'convIntents', 'noneProposed', 'noneTried', 'allNoneTried', 'allNoneAges', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
 

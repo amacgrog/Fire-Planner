@@ -161,6 +161,7 @@ import { rowTax } from '../../core/projection/row-cost.js';
   // The solver's line labels (cliffChoice's tail) as the schedule names them; an exact match on the label, any other label as it is.
   const LINE_TEXT = {
     'Medicaid line': 'the Medicaid line',
+    'Medicaid work-rule income': "the income Medicaid's work rule asks for",
     'ACA credit floor (100%)': 'the ACA credit floor',
     'ACA 400% line': 'the ACA 400% line',
     'IRMAA tier': 'an IRMAA tier',

@@ -33,11 +33,11 @@
     return Math.min(amount, t.convertible);
   }
   // The line targets a lines list offers (spec B0.2, builder's call C2): one per line whose id is in `lineIds` (the US caller
-  // passes PLAN_LINE_IDS, so the tax-family lines senior and ctc are dropped), in the list's order: the ACA credit floor is
-  // crossed from below ('over'), every other line is a ceiling kept under ('under'). Pure.
+  // passes PLAN_LINE_IDS, so the tax-family lines senior and ctc are dropped), in the list's order: the ACA credit floor and
+  // the income that meets Medicaid's work rule are crossed from below ('over'), every other line is a ceiling kept under ('under'). Pure.
   export function convLineTargets(lines, lineIds) {
     const out = [];
-    for (const l of lines) if (lineIds.includes(l.id)) out.push({ id: l.id, ret: l.ret, side: l.id === 'acaFloor' ? 'over' : 'under' });
+    for (const l of lines) if (lineIds.includes(l.id)) out.push({ id: l.id, ret: l.ret, side: l.id === 'acaFloor' || l.id === 'medicaidWork' ? 'over' : 'under' });
     return out;
   }
   // A conversion candidate's score (spec B5.3, B0.3): what `c` converted dollars gain at the year's lambda less the tax, premium

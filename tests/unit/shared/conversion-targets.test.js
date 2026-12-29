@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
 // The plan's line ids (plan-shape.js PLAN_LINE_IDS), as a literal: shared code never imports us/.
-const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
+const LINE_IDS = ['medicaid', 'medicaidWork', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
 const line = (id, ret, magi, own = magi) => ({ magi, label: id, id, ret, family: 'x', own });
 // A pass's resolution inputs: the bracket tops are 1000 x the percentage.
 const T = (lines, more = {}) => ({ lines, preMagi: 0, preMagiA: 0, preMagiB: 0, shareA: 0.5, convertible: 1e9, bracketTop: (pct) => pct * 1000, ...more });

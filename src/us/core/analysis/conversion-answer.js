@@ -6,7 +6,7 @@ import { pricingContextFor } from '../../../shared/core/projection/run-source.js
 import { makePlan } from '../cliff-plan/plan-shape.js';
 import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optimizer/objectives.js';
 
-  const isAcaLine = (line) => line === 'medicaid' || line === 'acaFloor' || line === 'aca400';
+  const isAcaLine = (line) => line === 'medicaid' || line === 'medicaidWork' || line === 'acaFloor' || line === 'aca400';
 
   // Conversions on (onCtx, onSim) against off (offCtx, offSim). `settingBracket` is the rothConvBracket input; the bracket the
   // engine converts at is the plan's when the plan was made for that setting (the card's rule).
@@ -43,7 +43,12 @@ import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optim
     const rows = new Map(sim.rows.map((r) => [r.age, r])),
       ages = planned.filter((age) => rows.get(age)?.cliffChoice !== undefined),
       missed = planned.filter((age) => ctx.plan.intents[age].kind === 'under' && sim.cliffMissed?.[age] === 'missed');
-    return { ages, missed, kept: objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare };
+    // The years that count on Medicaid (under its line, or over the income its work rule asks for): the sentence names it.
+    const medicaid = ages.filter((age) => {
+      const it = ctx.plan.intents[age];
+      return ctx.inputs.medicaidWhenEligible && (it.line === 'medicaidWork' || (it.line === 'medicaid' && it.kind === 'under'));
+    });
+    return { ages, missed, medicaid: medicaid.length, kept: objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare };
   }
 
   // The conversion answer as one sentence; `planLabel` is "the cliff plan" or "the applied plan".
@@ -70,6 +75,9 @@ import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optim
         : 'No year needs steering under an ACA line.';
     const miss = a.missed.length ? ` It also aimed for ${ageRanges(a.missed)}, but income goes over the line ${years}.` : '';
     // The plan's healthcare can cost more than the stripped run's (a later IRMAA tier): then no credit is claimed.
+    if (a.medicaid && a.medicaid === a.ages.length)
+      return `The cliff plan keeps income where Medicaid covers you at ${ageRanges(a.ages)}${a.kept >= 1 ? `, saving about ${compact(a.kept)} of premiums (today's dollars)` : ''}.${miss}`;
+    if (a.medicaid) return `The cliff plan keeps income where Medicaid or the ACA credit helps at ${ageRanges(a.ages)}${a.kept >= 1 ? `, saving about ${compact(a.kept)} of premiums (today's dollars)` : ''}.${miss}`;
     const kept = a.kept >= 1 ? `, keeping about ${compact(a.kept)} of premium credit (today's dollars)` : '';
     return `The cliff plan stays under the ACA line at ${ageRanges(a.ages)}${kept}.${miss}`;
   }

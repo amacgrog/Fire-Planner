@@ -7,7 +7,7 @@ import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
 const c = makeCounter();
 const KEYS = ['intents', 'family', 'bracket', 'bracketFrom', 'orders', 'splits', 'levers', 'mult', 'orderPhases', 'conv'];
-const LINES = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
+const LINES = ['medicaid', 'medicaidWork', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
 const CA = GAP_CASES.find((g) => g.name === 'couple 62, IRMAA (CA)').patch(100, 100);
 
 it('makePlan: exactly PLAN_KEYS in order, with the defaults', async () => {

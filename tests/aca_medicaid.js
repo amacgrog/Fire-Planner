@@ -2,8 +2,8 @@
 // poverty guideline ($15,650 + $5,500 per extra person, indexed by taxIndexFactor after 2026):
 //   * expansion state: MAGI at or under 138% of the line is Medicaid, $0 (checkbox on) or the full premium (off);
 //   * non-expansion state: nothing under 100% (full premium), the normal credit from 100%; Wisconsin covers adults to 100%;
-//   * from 2027 a retired adult with no child aged 13 or younger fails the work requirement: full premium in the
-//     Medicaid band; a household with such a child keeps Medicaid;
+//   * from 2027 a household with no child aged 13 or younger and a MAGI under $6,960 fails the work requirement: full
+//     premium; with such a child, or from $6,960 on, it keeps Medicaid;
 //   * above the Medicaid line nothing changes (applicable percentage, 400% cliff).
 // Plus the engine: each row's healthcare equals acaNetCost of its own MAGI, with the clock pinned to 2026.
 
@@ -81,24 +81,29 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: expecte
   near(await cost({ ...TX, acaEnhanced: true }, 1.2), 0, 1e-9, 'enhanced, TX 120%: 0% of income up to 150%');
 
   // 2027 work requirement. Plan year 1 is calendar 2027 with the clock pinned to 2026.
-  near(await cost(CA, 0.9, 1, 1), GROSS, 1e-9, 'CA 2027, no child: fails the requirement, full premium');
-  near(await cost(CA, 1.2, 1, 1), GROSS, 1e-9, 'CA 2027 120%, no child: full premium');
+  // A household MAGI of $6,960 (80 hours x $7.25 x 12) meets it (42 CFR 435.552(f)); 40% of the line is $6,260 before indexing.
+  near(await cost(CA, 0.4, 1, 1), GROSS, 1e-9, 'CA 2027, income under $6,960, no child: fails the requirement, full premium');
+  near(await cost(CA, 0, 1, 1), GROSS, 1e-9, 'CA 2027, no income: full premium');
+  near(await cost(CA, 0.9, 1, 1), 0, 1e-9, 'CA 2027 90%, no child: the income meets the requirement');
+  near(await cost(CA, 1.2, 1, 1), 0, 1e-9, 'CA 2027 120%, no child: the income meets the requirement');
+  near(await cost({ ...CA, medicaidWhenEligible: false }, 1.2, 1, 1), GROSS, 1e-9, 'CA 2027 120%, Medicaid declined: full premium');
   const f1 = await page.evaluate(() => window.__test_tax.taxIndexFactor(1));
   near(await cost(CA, 1.4, 1, 1), (1.4 * 15650 * f1 * pct140) / 100, 0.01, 'CA 2027 140%: above the line, the credit');
-  near(await cost(CA, 0.9, 1, 0), 0, 1e-9, 'CA 2026: the requirement has not started');
+  near(await cost(CA, 0.4, 1, 0), 0, 1e-9, 'CA 2026: the requirement has not started');
   // A child 13 or younger in 2027: a birth year of 2014 is 13, 2013 is 14.
   const kid13 = { ...CA, children: [{ birthYear: 2014 }] },
     kid14 = { ...CA, children: [{ birthYear: 2013 }] },
     kidTwo = { ...CA, children: [{ birthYear: 2010 }, { birthYear: 2022 }] };
-  near(await cost(kid13, 0.9, 2, 1), 0, 1e-9, 'CA 2027, child of 13: exempt, Medicaid');
-  near(await cost(kid14, 0.9, 2, 1), GROSS, 1e-9, 'CA 2027, child of 14: not exempt');
-  near(await cost(kidTwo, 0.9, 3, 1), 0, 1e-9, 'CA 2027, one of two children is young: exempt');
-  near(await cost(kid13, 0.9, 2, 2), GROSS, 1e-9, 'CA 2028, the child turned 14: not exempt');
+  near(await cost(kid13, 0.3, 2, 1), 0, 1e-9, 'CA 2027, child of 13: exempt, Medicaid');
+  near(await cost(kid14, 0.3, 2, 1), GROSS, 1e-9, 'CA 2027, child of 14: not exempt');
+  near(await cost(kidTwo, 0.2, 3, 1), 0, 1e-9, 'CA 2027, one of two children is young: exempt');
+  near(await cost(kid13, 0.3, 2, 2), GROSS, 1e-9, 'CA 2028, the child turned 14: not exempt');
   near(await cost({ ...kid13, medicaidWhenEligible: false }, 0.9, 2, 1), GROSS, 1e-9, 'exempt child, Medicaid declined: full premium');
   // A child not yet born in the tax year does not count.
-  near(await cost({ ...CA, children: [{ birthYear: 2031 }] }, 0.9, 1, 1), GROSS, 1e-9, 'CA 2027, child born in 2031: not yet');
+  near(await cost({ ...CA, children: [{ birthYear: 2031 }] }, 0.4, 1, 1), GROSS, 1e-9, 'CA 2027, child born in 2031: not yet');
   // Wisconsin's waiver covers the same adults, so the requirement applies there too.
-  near(await cost(WI, 0.9, 1, 1), GROSS, 1e-9, 'WI 2027, no child: full premium');
+  near(await cost(WI, 0.4, 1, 1), GROSS, 1e-9, 'WI 2027, no child, income under $6,960: full premium');
+  near(await cost(WI, 0.9, 1, 1), 0, 1e-9, 'WI 2027 90%: the income meets the requirement');
   // Non-expansion with no Medicaid: unchanged by the requirement.
   near(await cost(TX, 1.2, 1, 1), (1.2 * 15650 * f1 * 2.1) / 100, 0.01, 'TX 2027 120%: the credit');
 

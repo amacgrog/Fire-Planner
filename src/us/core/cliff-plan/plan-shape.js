@@ -5,7 +5,7 @@ import { rmdStartAge } from '../income/distributions.js';
 // load-time: a frozen literal list (Object.freeze copies nothing it reads).
 export const PLAN_KEYS = Object.freeze(['intents', 'family', 'bracket', 'bracketFrom', 'orders', 'splits', 'levers', 'mult', 'orderPhases', 'conv']);
 // load-time: a frozen literal list.
-export const PLAN_LINE_IDS = Object.freeze(['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5']);
+export const PLAN_LINE_IDS = Object.freeze(['medicaid', 'medicaidWork', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5']);
 // load-time: a frozen literal list.
 export const PLAN_FAMILIES = Object.freeze(['all', 'aca', 'irmaa', 'none']);
 // load-time: a frozen literal list.
@@ -39,7 +39,7 @@ export function makePlan(fields) {
 // conversion choice's wording).
 export function lineNameOf(id) {
   const m = /^irmaa([0-9]+)$/.exec(id);
-  return id === 'aca400' ? 'the ACA 400% line' : id === 'acaFloor' ? 'the ACA credit floor' : id === 'medicaid' ? 'the Medicaid line' : m ? `IRMAA tier ${m[1]}` : id;
+  return id === 'aca400' ? 'the ACA 400% line' : id === 'acaFloor' ? 'the ACA credit floor' : id === 'medicaid' ? 'the Medicaid line' : id === 'medicaidWork' ? "the income Medicaid's work rule asks for" : m ? `IRMAA tier ${m[1]}` : id;
 }
 
 // The lambda multiplier's phase of a year (Batch 5 step 4a): 0 before 65, 1 from 65 until Partner A's RMD start age, 2 from it on;

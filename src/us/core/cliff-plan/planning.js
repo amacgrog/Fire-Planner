@@ -215,7 +215,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
     }
     // The years a run was on the Medicaid side as planned: the plan counts on enrolling then.
     const enrolled = sim
-      ? ages.filter((a) => plan.intents[a].kind === 'under' && plan.intents[a].line === 'medicaid' && !missed(a) && sim.rows.some((r) => r.age === a))
+      ? ages.filter((a) => (plan.intents[a].kind === 'under' ? plan.intents[a].line === 'medicaid' : plan.intents[a].line === 'medicaidWork') && !missed(a) && sim.rows.some((r) => r.age === a))
       : [];
     const medicaid = enrolled.length ? ` At ${ageRanges(enrolled)} income stays low enough for Medicaid; if you wouldn't enroll, turn off “Enroll in Medicaid when eligible”.` : '';
     return text + conversions + (applied ? '' : startText(plan, report)) + medicaid;

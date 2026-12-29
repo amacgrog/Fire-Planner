@@ -338,7 +338,7 @@ keep separate data; use scenario export and import to move a plan between copies
   undo). A higher full retirement age is modeled as a cut.
 
 **Healthcare**
-- ACA premium tax credit (the current rules, with the higher poverty lines of Alaska and Hawaii, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
+- ACA premium tax credit (the current rules, with the higher poverty lines of Alaska and Hawaii, or the enhanced-subsidy bands as an option), Medicaid eligibility (from 2027 with its work rule, which a household income of $580 a month meets), and
   employer coverage of a retired spouse. With the cliff guard on, a year that can settle on either side of the 400% line, because the
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums

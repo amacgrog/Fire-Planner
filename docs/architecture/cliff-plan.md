@@ -8,7 +8,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
 
 - **Per-year solver and the cliff plan (3C redesign, US; section "Per-year solver (Batch 3C)" just above
   `newWithdrawal`; spec `docs/superpowers/specs/2026-10-07-cliff-plan-design.md`).** Hooks: `magiThresholds` (the year's
-  federal lines in household MAGI, each `{ magi, label, id, ret, family }`: `id` in `medicaid | acaFloor | aca400 |
+  federal lines in household MAGI, each `{ magi, label, id, ret, family }`: `id` in `medicaid | medicaidWork | acaFloor | aca400 |
   irmaa1..irmaa5 | senior | ctc`, `ret` 'H' or, in a two-return year, 'A' / 'B', `family` `aca | irmaa | tax`; lines within $1 of each other count as one: the earlier is kept, except that an `aca` or `irmaa` line replaces a `tax` line, so an intent never names `senior` or `ctc`; with
   `c.lo/c.hi` only the lines in that reach, a shared empty list (`NO_THRESHOLDS`) when none; IRMAA lines sit on the tiers of
   the year the surcharge is charged, two years on (`c.irmaaGrowth`, the year loop passes `irmaaGrowth2`, the estimate
@@ -231,7 +231,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
     'locked' "Locked by the 72(t) payments", 'empty' "Nothing left to convert"); "Filled to"; any other target; the fallback "No
     conversion", which no household found reaches (`tests/unit/us/conv-zero-by.test.js`).
 
-  The solver's labels are mapped exactly ('Medicaid line' -> 'the Medicaid line', 'ACA credit floor (100%)' -> 'the ACA credit
+  The solver's labels are mapped exactly ('Medicaid line' -> 'the Medicaid line', 'Medicaid work-rule income' -> "the income Medicaid's work rule asks for", 'ACA credit floor (100%)' -> 'the ACA credit
   floor', 'ACA 400% line' -> 'the ACA 400% line', 'IRMAA tier' -> 'an IRMAA tier', anything else unchanged; the projection table's
   own annotation keeps "stayed under ACA 400% line"). The N of both bracket texts is the card's: the plan's flat bracket from
   `cliffPlanStore` when the plan was made for this setting, else the setting. It must stay in step with `convBracketFor`, which the
@@ -603,7 +603,8 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
 - **Candidates:** the bracket target (target `null`, the phase's own `conversionAmount`), `'none'`, `'b10'`..`'b35'` at distinct
   amounts (`solveRothConversionTop` with the realized `drawTrad` and `gain` below), one per `convLineTargets` entry over the lines
   `convLinesAt(preM, preA, preB, preM + convertible)` that resolves above 0, and `{ id: 'medicaid', ret, side: 'over' }` when the
-  premium plus IRMAA just over the Medicaid line is lower than just under it (`yearPlanCandidates`' floor reading). Score:
+  premium plus IRMAA just over the Medicaid line is lower than just under it (`yearPlanCandidates`' floor reading). `medicaidWork` ($6,960 of MAGI from 2027, only while
+  enrolling and without a young child, US V335) is, like `acaFloor`, always an `over` target, and a fill intent when the natural year is under it. Score:
   `convScore(c, lambda, dTax, dPremium, dIrmaa)` against `c = 0`, `lambda` the year's held `lambdaOf().lambda` (computed from the bracket
   phase). Scan order: a stable sort by amount (the bracket target first at an equal amount, 0 included). `pickConvTarget`
   (revision 2, B0.11.1: ties go to the bracket): the running best starts at the bracket target, and every other candidate not

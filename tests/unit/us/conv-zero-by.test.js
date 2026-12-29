@@ -22,6 +22,7 @@ import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
 
 const c = makeCounter();
+// Medicaid declined with the fixture: its figures were recorded when a retired couple paid the full premium under the Medicaid line from 2027 (before US V335).
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
 const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
 // the scan grid's two-return couple at 52 (401(k) 250k + 250k, taxable 300k, spending 60k, conversions on), by its elections
@@ -53,7 +54,7 @@ async function fallbacks(w, ctx, rows) {
 
 it("'full': the fixture's window years with no room in the 10% bracket", async () => {
   const w = await pickedWorld();
-  await w.setState(FIXTURE.state);
+  await w.setState({ ...FIXTURE.state, medicaidWhenEligible: false });
   const ctx = await w.ctx({ withPlan: true });
   const { sim, trace } = await run(w, ctx);
   // 60-61 (over the line, the 10% fill 0), 62-66 (stayed under, the fill 0: the stay-under branch's own call), 67 (below its
@@ -144,7 +145,7 @@ it("a convFell year can be 'full'", async () => {
 
 it("a pinned 0% bracket is never 'full'", async () => {
   const w = await pickedWorld();
-  await w.setState(FIXTURE.state);
+  await w.setState({ ...FIXTURE.state, medicaidWhenEligible: false });
   const store = await w.load('shared/core/store.js');
   const { optimizerState } = await w.load('us/core/optimizer-state.js');
   const { stateContextFor } = await w.load('shared/ui/results/state-context.js');
@@ -184,7 +185,7 @@ it.each([true, false])("a forced or cap pick's year (the replay check on) keeps 
 
 it('the historical mode decides the kinds too', async () => {
   const w = await pickedWorld();
-  await w.setState(FIXTURE.state);
+  await w.setState({ ...FIXTURE.state, medicaidWhenEligible: false });
   const ctx = await w.ctx({ withPlan: true, taxFactors: [] });
   const flat = (y) => [1970 + y, 0, 0, 0];
   const { sim } = await run(w, ctx, flat);

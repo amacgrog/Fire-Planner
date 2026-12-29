@@ -9,12 +9,19 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
 - **Medicaid and the premium-credit floor (US, `MEDICAID_RULES`, 7O O1).** A pure-literal table in `src/us/core/healthcare/medicaid-rules.js`
   (`MEDICAID_RULES:begin/end`; not a `STATE_RULES` column): `expansionLimit` (1.38 of FPL: 133% plus the 5-point disregard),
   `nonExpansion` (ten states), `adultCoverage` (Wisconsin 1.0), `ptcFloor` (1.0) and `workRequirement` (`fromYear` 2027,
-  `exemptChildMaxAge` 13). `acaNetCost` applies it before the credit schedule, so `healthcareCost` and the 400% guard still share one function:
+  `exemptChildMaxAge` 13, `yearlyIncome` 6960). `acaNetCost` applies it before the credit schedule, so `healthcareCost` and the 400% guard still share one function:
   at or under the state's Medicaid line the cost is $0 (checkbox `medicaidWhenEligible`, default on) or the full premium (checkbox off, or from
-  2027 a household with no child 13 or younger fails the work requirement, which also bars the credit); under 100% of FPL there is no credit.
+  2027 a household with no child 13 or younger and a MAGI under $6,960 fails the work requirement, which also bars the credit); under 100% of FPL there is no credit.
   A MAGI of 0 is no longer a free pass. `medicaidLimit(code)` is cached per code and `hasChildAtMost` loops the children list in place (a child counts from its join year, E2), so the
   path allocates nothing. `conversionMagiCeiling` was not changed by 7O: the new cliffs (the floor, the 138% line, the 2027 start) are priced by the cost
   and listed in the plan's cliffs register; 3C decides the policy. At the step-down cliffs the MAGI iteration has no fixed point: after the cap the pass that overpaid the least is re-run once (`forcedPass`), the cost at the realized MAGI is charged and the refund goes to cash (`magiStats`, 7O follow-up F5; filling to the line is 3C); the guardrail record and `firstWithdrawal` are re-recorded net of the refund so the guardrails do not cut spending for a premium that was never paid. Tests: `tests/aca_medicaid.js`.
+- **The work requirement's income test (US V335).** `medicaidWorkIncome(inputs, taxYear)` gives the MAGI a household needs: 0 before 2027 or with a child
+  of 13 or younger, else $6,960 (80 hours x $7.25 x 12). 42 CFR 435.552(f)(2) (interim final rule, 91 FR June 3, 2026, read 2026-12-29) counts the
+  household's MAGI-based income, earned or not. `acaNetCost` and `acaCoverageKind` both read it. It is **never indexed**: it moves only when Congress moves the minimum
+  wage. The rule tests months (one to three before applying, one or more between renewals, the state's choice); the year's MAGI stands in. Up to V334 the
+  planner took every retired adult without a young child to fail. The cost steps down there, so it is a line of the cliff plan, `medicaidWork`, crossed from below
+  ([cliff-plan.md](cliff-plan.md)); a test household that must pay the full premium under the Medicaid line now declines Medicaid
+  (`medicaidWhenEligible: false`). Tests: `tests/unit/us/medicaid-work-rule.test.js`.
 - **Poverty lines by state** (V281). `fplForHousehold` reads the guidelines of Alaska and Hawaii for those two states (HHS, January 2025,
   the ones a 2026 credit uses) and the 48-state ones elsewhere. Hawaii's one-person figure ($17,990) is secondary.
 

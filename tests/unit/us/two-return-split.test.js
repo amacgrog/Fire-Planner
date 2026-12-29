@@ -437,7 +437,8 @@ it('apply: a split pass that draws nothing is not a split (share, label, counter
   // SPLIT_H1 in Nevada with ACA (no enhanced credits), B's pension 62,000 from 61, spending 14,500, life 62. At 61 the natural
   // year draws (B's return just over the ACA 400% line); A first moves the draw off B's return, B's return falls under the line,
   // its premium falls by more than the draw, and the split pass draws nothing.
-  const h = { ...SPLIT_H1, acaEnabled: true, acaEnhanced: false, stateTax: 'nv', pensionYearlyB: 62000, pensionStartAgeB: 61, lifeExpectancyA: 62, lifeExpectancyB: 62, spending: 14500 };
+  // Medicaid declined: with it A's low-income year is free and the split does draw (US V335, the $580-a-month work rule).
+  const h = { ...SPLIT_H1, acaEnabled: true, acaEnhanced: false, medicaidWhenEligible: false, stateTax: 'nv', pensionYearlyB: 62000, pensionStartAgeB: 61, lifeExpectancyA: 62, lifeExpectancyB: 62, spending: 14500 };
   const { P, makePlan, planStats } = await setup(h);
   const none = P.runPlanMode({ planMode: 'apply', plan: makePlan({}) });
   c.expect(none.rows[1].age).toBe(61);
