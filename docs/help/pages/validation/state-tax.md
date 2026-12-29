@@ -5,7 +5,7 @@ related: f-state-tax not-modeled checks figure-sources estimates sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
-**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. 71% came within $5, 83% within $100 and 95% within $500 a year. [See all checks](checks)
+**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. 72% came within $5, 85% within $100 and 96% within $500 a year. [See all checks](checks)
 
 ### How close is it in your state?
 
@@ -14,9 +14,9 @@ State tax in this planner is **simplified on purpose**. It covers what usually m
 | Result | States |
 |---|---|
 | **Agrees.** Every test household within $5 | Arizona, Connecticut, Delaware, Georgia, Kentucky, Louisiana, Michigan, New Mexico, New York, North Carolina, North Dakota, Oklahoma, Pennsylvania |
-| **Close.** Every test household within $100, for a known reason | California, Iowa, Kansas, Montana, Nebraska, Utah |
+| **Close.** Every test household within $100, for a known reason | California, Iowa, Kansas, Maine, Montana, Nebraska, Utah |
 | **Planner not at fault.** The gaps come from the outside program or what it assumes | Mississippi, Oregon |
-| **Off for some people,** for a known reason | The 18 states in the next table, and Washington DC |
+| **Off for some people,** for a known reason | The 17 states in the next table, and Washington DC |
 | **Not compared** | Maryland and Indiana, because of their county taxes; and the nine states without a tax on this income: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington (its tax on very large investment gains was not compared) and Wyoming |
 
 In the places below, the planner's state tax can be off by more than $100 a year. The amounts are the largest seen in the test, not yours: many people are off by less, and some by more.
@@ -25,8 +25,7 @@ In the places below, the planner's state tax can be off by more than $100 a year
 
 | Place | Who | The planner's tax was |
 |---|---|---|
-| Maine | Income above about $102,000 for one person or $205,000 for a couple. The state gives smaller deductions at higher incomes, and the planner doesn't know that | up to $4,941 **too low** |
-| Rhode Island | Income above $261,000, for the same reason | up to $1,971 **too low** |
+| Rhode Island | Income above $261,000. The state gives smaller deductions at higher incomes, and the planner doesn't know that | up to $1,971 **too low** |
 | Colorado | Income of $300,000 or more, for the same reason | up to $1,474 **too low** |
 | Washington DC | People who list their deductions one by one on the federal return instead of taking the standard deduction. Seen in one household, with income of $362,000 | $1,388 **too low** |
 | Vermont | People with a pension, unless it is a government pension that the state exempts | up to $278 **too low** in the test, up to about $760 without profit on investments |
@@ -48,11 +47,11 @@ In the places below, the planner's state tax can be off by more than $100 a year
 | Massachusetts | People with a job, about $100 each | up to $200 too high |
 | Arkansas | Couples where one has little income | about $100 too high |
 
-**Too low means that your plan looks better than it is.** In Maine that can be thousands of dollars a year. The table applies only in years when your income is in the range shown. To allow for it, work out one such year with the state's own form, or ask a tax preparer, and add the difference as an expense for those years only.
+**Too low means that your plan looks better than it is.** In Rhode Island and Colorado that can be more than a thousand dollars a year. The table applies only in years when your income is in the range shown. To allow for it, work out one such year with the state's own form, or ask a tax preparer, and add the difference as an expense for those years only.
 
-**Roth conversions in Maine.** Maine lets you take up to $49,824 a year of pensions and retirement withdrawals off your income, less your Social Security. The planner counts Roth conversions too, from 59½ (from 55 for money from a 401(k)). The state doesn't allow that. So in a year with a conversion your real Maine tax can be higher, by up to about $4,400 for each person, and not only at high incomes. The difference is smaller, or nothing, if your Social Security, pension and withdrawals already use up the $49,824, or if your income is low even with the conversion. The test had no conversions, so this isn't in the table.
+**Maine was corrected on December 28, 2026.** The planner now shrinks Maine's deductions as income rises, and it no longer takes Roth conversions off your Maine income. Before, it could be thousands of dollars a year too low. If you saved a plan for Maine earlier, look at it again: its taxes can be higher now, and Roth conversions may help less. The incomes where the deductions start to shrink are partly the planner's own estimates: for 2026 the one for the pension deduction, and for 2027 all three and the largest pension deduction. The planner can't tell a military pension from another one: Maine doesn't tax military pensions at all, so with one your real tax can be lower.
 
-The comparison used the tax rules of 2026. An AI session then read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. The planner has not been corrected for these gaps yet.
+The comparison used the tax rules of 2026. An AI session then read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. Apart from Maine, the planner has not been corrected for these gaps yet.
 
 ## What is left out, and why
 

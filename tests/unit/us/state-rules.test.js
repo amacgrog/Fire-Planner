@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 5837;
+const NEW_COUNT = 5841;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -46,7 +46,7 @@ async function rulesOf() {
     perPerson: ['pensionMinAge', 'traditionalMinAge', 'applies', 'tiers', 'reducedBy', 'share'], agiPhasedShare: ['inclusive', 'tables'],
   };
   // Per-person parameters a row may leave out (audit fixes, 2026-12-25): each is checked when it is there.
-  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, investmentMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum' };
+  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, investmentMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum', phaseOut: (v) => ['single', 'mfj', 'hoh'].every((k) => isNum(v.start[k]) && v.start[k] > 0) && isNum(v.width) && v.width > 0 };
   const CREDIT_PARAMS = {
     exemptionCredits: ['personal', 'personalCount', 'senior', 'dependent', 'phaseOut'], renterCredit: ['amount', 'agiLimit'],
     childCredit: ['tiers', 'phaseOut'], propertyTaxCredit: ['max', 'limit', 'stepWidth', 'stepPct'],
@@ -97,12 +97,13 @@ async function rulesOf() {
       else if (a.kind === 'benefitRecapture') need(isNum(a.agiStart) && isNum(a.phaseWidth) && isNum(a.flatAbove) && isNum(a.flatRate) && columns.every((c) => stepOk(a.tiers[c])), at + 'benefitRecapture');
       else fail(at + 'addition kind ' + a.kind);
     }
-    need(r.exemptionPhaseOut.kind === 'none' || (r.exemptionPhaseOut.kind === 'stepDown' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c])) && (isNum(r.exemptionPhaseOut.step) || columns.every((c) => isNum(r.exemptionPhaseOut.step[c]))) && isNum(r.exemptionPhaseOut.width)) || (r.exemptionPhaseOut.kind === 'share' && columns.every((c) => stepOk(r.exemptionPhaseOut.tables[c]))) || (r.exemptionPhaseOut.kind === 'linear' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c]) && isNum(r.exemptionPhaseOut.rate[c]) && r.exemptionPhaseOut.rate[c] > 0) && isNum(r.exemptionPhaseOut.full) && r.exemptionPhaseOut.full > 0 && isNum(r.exemptionPhaseOut.dependent)) || (r.exemptionPhaseOut.kind === 'cutoff' && columns.every((c) => isNum(r.exemptionPhaseOut.below[c]) && r.exemptionPhaseOut.below[c] > 0)), at + 'exemptionPhaseOut');
+    need(r.exemptionPhaseOut.kind === 'none' || (r.exemptionPhaseOut.kind === 'stepDown' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c])) && (isNum(r.exemptionPhaseOut.step) || columns.every((c) => isNum(r.exemptionPhaseOut.step[c]))) && isNum(r.exemptionPhaseOut.width)) || (r.exemptionPhaseOut.kind === 'share' && columns.every((c) => stepOk(r.exemptionPhaseOut.tables[c]))) || (r.exemptionPhaseOut.kind === 'linear' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c]) && isNum(r.exemptionPhaseOut.rate[c]) && r.exemptionPhaseOut.rate[c] > 0) && isNum(r.exemptionPhaseOut.full) && r.exemptionPhaseOut.full > 0 && isNum(r.exemptionPhaseOut.dependent)) || (r.exemptionPhaseOut.kind === 'cutoff' && columns.every((c) => isNum(r.exemptionPhaseOut.below[c]) && r.exemptionPhaseOut.below[c] > 0)) || (r.exemptionPhaseOut.kind === 'fraction' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c]) && r.exemptionPhaseOut.start[c] > 0) && isNum(r.exemptionPhaseOut.width) && r.exemptionPhaseOut.width > 0), at + 'exemptionPhaseOut');
     need((isNum(r.dependentExemption) && r.dependentExemption >= 0) || (r.dependentExemption && r.dependentExemption.kind === 'agiTiered' && columns.every((c) => stepOk(r.dependentExemption.tables[c]))) || (r.dependentExemption && r.dependentExemption.kind === 'afterFirst' && isNum(r.dependentExemption.amount) && r.dependentExemption.amount > 0), at + 'dependentExemption');
     const sp = r.standardDeductionPhase;
     if (sp.kind === 'none') need(Object.keys(sp).length === 1, at + 'standardDeductionPhase none carries nothing');
     else if (sp.kind === 'stepDown') need(columns.every((c) => sp.columns[c] && isNum(sp.columns[c].start) && isNum(sp.columns[c].width) && sp.columns[c].width > 0 && isNum(sp.columns[c].step) && sp.columns[c].step > 0 && isNum(sp.columns[c].floor) && sp.columns[c].floor >= 0 && sp.columns[c].floor <= r.standardDeduction[c]), at + 'standardDeductionPhase stepDown');
     else if (sp.kind === 'linear') need(columns.every((c) => sp.columns[c] && isNum(sp.columns[c].start) && isNum(sp.columns[c].end) && sp.columns[c].end > sp.columns[c].start && isNum(sp.columns[c].floor) && sp.columns[c].floor >= 0 && sp.columns[c].floor <= r.standardDeduction[c]), at + 'standardDeductionPhase linear');
+    else if (sp.kind === 'fraction') need(columns.every((c) => isNum(sp.start[c]) && sp.start[c] > 0 && isNum(sp.width[c]) && sp.width[c] > 0), at + 'standardDeductionPhase fraction');
     else fail(at + 'standardDeductionPhase kind ' + sp.kind);
     const se = r.seniorExemption;
     if (se.kind === 'none') need(Object.keys(se).length === 1, at + 'seniorExemption none carries nothing');
@@ -205,17 +206,18 @@ it("the per-person exclusion's buckets", async () => {
   const { rules } = await rulesOf();
   // The per-person exclusion's buckets: pension and traditional always, two optional employer-plan flags, all booleans.
   // employerPlanOnly (Rhode Island: a traditional draw qualifies only for its 401(k) part, never an IRA) needs the traditional bucket.
-  // conversionExempt (Pennsylvania: a Roth conversion is excluded at any age) too.
-  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt', 'investment'];
+  // conversionExempt (Pennsylvania: a Roth conversion is excluded at any age) too; conversionTaxed (Maine: never excluded) is its opposite.
+  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt', 'conversionTaxed', 'investment'];
   for (const [code, row] of Object.entries(rules)) {
     for (const ex of [row.retirementExclusion].concat((row.schedule || []).map((s) => s.retirementExclusion).filter(Boolean))) {
       if (ex.kind !== 'perPerson') continue;
       need(Object.keys(ex.applies).every((k) => APPLIES.includes(k) && typeof ex.applies[k] === 'boolean'), code + ': retirementExclusion.applies keys');
       need(!ex.applies.employerPlanOnly || ex.applies.traditional, code + ': employerPlanOnly needs the traditional bucket');
-      need(!ex.applies.conversionExempt || ex.applies.traditional, code + ': conversionExempt needs the traditional bucket');
+      need(!ex.applies.conversionExempt || (ex.applies.traditional && !ex.applies.conversionTaxed), code + ': conversionExempt needs the traditional bucket, and not conversionTaxed');
     }
   }
   need(rules.ri.retirementExclusion.applies.employerPlanOnly === true, 'ri: IRA income never qualifies (PUB 2026-01): employerPlanOnly');
+  need(rules.me.retirementExclusion.applies.conversionTaxed === true, 'me: a Roth conversion takes no pension deduction (1040ME instructions): conversionTaxed');
   need(rules.pa.retirementExclusion.applies.conversionExempt === true, 'pa: a Roth conversion is not taxable (PA-40 instructions): conversionExempt');
 });
 

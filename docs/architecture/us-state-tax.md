@@ -182,3 +182,17 @@ How close each state is to an outside program, and which rules are left out or w
   - `base.federalTaxCap: true` (NE): the tax after credits is at most `sources.federalBeforeCredits`, the federal income tax before
     credits (Neb. Rev. Stat. 77-2715), from the same extra pass as `federalTax` without the child credits; no NIIT, which the statute's
     words do not settle.
+
+## Deductions that shrink in a straight line (Maine, 2026-12-28)
+
+- **`phaseLeft(income, start, width)`** is the share left: 1 at the start, 0 a `width` later. Only the start is indexed (36 M.R.S. 5403). Three
+  options read it, set by Maine only (`tests/unit/us/state-maine.test.js`); a row without them takes the path it took before.
+  - `standardDeductionPhase: { kind: 'fraction', start, width }`, by column, on the state AGI: the whole standard deduction, `perSenior` amounts
+    included. It compiles to `stdFraction`, not `stdPhase`, and applies whether the deduction is the row's own or the federal one.
+  - `exemptionPhaseOut: { kind: 'fraction', start, width }`: the filers' exemption, on the state AGI.
+  - `retirementExclusion.phaseOut: { start, width }`: on the **federal** AGI, after the cap and the Social Security reduction, and on both
+    filers' `EXCLUDED` shares. It sets `readsFederalAgi`.
+- **A 2027 entry repeats the starts.** The other fields of Maine's entry move the income-limit family to 2027 (`SCHEDULE_FAMILIES`), so 2026 starts left
+  alone would stay a year behind prices for good.
+- **`applies.conversionTaxed: true`** (ME): a Roth conversion never takes the exclusion, at any age; the traditional and 401(k) money lose
+  `sources.convA/B` and `conv401kA/B` first. The opposite of `conversionExempt` (PA); a row cannot have both.

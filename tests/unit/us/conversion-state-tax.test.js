@@ -8,6 +8,8 @@
 //   applies.conversionExempt.
 //   Rhode Island: IRA income never qualifies for the pension and annuity modification, and a taxable distribution from a
 //   401(k) reported on Form 1040 line 5b does (PUB 2026-01): an IRA conversion is taxed, a 401(k) one takes the exclusion.
+//   Maine: a conversion of benefits from one account to another does not qualify for the pension deduction (2025 Form 1040ME
+//   general instructions, page 7), at any age and from either kind of account: the row's applies.conversionTaxed.
 // Every expected value is worked by hand in the comment beside it. The state tax is the profile's taxFor under the state
 // minus taxFor under Texas (renting, standard deduction: the state tax does not move the federal one).
 import { it, expect, afterAll } from 'vitest';
@@ -16,7 +18,7 @@ import { withRuleRow } from '../helpers/rules.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 62;
+const NEW_COUNT = 77;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -110,6 +112,43 @@ it('Rhode Island: an IRA conversion is taxed, a 401(k) conversion takes the excl
   near(riJ({ conv: 40000, filing: 'single', convK401FracB: 1 }, 100000), 133.125, 'two returns: B\'s 401(k) half is excluded, A\'s IRA half taxed');
 });
 
+it('Maine: a conversion does not take the pension deduction, a withdrawal beside it does', async () => {
+  const { stateOf } = await setup();
+  const me = (o, trad) => stateOf('me', person(Object.assign({ ageA: 62 }, o)), trad);
+  const wages = (x) => ({ wageA: x, otherA: x });
+  // 60,000 + 49,824 = 109,824, 7,574 over 102,250: 14,114.51 of 15,700 left, exemption 5,300. Taxable 90,409.49.
+  near(me({ ...wages(60000), conv: 49824 }, 49824), 5944.5786, 'at 62, an IRA conversion of 49,824');
+  // The same as a withdrawal: 60,000 - 21,000 = 39,000 is taxed: 1,589.20 + 6.75% x 11,600.
+  near(me({ ...wages(60000), conv: 0 }, 49824), 2372.2, 'at 62, a withdrawal of 49,824');
+  // 70,000 - 21,000 = 49,000 taxed: the withdrawal of 20,000 is deducted, the conversion of 30,000 is not.
+  near(me({ ...wages(40000), conv: 30000 }, 50000), 3047.2, 'at 62, both');
+  near(me({ conv: 49824 }, 49824), 1685.32, 'at 62, a conversion and no other income: 28,824 taxed');
+  // 401(k) money from 55.
+  near(me({ ...wages(60000), ageA: 57, conv: 49824, convK401FracA: 1, k401FracA: 1 }, 49824), 5944.5786, 'at 57, a 401(k) conversion');
+  near(me({ ...wages(40000), ageA: 57, conv: 30000, convK401FracA: 1, k401FracA: 1 }, 50000), 3047.2, 'at 57, a 401(k) conversion and a 401(k) withdrawal');
+  near(me({ ...wages(40000), ageA: 57, conv: 30000, convK401FracA: 0, k401FracA: 0.5, k401DrawFracA: 1 }, 50000), 3047.2, 'at 57, an IRA conversion and a 401(k) withdrawal');
+  // 57, both from an IRA: nothing is deducted, 90,000 - 21,000 = 69,000.
+  near(me({ ...wages(40000), ageA: 57, conv: 30000 }, 50000), 4413.8, 'at 57, all IRA');
+  // 76, a required distribution of 20,000: 70,000 - 23,050 = 46,950.
+  near(me({ ...wages(40000), ageA: 76, rmdA: 20000, conv: 30000 }, 30000), 2908.825, 'at 76, with a required distribution');
+  // Joint, 62 and 62: 219,648, 15,098 over 204,550: 28,239.49 of 31,400 left, exemption 10,600.
+  const meJ = (o, trad) => stateOf('me', couple(Object.assign({ ageA: 62, ageB: 62 }, o)), trad);
+  near(meJ({ ...wages(120000), conv: 99648 }, 99648), 11887.7338, 'joint, half each');
+  // Two returns, each 40,000 of wages, a conversion of 30,000 and a withdrawal of 20,000: 3,047.20 twice.
+  near(meJ({ filing: 'single', wageA: 40000, otherA: 40000, wageB: 40000, otherB: 40000, conv: 60000 }, 100000), 6094.4, 'two returns');
+});
+
+it('the year loop: Maine taxes the converted money and deducts the draw', async () => {
+  const { w } = await setup();
+  // At 68, no wages: only the conversion is Maine income (the draw is under the 49,824), less 15,700, 2,050 and 5,300.
+  for (const [patch, label] of [[{ tradIraA: 1000000 }, 'IRA'], [{ trad401kA: 1000000 }, '401(k)']]) {
+    const y = await year0(w, { ...patch, stateTax: 'me' });
+    c.expect(y.conv > 30000 && y.conv < 102250 && y.t > 0 && y.t < 49824, label + ': under every start (' + y.conv + ', ' + y.t + ')').toBe(true);
+    const taxed = y.conv - 23050;
+    near(y.state, 0.058 * Math.min(taxed, 27400) + 0.0675 * Math.max(0, taxed - 27400), label + ': the conversion alone is taxed');
+  }
+});
+
 it('another state: a conversion is still a traditional draw', async () => {
   const { R, stateOf } = await setup();
   // A synthetic flat 10% row with no deduction that excludes a filer's traditional income from 59.5 (no employer-plan options).
@@ -143,6 +182,7 @@ const RI_RETIREE = {
 
 // Year 0 of a run: the engine's own profile, its conversion and draw, and RI's part of taxFor on them.
 async function year0(w, patch) {
+  const code = patch.stateTax || 'ri';
   await w.setState({ ...RI_RETIREE, ...patch });
   const e = await engine(w);
   const tr = e.accountTrace()[0], rows = e.simulateRaw().rows;
@@ -150,12 +190,12 @@ async function year0(w, patch) {
   const { taxFor } = await w.load('us/core/tax/federal-tax.js');
   const st = (await w.load('shared/core/store.js')).state;
   const now = await w.ctxBuilder();
-  st.stateTax = 'ri';
+  st.stateTax = code;
   const a = taxFor(now(), { ...tr.profile }, 0, conv + t);
   st.stateTax = 'tx';
   const b = taxFor(now(), { ...tr.profile }, 0, conv + t);
-  st.stateTax = 'ri';
-  return { p: tr.profile, conv, t, ri: a - b };
+  st.stateTax = code;
+  return { p: tr.profile, conv, t, ri: a - b, state: a - b };
 }
 
 it('the year loop: a conversion out of a 401(k) takes the RI exclusion', async () => {
