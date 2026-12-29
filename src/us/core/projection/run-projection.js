@@ -22,7 +22,7 @@ import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
 import { chargeTimingLoss, uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
-import { basisAfterMissedGrowth } from '../../../shared/core/withdrawals/taxable-basis.js';
+import { basisAfterMissedGrowth, basisAfterPartYear } from '../../../shared/core/withdrawals/taxable-basis.js';
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { planStartMonthOf, planYearShare, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../../../shared/core/income/streams-and-lumps.js';
@@ -2042,6 +2042,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
         let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
         growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
+        if (stub) {
+          bal.taxableBasis = basisAfterPartYear(bal.taxable, bal.taxableBasis, stockReturn0, pct(inputs.dividendYield));
+          bal.bondTaxableBasis = basisAfterPartYear(bal.bondTaxable, bal.bondTaxableBasis, bondReturn0, bondYield);
+        }
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
         // The HSA's year end (its return, contributions, payment and their timing: hsaYear); in the pass, so a rewound pass sets it again.
         if (hsaOn) { bal.hsaA = hsaEndA; bal.hsaB = hsaEndB; }

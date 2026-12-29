@@ -94,7 +94,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 | 9 | Add the 2027 amounts to the frozen outside answers (2026's are in the automatic tests since 2026-12-28) | so a later change cannot silently break a published claim | a session, once the outside programs have them |
 | 10 | Five first-time users on their own phones | tests whether the answer is understood, not only right | people |
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
-| 12 | Rerun every row not marked V327 or V331, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
+| 12 | Rerun every row not marked V327, V331, V333 or V334, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
 | 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
 | 14 | Decide which state rules to add or correct, in the order of `2026-12-28-state-tax-official-pages.md`: New Jersey, Vermont and Virginia next (Maine was corrected in V333) | New Jersey's is too high for retirees living on a brokerage account | the owner, then a session, after a person has opened the New Jersey and Vermont pages (an AI session read them on 2026-12-28) |
 

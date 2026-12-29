@@ -117,15 +117,17 @@ and `run-projection.js`). When the market recovers, the recovery is taxed as a g
   over $10,000 too high in 19 of 56 start years (at most $2,620,841, from 1930) and too low in 8 (at most $112,729); with a basis of 60%, too high in 4 (at most
   $1,510,021) and too low in 1. All 56 start years last either way. A household that watched its income could convert a little to stay above the line, so the true loss is smaller.
 - *The fix:* the basis stays when the value falls below it and is 0 only in an empty account; a sale at a loss takes its full share of the basis. One part differs from
-  the trial patch behind the table above: growth that money drawn during the year missed takes its share of the basis with it. Without that, bonds at a steady return would build up a
-  loss that never happened. The error is therefore a little smaller than the trial said. Measured again as the old rule against V334: worst total $69,490 instead of $78,822 (California, spending
-  $224,000; end balance $1,115,794), $37,004 and $50,937 for the two $3.5 million plans above it at basis 100%, $582 for the ordinary couple. With marketplace insurance: too high in 19 and 4 start years, at most
-  $2,620,841 and $1,466,911. **These plans now look worse, as they should.** 3,000 random plans at a steady return (1,500 a country) are equal to the old engine to the bit.
+  the trial patch behind the table above: money drawn during the year of an account under water. In an up year the growth it missed takes its share of the basis with it (without that, bonds at a steady
+  return would build up a loss that never happened); in a down year it left before the whole fall, so fewer shares were sold and their basis stays. Measured again as the old rule against V334, the
+  figures are therefore a little different from the trial's: worst total $83,450 (California, spending $224,000; end balance $1,198,386 too low), $38,633 and $53,257 for the two $3.5 million plans above it at basis 100%, $861 for
+  the ordinary couple. With marketplace insurance: too high in 19 and 4 start years, at most $2,620,841 and $1,995,150. **These plans now look worse, as they should.** 3,000 random plans at a steady
+  return (1,500 a country, over half with a start month) are equal to the old engine to the bit.
 - *Canada, run for the first time* (six Ontario households, every start year, default timing, an unchanged copy of V185 against V186; not kept as a script): a couple with $500,000 at basis 100%: over $100 too much tax in 6 of
-  64 start years, at most $1,140, end balance up to $75,292 too low; $3.5 million at basis 100%: 30 of 64, at most $72,450 and $956,102; a single person with $800,000 at basis 100%: 31 of 68, at most $29,644 and
-  $257,051. No end balance was too high, and the number of start years that last did not change. The rule was confirmed in the CRA's guide T4037 ("Capital Gains - 2025", canada.ca, read 2026-12-28): the adjusted cost base is the
+  64 start years, at most $1,272, end balance up to $82,603 too low; $3.5 million at basis 100%: 30 of 64, at most $76,315 and $991,060; a single person with $800,000 at basis 100%: 31 of 68, at most $30,884 and
+  $266,758. No end balance was too high, and the number of start years that last did not change. The rule was confirmed in the CRA's guide T4037 ("Capital Gains - 2025", canada.ca, read 2026-12-28): the adjusted cost base is the
   cost, averaged over identical units, and a loss comes from a sale. The Act itself (sections 47, 53 and 54) was not read: its site asked for a check that the reader is a person.
-- *Left as a simplification:* a loss from a sale is not used against other gains or income, in either country.
+- *Left as a simplification:* a loss from a sale is not used against other gains or income, in either country. The one exception: bonds of the reserve moved back to stocks at a loss take their basis along, which lowers a
+  later gain there (at most $1,934 of tax over the $3.5 million plan).
 
 **2. Fixed in V334: North Carolina's later cuts were left out.** The law was read on 2026-12-28 on ncleg.gov, both [S.L. 2026-41](https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-41.html),
 section 44.1, and [G.S. 105-153.7](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_105/GS_105-153.7.html) as it now stands: 3.49% for 2027 to 2029, 3.24% for 2030 to 2032, 2.99% after 2032, with no revenue condition. Only

@@ -1,4 +1,4 @@
-// What it cost that the planner, up to V332 (US) and V185 (Canada), lowered a brokerage account's cost basis to the market value after a fall, for good.
+// What it cost that the planner, up to V333 (US) and V185 (Canada), lowered a brokerage account's cost basis to the market value after a fall, for good.
 // node docs/validation/outside-check/basis-loss.mjs   (under a minute): a temporary copy with that old rule against the planner as it is, every
 // start year of the market record, each household at the planner's own withdrawal timing. src/ is not touched.
 import fs from 'node:fs';

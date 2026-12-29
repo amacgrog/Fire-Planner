@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 40;
+const NEW_COUNT = 50;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -82,6 +82,42 @@ it('a sale at a loss has no gain and takes its full share of the basis', async (
   c.expect(stocks(wd.bal)).toStrictEqual([0, 0]);
 });
 
+it('bridge bonds sold at a loss take their full share of the basis', async () => {
+  const w = await world();
+  await w.setState({ singlePerson: true });
+  const { takeBridgeOnly } = await w.load('shared/core/withdrawals/draws.js');
+  const profile = { wageA: 0, wageB: 0, pensionA: 0, pensionB: 0, rmdA: 0, rmdB: 0, otherA: 0, otherB: 0, ssA: 0, ssB: 0, invOrd: 0, invQual: 0, year: 0, ageA: 50, ageB: 50, singlePerson: true, filing: 'single' };
+  const wd = { ctx: await w.ctx(), bal: bal({ bondTaxable: 800, bondTaxableBasis: 1000, bridgeBonds: 400 }), profile, taxableGainGross: 0, traditionalGross: 0, taxableWithdrawn: 0, bondTaxableWithdrawn: 0 };
+  // half of the bonds, the whole bridge: 400 of 800, paid 500 of 1,000
+  takeBridgeOnly(wd, 1000);
+  c.expect(bonds(wd.bal)).toStrictEqual([400, 500]);
+  c.expect(wd.bal.bridgeBonds).toBe(0);
+  c.expect(wd.taxableGainGross).toBe(0);
+});
+
+it('a first part year at a steady return makes no loss; a return under the yield does', async () => {
+  const w = await world();
+  const { basisAfterPartYear } = await w.load('shared/core/withdrawals/taxable-basis.js');
+  c.expect(basisAfterPartYear(1019, 1020, 0.04, 0.04)).toBe(1019);
+  c.expect(basisAfterPartYear(1019, 900, 0.04, 0.04)).toBe(900);
+  c.expect(basisAfterPartYear(980, 1020, -0.04, 0.04)).toBe(1020);
+});
+
+it('a whole plan with a start month: a steady return equal to the dividends makes no loss', async () => {
+  const w = await world();
+  // new money, half a year at 4%: the dividends are 2% of it, the growth 1.98%
+  await w.setState({ ...PLAN, dividendYield: 4, returnRate: 4, planStartMonth: 7 });
+  const { runProjection } = await w.load(`${w.country}/core/projection/run-projection.js`);
+  const { runSourceFor } = await w.load('shared/core/projection/run-source.js');
+  const src = runSourceFor(await w.ctx()), trace = [];
+  const r = runProjection(src.ctx, { mode: src.mode, source: src.source, retireAgeA: 50, retireAgeB: 50, trace });
+  // the end of the plan: the US trace, Canada's estate
+  const end = w.country === 'us' ? trace.at(-1) : r.estate;
+  c.expect(end.taxable > 7000000).toBe(true);
+  // (a dollar for sales solved to a hair; interest above the growth would leave over $1,000)
+  c.expect(Math.abs(end.taxableBasis - end.taxable) < 1, `basis over balance: ${end.taxableBasis - end.taxable}`).toBe(true);
+});
+
 it('money added to an account under water keeps its own cost', async () => {
   const w = await world();
   const { sweepExcessCash } = await w.load('shared/core/withdrawals/draws.js');
@@ -115,12 +151,20 @@ it('withdrawal timing: in an up year the growth a draw missed takes its share of
   c.expect(bonds(bondsUnder)).toStrictEqual([990, 1980]);
 });
 
-it('withdrawal timing: a fall never lowers the basis, of old money or of this year\'s deposit', async () => {
+it('withdrawal timing: in a down year a draw under water gets some of its basis back, and a deposit keeps its cost', async () => {
   const w = await world();
   const run = await timing(w);
   const drew = bal({ taxable: 1000, taxableBasis: 2000 });
   run(wdOf(drew, { taxableWithdrawn: 160 }), { r: -0.125 });
-  c.expect(stocks(drew)).toStrictEqual([1010, 2000]);
+  // 10 of the fall avoided: a hundredth more of the account, so a hundredth more of the 2,000 paid
+  c.expect(stocks(drew)).toStrictEqual([1010, 2020]);
+  const drewBonds = bal({ bondTaxable: 1000, bondTaxableBasis: 2000 });
+  run(wdOf(drewBonds, { taxableWithdrawn: 320, bondTaxableWithdrawn: 320 }), { br: -0.0625 });
+  c.expect(bonds(drewBonds)).toStrictEqual([1010, 2020]);
+  // with a gain in the account the basis stays, as in an up year
+  const gain = bal({ taxable: 1000, taxableBasis: 600 });
+  run(wdOf(gain, { taxableWithdrawn: 160 }), { r: -0.125 });
+  c.expect(stocks(gain)).toStrictEqual([1010, 600]);
   // 160 paid into an empty account, down 1/8 for half a year
   const paid = bal({ taxable: 160, taxableBasis: 160, bondTaxable: 320, bondTaxableBasis: 320 });
   run(wdOf(paid), { r: -0.125, br: -0.0625, taxableIn: 160, bondsIn: 320 });

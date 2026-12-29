@@ -1,7 +1,7 @@
 // Canada per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
 
 import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.js';
-import { heldBasis, basisAfterMissedGrowth } from '../../../shared/core/withdrawals/taxable-basis.js';
+import { heldBasis, basisAfterMissedGrowth, basisWithTimingCredit } from '../../../shared/core/withdrawals/taxable-basis.js';
 import { chargeLocked } from '../accounts/locked-in.js';
 
   // Takes the year's RRIF minimum out of the RRSP/RRIF stock balance first, then out of its bond bucket. Returns the part taken
@@ -50,7 +50,8 @@ import { chargeLocked } from '../accounts/locked-in.js';
     const trad = bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - wd.bondTraditionalWithdrawn) * sf + tradIn * stockReturn,
       bondTrad = bal.bondTraditional - (wd.bondTraditionalWithdrawn + rmdSpentBond) * bf,
       taxable0 = bal.taxable,
-      taxable = taxable0 - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * stockReturn * fSurplus,
+      stockDrawn = Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn),
+      taxable = taxable0 - stockDrawn * sf + taxableIn * stockReturn * fSurplus,
       bondTaxable0 = bal.bondTaxable,
       bondTaxable = bondTaxable0 - wd.bondTaxableWithdrawn * bf + bondsIn * bondReturn * fSurplus,
       roth = bal.roth - Math.max(0, wd.rothWithdrawn - wd.bondRothWithdrawn) * sf + rothIn * stockReturn,
@@ -86,10 +87,10 @@ import { chargeLocked } from '../accounts/locked-in.js';
         bal.roth = Math.max(0, bal.roth - rest);
       } else bal.traditional -= stockLoss;
     }
-    // The basis: an up year's missed growth can take some of it, a down year (a draw's credit, a deposit's fall) never does. Before
-    // chargeTimingLoss, which settles its own charge.
-    bal.taxableBasis = stockReturn > 0 ? basisAfterMissedGrowth(taxable0, bal.taxable, bal.taxableBasis) : heldBasis(bal.taxable, bal.taxableBasis);
-    bal.bondTaxableBasis = bondReturn > 0 ? basisAfterMissedGrowth(bondTaxable0, bal.bondTaxable, bal.bondTaxableBasis) : heldBasis(bal.bondTaxable, bal.bondTaxableBasis);
+    // The basis: an up year's missed growth can take some of it, a down year never does: a draw's credit gives some back under water,
+    // a deposit's fall changes nothing. Before chargeTimingLoss, which settles its own charge.
+    bal.taxableBasis = stockReturn > 0 ? basisAfterMissedGrowth(taxable0, bal.taxable, bal.taxableBasis) : heldBasis(bal.taxable, basisWithTimingCredit(taxable0, -stockDrawn * sf, bal.taxableBasis));
+    bal.bondTaxableBasis = bondReturn > 0 ? basisAfterMissedGrowth(bondTaxable0, bal.bondTaxable, bal.bondTaxableBasis) : heldBasis(bal.bondTaxable, basisWithTimingCredit(bondTaxable0, -wd.bondTaxableWithdrawn * bf, bal.bondTaxableBasis));
     wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0, wd.locked ? chargeLocked : null) : 0;
     return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa - before;
   }

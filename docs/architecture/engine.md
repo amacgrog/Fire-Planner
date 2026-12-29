@@ -528,14 +528,16 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
 - **The brokerage cost basis stays at cost after a fall (US V334 / Canada V186).** `bal.taxableBasis` and `bal.bondTaxableBasis` are what was
   paid, so either can stand above its balance; every change of a balance that is not a plain sale, move or deposit goes through
-  `src/shared/core/withdrawals/taxable-basis.js`, never `Math.min(balance, basis)` (up to V332 / V185 that lowered the basis for good and taxed the
+  `src/shared/core/withdrawals/taxable-basis.js`, never `Math.min(balance, basis)` (up to V333 / V185 that lowered the basis for good and taxed the
   recovery). `heldBasis` (growth): unchanged, 0 in an empty account. `basisOfSale` (`drawTaxable`): a sale at a loss has no gain and takes its full
   share of the basis. `basisAfterMissedGrowth` (withdrawal timing in an up year, `chargeTimingLoss`, the closed inherited account): under water the
   basis falls in proportion (the draw sold that many more shares); otherwise only what the balance cannot hold comes off, because a year's interest was
   credited in full on bonds sold halfway through it. Without that part every steady plan's bond bucket would build up a loss that never happened. A down
-  year's timing never lowers a basis, a deposit's included. An excess within rounding (1e-9 of the balance) is not a loss, which keeps a
+  year's timing never lowers a basis, a deposit's included, and `basisWithTimingCredit` gives a draw's share back under water (the money left before the
+  whole fall, so fewer shares were sold; an account the draw emptied gets none). `basisAfterPartYear`: a first part year's income is the yearly one times
+  the share and its return is compounded, which is no loss. An excess within rounding (1e-9 of the balance) is not a loss, which keeps a
   steady plan equal to the old engine to the bit. A steady return under the dividend yield is a real fall of the price, and there the results differ.
-  Moves between the two buckets carry a pro rata share, a loss too. Not modeled: a realized loss is not used against gains or income.
+  Moves between the two buckets carry a pro rata share, a loss too: bonds moved back to stocks at a loss lower a later gain there. Otherwise a realized loss is not used against gains or income.
   In Canada's after-tax estate the stocks and bonds share one gain, so a loss in one lowers the other's. `tests/unit/shared/basis-after-fall.test.js`.
 - **Withdrawal timing (2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
   grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (`withdrawalTiming:
