@@ -1,4 +1,4 @@
-# Canada validation, step 1: the trial (2026-12-29, Canada V166 amounts)
+# Canada validation, step 1: the trial (2026-12-29, Canada V186)
 
 Nine made-up households in nine provinces, on the 2026 and 2027 amounts: 162 returns, against TaxTips' calculator (level B, written by a retired accountant and spouse).
 Scripts in `outside-check/canada/`. The planner was not changed.
