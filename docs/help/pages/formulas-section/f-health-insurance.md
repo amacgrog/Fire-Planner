@@ -21,14 +21,14 @@ Between the rows the percentage rises in a straight line. Above four times the p
 ::: example id="aca-cliff" /
 :::
 
-::: formula id="medicaid" title="Low incomes and Medicaid" source="cfr-medicaid irc-36b" row="Health insurance credit"
+::: formula id="medicaid" title="Low incomes and Medicaid" source="cfr-medicaid fr-medicaid-work irc-36b" row="Health insurance credit"
 ```
 income up to 138% of the poverty line, in a state that expanded Medicaid → Medicaid, premium $0
 income below 100% in any other state → no credit, full premium
 ```
 Ten states haven't expanded Medicaid: Alabama, Florida, Georgia, Kansas, Mississippi, South Carolina, Tennessee, Texas, Wisconsin and Wyoming. Wisconsin covers adults up to 100%.
 
-From 2027 a work rule applies. The planner assumes that a retired adult doesn't meet it unless there is a child of 13 or younger at home. Then it charges the full premium. **That is too strict.** A household income of $580 a month or more also meets the rule, and pensions, taxable withdrawals and investment income count. With such an income Medicaid would cost you nothing in those years, so the planner's figure is too high. This isn't corrected yet.
+From 2027 a work rule applies. The planner assumes that a retired adult doesn't meet it unless there is a child of 13 or younger at home. Then it charges the full premium. **That is too strict.** A household income of $580 a month or more also meets the rule, and pensions, taxable withdrawals and investment income count. With such an income in the months your state checks, Medicaid would cost you nothing, so the planner's figure is too high. This isn't corrected yet.
 :::
 
 **The credit is worked out for the whole year,** on the income you end up with that year.

@@ -125,28 +125,26 @@ describe('outside answers', () => {
 
   it.each([
     [2026, 1632, 1533],
-    [2027, 1278, 1222],
+    [2027, 1632, 1269],
   ])('%i health insurance credit: %i households, %i within $25 of PolicyEngine', async (year, compared, floor) => {
     const w = await world();
     w.setTaxYear(year);
     const { acaNetCost } = await w.load('us/core/healthcare/aca.js');
     const contexts = new Map(),
       all = rowsOf(`aca-${year}.json`);
-    c.expect(all.length).toBe(1632);
-    // 2027: left out are the 354 households with an adult on Medicaid there, none of which agrees. The planner charges 304 of them the full premium: a
-    // known error (it assumes no retired adult meets the Medicaid work rule, but income of $580 a month meets it, 42 CFR 435.552(f)). The other 50 are
-    // just above its Medicaid line. Correct the planner, then compare them here too (docs/validation/README.md, to-do 15).
-    const households = all.filter((h) => !(h.medicaidAdultsPE > 0));
+    // 2027: the 363 that differ are 257 where the planner charges the full premium for a known error (it assumes no retired adult without a young child
+    // meets the Medicaid work rule, but a monthly income of $580 meets it, 42 CFR 435.552(f)), 50 just above its Medicaid line, and 56 others (Basic Health Program states, Alaska, rounding).
+    // Correcting the planner should raise this floor by about 257 (docs/validation/README.md, to-do 15).
     let near = 0;
-    for (const h of households) {
-      const key = h.st + h.cpl;
+    for (const h of all) {
+      const key = [h.st, h.cpl, h.kids].join();
       if (!contexts.has(key)) {
-        await w.setState({ stateTax: h.st, singlePerson: !h.cpl, acaEnabled: true });
+        await w.setState({ stateTax: h.st, singlePerson: !h.cpl, acaEnabled: true, children: Array.from({ length: h.kids }, () => ({ birthYear: year - 8 })) });
         contexts.set(key, await w.ctx());
       }
       if (Math.abs(acaNetCost(contexts.get(key), h.magi, 1 + h.cpl + h.kids, h.prem, 0) - h.costPE) <= 25) near++;
     }
-    c.expect(households.length).toBe(compared);
+    c.expect(all.length).toBe(compared);
     c.expect(near).toBeGreaterThanOrEqual(floor);
   });
 
@@ -187,6 +185,6 @@ describe('outside answers', () => {
 
   afterAll(({}, suite) => {
     if (suite.tasks.some((t) => t.mode === 'skip')) return;
-    expect(c.total).toBe(240);
+    expect(c.total).toBe(238);
   });
 });

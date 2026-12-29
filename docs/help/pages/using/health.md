@@ -17,7 +17,7 @@ Enter what is taken from **each paycheck** for health insurance, and how often y
 
 In {{year}} the credit ends completely once your income passes four times the poverty line: {{aca.cliff.1}} for one person and {{aca.cliff.2}} for two in most states. The [cliff plan](cliff-plan) tries to keep you under it.
 
-With low income you may get [Medicaid](term:medicaid) instead. That depends on your state, and from {{year+1}} on a work rule.
+With low income you may get [Medicaid](term:medicaid) instead. That depends on your state, and from 2027 on a work rule.
 
 ## From 65
 

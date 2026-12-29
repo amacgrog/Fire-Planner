@@ -28,7 +28,7 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 
 **One is large for some early retirees:**
 
-- **Medicaid from 2027, before 65.** Medicaid now has a work rule. The planner assumes that a retired adult without a child of 13 or younger can't meet it, and charges the full premium. But a household income of $580 a month or more also meets the rule, and pensions, withdrawals from a traditional 401(k) or IRA, and investment income count. So in years when your income is low enough for Medicaid, in a state that expanded it, the planner can charge you a whole premium you wouldn't owe. We found this on December 29, 2026, and it isn't corrected yet. [How it works](f-health-insurance)
+- **Medicaid from 2027, before 65.** Medicaid now has a work rule. The planner assumes that a retired adult without a child of 13 or younger can't meet it, and charges the full premium. But a household income of $580 a month or more also meets the rule, and pensions, withdrawals from a traditional 401(k) or IRA, and investment income count. States check it by month, so when the income arrives can matter. So in years when your income is low enough for Medicaid, in a state that expanded it, the planner can charge you a whole premium you wouldn't owe. We found this on December 29, 2026, and it isn't corrected yet. [How it works](f-health-insurance)
 
 The others are open too. They were left because they are small or rare.
 
