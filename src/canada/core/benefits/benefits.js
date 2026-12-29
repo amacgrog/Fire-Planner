@@ -328,6 +328,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           BEN.provCredit += Math.min(profile.rentPaid, c);
         }
         {
+          // Personal Tax Credit (Form MB479 lines 7 to 19).
+          const R = rules.mbptc,
+            n = countKids(kids, 0, R.childMaxAge),
+            dependant = !couple && countKids(kids, 0, 17) > 0;
+          let a = R.adult + (couple ? R.spouse : dependant ? R.eligibleDependant : 0) + R.child * (dependant ? n - 1 : n);
+          if (ageA >= R.seniorAge) a += R.senior;
+          if (couple && ageB >= R.seniorAge) a += R.senior;
+          BEN.provCredit += Math.max(0, a - R.reduction.rate * fam);
+        }
+        {
           // Child Benefit: a straight line from the full amount to nil, steeper for up to three children.
           const M = rules.mbmcb,
             n = countKids(kids, 0, M.maxAge);

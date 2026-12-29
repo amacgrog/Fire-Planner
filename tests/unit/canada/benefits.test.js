@@ -8,7 +8,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 1420;
+const NEW_COUNT = 1425;
 const cnt = makeCounter();
 
 afterAll(({}, suite) => {
@@ -246,7 +246,8 @@ it('provincial rows: Ontario, British Columbia, Alberta, Quebec child and senior
   near(o.provChild, 3519.84 - 0.08 * (40000 - 26865), 1e-6, 'OCB two children');
   // Provinces do not leak: the same household in Manitoba gets neither Ontario program.
   o = withProv('mb', prof({ otherA: 20000, otherB: 20000, ageA: 40, ageB: 40, singlePerson: false, dependents: [kid(5), kid(10)] }));
-  near(o.provChild + o.provCredit + o.provSenior, 0, 0, 'no Ontario benefits outside Ontario');
+  // (only Manitoba's own personal tax credit: 195 + 195 + 2 x 26 - 1% x 40,000 = 42)
+  near(o.provChild + o.provCredit + o.provSenior, 42, 1e-9, 'no Ontario benefits outside Ontario');
 
   // BC Family Benefit (CRA BC page): 1 child, family income 50,000: max 1,749.96; reduction 4% x (50,000 - 30,176) = 792.96
   // -> 957.00, above the floor 774.96.
@@ -516,7 +517,8 @@ it('7M: rent and property-tax programs of New Brunswick, Nova Scotia and Manitob
   // Credit plus rebate never exceed the tax paid.
   {
     const o2 = withProv('mb', prof({ otherA: 20000, ageA: 70, propertyTaxPaid: 1000 }));
-    check(o2.provCredit + o2.provSenior <= 1000 + 1e-9, 'MB credit plus rebate must not exceed the property tax paid');
+    // 108: the personal tax credit, 195 + 113 - 1% x 20,000
+    check(o2.provCredit - 108 + o2.provSenior <= 1000 + 1e-9, 'MB credit plus rebate must not exceed the property tax paid');
   }
   // Couple, B is 65: the household qualifies; combined income 50,000 -> 135.
   near(
@@ -554,7 +556,7 @@ it('7M: the programs in the engine rows', async () => {
   const engineRun = (prov, pt) => {
     Object.assign(state, { province: prov, singlePerson: true, ageA: 70, retireAgeA: 70, lifeExpectancyA: 95, incomeA: 0, pensionCoverage: 'none', inflation: 0, cppMonthlyA: 500, cppStartAgeA: 65, oasMonthlyA: 762.5, oasStartAgeA: 65, taxable: 0, traditional: 0, roth: 400000, cash: 50000, spending: 20000, healthcare: 0, dividendYield: 0, tenure: 'own', propertyTax: pt, propertyTaxGrowth: 0 });
     const row = e.simulate().rows.find((x) => x.age === 71);
-    return { credit: row.benefitProvCredit, senior: row.benefitProvSenior };
+    return { income: row.grossIncome, credit: row.benefitProvCredit, senior: row.benefitProvSenior };
   };
   // Income 15,150 (GIS income 6,000 > 0): NB allowance 300 (income under 22,001); NS rebate min(800, 1,500) = 800;
   // MB: homeowners credit 1,600 and seniors rebate 235 (income under 40,000).
@@ -563,8 +565,19 @@ it('7M: the programs in the engine rows', async () => {
   e1 = engineRun('ns', 3000); e0 = engineRun('ns', 0);
   near(e1.senior - e0.senior, 800, 1e-6, 'engine, NS: rebate in the row');
   e1 = engineRun('mb', 3000); e0 = engineRun('mb', 0);
-  near(e1.credit - e0.credit, 1600, 1e-6, 'engine, MB: homeowners credit in the row');
+  // The credit leaves less to draw, so the personal tax credit (less 1% of income) is a little higher too.
+  near(e1.credit - e0.credit, 1600 + 0.01 * (e0.income - e1.income), 1e-6, 'engine, MB: homeowners credit in the row');
   near(e1.senior - e0.senior, 235, 1e-6, 'engine, MB: seniors rebate in the row');
+});
+
+it("Manitoba's personal tax credit (Form MB479 lines 7 to 19)", async () => {
+  const { withProv } = await setup();
+  const pc = (o) => withProv('mb', prof(o)).provCredit;
+  near(pc({ otherA: 10000, ageA: 50 }), 95, 1e-9, '195 - 1% x 10,000');
+  near(pc({ otherA: 10000, ageA: 65 }), 208, 1e-9, '195 + 113 - 100');
+  near(pc({ otherA: 20000, otherB: 10000, ageA: 70, ageB: 66, singlePerson: false }), 316, 1e-9, '2 x 308 - 300, one claim for the couple');
+  near(pc({ otherA: 10000, ageA: 40, dependents: [kid(5), kid(8)] }), 316, 1e-9, 'single parent: 195 + 195 + 26 - 100');
+  near(pc({ otherA: 40000, ageA: 70 }), 0, 0, 'nil from 30,800');
 });
 
 it('7M: housing programs never rise with income', async () => {
