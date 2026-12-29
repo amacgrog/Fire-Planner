@@ -2,7 +2,7 @@
 
 The planner was not changed. Everything here was done by an AI session; no person with benefits training has read it.
 
-**Result: what the planner has is right; four things are missing or out of date.** The largest hits people without 40 years in Canada.
+**Result: what the planner has is right; five things are missing or out of date.** The largest hits people without 40 years in Canada.
 
 ## What was compared
 
