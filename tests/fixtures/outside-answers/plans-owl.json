@@ -1,5 +1,5 @@
 {
- "source": "Owl 2026.11.19 (owl.py), Texas, end balance in dollars",
+ "source": "Owl 2026.11.19 (owl.py), Texas or the household's own state, end balance in dollars; the last age funded of a plan that runs out",
  "ends": {
   "households.json": {
    "single": 2650727,
@@ -21,6 +21,23 @@
    "from1966": 6283960,
    "from1982": 17214447,
    "both1966": 44437648
+  },
+  "harder.json": {
+   "nyConv": 7114145,
+   "ncConv": 5946003,
+   "paDeath": 8005255,
+   "ncDeath": 7906748,
+   "txEarlyDeath": 7530484,
+   "azEarly": 11625747,
+   "pa1929": 6447643,
+   "ny1966": 22807796,
+   "ncPension": 3304695,
+   "azMix": 3522486,
+   "nyAll": 49280887
   }
+ },
+ "lastAge": {
+  "short": 78,
+  "paOut": 84
  }
 }
