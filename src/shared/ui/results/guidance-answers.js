@@ -2,9 +2,9 @@
 
 import { houseVariants, retireAnswerSteps, roomChangeSteps, survivorVariants } from '../../core/analysis/goal-answers.js';
 import { cutSpendingDelta, moveOutcome, rankMoves, retireLaterSteps, retireShift } from '../../core/analysis/moves.js';
-import { projectionVerdictSteps } from '../../core/analysis/projection-verdict.js';
+import { projectionVerdictSteps, withRoom } from '../../core/analysis/projection-verdict.js';
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
-import { drainSteps, spendingRoomSteps, spendingVariant } from '../../core/analysis/spending-room.js';
+import { drainSteps, spendingRoomSteps, spendingVariant, typedRoomSteps } from '../../core/analysis/spending-room.js';
 import {
   NO_MOVES_TEXT, ageScale, houseAnswerText, legacyAnswerText, moveText, movesHeadText, retireAnswerText, spendAnswerText, survivorAnswerText,
 } from '../../core/format/answer-text.js';
@@ -18,7 +18,7 @@ import { movePreview } from '../plans/move-preview-snapshot.js';
 import { tryMove } from '../plans/move-preview.js';
 import { guidanceHeld, impactKey, keptMemo } from './guidance.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
-import { verdictRun } from './plan-verdict.js';
+import { lowerVerdictRoom, verdictRun } from './plan-verdict.js';
 import { EXAMPLE_LOCK, exampleVisit } from '../plans/example-snapshot.js';
 import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
@@ -47,9 +47,9 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // load-time: an object literal holding an empty Map (global names only); reads nothing.
   // What is measured for one key (impactKey): base is the projection verdict of the inputs (undefined: not yet measured), moves
   // the ranked moves as shown ({ key, what, result, fixes, gain, patch, verdict }; [] on a Comfortable plan), answers maps a goal
-  // to { text, link }, roomOff the room with guardrails off (measured once, under guardrails only); baseFrom says who measured
+  // to { text, link }, typedRoom the shown room that lasts once typed in (undefined: not yet checked), roomOff the room with guardrails off (measured once, under guardrails only); baseFrom says who measured
   // the base ('verdict': the verdict card's own result, reused; 'job'). Assigned only in this module.
-  let memo = { key: null, scale: null, base: undefined, baseFrom: null, moves: undefined, answers: new Map(), roomOff: undefined };
+  let memo = { key: null, scale: null, base: undefined, baseFrom: null, typedRoom: undefined, moves: undefined, answers: new Map(), roomOff: undefined };
   // The last few memos by key (keptMemo: at most four), the most recently used last, so a Try and its Revert keep each side's measures.
   // Assigned only in this module (its contents through keptMemo).
   const memos = [];
@@ -152,7 +152,14 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     return drainSteps(movesSteps(s, ctxFor, base));
   }
 
-  // The next unmeasured unit for the job's inputs, or null: the base verdict, the moves, then each chosen goal in GOALS order.
+  // Whether the base's room still has to be checked as typed in: a plan that lasts on its savings with room to spare, under a kept plan
+  // (never in Canada, nor with the cliff plan off: the search ran every amount as it would be typed). The most the search tries is no edge.
+  function roomUnchecked(s, ctxFor) {
+    const b = memo.base;
+    return memo.typedRoom === undefined && !b.guardrails && !b.depletedAge && !b.atCap && b.homeDrawAge === null && b.shown > 0 && !!ctxFor(s).plan;
+  }
+
+  // The next unmeasured unit for the job's inputs, or null: the base verdict, its room as typed in, the moves, then each chosen goal in GOALS order.
   function nextUnit(j) {
     const s = j.state,
       f = j.ctxFor;
@@ -162,6 +169,16 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         commit: (v) => {
           memo.base = v;
           memo.baseFrom = 'job';
+        },
+      };
+    }
+    if (roomUnchecked(s, f)) {
+      return {
+        it: typedRoomSteps(memo.base.shown, s, ownPlanContextFor),
+        commit: (room) => {
+          memo.typedRoom = room;
+          if (room < memo.base.shown) memo.base = withRoom(memo.base, room);
+          lowerVerdictRoom(room);
         },
       };
     }
@@ -197,8 +214,10 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     if (!planReady() || searchPending()) return;
     const key = impactKey(state);
     if (memo.key !== key) {
-      memo = keptMemo(memos, key, () => ({ key, scale: ageScale(state), base: undefined, baseFrom: null, moves: undefined, answers: new Map(), roomOff: undefined }));
+      memo = keptMemo(memos, key, () => ({ key, scale: ageScale(state), base: undefined, baseFrom: null, typedRoom: undefined, moves: undefined, answers: new Map(), roomOff: undefined }));
     }
+    // A card drawn again for inputs whose room is checked already (before the return: a job for them can still be running).
+    if (memo.typedRoom !== undefined) lowerVerdictRoom(memo.typedRoom);
     if (job !== null && job.state === state && job.key === key) return;
     const ctxFor = stateContextFor();
     if (memo.base === undefined) {

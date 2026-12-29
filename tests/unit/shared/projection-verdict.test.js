@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
-const EXPECTED = 96;
+const EXPECTED = inject('country') === 'us' ? 107 : 96;
 
 const ROOM = 'shared/core/analysis/spending-room.js';
 const PV = 'shared/core/analysis/projection-verdict.js';
@@ -19,8 +19,9 @@ const DRAW = { singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 74
   tenure: 'rent', rent: 0, taxable: 0, cash: 0, emergencyCash: 0, bondYears: 0, trad401kA: 0,
   rothIraA: 400000, rothIraBasisA: 400000 };
 
-async function setup(patch) {
+async function setup(patch, taxYear) {
   const w = await world();
+  if (taxYear) w.setTaxYear(taxYear);
   const state = await w.setState(patch);
   if (isUS) (await w.load('us/core/cliff-plan/planning.js')).refreshCliffPlan();
   const ctxFor = (await w.load('shared/ui/results/state-context.js')).stateContextFor();
@@ -54,6 +55,45 @@ usIt('the steps drain to findSpendingRoom', async () => {
     c.expect(r.value).toStrictEqual(m.findSpendingRoom(selected, state, ctxFor));
     c.expect(yields).toBe(r.value.runs);
   }
+});
+
+usIt('the shown room as typed in: steps back to the amount that lasts under its own plan', async () => {
+  // 400,000 over ten years with no growth is 40,000 a year: room 10,000 on 30,000
+  const { w, state, ctxFor } = await setup({ ...DRAW, spending: 30000 });
+  const m = await w.load(ROOM);
+  // an own plan that costs `cost` a year more than the one on screen
+  const own = (cost) => () => (v) => ctxFor({ ...v, spending: v.spending + cost });
+  const steps = (cost) => {
+    const gen = m.typedRoomSteps(10000, state, own(cost)), seen = [];
+    let r;
+    while (!(r = gen.next()).done) seen.push(r.value);
+    return [r.value, seen.length / 2];
+  };
+  c.expect(steps(0)).toStrictEqual([10000, 1]);
+  c.expect(steps(500)).toStrictEqual([9000, 2]);
+  c.expect(steps(2500)).toStrictEqual([7000, 3]); // 10,000, 9,000, 7,000
+  c.expect(steps(9999)).toStrictEqual([0, 4]); // 10,000, 9,000, 7,000, 3,000, then none
+  c.expect([...m.typedRoomSteps(10000, state, own(0))]).toStrictEqual(['plan-next', 'plan']);
+  const { withRoom } = await w.load(PV);
+  const v = { word: 'comfortable', shareBase: 30000, room: 10400, shown: 10000, roomWithoutHome: 9500 };
+  c.expect(withRoom(v, 9000)).toStrictEqual({ ...v, shown: 9000, roomWithoutHome: 9000 });
+  c.expect(withRoom(v, 2500).word).toBe('tight');
+  c.expect(withRoom({ ...v, word: 'tight' }, 9000).word).toBe('tight');
+});
+
+usIt('a household whose shown room runs out once typed in: the room steps back to one that lasts', async () => {
+  const { household } = await import('../../helpers/random-households.mjs');
+  const { w, state, ctxFor } = await setup({ ...household(410020).p, guardrailsEnabled: false }, 2027);
+  const { typedRoomSteps, drainSteps, spendingVariant } = await w.load(ROOM);
+  const { projectionVerdict } = await w.load(PV);
+  const { simulateWith } = await w.load('shared/core/projection/runs.js');
+  const { ownPlanContextFor } = await w.load('us/core/seam-ownPlanContextFor.js');
+  const typed = (d) => { const v = spendingVariant(state, d); return simulateWith(ownPlanContextFor(v)(v)).depletedAge; };
+  const { shown } = projectionVerdict(state, ctxFor),
+    room = drainSteps(typedRoomSteps(shown, state, ownPlanContextFor));
+  c.expect(typed(shown) !== null).toBe(true);
+  c.expect(typed(room)).toBe(null);
+  c.expect(room < shown && shown - room <= 1000).toBe(true);
 });
 
 async function verdict(patch) {

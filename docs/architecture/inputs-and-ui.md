@@ -1713,10 +1713,13 @@ out…` until measured, and a link: `field:<id>` calls `revealField(id)` from `i
 dashboard view, opens the card, scrolls to it and flashes it), and `#movesCard` (it replaced the old `#shortfallBanner`) lists up
 to four tested moves with Try, only when the base projection word is Tight or Short (no move is tested against history, so a plan
 Tight only by its historical line gets none). A background job measures them in units, each a generator of steps: the base
-(`projectionVerdictSteps`, the projection word, never the historical rate: every answer and move says "in the projection"); the moves
+(`projectionVerdictSteps`, the projection word, never the historical rate: every answer and move says "in the projection"); the base's room as
+typed in (US V336, only under a kept plan: `typedRoomSteps` plans anew at the shown amount and steps back until it lasts, since the verdict's search holds the plan on
+screen; a lower room goes into the memo's base through `withRoom` (as `shown`; `room` stays the measured one, which differences use) and onto the card through `lowerVerdictRoom`; not under guardrails, at the search's cap or when the plan draws the home); the moves
 (`retireLaterSteps` under the held plan, then the cut-spending move `cutSpendingDelta` and the country's `MOVE_LEVERS`; each move's
 verdict is measured on `normalizeState({ ...cloneState(state), ...patch })` with its own plan, `ownPlanContextFor`, the plan Try will
-keep, so after Try the verdict shows exactly the move's word and room; then `rankMoves`); then each chosen goal not yet measured:
+keep, so after Try the verdict shows exactly the move's word and room, unless the
+typed-in check lowers that room; then `rankMoves`); then each chosen goal not yet measured:
 `retire` (`retireAnswerSteps`), `spend` (the base verdict; under guardrails one room search with them off), `house`
 (`roomChangeSteps` per `houseVariants` against the room base, the state or under guardrails the state with them off, its room
 measured once), `survivor` (`projectionVerdictSteps` per `survivorVariants`), `legacy` (`legacyValue` of the base's dashboard run,

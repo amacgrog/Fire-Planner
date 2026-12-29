@@ -383,9 +383,46 @@ async function run(browser, file) {
   console.log('OK ' + file);
 }
 
+// US: the room on the card is the one that lasts once typed in. This household's search under the plan on screen says $56K, but typing
+// that picks a new plan, which runs out in the last year (tests/unit/shared/projection-verdict.test.js).
+async function typedRoom(browser) {
+  const { household } = await import('./tests/helpers/random-households.mjs');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.clock.setFixedTime(new Date('2027-06-15T12:00:00Z'));
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('file://' + plannerPath('Planner_US.html'));
+  await page.waitForFunction(() => typeof window.__test_guidanceAnswers === 'function' && window.__test_planVerdict() !== null);
+  const seen = await page.evaluate((p) => {
+    const room = () => [...document.getElementById('planVerdict').textContent.matchAll(/\$\d+K more a year/g)].map((m) => m[0]).join();
+    const redraw = () => { document.getElementById('themeToggleBtn').click(); window.__test_flushRender(); };
+    window.__test_replaceState(p);
+    window.__test_syncControls();
+    redraw();
+    const out = { first: room() };
+    window.__test_flushGuidance();
+    out.checked = room();
+    redraw();
+    out.redrawn = room();
+    // a goal chosen: its job is waiting while the page is drawn again
+    document.querySelector('.guidance-chip[aria-pressed="false"]:not([hidden])').click();
+    redraw();
+    out.jobWaiting = room();
+    window.__test_flushGuidance();
+    out.done = room();
+    return out;
+  }, { ...household(410020).p, guardrailsEnabled: false, guidanceGoals: ['spend'] });
+  const LOW = '$55K more a year';
+  assert.deepStrictEqual(seen, { first: '$56K more a year', checked: LOW, redrawn: LOW, jobWaiting: LOW, done: LOW }, 'the room as typed in');
+  assert.deepStrictEqual(errors, [], 'typed room: page errors ' + errors);
+  await page.close();
+  console.log('OK the room as typed in');
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
+    await typedRoom(browser);
     for (const file of ['Planner_US.html', 'Planner_Canada.html']) await run(browser, file);
   } catch (e) {
     console.error(e);

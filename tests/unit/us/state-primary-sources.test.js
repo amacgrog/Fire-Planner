@@ -67,22 +67,21 @@ it('Delaware: $2,500 more standard deduction for each filer 65 or older', async 
 });
 
 it('Louisiana: the 2026 standard deduction and retirement exemption are the inflation-adjusted amounts', async () => {
-  // La. R.S. 47:294(B) and 47:44.1 index both from 2026. Department of Revenue RIB 26-005 (2026 withholding tables):
-  // standard deduction $12,875 single, $25,750 joint and head of household (the final return amounts may differ
-  // slightly). Proposed rule LAC 61:I.1311 (notice of intent, 2026): retirement exemption $12,324 per filer 65 or
-  // older for tax year 2026. Rate 3% (IT-540 instructions 2025, line 11).
-  // Single, 40, wages 60,000: (60,000 - 12,875) x 3% = 47,125 x 3% = 1,413.75.
-  near(await stateTax('la', { wages: 60000 }, 'single'), 1413.75, 'LA single, wages 60,000');
-  // Single, 70, pension 30,000: 30,000 - 12,324 = 17,676; less 12,875 = 4,801; x 3% = 144.03.
-  near(await stateTax('la', { pension: 30000, pensionA: 30000, pensionB: 0, retirementA: 0, retirementB: 0, ages: [70] }, 'single'), 144.03, 'LA single, 70, pension 30,000');
+  // La. R.S. 47:294(B) and 47:44.1 index both from 2026. Department of Revenue RIB 26-019 (September 28, 2026,
+  // read 2026-12-29): standard deduction $12,838 single, $25,676 joint and head of household; retirement exemption $12,324 per filer
+  // 65 or older. Rate 3% (IT-540 instructions 2025, line 11).
+  // Single, 40, wages 60,000: (60,000 - 12,838) x 3% = 47,162 x 3% = 1,414.86.
+  near(await stateTax('la', { wages: 60000 }, 'single'), 1414.86, 'LA single, wages 60,000');
+  // Single, 70, pension 30,000: 30,000 - 12,324 = 17,676; less 12,838 = 4,838; x 3% = 145.14.
+  near(await stateTax('la', { pension: 30000, pensionA: 30000, pensionB: 0, retirementA: 0, retirementB: 0, ages: [70] }, 'single'), 145.14, 'LA single, 70, pension 30,000');
 });
 
 it('Louisiana: head of household takes the joint standard deduction', async () => {
   // IT-540 instructions (2025), line 8: $12,500 for filing status 1 or 3 (single, married filing separately); $25,000
-  // for 2, 4 or 5 (joint, head of household, qualifying surviving spouse). RIB 26-005 gives head of household the
-  // joint amount for 2026 too, $25,750.
-  // Head of household, 40, one child, wages 60,000: (60,000 - 25,750) x 3% = 34,250 x 3% = 1,027.50.
-  near(await stateTax('la', { wages: 60000, dependents: [kid(8)] }, 'hoh'), 1027.5, 'LA head of household, wages 60,000');
+  // for 2, 4 or 5 (joint, head of household, qualifying surviving spouse). RIB 26-019 gives head of household the
+  // joint amount for 2026 too, $25,676.
+  // Head of household, 40, one child, wages 60,000: (60,000 - 25,676) x 3% = 34,324 x 3% = 1,029.72.
+  near(await stateTax('la', { wages: 60000, dependents: [kid(8)] }, 'hoh'), 1029.72, 'LA head of household, wages 60,000');
 });
 
 it('New York: the 2027 rates are 0.1 point lower in the first five brackets', async () => {

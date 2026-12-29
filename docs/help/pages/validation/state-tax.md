@@ -5,7 +5,7 @@ related: f-state-tax not-modeled checks figure-sources estimates sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
-**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. 72% came within $5, 85% within $100 and 96% within $500 a year. [See all checks](checks)
+**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. 76% came within $5, 88% within $100 and 97% within $500 a year. [See all checks](checks)
 
 ### How close is it in your state?
 
@@ -13,10 +13,10 @@ State tax in this planner is **simplified on purpose**. It covers what usually m
 
 | Result | States |
 |---|---|
-| **Agrees.** Every test household within $5 | Arizona, Connecticut, Delaware, Georgia, Kentucky, Louisiana, Michigan, New Mexico, New York, North Carolina, North Dakota, Oklahoma, Pennsylvania |
+| **Agrees.** Every test household within $5 | Arizona, Connecticut, Delaware, Georgia, Kentucky, Louisiana, Michigan, New Mexico, New York, North Carolina, North Dakota, Oklahoma, Pennsylvania, Vermont, Virginia |
 | **Close.** Every test household within $100, for a known reason | California, Iowa, Kansas, Maine, Montana, Nebraska, Utah |
 | **Planner not at fault.** The gaps come from the outside program or what it assumes | Mississippi, Oregon |
-| **Off for some people,** for a known reason | The 17 states in the next table, and Washington DC |
+| **Off for some people,** for a known reason | The 15 states in the next table, and Washington DC |
 | **Not compared** | Maryland and Indiana, because of their county taxes; and the nine states without a tax on this income: Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington (its tax on very large investment gains was not compared) and Wyoming |
 
 In the places below, the planner's state tax can be off by more than $100 a year. The amounts are the largest seen in the test, not yours: many people are off by less, and some by more.
@@ -28,21 +28,16 @@ In the places below, the planner's state tax can be off by more than $100 a year
 | Rhode Island | Income above $261,000. The state gives smaller deductions at higher incomes, and the planner doesn't know that | up to $1,971 **too low** |
 | Colorado | Income of $300,000 or more, for the same reason | up to $1,474 **too low** |
 | Washington DC | People who list their deductions one by one on the federal return instead of taking the standard deduction. Seen in one household, with income of $362,000 | $1,388 **too low** |
-| Vermont | People with a pension, unless it is a government pension that the state exempts | up to $278 **too low** in the test, up to about $760 without profit on investments |
-| Vermont | Most others, above all with profit on investments held more than a year | up to $619 too high |
 | Minnesota | Income above $244,400 | up to $405 **too low** |
 | Minnesota | Couples who both work | up to $242 too high |
 | Ohio | Couples where only one has pay, a pension or withdrawals | up to $389 **too low** |
 | Ohio | Retired people with a pension or withdrawals and income under about $100,000 | up to $227 too high |
 | Illinois | Income above $250,000 for one person or $500,000 for a couple | $194 **too low** for one person |
 | West Virginia | Couples from 65 where one has little income | $115 **too low** |
-| New Jersey | From 62: living on interest, dividends or profit on investments, with little or no pay | up to $1,513 too high |
-| New Jersey | Income between $100,000 and $150,000 that includes a pension or withdrawals | up to $822 too high |
 | Hawaii | Mostly people who sell investments at a large profit after more than a year. Also anyone from 65, and low incomes, by less than $200 | up to $889 too high |
 | Alabama | People with a job | up to $835 too high |
-| Idaho, Missouri, Wisconsin, New Jersey | From 65. The state lets you subtract Medicare premiums from your income; the planner doesn't | up to $518 too high. In Wisconsin this also goes for marketplace insurance before 65, which the test didn't cover |
+| Idaho, Missouri, Wisconsin, New Jersey | From 65. The state lets you subtract Medicare premiums from your income; the planner doesn't | up to $518 too high, in New Jersey up to $203. In Wisconsin this also goes for marketplace insurance before 65, which the test didn't cover |
 | Wisconsin | Couples who both work | up to $480 too high |
-| Virginia | Couples who both have income | up to $350 too high |
 | South Carolina | Couples who both work | up to $350 too high |
 | Massachusetts | People with a job, about $100 each | up to $200 too high |
 | Arkansas | Couples where one has little income | about $100 too high |
@@ -51,7 +46,14 @@ In the places below, the planner's state tax can be off by more than $100 a year
 
 **Maine was corrected on December 28, 2026.** The planner now shrinks Maine's deductions as income rises, and it no longer takes Roth conversions off your Maine income. Before, it could be thousands of dollars a year too low. If you saved a plan for Maine earlier, look at it again: its taxes can be higher now, and Roth conversions may help less. The incomes where the deductions start to shrink are partly the planner's own estimates: for 2026 the one for the pension deduction, and for 2027 all three and the largest pension deduction. The planner can't tell a military pension from another one: Maine doesn't tax military pensions at all, so with one your real tax can be lower.
 
-The figures on this page are for the tax rules of 2026. With those of 2027 the result was about the same (67%, 84% and 97%), but the causes of the gaps weren't worked out again state by state. For California, Illinois, Louisiana, Nebraska, Ohio, South Carolina and Washington DC some or all of the 2027 amounts aren't published, so there both sides then used 2026's. For the 2026 comparison, an AI session also read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. Apart from Maine, the planner has not been corrected for these gaps yet.
+**New Jersey, Vermont, Virginia and Louisiana were corrected on December 29, 2026.** Your state tax there can now be different:
+
+- **New Jersey:** from 62, with pay and business profit of $3,000 or less, the part of the retirement exclusion you don't use now covers interest, dividends and profit on investments. With income between $100,000 and $150,000 a larger part of a pension or withdrawal is left out. Before, the tax was up to $1,513 a year too high in the test.
+- **Vermont:** pensions are now taxed. Before, $10,000 of any pension was free, but the state allows that only for certain government pensions, from work without Social Security. The planner can't tell those apart, so with one, or with a military pension, your real tax can be lower. The first $5,000 of profit on investments held more than a year is now free, and the 2026 amounts are in.
+- **Virginia:** couples who both have income now get the state's credit, at most $259, and people from 65 the extra $800 exemption.
+- **Louisiana:** the final standard deduction for 2026, a dollar or two more tax.
+
+The figures on this page are for the tax rules of 2026. With those of 2027 the result was about the same (70%, 88% and 98%), but the causes of the gaps weren't worked out again state by state. For California, Illinois, Louisiana, Nebraska, Ohio, South Carolina and Washington DC some or all of the 2027 amounts aren't published, so there both sides then used 2026's. For the 2026 comparison, an AI session also read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. The planner has not been corrected yet for the gaps in the table.
 
 ## What is left out, and why
 

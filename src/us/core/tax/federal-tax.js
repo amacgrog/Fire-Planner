@@ -301,6 +301,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.gains = gains;
         sources.qualifiedDividends = invQual;
         sources.interest = invOrd;
+        sources.notPay = extraA + extraB - (seHA + seHB) + (profile.stateHsaDivA || 0) + (profile.stateHsaDivB || 0);
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         sources.ages[1] = profile.ageB;
@@ -418,6 +419,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.gains = gains;
         sources.qualifiedDividends = invQual;
         sources.interest = invOrd;
+        sources.notPay = extraA - seHA + (profile.stateHsaDivA || 0);
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         if (perPerson) {
@@ -536,6 +538,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.gains = gainA;
       sourcesA.qualifiedDividends = invQual / 2;
       sourcesA.interest = invA;
+      sourcesA.notPay = extraA - seHA + (profile.stateHsaDivA || 0);
       sourcesA.taxableSS = taxableSSA;
       sourcesA.ages[0] = profile.ageA;
       if (perPerson) {
@@ -581,6 +584,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesB.gains = gainB;
       sourcesB.qualifiedDividends = invQual / 2;
       sourcesB.interest = invB;
+      sourcesB.notPay = extraB - seHB + (profile.stateHsaDivB || 0);
       sourcesB.taxableSS = taxableSSB;
       sourcesB.ages[0] = profile.ageB;
       if (perPerson) {

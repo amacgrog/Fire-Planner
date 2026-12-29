@@ -40,7 +40,7 @@
     "https://tax.idaho.gov/?p=218294": "ok",
     "https://tax.illinois.gov/research/publications/bulletins/fy-2026-15.html": "unreachable",
     "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf": "ok",
-    "https://tax.vermont.gov/sites/tax/files/documents/TaxRateSched-2025.pdf": "unreachable",
+    "https://tax.vermont.gov/sites/tax/files/documents/IN-114-Instr-2026.pdf": "ok",
     "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx": "unreachable",
     "https://www.canada.ca/en/revenue-agency/services/forms-publications/forms/t691.html": "unreachable",
     "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html": "unreachable",

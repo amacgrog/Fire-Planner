@@ -81,6 +81,22 @@ import { simulateWith } from '../projection/runs.js';
     return yield* finish({ room: (yield* bisect(lo / ROOM_STEP, 0)) * ROOM_STEP, atCap: false, unfixable: false });
   }
 
+  // The shown room, checked as the user would spend it (US): the search holds the plan on screen, but typing the amount makes the planner
+  // choose a new one, which can run out just short of the end. Steps back from `shown` (one display step, then two, four ...) to an
+  // amount that lasts under its own plan, 0 at worst. `ownContextFor(inputs)` plans for `inputs` and returns their context factory.
+  // Yields 'plan-next' before it plans and 'plan' after, as the moves do.
+  export function* typedRoomSteps(shown, base, ownContextFor) {
+    for (let d = shown, back = 1; d > 0; back *= 2) {
+      const typed = spendingVariant(base, d);
+      yield 'plan-next';
+      const contextFor = ownContextFor(typed);
+      yield 'plan';
+      if (!simulateWith(contextFor(typed)).depletedAge) return d;
+      d = Math.max(0, displayRoom(d - 1 - (back - 1) * (d < 5000 ? 500 : 1000)));
+    }
+    return 0;
+  }
+
   // Runs a generator to its end and returns its return value.
   export function drainSteps(gen) {
     for (;;) {

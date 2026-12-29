@@ -84,10 +84,10 @@ const CASES = [
   //   retiree: A 30,000 + 25,000 = 55,000 -> 31,110; B 10,000 + 15,000 = 25,000 -> 25,000; 90,000 - 56,110 = 33,890; - 3,360 = 30,530 x 3.5% = 1,068.55; minus 40 = 1,028.55
   //   family:  132,000 - 3,360 = 128,640 x 3.5% = 4,502.40
   { code: 'ky', retiree: 1028.55, family: 4502.4, why: 'per-person retirement cap, age credit' },
-  // LA 3%. Standard deduction 25,750 joint for 2026; only a filer 65+ excludes (12,324 of retirement income for 2026) (V1: RIB 26-005, LAC 61:I.1311).
-  //   retiree: A (66) 55,000 -> 12,324, B (64) nothing; 90,000 - 12,324 - 25,750 = 51,926 x 3% = 1,557.78
-  //   family:  132,000 - 25,750 = 106,250 x 3% = 3,187.50
-  { code: 'la', retiree: 1557.78, family: 3187.5, why: 'age-gated retirement exclusion' },
+  // LA 3%. Standard deduction 25,676 joint for 2026; only a filer 65+ excludes (12,324 of retirement income for 2026) (V1: RIB 26-019).
+  //   retiree: A (66) 55,000 -> 12,324, B (64) nothing; 90,000 - 12,324 - 25,676 = 52,000 x 3% = 1,560
+  //   family:  132,000 - 25,676 = 106,324 x 3% = 3,189.72
+  { code: 'la', retiree: 1560, family: 3189.72, why: 'age-gated retirement exclusion' },
   // MA 5%. Exemptions 8,800 joint, 700 per filer 65+, 1,000 per dependent; child credit 440 per child under 13 (refundable).
   //   retiree: 90,000 - 8,800 - 700 = 80,500 x 5% = 4,025
   //   family:  132,000 - 8,800 - 2,000 = 121,200 x 5% = 6,060; minus 2 x 440 = 5,180
@@ -155,10 +155,11 @@ const CASES = [
     { household: 'retiree', ages: [68, 66], patch: { retirement401kA: 10000, retirement401kB: 0 }, expect: 941.25, why: 'one filer at 67 or older, 10,000 of the draw from a 401(k)' },
     { household: 'retiree', ages: [68, 66], patch: { retirement401kA: 25000, retirement401kB: 0 }, expect: 566.25, why: 'one filer at 67 or older, all 401(k): the 50,000 cap' },
   ] },
-  // VA (joint). Std 17,500; exemption 930 each; age deduction 12,000 per filer 65+ cut dollar for dollar over 75,000 (AGI 90,000: gone); 2% / 3% / 5% / 5.75% at 3,000 / 5,000 / 17,000.
-  //   retiree: 90,000 - 17,500 - 1,860 = 70,640: 60 + 60 + 600 + 53,640 x 5.75% (3,084.30) = 3,804.30
+  // VA (joint). Std 17,500; exemption 930 each and 800 at 65; age deduction 12,000 per filer 65+ cut dollar for dollar over 75,000 (AGI 90,000: gone); 2% / 3% / 5% / 5.75% at 3,000 / 5,000 / 17,000.
+  //   retiree: 90,000 - 17,500 - 1,860 - 800 = 69,840: 60 + 60 + 600 + 52,840 x 5.75% (3,038.30) = 3,758.30
   //   family:  132,000 - 17,500 - 1,860 - 1,860 = 110,780: 720 + 93,780 x 5.75% (5,392.35) = 6,112.35
-  { code: 'va', retiree: 3804.3, family: 6112.35, why: 'age deduction phased out by income' },
+  // These households give no wages per spouse, so the spouse tax adjustment is not in them (tests/unit/us/state-nj-vt-va.test.js).
+  { code: 'va', retiree: 3758.3, family: 6112.35, why: 'age deduction phased out by income' },
   // WV (joint). Exemptions 4,000 + 2,000 per child; 8,000 for one filer 65+, less that filer's Social Security (24,000), so nothing (Schedule M line 47); 2.11% to 10,000, 2.81% to 25,000, 3.16% to 40,000, 4.22% to 60,000, 4.58% above.
   //   retiree: 90,000 - 4,000 = 86,000: 211 + 421.50 + 474 + 844 + 26,000 x 4.58% (1,190.80) = 3,141.30
   //   family:  132,000 - 4,000 - 4,000 = 124,000: 1,950.50 + 64,000 x 4.58% (2,931.20) = 4,881.70
@@ -212,11 +213,11 @@ const CASES = [
   //   retiree: 90,000 - 10,000 (gains) = 80,000 start 102,000 less 22,000 = 80,000; - 348.10 = 79,651.90 - 33,850 = 45,801.90: 262.86 + 36,365.90 x 4.7% (1,709.197) = 1,972.057
   //   family:  130,000 - 32,200 = 97,800 (gains subtracted, the deduction share is 0 over 125,000): 262.86 + 88,364 x 4.7% (4,153.108) = 4,415.968
   { code: 'mo', retiree: 1972.0573, family: 4415.968, why: 'federal tax deducted by income, gains subtracted, conformity' },
-  // NJ (joint). Retirement exclusion for a filer 62+: all 80,000 (income 90,000 is under 100,000); exemptions 2,000 + 1,000 (one filer 65+) + 1,500 per child;
+  // NJ (joint). Retirement exclusion for a filer 62+: all 80,000 (income 90,000 is under 100,000), and the unused 20,000 covers the gains; exemptions 2,000 + 1,000 (one filer 65+) + 1,500 per child;
   // joint brackets 1.4% to 20,000, 1.75% to 50,000, 2.45% to 70,000, 3.5% to 80,000, 5.525% to 150,000.
-  //   retiree: 90,000 - 80,000 - 3,000 = 7,000 x 1.4% = 98
+  //   retiree: 90,000 - 80,000 - 10,000 = 0
   //   family:  132,000 - 2,000 - 3,000 = 127,000: 280 + 525 + 490 + 350 + 47,000 x 5.525% (2,596.75) = 4,241.75
-  { code: 'nj', retiree: 98, family: 4241.75, why: 'income-tested pension exclusion, exemptions' },
+  { code: 'nj', retiree: 0, family: 4241.75, why: 'income-tested pension exclusion, exemptions' },
   // SC (joint). 44% of gains deducted; B (64) deducts 3,000 of retirement income, A (66) none (the age deduction applies instead); SCIAD 30,000 less (federal AGI - 80,000)/110,000 of it;
   // age deduction 15,000 for A; 1.99% to 30,000, 5.21% above (597 + 5.21%).
   //   retiree: 40,000 + 40,000 + 5,600 - 3,000 = 82,600; SCIAD 30,000 x (1 - 32,000/110,000) = 21,272.73; - 15,000: taxable 46,327.27 -> 597 + 16,327.27 x 5.21% (850.651) = 1,447.651
@@ -249,12 +250,12 @@ const CASES = [
   //   retiree: 90,000 - 6,962 - 5,820 - 1,000 (A is 66) = 76,218: 432.25 + 924.75 + 53,418 x 8.75% (4,674.075) = 6,031.075; - 526 = 5,505.075
   //   family:  132,000 - 6,975 - 5,820 = 119,205: 1,357 + 96,405 x 8.75% (8,435.4375) = 9,792.4375; - 1,052 = 8,740.4375
   { code: 'or', retiree: 5505.075, family: 8740.4375, why: 'federal tax subtraction, 65+ deduction, exemption credits' },
-  // VT (joint, 2025 amounts). AGI 112,000 is over 80,000: no Social Security subtraction (taxable 22,000 included); pension exclusion 10,000 per filer (20,000);
-  // std 15,300; exemptions 10,600 + 1,250 (65+) + 5,300 per child; 3.35% to 82,500, 6.6% above.
-  //   retiree: 112,000 - 20,000 = 92,000 - 15,300 - 10,600 - 1,250 = 64,850 x 3.35% = 2,172.475
-  //   family:  132,000 - 15,300 - 10,600 - 10,600 = 95,500: 2,763.75 + 13,000 x 6.6% (858) = 3,621.75
-  // O4 (7O): the Child Tax Credit for the child of 6 only (the child of 9 is too old): 1,000 less 7 steps x 20 for the 7,000 of AGI over 125,000 = 860: 3,621.75 - 860
-  { code: 'vt', retiree: 2172.475, family: 2761.75, why: 'Social Security phase-out, pension exclusion; child credit 860' },
+  // VT (joint). AGI 112,000 is over 80,000: no Social Security subtraction (taxable 22,000 included); pensions taxed; the first 5,000 of gains free;
+  // std 15,700; exemptions 10,800 + 1,300 (65+) + 5,400 per child; 3.35% to 84,700, 6.6% above.
+  //   retiree: 112,000 - 5,000 = 107,000 - 15,700 - 10,800 - 1,300 = 79,200 x 3.35% = 2,653.20
+  //   family:  132,000 - 2,000 = 130,000 - 15,700 - 10,800 - 10,800 = 92,700: 2,837.45 + 8,000 x 6.6% (528) = 3,365.45
+  // O4 (7O): the Child Tax Credit for the child of 6 only (the child of 9 is too old): 1,000 less 7 steps x 20 for the 7,000 of AGI over 125,000 = 860: 3,365.45 - 860
+  { code: 'vt', retiree: 2653.2, family: 2505.45, why: 'Social Security phase-out, gains exclusion; child credit 860' },
   // WI (joint, 2026 amounts, Form 1-ES). 70% of gains; nobody is 67, so no retirement subtraction; standard deduction 25,840 x (1 - (income - 29,040) / 130,650), the printed 19.778%;
   // exemptions 1,400 + 250 (one filer 65+) + 700 per child; 3.5% to 20,150, 4.4% to 69,260, 5.3% above.
   //   retiree: 40,000 + 40,000 + 7,000 = 87,000; std 14,376.65; taxable 70,973.35: 705.25 + 2,160.84 + 1,713.35 x 5.3% (90.81) = 2,956.897

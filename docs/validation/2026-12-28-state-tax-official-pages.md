@@ -6,7 +6,8 @@ read on 2026-12-28. Nothing in the planner was changed: the fixes are the owner'
 
 "Confirmed": the official text says what the report says. "The report is wrong": with the correction. "Still open": not settled by an official page.
 
-**Later on 2026-12-28:** the Maine rows below are corrected in the planner (V333).
+**Later on 2026-12-28:** the Maine rows below are corrected in the planner (V333). **On 2026-12-29** the New Jersey rows (but for medical costs), the Vermont rows and
+Virginia's spouse tax adjustment and $800 were too (V336), after the pages were opened again.
 
 ## In short
 
