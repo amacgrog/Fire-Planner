@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 5841;
+const NEW_COUNT = 5840;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -46,7 +46,7 @@ async function rulesOf() {
     perPerson: ['pensionMinAge', 'traditionalMinAge', 'applies', 'tiers', 'reducedBy', 'share'], agiPhasedShare: ['inclusive', 'tables'],
   };
   // Per-person parameters a row may leave out (audit fixes, 2026-12-25): each is checked when it is there.
-  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, investmentMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum', phaseOut: (v) => ['single', 'mfj', 'hoh'].every((k) => isNum(v.start[k]) && v.start[k] > 0) && isNum(v.width) && v.width > 0 };
+  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, investmentMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum', shareOf: (v) => v === 'whole', unused: (v) => isNum(v.maxPay) && v.maxPay >= 0, phaseOut: (v) => ['single', 'mfj', 'hoh'].every((k) => isNum(v.start[k]) && v.start[k] > 0) && isNum(v.width) && v.width > 0 };
   const CREDIT_PARAMS = {
     exemptionCredits: ['personal', 'personalCount', 'senior', 'dependent', 'phaseOut'], renterCredit: ['amount', 'agiLimit'],
     childCredit: ['tiers', 'phaseOut'], propertyTaxCredit: ['max', 'limit', 'stepWidth', 'stepPct'],
@@ -117,6 +117,8 @@ async function rulesOf() {
     need(typeof r.base.ordinary === 'boolean' && isNum(r.base.gainsIncluded) && r.base.gainsIncluded >= 0 && r.base.gainsIncluded <= 1, at + 'base');
     need(r.base.gainsRate === null || (isNum(r.base.gainsRate) && r.base.gainsRate > 0 && r.base.gainsRate < 0.15) || (Array.isArray(r.base.gainsRate) && r.tax.kind === 'graduated' && columns.every((c) => r.tax.columns[c].length === r.base.gainsRate.length) && r.base.gainsRate.every((x) => isNum(x) && x >= 0 && x < 0.15)), at + 'base.gainsRate (null, a flat rate, or one rate per bracket)');
     need(isNum(r.base.gainsDeduction) && r.base.gainsDeduction >= 0, at + 'base.gainsDeduction');
+    const ge = r.base.gainsExclusion;
+    if (ge !== undefined) need(isNum(ge.amount) && ge.amount > 0 && ge.federalTaxableShare > 0 && ge.federalTaxableShare <= 1 && r.base.gainsOnly === true, at + 'base.gainsExclusion');
     need(r.base.hsaTaxed === undefined || (r.base.hsaTaxed === true && r.base.ordinary === true), at + 'base.hsaTaxed (true, in a row that taxes wages)');
     const ss = r.base.socialSecurity;
     need(ss === 'exempt' || ss === 'taxed' || (ss && ss.kind === 'subtraction' && isNum(ss.seniorAge) && isNum(ss.belowSeniorCap)) || (ss && ss.kind === 'agiTested' && isNum(ss.taxedShareOfBenefits) && columns.every((c) => isNum(ss.exemptBelow[c]))) ||

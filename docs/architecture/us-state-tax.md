@@ -133,6 +133,20 @@ How close each state is to an outside program, and which rules are left out or w
     modified AGI (`federalMagi` in `state-tax.js`: all of the gains and, in a state that exempts it, the taxable Social Security
     added back to the state's start), not on the state's own start. It is computed only inside those branches.
 
+## New Jersey, Vermont and Virginia (V336, 2026-12-29)
+
+Each option is read only by the row that sets it; hand-computed cases in `tests/unit/us/state-nj-vt-va.test.js`.
+
+- **New Jersey**, per-person exclusion: `shareOf: 'whole'` takes a share under 1 of the whole pension and withdrawal income of the filers old enough, in place of the
+  cap (line 28a; with one spouse of 62 the form's chart can be read as a share of both pensions, but the state's example in GIT-1 & 2 takes it of that spouse's: $10,000 at 25% is $2,500). `unused: { maxPay }` then lets what is left of the cap (or the share of the whole income) cover the other income of filers from
+  `pensionFrom`, while pay and profit are at most `maxPay` (line 28b). Pay is `sources.wages` less `sources.interest` and `sources.notPay` (set by `taxFor` on every return:
+  the not-earned streams and the HSA's dividends, less the 162(l) deduction, so profit counts whole). With one filer old enough: that filer's own income and half of the investments. Medical costs over 2% (Worksheet F) are not modeled.
+- **Vermont**, `base.gainsExclusion: { amount, federalTaxableShare }`: a flat, unindexed amount of long-term gain, at most a share of the federal taxable income. That limit reads the
+  federal standard and senior deductions, never what the return itemizes, so the state still comes first. Pensions have no exclusion: the $10,000 is for government pensions outside Social
+  Security, which the planner does not ask about.
+- **Virginia**, `base.spouses: { deductions: 'adjust', maximum }`: the spouse tax adjustment, as the state's worksheet does it. Each spouse's own income less own exemptions and an even part of
+  the return's age deduction; none when one is at or under zero. `seniorExemption.extra` is the $800 at 65, which income does not reduce.
+
 ## Rule options from the first-user audit (2026-12-25)
 
 - **Rule options from the audit** (`docs/validation/2026-12-25-audit-findings.md`; hand-computed cases in

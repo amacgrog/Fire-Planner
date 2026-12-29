@@ -1068,6 +1068,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             taxedB = p.inB + bal.hsaB * y;
           profile.stateHsaA = onePerson ? taxedA + taxedB : taxedA;
           profile.stateHsaB = onePerson ? 0 : taxedB;
+          // the dividends in them: not pay (New Jersey's pay test)
+          profile.stateHsaDivA = onePerson ? bal.hsaA * y + bal.hsaB * y : bal.hsaA * y;
+          profile.stateHsaDivB = onePerson ? 0 : bal.hsaB * y;
         }
       }
       // E1e: New York's decedent room (spec 6.4): per post-remap slot, the sum over the traditional rows of min(the row's draw, the cap), set once a

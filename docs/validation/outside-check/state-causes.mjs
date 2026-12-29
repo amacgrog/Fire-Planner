@@ -1,7 +1,8 @@
 // Do the named causes explain the state tax gaps? Per state, the planner's own rules plus the rules it leaves out (or minus the one
 // it has wrong), against PolicyEngine: node state-causes.mjs [state ...], in the folder with hh.json, pe_0.json, pe_1.json
 // (policyengine_check.py 0 and 1) and the two _nopremium files. Prints per state how many of 24 households are within $5 before and
-// after, and what is left over $5. Several corrections use PolicyEngine's own amounts (ar, dc, me, mt, ut, vt).
+// after, and what is left over $5. Several corrections use PolicyEngine's own amounts (ar, dc, mt, ut).
+// Causes corrected in the planner since (Maine; New Jersey, Vermont and Virginia but for the premiums) are no longer in it.
 // It shows where a gap comes from, not who is right: that is in ../2026-12-28-state-tax-by-state.md.
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
@@ -97,14 +98,7 @@ const CAUSES = {
   ms: (h) => tax({ ...h, ageA: Math.max(60, h.ageA) }), // PolicyEngine: withdrawals before 59 and a half exempt as well
   mt: (h) => tax(h, 150 * seniors(h)), // PolicyEngine's estimate of the 2026 subtraction from 65 ($5,810, here $5,660)
   ne: (h) => tax(h, h.joint ? 0 : 350 * seniors(h)), // $2,050 for a single person from 65, here $1,700
-  nj(h) { // the unused pension exclusion covers investment income too, from 62, with $3,000 of wages or less
-    const income = h.wageA + h.wageB + h.pensionA + h.trad + h.gain + h.qdiv + h.int, retired = h.ageA >= 62 ? h.pensionA + h.trad : 0;
-    const share = income > 150000 ? 0 : income > 125000 ? pick(h, 0.1875, 0.25) : income > 100000 ? pick(h, 0.375, 0.5) : 1;
-    const used = Math.min(share * retired, pick(h, 75000, 100000)), room = Math.max(0, Math.min(share * income, pick(h, 75000, 100000)) - used);
-    const half = pick(h, 1, 0.5) * (h.gain + h.qdiv + h.int), own = (h.ageA >= 62 ? h.pensionA + h.trad + half : 0) + (h.joint && h.ageB >= 62 ? half : 0);
-    const planned = share * Math.min(retired, pick(h, 75000, 100000)); // the planner cuts at the cap before it takes the share
-    return tax(h, used - planned + (h.wageA + h.wageB <= 3000 ? Math.min(room, Math.max(0, own - used)) : 0)) + premium(h);
-  },
+  nj: (h) => tax(h) + premium(h), // Medicare premiums among the medical costs
   oh(h) { // both spouses need $500 of income other than investments for the joint credit; the exemption by income; the $200 retirement credit
     // (PolicyEngine gives it for withdrawals at any age; the state only for retirement income)
     const income = agi(h) - h.fp_ss, each = income <= 40000 ? 2400 : income <= 80000 ? 2150 : 1900, n = pick(h, 1, 2);
@@ -120,26 +114,6 @@ const CAUSES = {
   },
   sc: (h) => tax(h) - Math.min(350, 0.007 * low(h)), // the credit for two earners
   ut: (h) => tax(h, 0, (r) => { const c = r.credits[0]; c.limit = { single: 18696, mfj: 37392 }; if (h.joint) c.perSenior.amount = 99; }), // the 2026 limit, and 6% of $1,650 for each spouse from 65
-  va(h) { // the $800 exemption from 65; the spouse tax adjustment
-    const t = tax(h, 800 * seniors(h)), income = taxable(h, 800 * seniors(h));
-    if (!h.joint) return t;
-    const half = (h.gain + h.qdiv + h.int) / 2, deduct = 12000 * seniors(h) - Math.max(0, agi(h) - h.fp_ss - 75000);
-    const own = (x, age) => Math.max(0, x + half - 930 - (age >= 65 ? 800 + Math.max(0, deduct) / Math.max(1, seniors(h)) : 0));
-    const less = Math.min(own(h.wageA + h.pensionA + h.trad, h.ageA), own(h.wageB, h.ageB)), f = (x) => schedule('va', x, 'single');
-    if (less <= 0) return t;
-    return t - Math.min(259, Math.max(0, t - Math.min(f(less), f(income / 2)) - Math.max(f(Math.max(0, income - less)), f(income / 2))));
-  },
-  vt(h) { // $5,000 of long-term gains free; a private pension is taxed in full; the state's preliminary 2026 amounts instead of 2025's
-    const fedTaxable = Math.max(0, agi(h) - 16100 * pick(h, 1, 2) - pick(h, 2050, 1650) * seniors(h));
-    return tax(h, Math.min(h.gain, 5000, 0.4 * fedTaxable), (r, col) => {
-      r.retirementExclusion = { kind: 'none' };
-      r.standardDeduction[col] = pick(h, 7850, 15700);
-      r.exemption[col] = pick(h, 5400, 10800);
-      r.seniorExemption.amount = 1300;
-      r.tax.columns.single = [[0, 0.0335], [50750, 0.066], [122850, 0.076], [256300, 0.0875]];
-      r.tax.columns.mfj = [[0, 0.0335], [84700, 0.066], [204750, 0.076], [312050, 0.0875]];
-    });
-  },
   wi: (h) => tax(h) - Math.min(480, 0.03 * low(h)) + premium(h), // the credit for two earners; Medicare premiums
   wv(h) { // the $8,000 from 65 cannot be more than the person's own income
     if (!h.joint || h.ageB < 65) return tax(h);

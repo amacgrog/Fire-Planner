@@ -101,7 +101,9 @@ import { projectionWordSteps } from './projection-verdict.js';
     const onHome = (baseVerdict.homeDrawAge ?? null) !== null;
     if (onHome && (baseVerdict.roomWithoutHome ?? null) === null) return null;
     let c = onHome ? Math.max(500, -displayRoom(baseVerdict.roomWithoutHome)) : 500;
-    while (displayRoom(baseVerdict.room + c) < VERDICT_RULES.minRoomShare * (baseVerdict.shareBase - c) && c < baseVerdict.shareBase) c += 500;
+    // The room on the card, when it is under the measured one (withRoom).
+    const room = displayRoom(baseVerdict.room) > baseVerdict.shown ? baseVerdict.shown : baseVerdict.room;
+    while (displayRoom(room + c) < VERDICT_RULES.minRoomShare * (baseVerdict.shareBase - c) && c < baseVerdict.shareBase) c += 500;
     return -c;
   }
 

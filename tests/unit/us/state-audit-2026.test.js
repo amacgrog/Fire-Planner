@@ -212,9 +212,9 @@ it('fixed limits do not grow with inflation (Oregon, Utah, Vermont)', async () =
 
 it('Virginia: one age deduction for a couple, and the standard deduction schedule', async () => {
   const tax = await states();
-  // Joint, both 70, 85,000: 24,000 - 10,000 = 14,000. One of them 70: 12,000 - 10,000 = 2,000, 12,000 more taxed at 5.75%.
+  // Joint, both 70, 85,000: 24,000 - 10,000 = 14,000. One of them 70: 12,000 - 10,000 = 2,000, 12,000 and the second 800 more taxed at 5.75%.
   const j = (ages, y) => tax('va', { wages: 85000, ages }, 'mfj', y);
-  near(j([70, 60]) - j([70, 70]), 690, 'age deduction');
+  near(j([70, 60]) - j([70, 70]), 736, 'age deduction');
   // 5.75% of each change of the joint deduction: 900, 200, -12,600.
   const s = (y) => tax('va', { wages: 85000, ages: [40, 40] }, 'mfj', y);
   near(s(0) - s(1), 51.75, '2027');
@@ -258,10 +258,10 @@ it('Washington from 2028: 9.9% of AGI over 1,000,000, less the gains tax', async
 
 it('New Jersey: one joint retirement cap and the 2026-2028 child credit', async () => {
   const tax = await states();
-  // Joint, both 70, 50,000 each of retirement income (100,000): all excluded. 60,000 and 60,000 is 120,000: half of a 100,000 cap.
+  // Joint, both 70, 50,000 each of retirement income (100,000): all excluded. 60,000 and 60,000 is 120,000: half of it, whatever the 100,000 cap.
   const nj = two('nj', tax);
   near(nj(50000, 50000, [70, 70]), 0, '100,000');
-  near(nj(60000, 60000, [70, 70]), tax('nj', { wages: 70000, ages: [70, 70] }, 'mfj'), '120,000');
+  near(nj(60000, 60000, [70, 70]), tax('nj', { wages: 60000, ages: [70, 70] }, 'mfj'), '120,000');
   const c = (wages, y) => tax('nj', { wages }, 'single', y) - tax('nj', { wages, dependents: [kid(3)] }, 'single', y);
   // Taxable 25,000 after 2,500 of exemptions (1,500 of it the child's, 1.75%): 1,250, from 2029 1,000.
   near(c(27500, 0) - c(27500, 3), 250, 'credit, 2026 against 2029');

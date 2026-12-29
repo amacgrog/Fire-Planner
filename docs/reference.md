@@ -9084,3 +9084,13 @@ it: the household's MAGI-based income, earned or not, at $580 a month.
 - Many low-MAGI early retirees in expansion states are now planned onto Medicaid by default, as they were for 2026. The plan's line says at which ages and how to turn it off.
 - Tests that needed a full premium under the Medicaid line decline Medicaid instead: the same cost from 2027.
 Detail: `docs/architecture/us-health.md`.
+
+## New Jersey, Vermont, Virginia, Louisiana and the room as typed in (US V336, 2026-12-29)
+
+From the validation work (`docs/validation/2026-12-28-state-tax-official-pages.md` and `2026-12-29-rerun-2027.md`, findings 2 and 3). All forms were opened on the states' sites on 2026-12-29.
+- New Jersey: the unused retirement exclusion covers other income from 62 with at most $3,000 of pay; between $100,000 and $150,000 the share is of the whole pension, with no cap first.
+- Vermont: 2026 amounts; no $10,000 off every pension (it is for government pensions outside Social Security); $5,000 of long-term gain free, to 40% of federal taxable income.
+- Virginia: the spouse tax adjustment (at most $259) and the $800 exemption at 65. Louisiana: $12,838 / $25,676 (RIB 26-019).
+- Against PolicyEngine, households of 24 within $5, before and after (2026): NJ 15 and 16 (24 with Medicare premiums), VT 0 and 24, VA 8 and 24. All 960: 692 and 733.
+- Spending room: the search holds the plan on screen, but typing the amount makes the planner choose a new one. In one of 164 households that plan ran out in its last year at the shown
+  $56,000. The guidance job now checks the shown amount under its own plan and lowers it (to $55,000, the next amount the card can show). It costs one plan search, so it is in the background job, not in `render()`.

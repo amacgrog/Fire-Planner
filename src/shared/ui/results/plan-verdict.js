@@ -343,20 +343,33 @@ import { stateContextFor } from './state-context.js';
       if (tileSub) tileSub.textContent = `${verdictHistTotal} starting years, ${verdictHistSpan}`;
     }
     if (lastVerdict !== null) {
-      // Re-decide the word: this is the only way history downgrades it to Tight.
-      const rules = {
-        depleted: lastVerdict.depletedAge !== null,
-        roomShare: lastVerdict.shareBase > 0 ? lastVerdict.shown / lastVerdict.shareBase : Infinity,
-        histRate: verdictHistRate,
-        guardrails: lastVerdict.guardrails,
-        cutPct: lastVerdict.cutPct,
-        scenario: lastVerdict.scenarioText !== null,
-        debtAtEnd: lastVerdict.debtLeft > 0,
-        onHome: lastVerdict.homeDrawAge !== null,
-      };
-      lastVerdict = { ...lastVerdict, word: planVerdict(rules), byHistory: historySetsWord(rules) };
+      decideWord();
       paintPlanVerdict();
     }
+  }
+
+  // Decides the word again from lastVerdict and the historical rate (the only way history downgrades it to Tight).
+  function decideWord() {
+    const rules = {
+      depleted: lastVerdict.depletedAge !== null,
+      roomShare: lastVerdict.shareBase > 0 ? lastVerdict.shown / lastVerdict.shareBase : Infinity,
+      histRate: verdictHistRate,
+      guardrails: lastVerdict.guardrails,
+      cutPct: lastVerdict.cutPct,
+      scenario: lastVerdict.scenarioText !== null,
+      debtAtEnd: lastVerdict.debtLeft > 0,
+      onHome: lastVerdict.homeDrawAge !== null,
+    };
+    lastVerdict = { ...lastVerdict, word: planVerdict(rules), byHistory: historySetsWord(rules) };
+  }
+
+  // Lowers the room on the card to the one that lasts once typed in (the guidance job measured it for the inputs on screen).
+  export function lowerVerdictRoom(room) {
+    if (lastVerdict === null || lastVerdict.shown <= room) return;
+    const { withoutHome } = lastVerdict;
+    lastVerdict = { ...lastVerdict, shown: room, withoutHome: withoutHome == null ? withoutHome : Math.min(withoutHome, room) };
+    decideWord();
+    paintPlanVerdict();
   }
 
   export function wirePlanVerdict() {

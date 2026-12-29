@@ -103,12 +103,15 @@ it('the rows that allow it are of a kind the calculation covers', async () => {
   const w = await world();
   const { STATE_RULES } = await w.load('us/core/tax/state-rules.js');
   const on = Object.entries(STATE_RULES).filter(([, r]) => r.base.spouses);
-  expect(on.map(([code]) => code).sort()).toStrictEqual(['ar', 'dc', 'de', 'ky', 'mo', 'ms']);
+  expect(on.map(([code]) => code).sort()).toStrictEqual(['ar', 'dc', 'de', 'ky', 'mo', 'ms', 'va']);
   for (const [code, r] of on) {
     expect.soft(r.base.gainsRate, code).toBe(null);
     expect.soft(r.base.taxedContributions, code).toBe(undefined);
     expect.soft(r.retirementExclusion.kind === 'none' || (r.retirementExclusion.kind === 'perPerson' && r.retirementExclusion.sharedCap === undefined), code + ': exclusions by filer').toBe(true);
     expect.soft(r.additions.every((a) => a.kind === 'threshold' && typeof a.threshold === 'number'), code + ': additions').toBe(true);
+    if (r.base.spouses.deductions === 'adjust') {
+      expect.soft(r.seniorExemption.phaseOut.perReturn && r.seniorExemption.extra > 0 && r.base.spouses.maximum > 0, code + ': the age deduction of the return').toBe(true);
+    }
     if (r.base.spouses.deductions === 'own') {
       expect.soft(r.dependentExemption, code + ': no dependent exemption').toBe(0);
       expect.soft(r.federalConformity.standardDeduction || r.federalConformity.ageAdditional || r.standardDeductionPhase.kind !== 'none', code + ': plain deduction').toBe(false);

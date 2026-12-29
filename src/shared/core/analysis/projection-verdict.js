@@ -47,6 +47,14 @@ import {
       shareBase, debtLeft, debtExceedsAssets, homeDrawAge: selected.homeDrawAge ?? null, roomWithoutHome: found.roomWithoutHome, selected, runs };
   }
 
+  // A verdict that shows a smaller room to spare (typedRoomSteps), and the word that goes with it. `room` stays the one measured under
+  // the held plan: the answers and moves subtract it from rooms measured the same way.
+  export function withRoom(v, room) {
+    const roomShare = v.shareBase > 0 ? room / v.shareBase : Infinity;
+    const word = v.word === 'comfortable' ? planVerdict({ depleted: false, roomShare, histRate: null, guardrails: false, cutPct: 0, scenario: false }) : v.word;
+    return { ...v, word, shown: room, roomWithoutHome: v.roomWithoutHome == null ? v.roomWithoutHome : Math.min(v.roomWithoutHome, room) };
+  }
+
   export function projectionVerdict(base, contextFor, selected = null, options = {}) {
     return drainSteps(projectionVerdictSteps(base, contextFor, selected, options));
   }

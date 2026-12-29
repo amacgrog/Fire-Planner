@@ -4,9 +4,13 @@ The state tax of 960 made-up households (24 in each of 39 states and DC) against
 each state. An AI session did this work; no person with tax training has read it. Nothing in the planner was changed: the fixes are the owner's choice.
 
 **Later the same day the causes were compared with the states' own pages**: `2026-12-28-state-tax-official-pages.md` has the text, the tax year and the link for each. Corrections from it are marked “official page” below.
-
+
+
 **Later on 2026-12-28, V333:** Maine was corrected (the shrinking deductions, and Roth conversions). All 24 Maine households are now within $7.16
 (5 were within $5 and 15 within $500 before), and the totals are 692 / 812 / 922 of 960. The tables below are the state before that.
+
+**On 2026-12-29, V336:** New Jersey, Vermont, Virginia and Louisiana's 2026 deduction were corrected. Vermont and Virginia: all 24 within $2; New Jersey: 16 within $5 and all within $204, the rest
+being Medicare premiums (all 24 within $5 with them). Totals 733 / 849 / 932 of 960. Those causes are out of `state-causes.mjs`.
 
 ## In short
 
