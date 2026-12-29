@@ -125,27 +125,38 @@ describe('outside answers', () => {
     const w = await world();
     const { HIST } = await w.load('shared/core/projection/historical-data.js');
     const { simulateHistoricalWith, simulateWith } = await w.load('shared/core/projection/runs.js');
-    const { ends } = answers('plans-owl.json');
+    const { ends, lastAge } = answers('plans-owl.json');
     // The gap allowed, in percent of Owl's end balance: today's, give or take 0.1. What the larger ones come from is in the register.
     const GAP = { single: -0.08, couple: -0.04, early: -0.23, trad: -0.3, roth: -0.01, broker: -0.45, pension: -0.17, stagger: 0.35, home: -0.03, survivor: -0.15,
-      trad60: -0.71, trad150: -3.23, early25: -0.27, from1929: -0.27, from1966: 0.26, from1982: -0.24, both1966: -0.81 };
+      trad60: -0.71, trad150: -3.23, early25: -0.27, from1929: -0.27, from1966: 0.26, from1982: -0.24, both1966: -0.81,
+      // harder.json (2026-12-29): several complications at once; the causes are in docs/validation/2026-12-29-harder-whole-plans.md
+      nyConv: -0.93, ncConv: -0.14, paDeath: 0.24, ncDeath: 0.12, txEarlyDeath: 0.25, azEarly: -0.02, pa1929: 0.39, ny1966: -0.22, ncPension: 1.42, azMix: -0.57,
+      nyAll: -1.18 };
+    const runOf = async (h, common) => {
+      await w.setState({ ...NO_BONDS, ...householdInputs(h, common, (h.state || 'tx').toLowerCase()) });
+      const ctx = await w.ctx({ taxFactors: [] });
+      ctx.overrides = { rothBracketByAge: null, withdrawalMixByAge: null, rothAmountByAge: conversionMap(h) };
+      return h.from ? simulateHistoricalWith(ctx, (y) => HIST[h.from - HIST[0][0] + y]) : simulateWith(ctx);
+    };
     for (const [file, owl] of Object.entries(ends)) {
       const { common, households } = json(`docs/validation/outside-check/whole-plans/${file}`);
       for (const h of households.filter((x) => x.k in owl)) {
-        await w.setState({ ...NO_BONDS, ...householdInputs(h, common, 'tx') });
-        const ctx = await w.ctx({ taxFactors: [] });
-        ctx.overrides = { rothBracketByAge: null, withdrawalMixByAge: null, rothAmountByAge: conversionMap(h) };
-        const run = h.from ? simulateHistoricalWith(ctx, (y) => HIST[h.from - HIST[0][0] + y]) : simulateWith(ctx);
+        const run = await runOf(h, common);
         const last = run.rows.at(-1),
           gap = 100 * ((last.taxable + last.traditional + last.roth + last.cash) / owl[h.k] - 1);
         c.expect(run.depletedAge ?? null, h.k).toBe(null);
         c.expect(Math.abs(gap - GAP[h.k]) <= 0.1, `${h.k}: ${gap.toFixed(2)}% from Owl`).toBe(true);
+      }
+      // A plan that runs out does so in the year after the last one Owl can pay for (the last person's age; ours counts in Partner A's).
+      for (const h of households.filter((x) => x.k in lastAge)) {
+        const run = await runOf(h, common);
+        c.expect(run.depletedAge + h.ages.at(-1) - h.ages[0], h.k).toBe(lastAge[h.k] + 1);
       }
     }
   });
 
   afterAll(({}, suite) => {
     if (suite.tasks.some((t) => t.mode === 'skip')) return;
-    expect(c.total).toBe(124);
+    expect(c.total).toBe(148);
   });
 });
