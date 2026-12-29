@@ -8,6 +8,19 @@ higher. The twelfth runs out of money at the same age. With the known difference
 The comparison found **one error of the planner that was not known** (the cost basis after a market fall), sized **one known gap** (North
 Carolina's later tax cuts) and explained the open 1.2% of the large brokerage plan in New York.
 
+**After the fixes (V334, Canada V186).** Findings 1 and 2 are corrected. The figures below are those of V331; what moved:
+
+| | V331 | V334 |
+|---|---|---|
+| ncConv, as is | -0.14 | +0.33 |
+| ncDeath, as is | +0.12 | +0.57 |
+| ncPension, as is | +1.42 | +2.33 |
+| every other plan, and every plan lined up | | the same to 0.01 |
+
+The three moved away from Owl because it stays at 3.99% in North Carolina and the law does not. Our tax there is $10,669, $17,694 and $14,573 lower over the
+plan, at most $1,127 in a year, and the end balance 0.45% to 0.90% higher. "The cost basis" and "North Carolina" below describe the old engine;
+`ALIGN=oldBasis` and `ALIGN=ncOld` bring each old rule back.
+
 ## The plans and the end balances
 
 Ours less Owl's, percent of the end balance. "Lined up": a temporary copy of our engine takes Owl's rules (`ALIGN=all`, causes below); it is not how the
@@ -55,7 +68,7 @@ Each cause was tested by switching that rule alone (`ALIGN=<name>`), unless mark
 | Owl does not have New York's lower rates from 2027 (`nyRates`) | 0.05% to 0.2%, the other way | gap in Owl (N.Y. Tax Law 601, in our notes) |
 | North Carolina 3.49% from 2027, Owl 3.99% (`nc`) | ncPension +1.42 to +0.39; ncConv -0.14 to -0.99 | gap in Owl |
 | Arizona leaves a quarter of a gain untaxed and exempts $2,100 at 65; Owl does neither (`az`) | 0.2% | gap in Owl |
-| Owl takes the federal extra deduction at 65 off Arizona income, we do not (*read off*) | azEarly: $110 to $160 a year at 70 to 73, $216 at 94 | not settled: Arizona's law was not opened |
+| Owl takes the federal extra deduction at 65 off Arizona income, we do not (*read off*) | azEarly: $110 to $160 a year at 70 to 73, $216 at 94 | settled on 2026-12-28: Arizona's law ([A.R.S. 43-1041](https://www.azleg.gov/ars/43/01041.htm), read in a browser) sets its own basic deduction, raised only by charitable gifts, with nothing for age 65: a gap in Owl, ours is right |
 | Pennsylvania's tax forgiveness at low incomes; Owl has only the flat 3.07% (*read off*) | pa1929: $135 to $153 less tax at 67, 68 and 73 | gap in Owl |
 | Owl's taxable Social Security not quite settled (*read off*) | txEarlyDeath $123 and $101 at 73 and 74, ncPension $110 at 72 | Owl's method |
 | We file the year after a partner's last birthday in the plan jointly, as the year of the death; Owl has the death on 31 December and files that year single (`death`) | 0.4% to 0.9% of the end; $2,000 to $13,000 of tax in that one year, $35,600 in nyAll | both lawful, a question of when in the year; ours is the hopeful side |
@@ -77,7 +90,7 @@ follow from whose account paid first; that chain was not tested by a switch.
 
 ## Errors and gaps of the planner
 
-**1. New: the cost basis falls with the market and never comes back (both planners).** When a brokerage account is worth less than what was paid for it,
+**1. New, fixed in V334 / Canada V186: the cost basis falls with the market and never comes back (both planners).** When a brokerage account is worth less than what was paid for it,
 the engine lowers the basis to the market value (`Math.min(bal.taxable, bal.taxableBasis ...)` in `balances.js`, and in `timing-loss.js`
 and `run-projection.js`). When the market recovers, the recovery is taxed as a gain. By law the basis is the cost
 ([26 U.S.C. 1012](https://www.law.cornell.edu/uscode/text/26/1012)), and a fall in the price is not a loss until the sale
@@ -103,10 +116,20 @@ and `run-projection.js`). When the market recovers, the recovery is taxed as a g
   planner charges the full premium in those years. A couple retired at 52 and 50 with $1.3 million in brokerage, in Texas: with a basis of 100% the end balance is
   over $10,000 too high in 19 of 56 start years (at most $2,620,841, from 1930) and too low in 8 (at most $112,729); with a basis of 60%, too high in 4 (at most
   $1,510,021) and too low in 1. All 56 start years last either way. A household that watched its income could convert a little to stay above the line, so the true loss is smaller.
-- *Fix, for the owner to decide:* keep the basis when the value falls below it and set it to 0 only when the account is empty; a sale at a loss takes its share of the
-  basis with it. The frozen gaps of the plans in past markets would move by 0.01% at most.
+- *The fix:* the basis stays when the value falls below it and is 0 only in an empty account; a sale at a loss takes its full share of the basis. One part differs from
+  the trial patch behind the table above: growth that money drawn during the year missed takes its share of the basis with it. Without that, bonds at a steady return would build up a
+  loss that never happened. The error is therefore a little smaller than the trial said. Measured again as the old rule against V334: worst total $69,490 instead of $78,822 (California, spending
+  $224,000; end balance $1,115,794), $37,004 and $50,937 for the two $3.5 million plans above it at basis 100%, $582 for the ordinary couple. With marketplace insurance: too high in 19 and 4 start years, at most
+  $2,620,841 and $1,466,911. **These plans now look worse, as they should.** 3,000 random plans at a steady return (1,500 a country) are equal to the old engine to the bit.
+- *Canada, run for the first time* (six Ontario households, every start year, default timing, an unchanged copy of V185 against V186; not kept as a script): a couple with $500,000 at basis 100%: over $100 too much tax in 6 of
+  64 start years, at most $1,140, end balance up to $75,292 too low; $3.5 million at basis 100%: 30 of 64, at most $72,450 and $956,102; a single person with $800,000 at basis 100%: 31 of 68, at most $29,644 and
+  $257,051. No end balance was too high, and the number of start years that last did not change. The rule was confirmed in the CRA's guide T4037 ("Capital Gains - 2025", canada.ca, read 2026-12-28): the adjusted cost base is the
+  cost, averaged over identical units, and a loss comes from a sale. The Act itself (sections 47, 53 and 54) was not read: its site asked for a check that the reader is a person.
+- *Left as a simplification:* a loss from a sale is not used against other gains or income, in either country.
 
-**2. Known, now sized: North Carolina's later cuts are left out.** The table stops at 3.49% (2027). S.L. 2026-41 is reported to lower the rate to 3.24% for 2030 to
+**2. Fixed in V334: North Carolina's later cuts were left out.** The law was read on 2026-12-28 on ncleg.gov, both [S.L. 2026-41](https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-41.html),
+section 44.1, and [G.S. 105-153.7](https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_105/GS_105-153.7.html) as it now stands: 3.49% for 2027 to 2029, 3.24% for 2030 to 2032, 2.99% after 2032, with no revenue condition. Only
+further cuts of 0.25 points a year from 2035 to 2040, down to 2.49%, depend on the state's revenue; they are left out. What was written before: The table stops at 3.49% (2027). S.L. 2026-41 is reported to lower the rate to 3.24% for 2030 to
 2032 and 2.99% from 2033. Tax is then up to $900 to $1,200 a year too high for these plans, $11,000 to $18,000 over a plan, and the end balance 0.4% to 0.9%
 too low. The rates were seen only in search excerpts ([legislature's summary](https://www.ncleg.gov/Legislation/SummariesPublication/Summary/2026/11/S257-SMSV-136(sl)-v-4/),
 [Sovos](https://sovos.com/regulatory-updates/trr/north-carolinas-2026-revenue-laws-scheduled-rate-reductions-gambling-winnings-withholding-sports-wagering-reporting-and-withholding-deposit-changes/)): a person should open the law first.

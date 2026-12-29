@@ -288,6 +288,8 @@ keep separate data; use scenario export and import to move a plan between copies
   IRA, taxed pro rata on that partner's whole traditional IRA and its after-tax basis (Form 8606).
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
+- What you paid for the brokerage account is remembered through a market fall (US V334 / Canada V186), so a recovery up to that amount is not taxed as a
+  gain in the historical, Monte Carlo and market-scenario views. A loss from a sale is not used to lower other tax.
 - Withdrawal timing, when money leaves the account (Market assumptions; a Canadian plan saved before V160 keeps "End of year"): "Through the year" (the default: each dollar spent misses
   half a year of its account's return and each dollar saved or contributed earns it, within 0.05% of a monthly engine over 30
   years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket

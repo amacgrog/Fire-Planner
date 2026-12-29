@@ -1,5 +1,7 @@
 // Withdrawal timing: missed growth an emptied account cannot hold, charged to the other accounts or taken out of the draws
 
+import { basisAfterMissedGrowth } from './taxable-basis.js';
+
   // The accounts in the order the withdrawals reach them (strategies.js, withdrawStandard).
   const LOSS_ORDER = ['taxable', 'traditional', 'roth', 'cash', 'bondTaxable', 'bondTraditional', 'bondRoth'];
   // What the year's discretionary draws took from the account LOSS_ORDER[i].
@@ -19,7 +21,9 @@
   // then the others, each time in the order of the withdrawals. Like every timing loss it is not income or tax. Returns what no
   // account holds. `chargeLocked` (Canada, a run with locked-in money): the LIFs pay with the RRSP and stand in its place in the order.
   export function chargeTimingLoss(wd, lost, rmd, inhTrad, chargeLocked = null) {
-    const { bal } = wd;
+    const { bal } = wd,
+      taxable0 = bal.taxable,
+      bondTaxable0 = bal.bondTaxable;
     let rest = lost;
     for (let pass = 0; pass < 2 && rest > 0; pass++)
       for (let i = 0; i < 7 && rest > 0; i++) {
@@ -37,8 +41,8 @@
         rest -= taken;
         if (key === 'bondTaxable' && bal.bridgeBonds > 0) bal.bridgeBonds = Math.min(bal[key], (bal.bridgeBonds * bal[key]) / held);
       }
-    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
-    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
+    bal.taxableBasis = basisAfterMissedGrowth(taxable0, bal.taxable, bal.taxableBasis);
+    bal.bondTaxableBasis = basisAfterMissedGrowth(bondTaxable0, bal.bondTaxable, bal.bondTaxableBasis);
     return rest;
   }
   // The missed growth no account holds (`rest`): the year drew money that was never there. Takes it back out of the draws, the last

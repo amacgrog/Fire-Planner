@@ -22,6 +22,7 @@ import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
 import { chargeTimingLoss, uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
+import { basisAfterMissedGrowth } from '../../../shared/core/withdrawals/taxable-basis.js';
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { planStartMonthOf, planYearShare, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../../../shared/core/income/streams-and-lumps.js';
@@ -3700,7 +3701,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               taxable0 = bal.taxable;
             if (unplaced !== 0) {
               bal.taxable = Math.max(0, bal.taxable - unplaced);
-              bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
+              bal.taxableBasis = basisAfterMissedGrowth(taxable0, bal.taxable, bal.taxableBasis);
             }
             timingGrowth += placed + (bal.taxable - taxable0);
             // what taxable could not hold: the household's other accounts

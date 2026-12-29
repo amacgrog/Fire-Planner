@@ -25,7 +25,7 @@ mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 | Fixed Roth conversions, real market years | the same with `SET=conversions-markets.json` on `ours.mjs` and `owl.py` (3 minutes) |
 | Twelve harder plans, several complications at once | `SET=harder.json node R/whole-plans/ours.mjs TX ours_h.json`; `SET=harder.json OMP_NUM_THREADS=1 owl/bin/python -I R/whole-plans/owl.py R/whole-plans TX owl_h.json` (each plan has its own state; run three or four at a time with `ONLY=nyConv,ncConv`, minutes each) |
 | What a gap is made of | `ALIGN=all`, or some of the names in `ours.mjs` (`ALIGN=death,gains`), on `ours.mjs`; then `python3 -I R/whole-plans/gaps.py owl_h.json ours_h.json all.json`: end balances, and every year $100 or more apart |
-| What the falling cost basis costs | `node R/basis-loss.mjs` (seconds) |
+| What the falling cost basis cost (the rule before V334 against now) | `node R/basis-loss.mjs` (seconds) |
 | The market history | `python3 -I R/history-data.py <repo> <Owl's owlplanner/data/rates.csv> data/shiller.csv` |
 | Success rates under lower returns and other block lengths | `node R/mc-sensitivity.mjs` (a minute) |
 | Freeze the outside answers for the tests | `python3 -I -B R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says; with only `<repo> <basic>` it writes `tax-2026.json` alone; `<repo> plans <plans>` writes `plans-owl.json` alone |

@@ -526,6 +526,17 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   rewound automatically; only scalars (depletedAge, homeDrawAge, firstWithdrawal) still need
   adding to `scalarSnapshot`; guardrail state lives in a `guardrails` object
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
+- **The brokerage cost basis stays at cost after a fall (US V334 / Canada V186).** `bal.taxableBasis` and `bal.bondTaxableBasis` are what was
+  paid, so either can stand above its balance; every change of a balance that is not a plain sale, move or deposit goes through
+  `src/shared/core/withdrawals/taxable-basis.js`, never `Math.min(balance, basis)` (up to V332 / V185 that lowered the basis for good and taxed the
+  recovery). `heldBasis` (growth): unchanged, 0 in an empty account. `basisOfSale` (`drawTaxable`): a sale at a loss has no gain and takes its full
+  share of the basis. `basisAfterMissedGrowth` (withdrawal timing in an up year, `chargeTimingLoss`, the closed inherited account): under water the
+  basis falls in proportion (the draw sold that many more shares); otherwise only what the balance cannot hold comes off, because a year's interest was
+  credited in full on bonds sold halfway through it. Without that part every steady plan's bond bucket would build up a loss that never happened. A down
+  year's timing never lowers a basis, a deposit's included. An excess within rounding (1e-9 of the balance) is not a loss, which keeps a
+  steady plan equal to the old engine to the bit. A steady return under the dividend yield is a real fall of the price, and there the results differ.
+  Moves between the two buckets carry a pro rata share, a loss too. Not modeled: a realized loss is not used against gains or income.
+  In Canada's after-tax estate the stocks and bonds share one gain, so a loss in one lowers the other's. `tests/unit/shared/basis-after-fall.test.js`.
 - **Withdrawal timing (2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
   grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (`withdrawalTiming:
   'end'`, fraction 0, the planner's convention before the setting). At `'mid'` (0.5, close to a monthly engine:
