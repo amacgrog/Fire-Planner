@@ -42,3 +42,5 @@ They are dense and were written to be run, not read. Split the seeds over severa
 
 `canada/` holds the Canadian checks, described in the `2026-12-29-canada-*.md` reports. From any folder, in seconds: `node --conditions=canada R/canada/pensions.mjs` (start ages, the CPP survivor's
 pension, the RRIF and LIF tables against `pensions-printed.json`; every line equal since V189), `qpp-survivor.mjs` (the size of the QPP survivor gap) and `rrif-lif-plans.mjs` (forced payments inside whole plans).
+Step 6: `node --conditions=canada R/canada/money.mjs 0 1500` (no money lost, seconds; add `history` for past markets) and `best-choice.mjs room|retire|claim|plan|guardrails 0 40` (the planner's answers against trying
+every choice, about a minute). `TAX_YEAR=2026` starts the plans in 2026.
