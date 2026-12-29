@@ -6,6 +6,8 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
 
 ## State income tax (`STATE_RULES`)
 
+How close each state is to an outside program, and which rules are left out or wrong: `docs/validation/2026-12-28-state-tax-by-state.md`.
+
 - **State income tax (US, `STATE_RULES` in `src/us/core/tax/state-rules.js`, evaluated by `stateIncomeTax`; Batch 7C).** One data row per jurisdiction (the
   50 states and DC, matching the `#stateTax` options) and one generic evaluator, `stateIncomeTax(ctx, sources, filing,
   yearIndex)`. A row declares every field explicitly (`tests/unit/us/state-rules.test.js` fails on
