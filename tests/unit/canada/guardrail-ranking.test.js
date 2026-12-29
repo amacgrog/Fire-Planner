@@ -37,9 +37,9 @@ it('changeText: every change, the improvements first', async () => {
   const says = (a, b, estate, want) => c.expect(changeText(a, b, estate)).toBe(want);
   says(m(0, 100), m(0, 100), 5000, "leaves about $5,000 more after-tax estate (today's dollars)");
   says(m(0, 1100), m(0, 100), -5000, "spends about $1,000 more over the plan, but leaves about $5,000 less after-tax estate (today's dollars)");
-  says(m(0, 100, 89), m(0, 1100, 86), 0, "lasts to age 89 instead of age 86, but spends about $1,000 less over the plan (today's dollars)");
-  says(m(0, 1100, null, 82), m(0, 100, 86, 80), 0, "lasts to the end of the plan instead of age 86, and first draws on home equity at 82 instead of at 80, and spends about $1,000 more over the plan (today's dollars)");
-  says(m(0, 100, null, 80), m(0, 100, 86, null), 0, 'lasts to the end of the plan instead of age 86, but first draws on home equity at 80 instead of never');
+  says(m(0, 100, 89), m(0, 1100, 86), 0, "makes the money last to age 89 instead of age 86, but spends about $1,000 less over the plan (today's dollars)");
+  says(m(0, 1100, null, 82), m(0, 100, 86, 80), 0, "makes the money last to the end of the plan instead of age 86, and first draws on home equity at 82 instead of at 80, and spends about $1,000 more over the plan (today's dollars)");
+  says(m(0, 100, null, 80), m(0, 100, 86, null), 0, 'makes the money last to the end of the plan instead of age 86, but first draws on home equity at 80 instead of never');
   says(m(0, 100), m(0, 100), 0.4, '');
 });
 

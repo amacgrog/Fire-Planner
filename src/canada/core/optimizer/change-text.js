@@ -13,7 +13,7 @@ import { money } from '../../../shared/core/format/numbers.js';
       spend = best.spend - now.spend;
     const add = (better, text) => (better ? good : bad).push(text);
     if (Math.abs(estate) > 1) add(estate > 0, `leaves about ${money(Math.abs(estate))} ${estate > 0 ? 'more' : 'less'} after-tax estate`);
-    if (best.depletedAge !== now.depletedAge) add(late(best.depletedAge) > late(now.depletedAge), `lasts to ${lastsTo(best.depletedAge)} instead of ${lastsTo(now.depletedAge)}`);
+    if (best.depletedAge !== now.depletedAge) add(late(best.depletedAge) > late(now.depletedAge), `makes the money last to ${lastsTo(best.depletedAge)} instead of ${lastsTo(now.depletedAge)}`);
     if (best.homeDrawAge !== now.homeDrawAge) {
       const at = (age) => (age === null ? 'never' : `at ${age}`);
       add(late(best.homeDrawAge) > late(now.homeDrawAge), `first draws on home equity ${at(best.homeDrawAge)} instead of ${at(now.homeDrawAge)}`);

@@ -46,7 +46,7 @@ import { render } from './render.js';
   }
   function headline(r) {
     if (r.best.isCurrent) return `Your start ages already do best: ${agesText(r.axes, r.current)}.`;
-    return `Best found: ${agesText(r.axes, r.best.ages)}. That ${changeText(r.best.m, r.now, r.gain)} (now ${agesText(r.axes, r.current)}).`;
+    return `Best found: ${agesText(r.axes, r.best.ages)}. That ${changeText(r.best.m, r.now, r.gain)}, compared with ${agesText(r.axes, r.current)} now.`;
   }
   // With guardrails the best ages are not always the cell that leaves the most: one that spends less than today is not chosen.
   function guardrailText(r) {
