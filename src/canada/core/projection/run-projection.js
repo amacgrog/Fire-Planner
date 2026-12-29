@@ -34,6 +34,7 @@ import { bondSizingNet, getBondCapPct, getBondDrawdownPct, getBondGlideYears, ge
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
 import { lineIncome } from '../withdrawals/draw-lines.js';
 import { planYearShare, planStartMonthOf, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
+import { basisAfterPartYear } from '../../../shared/core/withdrawals/taxable-basis.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
@@ -605,6 +606,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const flowDraw = resp === null ? flowOwn : flowOwn - resp.paid;
       let attributed = 0; // draws taxed to the partner who contributed (a spousal RRSP)
       growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
+      if (stub) {
+        bal.taxableBasis = basisAfterPartYear(bal.taxable, bal.taxableBasis, stockReturn0, pct(inputs.dividendYield));
+        bal.bondTaxableBasis = basisAfterPartYear(bal.bondTaxable, bal.bondTaxableBasis, bondReturn0, bondYield);
+      }
       if (locked !== null) growLocked(locked, stockReturn);
       // Each partner's RRIF minimum and meltdown leave their own RRSP; the meltdown goes to the same partner's TFSA while they have room.
       const couple = !profile.singlePerson;

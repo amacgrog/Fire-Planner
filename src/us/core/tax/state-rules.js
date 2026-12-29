@@ -2479,13 +2479,15 @@
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
       schedule: [
         { fromYear: 2027, tax: { kind: 'flat', rate: 0.0349 } },
+        { fromYear: 2030, tax: { kind: 'flat', rate: 0.0324 } },
+        { fromYear: 2033, tax: { kind: 'flat', rate: 0.0299 } },
       ],
       retirementExclusion: { kind: 'none' },
       inherited: { kind: 'ordinary' },
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 3.99% for 2026. Standard deduction $12,750 single, $25,500 joint, $19,125 head of household (2025 amounts held for 2026; secondary source). Child deduction of $3,000 down to $0 per child by income and filing status (Department of Revenue 2025 tables, read; it is for children under 17, the planner applies it to every qualifying child). Social Security is exempt. The Bailey government-pension exemption is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). 3.49% from 2027 (Session Law 2026-41, in the Department of Revenue 2027 withholding tables, read 2026-12-23); the later steps of that law are left out.',
+      notes: 'Flat 3.99% for 2026. Standard deduction $12,750 single, $25,500 joint, $19,125 head of household (2025 amounts held for 2026; secondary source). Child deduction of $3,000 down to $0 per child by income and filing status (Department of Revenue 2025 tables, read; it is for children under 17, the planner applies it to every qualifying child). Social Security is exempt. The Bailey government-pension exemption is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). 3.49% for 2027 to 2029, 3.24% for 2030 to 2032 and 2.99% from 2033, without a condition (G.S. 105-153.7(a) as rewritten by Session Law 2026-41, sec. 44.1, both read on ncleg.gov 2026-12-28). Not modeled: from 2035 to 2040 each year whose state revenue passes a set amount lowers the rate by another 0.25 points, down to 2.49% (subsection (a1)).',
     },
     nd: {
       name: 'North Dakota',

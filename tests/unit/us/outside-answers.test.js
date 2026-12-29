@@ -130,7 +130,8 @@ describe('outside answers', () => {
     const GAP = { single: -0.08, couple: -0.04, early: -0.23, trad: -0.3, roth: -0.01, broker: -0.45, pension: -0.17, stagger: 0.35, home: -0.03, survivor: -0.15,
       trad60: -0.71, trad150: -3.23, early25: -0.27, from1929: -0.27, from1966: 0.26, from1982: -0.24, both1966: -0.81,
       // harder.json (2026-12-29): several complications at once; the causes are in docs/validation/2026-12-29-harder-whole-plans.md
-      nyConv: -0.93, ncConv: -0.14, paDeath: 0.24, ncDeath: 0.12, txEarlyDeath: 0.25, azEarly: -0.02, pa1929: 0.39, ny1966: -0.22, ncPension: 1.42, azMix: -0.57,
+      // (the three of North Carolina: Owl stays at 3.99%, the law goes down to 2.99%, which V334 follows)
+      nyConv: -0.93, ncConv: 0.33, paDeath: 0.24, ncDeath: 0.57, txEarlyDeath: 0.25, azEarly: -0.02, pa1929: 0.39, ny1966: -0.22, ncPension: 2.33, azMix: -0.57,
       nyAll: -1.18 };
     const runOf = async (h, common) => {
       await w.setState({ ...NO_BONDS, ...householdInputs(h, common, (h.state || 'tx').toLowerCase()) });

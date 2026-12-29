@@ -4,6 +4,7 @@ import { clamp } from '../format/numbers.js';
 import { taxFor } from '#country/core/seam-taxFor';
 import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
 import { DRAW_NET_MAY_DIP } from '#country/core/seam-DRAW_NET_MAY_DIP';
+import { basisOfSale } from './taxable-basis.js';
 import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from './net-solver.js';
 
   export function drawTaxable(ctx, pool, basis, need, profile, priorGains = 0, priorTraditionalExtra = 0) {
@@ -48,7 +49,7 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from './net-solver.js';
       taken = Math.min(pool, bisectNet(netAt, need, lo, hi));
       net = netAt(taken);
     }
-    return { taken, net, gain: taken * gainRatio, basisTaken: taken * basisRatio };
+    return { taken, net, gain: taken * gainRatio, basisTaken: basisOfSale(taken, pool, basis, basisRatio) };
   }
   // Cash above the reserve target is invested in the taxable account (at full
   // cost basis, since it was already-taxed cash).

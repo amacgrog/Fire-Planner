@@ -40,6 +40,14 @@ it('North Carolina: 3.49%; Kentucky: a $3,470 deduction', async () => {
   near(await stateTax('ky', { wages: 60000 }, 'single'), 1978.55, 'KY single');
 });
 
+it('North Carolina: 3.24% from 2030 to 2032, 2.99% from 2033', async () => {
+  // G.S. 105-153.7(a) as rewritten by S.L. 2026-41, sec. 44.1. 60,000 - 12,750 = 47,250: x 3.49% = 1,649.025, x 3.24% = 1,530.90,
+  // x 2.99% = 1,412.775. A plan that starts in 2026: years 3, 4, 6, 7 and 30 are 2029, 2030, 2032, 2033 and 2056.
+  for (const [yearIndex, want] of [[3, 1649.025], [4, 1530.9], [6, 1530.9], [7, 1412.775], [30, 1412.775]])
+    near(await stateTax('nc', { wages: 60000 }, 'single', { startYear: 2026, yearIndex }), want, 'NC single, year ' + yearIndex);
+  near(await stateTax('nc', { wages: 60000 }, 'single', { startYear: 2033 }), 1412.775, 'NC single, a plan that starts in 2033');
+});
+
 it('Colorado: six brackets on federal taxable income, the same joint as single', async () => {
   // Single, wages 1,216,600: taxable 1,200,000. 3.7% x 25,000 = 925; 4.2% x 75,000 = 3,150; 4.4% x 400,000 = 17,600;
   // 7.4% x 250,000 = 18,500; 7.9% x 250,000 = 19,750; 8.4% x 200,000 = 16,800; 76,725.

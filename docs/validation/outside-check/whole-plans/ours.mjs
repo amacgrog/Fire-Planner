@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conversionMap, householdInputs } from './inputs.mjs';
+import { OLD_BASIS } from './old-basis.mjs';
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
 // ALIGN: a temporary copy of the engine with some of our rules changed to Owl's, to show what a gap is made of. It is not how the planner
@@ -11,7 +12,6 @@ ensureUsConditions();
 // (Up to V300 there was a rule 2, the growth missed by money that emptied an account; since V301 the engine charges it itself.)
 const RUN = 'us/core/projection/run-projection.js', BAL = 'us/core/projection/balances.js', DRAW = 'shared/core/withdrawals/draws.js', RULES = 'us/core/tax/state-rules.js';
 const NY27 = "fromYear: 2027,\n          tax: {\n            kind: 'graduated',\n            columns: {\n              single: [\n                [0, 0.038], [8500,";
-const cost = (b, k) => [`bal.${b}Basis = Math.min(bal.${b}, bal.${b}Basis${k});`, `bal.${b}Basis = bal.${b} > 0 ? bal.${b}Basis${k} : 0;`];
 const LEVERS = {
   // the part of a required withdrawal that is not spent also leaves (and is reinvested) at the start of the year, not in December
   surplus: [[RUN, 'const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;', 'const surplusScale = flow > 0 ? 1 : 0;'],
@@ -27,20 +27,16 @@ const LEVERS = {
   death: [['us/core/tax/federal-tax.js', "year === deathYear ? 'mfj' : ", '']],
   // Owl's state rules: North Carolina stays at 3.99%; New York keeps its 2026 rates; New York without the recapture of the lower
   // brackets; Arizona taxes all of a gain and has no exemption at 65
-  nc: [[RULES, "{ fromYear: 2027, tax: { kind: 'flat', rate: 0.0349 } },", '']],
+  nc: [0.0349, 0.0324, 0.0299].map((rate, i) => [RULES, `{ fromYear: ${[2027, 2030, 2033][i]}, tax: { kind: 'flat', rate: ${rate} } },`, '']),
   nyRates: [[RULES, NY27, NY27.replace('2027', '2999')]],
   nyRecapture: [[RULES, 'agiStart: 107650,\n          phaseWidth', 'agiStart: 1e12,\n          phaseWidth'], [RULES, 'agiStart: 107650,\n              phaseWidth', 'agiStart: 1e12,\n              phaseWidth']],
   az: [[RULES, 'gainsIncluded: 0.75, gainsRate: null, gainsOnly: true', 'gainsIncluded: 1, gainsRate: null, gainsOnly: true'], [RULES, "{ kind: 'perSenior', age: 65, amount: 2100, phaseOut: null }", "{ kind: 'none' }"]],
-  // the cost basis of the brokerage account stays what was paid when the market value falls under it. The engine lowers it to the market
-  // value for good (balances.js, timing-loss.js), so gains after a recovery are taxed too high: an error of ours, found with this check
-  basis: [[BAL, ...cost('taxable', ' + inv.divTotal')], [BAL, ...cost('bondTaxable', ' + inv.bondInterest')], [BAL, ...cost('taxable', '')], [BAL, ...cost('bondTaxable', '')],
-  ['shared/core/withdrawals/timing-loss.js', ...cost('taxable', '')], ['shared/core/withdrawals/timing-loss.js', ...cost('bondTaxable', '')], [RUN, ...cost('taxable', '')],
-  [DRAW, 'gain: taken * gainRatio, basisTaken: taken * basisRatio };', 'gain: taken * gainRatio, basisTaken: (taken * basis) / pool };']],
   // no work requirement: at or under the state's Medicaid line there is nothing to pay (we charge the full premium from 2027)
   medicaid: [['us/core/healthcare/medicaid-rules.js', 'workRequirement: { fromYear: 2027,', 'workRequirement: { fromYear: 2999,']],
 };
-// Not Owl's rule, so not in `all`: North Carolina's later cuts, which our table leaves out (S.L. 2026-41: 3.24% from 2030, 2.99% from 2033).
-const EXTRA_LEVERS = { ncLaw: [[RULES, "{ fromYear: 2027, tax: { kind: 'flat', rate: 0.0349 } },", "{ fromYear: 2027, tax: { kind: 'flat', rate: 0.0349 } }, { fromYear: 2030, tax: { kind: 'flat', rate: 0.0324 } }, { fromYear: 2033, tax: { kind: 'flat', rate: 0.0299 } },"]] };
+// Not Owl's rules, so not in `all`: our own before V334. `oldBasis`: the cost basis falls to the market value for good. `ncOld`: North Carolina
+// stays at 3.49% from 2027, without the cuts of 2030 and 2033. (Up to V333 there was a switch `basis`, now the engine's own rule.)
+const EXTRA_LEVERS = { oldBasis: OLD_BASIS, ncOld: [[RULES, "{ fromYear: 2030, tax: { kind: 'flat', rate: 0.0324 } },", ''], [RULES, "{ fromYear: 2033, tax: { kind: 'flat', rate: 0.0299 } },", '']] };
 const picked = !process.env.ALIGN ? [] : process.env.ALIGN === '1' ? ['surplus'] : process.env.ALIGN === 'all' ? Object.keys(LEVERS) : process.env.ALIGN.split(',');
 const ALIGN = picked.length ? { patches: picked.flatMap((k) => LEVERS[k] || EXTRA_LEVERS[k]) } : {};
 const E = await loadEngine(ALIGN), here = path.dirname(fileURLToPath(import.meta.url));

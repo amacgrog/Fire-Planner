@@ -1,14 +1,11 @@
-// What it costs that the planner lowers a brokerage account's cost basis to the market value after a fall, and never puts it back.
-// node docs/validation/outside-check/basis-loss.mjs   (under a minute): the planner against a temporary copy that keeps the basis at cost, every
+// What it cost that the planner, up to V333 (US) and V185 (Canada), lowered a brokerage account's cost basis to the market value after a fall, for good.
+// node docs/validation/outside-check/basis-loss.mjs   (under a minute): a temporary copy with that old rule against the planner as it is, every
 // start year of the market record, each household at the planner's own withdrawal timing. src/ is not touched.
 import fs from 'node:fs';
 import { householdInputs } from './whole-plans/inputs.mjs';
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
-const cost = (b, k) => [`bal.${b}Basis = Math.min(bal.${b}, bal.${b}Basis${k});`, `bal.${b}Basis = bal.${b} > 0 ? bal.${b}Basis${k} : 0;`];
-const BAL = 'us/core/projection/balances.js', LOSS = 'shared/core/withdrawals/timing-loss.js', at = (f, l) => l.map(([b, k]) => [f, ...cost(b, k)]);
-const patches = [...at(BAL, [['taxable', ' + inv.divTotal'], ['bondTaxable', ' + inv.bondInterest'], ['taxable', ''], ['bondTaxable', '']]), ...at(LOSS, [['taxable', ''], ['bondTaxable', '']]),
-  ...at('us/core/projection/run-projection.js', [['taxable', '']]), ['shared/core/withdrawals/draws.js', 'basisTaken: taken * basisRatio };', 'basisTaken: (taken * basis) / pool };']];
+import { OLD_BASIS as patches } from './whole-plans/old-basis.mjs';
 const { common, households } = JSON.parse(fs.readFileSync(new URL('./whole-plans/households.json', import.meta.url), 'utf8'));
 const pick = (k, more = {}) => ({ ...households.find((h) => h.k === k), ...more });
 // With marketplace insurance the error can also flatter a plan: the income it invents keeps the household above the Medicaid line, under which
@@ -18,7 +15,7 @@ const PLANS = [['ordinary couple, basis 60%, Texas', pick('couple', { basisPct: 
   ['the same, basis 100%, California, spending $224,000', pick('broker', { basisPct: 100, spend: 224000 }), 'ca'], ['ordinary couple, basis 100%, New York', pick('couple', { basisPct: 100 }), 'ny'], ['the same, spending $110,000', pick('couple', { basisPct: 100, spend: 110000 }), 'ny'],
   ['retired at 52 and 50 on marketplace insurance, basis 60%, Texas', pick('early'), 'tx'], ['the same, basis 100%', pick('early', { basisPct: 100 }), 'tx']];
 const out = [];
-for (const opt of [{}, { patches }]) {
+for (const opt of [{ patches }, {}]) {
   const E = await loadEngine(opt), { HIST } = await E.src('shared/core/projection/historical-data.js'), { simulateHistoricalWith } = await E.src('shared/core/projection/runs.js'),
     { newRunContext } = await E.src('shared/core/projection/run-context.js');
   out.push(PLANS.map(([, h, st]) => {

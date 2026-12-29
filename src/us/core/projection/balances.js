@@ -1,6 +1,7 @@
 // US per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
 
 import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.js';
+import { heldBasis, basisAfterMissedGrowth, basisWithTimingCredit } from '../../../shared/core/withdrawals/taxable-basis.js';
 import { accountsContribute } from '../accounts/account-ledger.js';
 
   // One year of growth on every account. Stocks (taxable/traditional/Roth),
@@ -17,8 +18,8 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     bal.bondRoth *= 1 + bondReturn;
     if (bal.bridgeBonds > 0) bal.bridgeBonds *= 1 + bondReturn;
     bal.cash *= 1 + hysa;
-    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis + inv.divTotal);
-    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis + inv.bondInterest);
+    bal.taxableBasis = heldBasis(bal.taxable, bal.taxableBasis + inv.divTotal);
+    bal.bondTaxableBasis = heldBasis(bal.bondTaxable, bal.bondTaxableBasis + inv.bondInterest);
     if (ctx.inputs.tenure === 'own' || ctx.inputs.tenure === 'rentThenBuy') bal.home *= 1 + homeGrowth;
   }
   // Takes the year's mandatory distribution (RMD + 72(t) SEPP) out of the
@@ -41,7 +42,7 @@ import { accountsContribute } from '../accounts/account-ledger.js';
   // conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
   // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
   // kept proceeds (wd.cashKept) and the contributions `acct` ({ trad, roth } by account slot) less the backdoor's IRA dollars
-  // (`bdA`, `bdB`), credited per account through the share ledger. No balance goes below 0 and the basis is clamped to it: a loss an
+  // (`bdA`, `bdB`), credited per account through the share ledger. No balance goes below 0 (the basis: taxable-basis.js): a loss an
   // account cannot hold (the draw emptied it) goes to the next account that holds money (chargeTimingLoss); what no account holds is
   // left in wd.timingUnplaced for the caller (the inherited accounts, then uncountDraws).
   // Returns the change in the household's investable balances (credits less losses). Allocates only for a contribution's credit
@@ -67,7 +68,9 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     let lost = 0;
     const trad = bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf,
       bondTrad = bal.bondTraditional - wd.bondTraditionalWithdrawn * bf,
-      taxable = bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn,
+      taxable0 = bal.taxable,
+      stockDrawn = Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn),
+      taxable = taxable0 - stockDrawn * sf + taxableIn * sfIn,
       bondTaxable0 = bal.bondTaxable,
       bondTaxable = bondTaxable0 - wd.bondTaxableWithdrawn * bf + bondsIn * bfIn,
       roth = bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf,
@@ -109,9 +112,11 @@ import { accountsContribute } from '../accounts/account-ledger.js';
       if (bondLeft < 0) lost -= bondLeft;
       bal.bondTraditional = Math.max(0, bondLeft);
     }
+    // The basis: an up year's missed growth can take some of it, a down year never does: a draw's credit gives some back under water,
+    // a deposit's fall changes nothing. Before chargeTimingLoss, which settles its own charge.
+    bal.taxableBasis = stockReturn > 0 ? basisAfterMissedGrowth(taxable0, bal.taxable, bal.taxableBasis) : heldBasis(bal.taxable, basisWithTimingCredit(taxable0, -stockDrawn * sf, bal.taxableBasis));
+    bal.bondTaxableBasis = bondReturn > 0 ? basisAfterMissedGrowth(bondTaxable0, bal.bondTaxable, bal.bondTaxableBasis) : heldBasis(bal.bondTaxable, basisWithTimingCredit(bondTaxable0, -wd.bondTaxableWithdrawn * bf, bal.bondTaxableBasis));
     wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, inhTrad) : 0;
-    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
-    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
     // Contributions: the credit lands in the account that took the contribution (the ledger's shares move with it).
     timingCredit(wd.accts.trad, bal, 'traditional', bal.traditional + bal.bondTraditional, acct.trad, bdA, bdB, sfA, sfB);
     timingCredit(wd.accts.roth, bal, 'roth', bal.roth + bal.bondRoth, acct.roth, 0, 0, sfA, sfB);
