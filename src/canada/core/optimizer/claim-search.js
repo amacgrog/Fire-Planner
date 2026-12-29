@@ -39,7 +39,7 @@ import { measureInputs, planBeats } from './plan-search.js';
 
   // claimSearchSteps(inputs, contextFor): yields after every run; returns plain data (no runs kept). A partner's grid is every CPP age by
   // every OAS age left to them. For a couple the two grids are searched in turn, each with the other partner at the best found, until
-  // neither moves, from today's ages and again from the latest ones; so the pair is not guaranteed the best of all the pairs. Ranked by planBeats;
+  // neither moves, from today's ages and again from the latest ones; so the pair is not guaranteed the best of all the pairs. Ranked by planBeats, today's ages setting the least spending;
   // today's ages win a tie, then the earlier ages.
   export function* claimSearchSteps(inputs, contextFor) {
     const axes = claimAxes(inputs),
@@ -70,6 +70,7 @@ import { measureInputs, planBeats } from './plan-search.js';
     const current = {};
     for (const x of axes) Object.assign(current, at(x, { cpp: x.cpp.current, oas: x.oas.current }));
     const climb = function* (from, lifeA) {
+      const floor = (yield* run(current, lifeA)).spend;
       let ages = from,
         m = yield* run(from, lifeA);
       for (let round = 0; round < 4; round++) {
@@ -78,7 +79,7 @@ import { measureInputs, planBeats } from './plan-search.js';
           for (const c of cellsOf(x)) {
             const next = { ...ages, ...at(x, c) },
               n = yield* run(next, lifeA);
-            if (planBeats(n, m)) [ages, m] = [next, n];
+            if (planBeats(n, m, floor)) [ages, m] = [next, n];
           }
         if (ages === before || axes.length === 1) break;
       }
@@ -89,7 +90,7 @@ import { measureInputs, planBeats } from './plan-search.js';
     if (axes.length > 1) {
       const late = Object.fromEntries(Object.keys(current).map((k) => [k, lastAge(inputs, k.startsWith('cpp') ? 'cpp' : 'oas')])),
         other = yield* climb(late, null);
-      if (planBeats(other.m, best.m)) best = other;
+      if (planBeats(other.m, best.m, now.spend)) best = other;
     }
     // The grids shown: each partner's, the other at the best.
     const grids = [];
@@ -103,5 +104,5 @@ import { measureInputs, planBeats } from './plan-search.js';
       longevity = [];
       for (const endAge of CLAIM_END_AGES) if (endAge > inputs.ageA) longevity.push({ endAge, ages: (yield* climb(current, endAge === inputs.lifeExpectancyA ? null : endAge)).ages });
     }
-    return { status, axes, current, now, best: { ages: best.ages, m: best.m, isCurrent: !planBeats(best.m, now) }, gain: best.m.today - now.today, grids, longevity, runs };
+    return { status, axes, current, now, best: { ages: best.ages, m: best.m, isCurrent: !planBeats(best.m, now, now.spend) }, gain: best.m.today - now.today, grids, longevity, runs };
   }

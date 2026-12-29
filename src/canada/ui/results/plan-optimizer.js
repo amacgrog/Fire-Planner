@@ -13,6 +13,7 @@ import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snaps
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
 import { variantContext } from '../../core/projection/store-context.js';
+import { changeText } from '../../core/optimizer/change-text.js';
 import { historySearchSteps, planBeats, planGain, searchPlanSteps } from '../../core/optimizer/plan-search.js';
 import { drawPlanFingerprint, drawPlanIsFor, drawPlanPhases, isValidDrawPlan } from '../../core/withdrawals/draw-plan.js';
 import { syncControls } from '../inputs/sync-controls.js';
@@ -34,16 +35,14 @@ import { render } from './render.js';
   let last = null;
   const el = (id) => document.getElementById(id);
   const years = (n) => `${n} year${n === 1 ? '' : 's'}`;
-  const lastsTo = (age) => (age === null ? 'the end of the plan' : `age ${age}`);
   const contextFor = (inputs) => variantContext(inputs, inputs);
 
-  // Whether Apply would do something worth doing: a plan or settings other than today's that gain more than $1, last longer or draw on the
-  // home later; for a history goal, one the ranking put above today's; a deeper plan only when market history does not object.
+  // Whether Apply would do something worth doing: a plan or settings other than today's that rank above today's (planBeats); for a history goal, one the ranking put above today's; a deeper plan only when market history does not object.
   function offered({ r, goal }) {
     if (r.status !== 'ok') return false;
     if (goal !== 'endValue') return !r.isNow;
     if (r.deep && !r.deep.holds) return false;
-    return planBeats(r.best, r.now);
+    return planBeats(r.best, r.now, r.now.spend);
   }
   function settingsText(r, from) {
     if (!r.changed || r.changed.length === 0) return '';
@@ -62,12 +61,7 @@ import { render } from './render.js';
       return r.deep && !r.deep.holds
         ? "The deeper search found a plan worth more on your assumptions, but it did worse in market history, so it isn't offered."
         : `Your ${state.drawPlan ? 'applied plan' : 'settings'} already do${state.drawPlan ? 'es' : ''} as well as any plan this search found.`;
-    const parts = [];
-    if (r.gain > 1) parts.push(`leaves about ${money(r.gain)} more after-tax estate (today's dollars)`);
-    if (r.best.depletedAge !== r.now.depletedAge) parts.push(`lasts to ${lastsTo(r.best.depletedAge)} instead of ${lastsTo(r.now.depletedAge)}`);
-    if (r.best.homeDrawAge !== r.now.homeDrawAge) parts.push(`first draws on home equity ${r.best.homeDrawAge === null ? 'never' : `at ${r.best.homeDrawAge}`} instead of at ${r.now.homeDrawAge}`);
-    if (parts.length === 0) parts.push('keeps more of your spending');
-    return `${without ? 'Your settings without the applied plan' : 'Found a plan that'} ${without ? 'do better: that' : ''} ${parts.join(', and ')}, compared with ${state.drawPlan ? 'your applied plan' : 'your settings'}.`.replace(/ {2,}/g, ' ');
+    return `${without ? 'Your settings without the applied plan' : 'Found a plan that'} ${without ? 'do better: that' : ''} ${changeText(r.best, r.now, r.gain)}, compared with ${state.drawPlan ? 'your applied plan' : 'your settings'}.`.replace(/ {2,}/g, ' ');
   }
   function fillPhases(list, plan, settings) {
     list.textContent = '';
@@ -220,7 +214,7 @@ import { render } from './render.js';
     while (!x.done) x = steps.next();
     const { base, now } = x.value;
     beatenMemo.raw = raw;
-    beatenMemo.text = planBeats(base, now) ? ` Your settings without it now do better${base.value - now.value > 1 && base.depletedAge === now.depletedAge ? ` by about ${money(planGain(state, base, now))} of after-tax estate` : ''}: search again or clear it.` : ' It still does at least as well as your settings alone; search again to refine it.';
+    beatenMemo.text = planBeats(base, now, now.spend) ? ` Your settings without it now do better: that ${changeText(base, now, planGain(state, base, now))}. Search again or clear it.` : ' It still does at least as well as your settings alone; search again to refine it.';
     return beatenMemo.text;
   }
   // The applied plan's status, drawn by every render; a light one (a field being typed in) leaves the comparison to the full one.

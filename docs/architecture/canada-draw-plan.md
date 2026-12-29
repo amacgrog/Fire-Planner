@@ -31,7 +31,7 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-tax.md](canada-tax.md
 
 ## The search (`src/canada/core/optimizer/plan-search.js`)
 
-- **`searchPlanSteps`** ranks by `planBeats`: lasts longer, first home draw later, spends more (guardrails), then `afterTaxEstate`, a dollar being a tie. One choice for all years, then runs of 10, 5 and 3
+- **`searchPlanSteps`** ranks by `planBeats`: lasts longer, first home draw later, then the US guardrails rule (V190: a plan that spends less over life than today's ranks below every plan that does not; `floor` is today's `spend`), then `afterTaxEstate`, a dollar being a tie, then more spending. Before V190 more spending came ahead of the estate, so with guardrails the search bought spending with it. The start-age search uses the same ranking, and both cards say every change through `changeText` (`change-text.js`). One choice for all years, then runs of 10, 5 and 3
   years (and 2 and 1 when deeper), then `simplerSteps`, which joins neighbouring stretches when that gives up at most 1% of the gain (0.2% deeper). A run takes about a millisecond or two; the caps are `PLAN_RUNS`.
   It is a greedy search: it does not promise the best plan there is.
 - **Deeper** then runs both plans over every historical start year; a plan that lasts in fewer, or whose median or worst 10% is more than 0.1% lower, is not offered.

@@ -11,6 +11,7 @@ import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
+import { changeText } from '../../core/optimizer/change-text.js';
 import { claimAxes, claimSearchSteps, claimStatus } from '../../core/optimizer/claim-search.js';
 import { variantContext } from '../../core/projection/store-context.js';
 import { syncControls } from '../inputs/sync-controls.js';
@@ -45,13 +46,12 @@ import { render } from './render.js';
   }
   function headline(r) {
     if (r.best.isCurrent) return `Your start ages already do best: ${agesText(r.axes, r.current)}.`;
-    const longer = r.best.m.depletedAge !== r.now.depletedAge,
-      what = longer
-        ? `makes the money last to ${r.best.m.depletedAge === null ? 'the end of the plan' : `age ${r.best.m.depletedAge}`} instead of age ${r.now.depletedAge}`
-        : r.gain > 1
-          ? `leaves about ${money(r.gain)} more after tax, in today's dollars`
-          : 'keeps more of your spending or puts off drawing on your home';
-    return `Best found: ${agesText(r.axes, r.best.ages)}. That ${what} (now ${agesText(r.axes, r.current)}).`;
+    return `Best found: ${agesText(r.axes, r.best.ages)}. That ${changeText(r.best.m, r.now, r.gain)}, compared with ${agesText(r.axes, r.current)} now.`;
+  }
+  // With guardrails the best ages are not always the cell that leaves the most: one that spends less than today is not chosen.
+  function guardrailText(r) {
+    const passed = r.grids.some((g) => g.cells.some((c) => c.m.depletedAge === r.best.m.depletedAge && c.m.today > r.best.m.today + 1 && c.m.spend < r.now.spend - 1));
+    return passed ? ['Some ages leave more but would have your guardrails cut spending below today\'s plan, so they are not chosen.'] : [];
   }
   function fixedTexts(axes) {
     const out = [];
@@ -104,7 +104,7 @@ import { render } from './render.js';
     const { r } = last;
     el('cppClaimingBody').style.opacity = fresh ? '' : '.5';
     el('cppClaimingHeadline').textContent = headline(r);
-    el('cppClaimingFixed').innerHTML = paragraphs(fixedTexts(r.axes));
+    el('cppClaimingFixed').innerHTML = paragraphs([...guardrailText(r), ...fixedTexts(r.axes)]);
     el('cppClaimingGrids').innerHTML = r.grids.filter((g) => g.cells.length > 1).map((g) => gridHtml(r, g)).join('');
     el('cppClaimingLongevity').innerHTML =
       r.longevity === null ? '' : paragraphs([`If the plan ends sooner or later, the best ages move. ${r.longevity.map((e) => `Ending at ${e.endAge}: ${agesText(r.axes, e.ages)}`).join('. ')}.`]);

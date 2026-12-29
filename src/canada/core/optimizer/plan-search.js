@@ -22,13 +22,18 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
   }
   // One plan's run. `years` null: the settings alone.
   const measure = (contextFor, inputs, years) => ({ years, ...measureInputs(contextFor, { ...inputs, drawPlan: years === null ? null : { years } }) });
-  // Whether `a` ranks above `b`: the money lasts longer, the home is drawn on later, more is spent (guardrails can cut spending, and a
-  // plan must not win by it), then more after-tax estate. A dollar is a tie.
-  export function planBeats(a, b) {
+  // Whether `a` ranks above `b`: the money lasts longer, the home is drawn on later, then the guardrails rule (spend-floor.js): a plan that
+  // spends less over life than `floor` (today's plan; null: no rule) ranks below every plan that does not. Then more after-tax estate and,
+  // at the same estate, more spending. A dollar is a tie. Without guardrails every plan spends the same.
+  export function planBeats(a, b, floor = null) {
     if (late(a.depletedAge) !== late(b.depletedAge)) return late(a.depletedAge) > late(b.depletedAge);
     if (late(a.homeDrawAge) !== late(b.homeDrawAge)) return late(a.homeDrawAge) > late(b.homeDrawAge);
-    if (Math.abs(a.spend - b.spend) > 1) return a.spend > b.spend;
-    return a.value > b.value + 1;
+    if (floor !== null) {
+      const underA = a.spend < floor - 1;
+      if (underA !== b.spend < floor - 1) return !underA;
+    }
+    if (Math.abs(a.value - b.value) > 1) return a.value > b.value;
+    return a.spend > b.spend + 1;
   }
   // The gain of one run over another, in the last year's today's dollars.
   export function planGain(inputs, a, b) {
@@ -71,7 +76,8 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
       { draws, melts } = choicesFor(inputs),
       base = measure(contextFor, inputs, null),
       now = inputs.drawPlan ? measure(contextFor, inputs, inputs.drawPlan.years) : base;
-    let cur = planBeats(now, base) ? now : base,
+    const floor = now.spend;
+    let cur = planBeats(now, base, floor) ? now : base,
       runs = 2,
       budgetHit = false,
       changed = true;
@@ -87,7 +93,7 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
       tried.add(key);
       runs++;
       const m = measure(contextFor, inputs, years);
-      if (planBeats(m, cur)) {
+      if (planBeats(m, cur, floor)) {
         cur = m;
         changed = true;
       }
@@ -129,9 +135,11 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
   }
 
   // The found plan with fewer changes from year to year: a stretch of years that does one thing takes its neighbour's choices instead
-  // when the money lasts and is spent as well and the plan gives up at most `give` of what it gained over today's.
+  // when the money lasts as long, no less is spent than today (than the found plan, when spending is what it gained) and the plan gives up
+  // at most `give` of the estate it gained over today's.
   function* simplerSteps(inputs, contextFor, found, now, before, give) {
-    const floor = found.value - give * Math.max(0, found.value - now.value);
+    const floor = found.value - give * Math.max(0, found.value - now.value),
+      leastSpend = found.value > now.value + 1 ? Math.min(found.spend, now.spend) : found.spend;
     let m = found,
       runs = before;
     for (let changed = true; changed; ) {
@@ -151,7 +159,7 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
           const x = measure(contextFor, inputs, years);
           runs++;
           yield { kind: 'step', phase: 'simplify', tried: runs };
-          if (late(x.depletedAge) >= late(found.depletedAge) && late(x.homeDrawAge) >= late(found.homeDrawAge) && x.spend >= found.spend - 1 && x.value >= floor) {
+          if (late(x.depletedAge) >= late(found.depletedAge) && late(x.homeDrawAge) >= late(found.homeDrawAge) && x.spend >= leastSpend - 1 && x.value >= floor) {
             m = x;
             changed = true;
             break;
