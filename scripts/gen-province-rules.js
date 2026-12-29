@@ -98,7 +98,7 @@ function generate(rules, changes) {
   L.push('');
   L.push('**Credits.** Every non-refundable amount is worth the province\'s lowest bracket rate (`creditRate`) and comes off the tax, floored at zero.');
   L.push('Provincial credits never reduce federal tax and the reverse. **Not modeled (documented gaps):** non-eligible Canadian dividends (taxed like interest),');
-  L.push('the transfer of a spouse unused amounts (the spouse and eligible-dependant amounts and the low-income tax reductions are modeled since 7N), paid benefits (7L), and territorial taxes.');
+  L.push('Quebec\'s own transfer of a spouse\'s unused credits (every other province\'s, and the federal one, are modeled), paid benefits (7L), and territorial taxes.');
   L.push('');
   L.push('## Rules');
   L.push('');

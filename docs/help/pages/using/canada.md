@@ -7,7 +7,7 @@ covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe. It opens blank too, and shows results once it has its answers.
 
 ::: note
-**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)), but not compared again. Treat its answers with more caution.
+**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. Against one outside calculator (TaxTips), 844 of 960 test returns in all ten provinces came within $5; the largest known gap is Quebec couples where one has little or no income. Benefits such as GIS have not been compared. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)), but not compared again. Treat its answers with more caution.
 :::
 
 ## What is different

@@ -20,7 +20,7 @@ The rows below are what is left.
 
 | # | What to read | The stand-in now | Where in the code | Page |
 |---|---|---|---|---|
-| 9 | Each province's 2026 medical expense floor | The 2025 form's amount, raised by the 2026 index rate | `medical` in each row, same file | The 2026 forms 428, once the CRA publishes them |
+| 9 | Each province's 2026 medical expense floor; New Brunswick's 2026 low-income reduction | The 2025 form's amount, raised by the 2026 index rate | `medical` and New Brunswick's `lowIncomeReduction`, same file | The 2026 forms 428, once the CRA publishes them |
 
 ## Provincial benefits
 

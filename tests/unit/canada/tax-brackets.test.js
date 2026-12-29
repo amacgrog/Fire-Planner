@@ -46,6 +46,10 @@ const guard = (ok, msg) => {
 // Spouse claims as incomeTaxCA and solvePensionSplit make them (7N N3): the higher-income partner claims the spouse amount (A on a tie).
 const claimNets = (nA, nB) => [nA >= nB ? Math.max(0, nB) : -1, nB > nA ? Math.max(0, nA) : -1];
 
+// What a pension split of y from A to B costs, as incomeTaxCA prices it (each claim, and the unused amounts a spouse passes on).
+const splitCost = (t, oA, oB, eA, eB, ageA, ageB, over = {}) => (y) =>
+  t.incomeTax({ singlePerson: false, year: 0, dtcA: 0, dtcB: 0, otherA: oA - y, otherB: oB + y, penA: eA - y, penB: eB + y, ageA, ageB, ...over }, 0, 0);
+
 // Reference: tax from [upperBound, rate] pairs summed per slice from explicit lower bounds.
 const refTax = (taxable, caps) => {
   let tax = 0,
@@ -238,6 +242,8 @@ it("every province against its own table", async () => {
       let base = base0;
       // British Columbia's low-income reduction (7N N6) comes off its tax; Ontario's is checked as a floor below.
       if (code === 'bc') base = Math.max(0, base - Math.max(0, 690 - 0.0356 * Math.max(0, inc - 25570)));
+      // Manitoba's family tax benefit: 2,065 less 9% of net income, at the credit rate.
+      if (code === 'mb') base = Math.max(0, base0 - 0.108 * Math.max(0, 2065 - 0.09 * inc));
       if (code !== 'on') near(t.provincialTaxCA(inc, 0), base, 0.005, `${code} provincial ${inc}`);
       else guard(!(t.provincialTaxCA(inc, 0) < 0), `on ${inc}: negative provincial tax`);
     }
@@ -496,15 +502,8 @@ it("spouse, eligible-dependant and child amounts (7N N3)", async () => {
       let worstClaim = 0;
       const deps = [kid(6)];
       for (const [oA, oB, eA, eB] of [[60000, 3000, 40000, 0], [45000, 12000, 30000, 0], [70000, 20000, 50000, 8000], [38000, 38000, 20000, 20000]]) {
-        const x = t.solvePensionSplit(oA, oB, eA, eB, 0, 68, 66, 0, 0, 1);
-        const fam = oA + oB;
-        const cost = (y) => {
-          const nA = oA - y, nB = oB + y;
-          return (
-            t.personTaxCA(nA, 0, 0, 0, 68, eA - y, fam, 0, 0, nA >= nB ? nB : -1, 0, nA <= nB ? 1 : 0) +
-            t.personTaxCA(nB, 0, 0, 0, 66, eB + y, fam, 0, 0, nB > nA ? nA : -1, 0, nB < nA ? 1 : 0)
-          );
-        };
+        const x = t.solvePensionSplit(oA, oB, eA, eB, 0, 68, 66, 0, 0, 1, { fedA: 0, provA: 0, dedA: 0, fedB: 0, provB: 0, dedB: 0, med: 0, rk: 1 });
+        const cost = splitCost(t, oA, oB, eA, eB, 68, 66, { dependents: deps });
         let best = Infinity;
         for (let y = -0.5 * eB; y <= 0.5 * eA; y += 50) best = Math.min(best, cost(y));
         worstClaim = Math.max(worstClaim, cost(x) - best);
@@ -635,13 +634,13 @@ it("medical expense credit and the Ontario Seniors Care at Home credit (7N N5)",
       near(onHigh < onLow - 1000 ? 1 : 0, 1, 0, 'claiming on the 80,000 return must save real tax: ' + onHigh + ' vs ' + onLow);
       near(
         t.incomeTax(pr5({ singlePerson: false, otherA: 80000, otherB: 20000, ageA: 70, ageB: 70, medical: 30000 }), 0, 0),
-        onHigh,
+        onHigh - 0.14 * 5660, // and the 20,000 return passes on 9,208 - 3,548 of its federal age amount
         1e-9,
         'couple: the claim goes to the return that can use it when the lower one owes no tax',
       );
       near(
         t.incomeTax(pr5({ singlePerson: false, otherA: 20000, otherB: 80000, ageA: 70, ageB: 70, medical: 30000 }), 0, 0),
-        no(80000, 0, 0, 0, 70, 0, null, 0, 0, 20000, 0, 0, 0, 0, 0, 30000) + no(20000, 0, 0, 0, 70, 0),
+        no(80000, 0, 0, 0, 70, 0, null, 0, 0, 20000, 0, 0, 0, 0, 0, 30000) + no(20000, 0, 0, 0, 70, 0) - 0.14 * 5660,
         1e-9,
         'the same with the partners swapped',
       );
@@ -681,7 +680,7 @@ it("medical expense credit and the Ontario Seniors Care at Home credit (7N N5)",
       Math.min(
         no(25000, 0, 0, 0, 72, 0, null, 0, 0, 25000, 0, 0, 0, 0, 0, 8000) + no(25000, 0, 0, 0, 60, 0),
         no(25000, 0, 0, 0, 72, 0, null, 0, 0, 25000, 0, 0, 0, 0, 0, 0) + no(25000, 0, 0, 0, 60, 0, null, 0, 0, -1, 0, 0, 0, 0, 0, 8000),
-      ) - 750,
+      ) - 750 - 0.14 * 660, // the 72-year-old passes on 9,208 - (25,000 - 16,452) = 660 of the federal age amount
       1e-6,
       'Ontario care credit for a couple, family net income 50,000',
     );
@@ -711,7 +710,7 @@ it("medical expense credit and the Ontario Seniors Care at Home credit (7N N5)",
 it("low-income provincial tax reductions (7N N6)", async () => {
   const { st, t } = await setup();
   // --- Low-income provincial tax reductions (7N N6) --------------------------------
-  // Read on the CRA 2025 provincial forms (ON428 p.3, BC428 p.3, NB428/NL428/NS428/PE428 Part C). Ontario: per return, 2 x (294 + 544
+  // Read on the CRA 2025 provincial forms (ON428 p.3, BC428 p.3, NB428/NL428/NS428/PE428 Part C), Ontario's and New Brunswick's for 2026. Ontario: per return, 2 x (300 + 554
   // per dependent child) less the Ontario tax, taken off the tax (so it clears tax up to the basic reduction and halves the rest);
   // British Columbia: 690 (2026, CRA T4032-BC of July 2026; 562 on the 2025 form) less 3.56% of net income over 25,570; New Brunswick, Newfoundland
   // and Labrador, Nova Scotia and PEI: one family reduction (basic + spouse or eligible dependant + children + PEI age amounts) less a rate on
@@ -732,20 +731,20 @@ it("low-income provincial tax reductions (7N N6)", async () => {
       }
     };
     const effect = (code, fn) => without(code, fn) - fn();
-    // Ontario at 20,000: tax 354.0555; 2 x 294 = 588; reduction 588 - 354.0555 = 233.9445.
+    // Ontario at 20,000: tax 354.0555; 2 x 300 = 600; reduction 600 - 354.0555 = 245.9445.
     st.province = 'on';
-    near(effect('on', () => t.provincialTaxCA(20000, 0)), 233.9445, 1e-4, 'ON tax reduction at 20,000');
+    near(effect('on', () => t.provincialTaxCA(20000, 0)), 245.9445, 1e-4, 'ON tax reduction at 20,000');
     near(t.provincialTaxCA(15000, 0), 0, 1e-9, 'ON tax is cleared at 15,000');
-    near(effect('on', () => t.provincialTaxCA(20000, 0, 0, 0, 0, null, 0, -1, 0, 0, 0, 0, 1)) - 233.9445, 354.0555 - 233.9445, 1e-4, 'ON: a dependent child clears the whole tax (effect = the tax)');
+    near(effect('on', () => t.provincialTaxCA(20000, 0, 0, 0, 0, null, 0, -1, 0, 0, 0, 0, 1)) - 245.9445, 354.0555 - 245.9445, 1e-4, 'ON: a dependent child clears the whole tax (effect = the tax)');
     near(effect('on', () => t.provincialTaxCA(80000, 0)), 0, 1e-9, 'no Ontario reduction at 80,000');
     // British Columbia: net 30,000: 690 - 3.56% x 4,430 = 532.292 (tax 522.6 after credits); 20,000: capped at the tax 379.9.
     st.province = 'bc';
     near(effect('bc', () => t.provincialTaxCA(30000, 0)), 690 - 0.0356 * (30000 - 25570), 1e-6, 'BC tax reduction at 30,000');
     near(effect('bc', () => t.provincialTaxCA(20000, 0)), 20000 * 0.056 - 0.056 * 13216, 1e-6, 'BC reduction is limited to the tax');
     near(effect('bc', () => t.provincialTaxCA(44953, 0)), 0, 1e-9, 'BC reduction is nil from 44,953');
-    // New Brunswick: single 25,000: 802 - 3% x 3,080 = 709.6, below the 1,065.6 of tax; single over 48,653 gets none.
+    // New Brunswick: single 25,000: 818 - 3% x 2,642 = 738.74, below the 1,065.6 of tax; single over 49,626 gets none.
     st.province = 'nb';
-    near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 25000 }), 0, 0)), 802 - 0.03 * (25000 - 21920), 1e-6, 'NB family reduction, single');
+    near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 25000 }), 0, 0)), 818 - 0.03 * (25000 - 22358), 1e-6, 'NB family reduction, single');
     near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 50000 }), 0, 0)), 0, 1e-9, 'NB: single at 50,000 is not eligible');
     // Newfoundland and Labrador: a couple 30,000 + 5,000: basic 997 + spouse 557 = 1,554; base 40,460 (spouse claimed) so no income
     // reduction; limited to the family's provincial tax; the rest passes to the spouse.
@@ -776,7 +775,7 @@ it("low-income provincial tax reductions (7N N6)", async () => {
     st.province = 'on';
     const g10 = t.taxIndexFactor(10);
     const T10 = without('on', () => t.provincialTaxCA(20000 * g10, 10));
-    near(effect('on', () => t.provincialTaxCA(20000 * g10, 10)), Math.max(0, Math.min(T10, 2 * 294 * g10 - T10)), 1e-6, 'ON reduction indexes');
+    near(effect('on', () => t.provincialTaxCA(20000 * g10, 10)), Math.max(0, Math.min(T10, 2 * 300 * g10 - T10)), 1e-6, 'ON reduction indexes');
   }
 });
 
@@ -799,7 +798,8 @@ it("couple vs single, two returns, and the pension split regret scans", async ()
     const p = (o) => Object.assign({ year: 0, dtcA: 0, dtcB: 0 }, o);
     near(
       t.incomeTax(p({ singlePerson: false, otherA: 50000, otherB: 20000, ageA: 66, ageB: 66, penA: 30000, penB: 0 }), 0, 0),
-      t.personTaxCA(50000, 0, 0, 0, 66, 30000) + t.personTaxCA(20000, 0, 0, 0, 66, 0),
+      // B's income over the basic amount, 3,548, leaves 5,660 of the 9,208 age amount for A (federal; Ontario's is all used)
+      t.personTaxCA(50000, 0, 0, 0, 66, 30000) + t.personTaxCA(20000, 0, 0, 0, 66, 0) - 0.14 * 5660,
       1e-9,
       "taxFor couple reads each partner's own age and pension",
     );
@@ -826,10 +826,7 @@ it("couple vs single, two returns, and the pension split regret scans", async ()
       [120000, 0, 90000, 0, 75, 75],
     ]) {
       const x = t.solvePensionSplit(oA, oB, eA, eB, 0, ageA, ageB);
-      const combined = (y) => {
-        const [cA, cB] = claimNets(oA - y, oB + y);
-        return t.personTaxCA(oA - y, 0, 0, 0, ageA, eA - y, null, 0, 0, cA) + t.personTaxCA(oB + y, 0, 0, 0, ageB, eB + y, null, 0, 0, cB);
-      };
+      const combined = splitCost(t, oA, oB, eA, eB, ageA, ageB);
       guard(!(!(x >= -0.5 * eB - 1e-9 && x <= 0.5 * eA + 1e-9)), `split ${oA}/${oB}: transfer ${x} outside the allowed range`);
       for (let y = -0.5 * eB; y <= 0.5 * eA + 1e-9; y += 250)
         guard(!(combined(x) > combined(y) + 1e-6), `split ${oA}/${oB}: transfer ${x} costs more than ${y}`);
@@ -845,10 +842,7 @@ it("couple vs single, two returns, and the pension split regret scans", async ()
             const oA = pa + oa,
               oB = pb + ob;
             const x = t.solvePensionSplit(oA, oB, pa, pb, 0, 70, 68);
-            const combined = (y) => {
-              const [cA, cB] = claimNets(oA - y, oB + y);
-              return t.personTaxCA(oA - y, 0, 0, 0, 70, pa - y, null, 0, 0, cA) + t.personTaxCA(oB + y, 0, 0, 0, 68, pb + y, null, 0, 0, cB);
-            };
+            const combined = splitCost(t, oA, oB, pa, pb, 70, 68);
             let best = Infinity;
             for (let y = -0.5 * pb; y <= 0.5 * pa + 1e-9; y += 50) best = Math.min(best, combined(y));
             worst = Math.max(worst, combined(x) - best);
@@ -865,10 +859,7 @@ it("couple vs single, two returns, and the pension split regret scans", async ()
               oA = pa + oa + oas,
               oB = pb + ob + oas;
             const x = t.solvePensionSplit(oA, oB, pa, pb, 0, 70, 68, oas, oas);
-            const combined = (y) => {
-              const [cA, cB] = claimNets(oA - y, oB + y);
-              return t.personTaxCA(oA - y, 0, 0, 0, 70, pa - y, null, 0, oas, cA) + t.personTaxCA(oB + y, 0, 0, 0, 68, pb + y, null, 0, oas, cB);
-            };
+            const combined = splitCost(t, oA, oB, pa, pb, 70, 68, { oasA: oas, oasB: oas });
             let best = Infinity;
             for (let y = -0.5 * pb; y <= 0.5 * pa + 1e-9; y += 50) best = Math.min(best, combined(y));
             worstOas = Math.max(worstOas, combined(x) - best);

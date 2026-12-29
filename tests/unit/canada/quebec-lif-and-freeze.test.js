@@ -231,9 +231,9 @@ it('the 2027 credits of Manitoba and New Brunswick', async () => {
   near(await home(600000), 1700);
   near(await home(1250000), 850);
   near(await home(1500000), 0);
-  // Renters: 675; at 70 with 20,000: 675 + 385.71 - 0.9643% x 20,000 = 867.85.
+  // Renters: 675; at 70 with 20,000: 675 + 385.71 - 0.9643% x 20,000 = 867.85; and the personal tax credit, 195 + 113 - 1% x 20,000 = 108.
   near(await run('mb', { rentPaid: 12000 }), 675);
-  near(await run('mb', { rentPaid: 12000, ageA: 70, otherA: 20000 }), 867.85);
+  near(await run('mb', { rentPaid: 12000, ageA: 70, otherA: 20000 }), 975.85);
   // New Brunswick: 400, 300, 200 and 100. (Its other credits are the same with and without the property tax.)
   for (const [income, want] of [[24000, 400], [28000, 300], [32000, 200], [35000, 100], [36000, 0]])
     near((await run('nb', { otherA: income, propertyTaxPaid: 3000 })) - (await run('nb', { otherA: income })), want, `NB at ${income}`);

@@ -9094,3 +9094,13 @@ From the validation work (`docs/validation/2026-12-28-state-tax-official-pages.m
 - Against PolicyEngine, households of 24 within $5, before and after (2026): NJ 15 and 16 (24 with Medicare premiums), VT 0 and 24, VA 8 and 24. All 960: 692 and 733.
 - Spending room: the search holds the plan on screen, but typing the amount makes the planner choose a new one. In one of 164 households that plan ran out in its last year at the shown
   $56,000. The guidance job now checks the shown amount under its own plan and lowers it (to $55,000, the next amount the card can show). It costs one plan search, so it is in the background job, not in `render()`.
+
+## A couple's unused credits, Manitoba's credits and Ontario's minimum tax (Canada V187, 2026-12-29)
+
+From the validation work (`docs/validation/2026-12-29-canada-tax-check.md`): 960 returns against TaxTips' calculators, 762 within $5 before and 844 after.
+- The federal and provincial age and pension amounts one spouse cannot use go to the other (Schedules 2 and S2, all ten read). Up to $1,244 a year. Quebec's own transfer waits for its page.
+- Manitoba: the family tax benefit (MB428-A) and the personal tax credit (MB479), missing until now, though the notes said its forms had no low-income reduction.
+- Ontario's 2026 low-income reduction is 300 and 554 (it held 2025's 294 and 544); New Brunswick's is 818 over 22,358 (802 over 21,920 was 2025's), so its 2027 estimate moves too.
+- Ontario's surtax applies to the minimum tax's share (Worksheet ON428, line 72), $3,223 on a $900,000 gain; a carryover comes off before the surtax.
+- The pension split search used a plain ternary search under 65 and could miss the best split by up to about $360 a year (it did before this change too). It now scans a grid at every age.
+Detail: `docs/architecture/canada-tax.md`.

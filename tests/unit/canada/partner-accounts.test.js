@@ -158,14 +158,16 @@ it('the minimum tax on a large gain (form T691), its provincial share and the ca
   // 14,829 basic amount. Minimum: 20.5% of (600,000 - 181,440) = 85,804.80, less half of that credit.
   const off = tax(0, 600000, -1), on = tax(0, 600000);
   near(AMT_OUT.add, 13866.78, 'the federal addition', 0.02);
-  near(on - off, 13866.78 * 1.2463, 'with Ontario\'s share', 0.02);
+  // Ontario's 24.63% of it, 3,415.39, and the surtax on that: Ontario's tax is far over both thresholds already, so 56%, 1,912.62.
+  near(on - off, 13866.78 * 1.2463 + 1912.62, 'with Ontario\'s share and surtax', 0.02);
   // No gain, or one under the exemption: nothing.
   c.expect(tax(300000, 0)).toBe(tax(300000, 0, -1));
   c.expect(tax(0, 180000)).toBe(tax(0, 180000, -1));
   // The same gain entered as one-time income: half of it is in the income, the other half comes with it.
   near(personTaxCA(ctx, 300000, 0, 0, 0, 40, 0, null, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 300000), on, 'a one-time gain');
   // A carryover comes off a later year's regular tax, down to that year's minimum.
-  near(tax(100000, 0, -1) - tax(100000, 0, 5000), 5000 * 1.2463, 'carryover used');
+  near(tax(100000, 0, -1) - tax(100000, 0, 5000), 5000 * 1.2463 + 93.3049, 'carryover used');
+  // (Ontario's tax before the surtax is 6,284.52: its 1,231.50 of carryover takes it under 5,818 and saves the 20% surtax of 93.30 too.)
   c.expect(AMT_OUT.used).toBe(5000);
   tax(100000, 0, 1e6);
   // 100,000: regular 8,193.22 + 41,477 x 20.5% - 14% x 16,452 = 14,392.72; nothing over the exemption, so all of it can go.

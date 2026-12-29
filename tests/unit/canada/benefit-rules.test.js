@@ -9,7 +9,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 979;
+const NEW_COUNT = 1004;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -24,7 +24,7 @@ const guard = (ok, msg) => {
   if (!ok) expect.soft(ok, msg).toBe(true);
 };
 
-const IDS = ['gis', 'oas', 'cgeb', 'ccb', 'ocb', 'ostc', 'bcfb', 'acfb', 'absb', 'qcfa', 'oeptc', 'oshptg', 'qcsol', 'qcwp', 'nbpta', 'nsptr', 'mbhatc', 'mbsstr', 'mbratc', 'sklitc', 'sksip', 'mbmcb', 'mb55j', 'nsncb', 'nsaltc', 'nbctb', 'nbwis', 'nbss', 'nbhst', 'nblisb', 'nlcb', 'nlis', 'nlsb', 'peicb', 'peieb', 'mb55s'];
+const IDS = ['gis', 'oas', 'cgeb', 'ccb', 'ocb', 'ostc', 'bcfb', 'acfb', 'absb', 'qcfa', 'oeptc', 'oshptg', 'qcsol', 'qcwp', 'nbpta', 'nsptr', 'mbhatc', 'mbsstr', 'mbratc', 'mbptc', 'sklitc', 'sksip', 'mbmcb', 'mb55j', 'nsncb', 'nsaltc', 'nbctb', 'nbwis', 'nbss', 'nbhst', 'nblisb', 'nlcb', 'nlis', 'nlsb', 'peicb', 'peieb', 'mb55s'];
 const KINDS = ['gisAllowance', 'oasPension', 'familyCredit', 'childSchedule', 'seniorSupplement', 'occupancyCredit', 'quebecCredit'];
 const PROVINCES = ['on', 'bc', 'ab', 'sk', 'mb', 'qc', 'nb', 'ns', 'pe', 'nl'];
 const ROW_KEYS = ['name', 'kind', 'scope', 'source', 'asOf', 'retrieved', 'verified', 'indexing', 'dependsOn', 'notes'];

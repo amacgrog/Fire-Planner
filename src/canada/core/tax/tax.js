@@ -89,28 +89,70 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (held <= 0) return taxIndexFactor(ctx, yearIndex);
     return yearIndex <= held ? 1 : taxIndexFactor(ctx, yearIndex) / taxIndexFactor(ctx, held);
   }
+  // A person's provincial basic personal amount (`fb`: its index factor; `ni`: net income), phased down where the province does.
+  function provBasicAmount(rule, fb, ni) {
+    const amount = rule.bpa.amount * fb,
+      phase = rule.bpa.phase;
+    if (!phase) return amount;
+    const start = phase.start * fb,
+      end = phase.end * fb,
+      floor = phase.floor * fb;
+    return floor + (amount - floor) * (ni <= start ? 1 : ni >= end ? 0 : (end - ni) / (end - start));
+  }
+  // Age amount (65+): reduced by 15% of net income over the threshold, plus a supplement that is not reduced.
+  function provAgeAmount(a, fa, ni) {
+    return Math.max(0, a.amount * fa - a.rate * Math.max(0, ni - a.threshold * fa)) + a.supplement * fa;
+  }
+  // Spouse amount: clamp(amount + threshold - the spouse's net income, 0, amount).
+  const provSpouseAmount = (sp, fb, spouseNet) => Math.min(sp.amount * fb, Math.max(0, (sp.amount + sp.threshold) * fb - (spouseNet > 0 ? spouseNet : 0)));
+  // Ontario's surtax on Ontario tax of `tax`.
+  const surtaxOn = (s, sf, tax) => Math.max(0, tax - s.first * sf) * s.firstRate + Math.max(0, tax - s.second * sf) * s.secondRate;
+  // The credit amounts a spouse has no income left to use, which the other spouse claims (federal Schedule 2 and each province's
+  // Schedule S2, 2025, read 2026-12-29): the age and pension amounts (Saskatchewan: also the senior supplement and the child amounts), less what
+  // is left of the person's income after their other amounts (basic, spouse, and the contribution and employment credits `fedOwn` / `provOwn`).
+  // Medical expenses do not count in it. Quebec's own transfer (line 431) is not built: docs/validation/blocked-pages.md.
+  // Leaves the result in UNUSED: read it right after the call.
+  export const UNUSED = { fed: 0, prov: 0 };
+  function unusedAmounts(ctx, net, age, pension, yearIndex, spouseNet, fedOwn, provOwn, childKids) {
+    UNUSED.fed = UNUSED.prov = 0;
+    const senior = age >= 65;
+    if (!senior && !(pension > 0) && !(childKids > 0)) return;
+    const c = currentProvince(ctx),
+      rule = c.rule,
+      ix = rule.indexing;
+    if (senior || pension > 0) {
+      const T = figures(ctx),
+        bpa = (T.bpaMin + T.bpaEnhanced) * taxIndexFactor(ctx, yearIndex), // an income in its phase-down uses every amount up
+        left = net - bpa - fedOwn - (spouseNet >= 0 ? Math.max(0, bpa - spouseNet) : 0),
+        amounts = ageAndPensionCreditBase(ctx, net, age, pension, yearIndex);
+      UNUSED.fed = Math.max(0, amounts - Math.max(0, left));
+    }
+    if (rule.pooled) return;
+    const f = ix.pausedTo === null ? taxIndexFactor(ctx, yearIndex) : resumedFactor(ctx, yearIndex, ix.pausedTo),
+      fb = ix.bpaIndexed ? f : 1;
+    let amounts = 0;
+    if (senior && rule.age) amounts += provAgeAmount(rule.age, ix.ageAmountIndexed ? f : 1, net);
+    if (pension > 0 && rule.pension) amounts += Math.min(rule.pension.amount * (ix.pensionAmountIndexed ? f : 1), pension);
+    if (childKids > 0 && rule.childAmount) amounts += childKids * rule.childAmount.amount * fb;
+    if (amounts > 0) {
+      const left = net - provBasicAmount(rule, fb, net) - provOwn - (spouseNet >= 0 && rule.spouse ? provSpouseAmount(rule.spouse, fb, spouseNet) : 0);
+      UNUSED.prov = Math.max(0, amounts - Math.max(0, left));
+    }
+  }
   // Provincial tax for one person: tax on the brackets, less each non-refundable credit
   // at the province's lowest rate (basic personal amount, with its phase-down where
   // there is one), floored at zero; then Ontario's surtax on that; then the eligible
   // dividend credit (against the provincial tax only, floored at zero; Ontario takes it
   // after the surtax, as form ON428 does); then Ontario's Health Premium, which is not
   // reduced by credits and is based on taxable income.
-  export function provincialTaxCA(ctx, income, yearIndex, dtcBase = 0, age = 0, pensionIncome = 0, familyIncome = null, partnerPool = 0, spouseNet = -1, depKids = 0, childKids = 0, extraCredit = 0, medical = 0, redKids = 0) {
+  export function provincialTaxCA(ctx, income, yearIndex, dtcBase = 0, age = 0, pensionIncome = 0, familyIncome = null, partnerPool = 0, spouseNet = -1, depKids = 0, childKids = 0, extraCredit = 0, medical = 0, redKids = 0, spouseAgeMoved = false) {
     const c = currentProvince(ctx),
       rule = c.rule,
       ix = rule.indexing,
       f = ix.pausedTo === null ? taxIndexFactor(ctx, yearIndex) : resumedFactor(ctx, yearIndex, ix.pausedTo),
       ni = Math.max(0, income);
     const base = scaledProgressiveTax(ni, c.caps, c.rates, ix.bracketsIndexed ? f : 1);
-    let bpa = rule.bpa.amount * (ix.bpaIndexed ? f : 1);
-    const phase = rule.bpa.phase;
-    if (phase) {
-      const fp = ix.bpaIndexed ? f : 1,
-        start = phase.start * fp,
-        end = phase.end * fp,
-        floor = phase.floor * fp;
-      bpa = floor + (bpa - floor) * (ni <= start ? 1 : ni >= end ? 0 : (end - ni) / (end - start));
-    }
+    const bpa = provBasicAmount(rule, ix.bpaIndexed ? f : 1, ni);
     // Age amount (65+): reduced by 15% of net income over the threshold, plus a supplement
     // that is not reduced; pension amount: the first dollars of eligible pension income.
     let credits = bpa + extraCredit;
@@ -120,23 +162,28 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         floor = m.threshold === null ? three : Math.min(three, m.threshold * (ix.bpaIndexed ? f : 1));
       if (medical > floor) credits += medical - floor;
     }
-    if (age >= 65 && rule.age) {
-      const a = rule.age,
-        fa = ix.ageAmountIndexed ? f : 1;
-      credits += Math.max(0, a.amount * fa - a.rate * Math.max(0, ni - a.threshold * fa)) + a.supplement * fa;
-    }
+    if (age >= 65 && rule.age) credits += provAgeAmount(rule.age, ix.ageAmountIndexed ? f : 1, ni);
     if (pensionIncome > 0 && rule.pension) credits += Math.min(rule.pension.amount * (ix.pensionAmountIndexed ? f : 1), pensionIncome);
     // Spouse or eligible-dependant amount (CRA TD1 forms, 2026): the amount, with the spouse's (or dependant's) net income
     // free up to a threshold, so the credit amount is clamp(amount + threshold - net income, 0, amount); the amounts index
     // like the basic personal amount. depKids > 0 is a single claimant's eligible dependant (a child under 18 with no
     // income). Saskatchewan also has a child amount for each child under 18 other than the one claimed as the dependant.
+    let spouseCredit = 0;
     if (spouseNet >= 0 || depKids > 0 || childKids > 0) {
       const fb = ix.bpaIndexed ? f : 1,
         sp = rule.spouse,
         ch = rule.childAmount;
-      if (sp && (spouseNet >= 0 || depKids > 0))
-        credits += Math.min(sp.amount * fb, Math.max(0, (sp.amount + sp.threshold) * fb - (spouseNet > 0 ? spouseNet : 0)));
+      if (sp && (spouseNet >= 0 || depKids > 0)) credits += spouseCredit = provSpouseAmount(sp, fb, spouseNet);
       if (ch) credits += ((depKids > 0 ? depKids - 1 : 0) + childKids) * ch.amount * fb;
+    }
+    // Manitoba's family tax benefit (Schedule MB428-A): an amount for the person, for a spouse or eligible dependant who is claimed, for
+    // age 65 (one's own, and a spouse's whose age amount was moved to this return) and, unless a spouse is claimed, for each other child
+    // up to 18, less 9% of net income. The amounts are not indexed.
+    const fam = rule.familyBenefit;
+    if (fam) {
+      const people = 1 + (spouseCredit > 0 ? 1 : 0) + (age >= 65 ? 1 : 0) + (spouseAgeMoved ? 1 : 0),
+        kids = depKids > 0 ? Math.max(0, redKids - 1) : spouseCredit > 0 ? 0 : redKids;
+      credits += Math.max(0, fam.amount * people + fam.child * kids - fam.rate * ni);
     }
     // Quebec: age, retirement-income and living-alone amounts are one pool, reduced as a whole by
     // 18.75% of family income over the threshold (form TP-1015.3-V, Work Chart 2). For a couple the
@@ -158,11 +205,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.creditTopUp !== null) creditTax += rule.creditTopUp.rate * Math.max(0, credits - rule.creditTopUp.over * (ix.bracketsIndexed ? f : 1));
     PROV_TAX.credits = creditTax; // Quebec's minimum tax allows half of them (personTaxCA)
     let tax = Math.max(0, base - creditTax);
-    if (rule.surtax) {
-      const s = rule.surtax,
-        sf = ix.surtaxIndexed ? f : 1;
-      tax += Math.max(0, tax - s.first * sf) * s.firstRate + Math.max(0, tax - s.second * sf) * s.secondRate;
-    }
+    PROV_TAX.basic = tax; // before the surtax: Ontario's surtax counts the minimum tax's share too (personTaxCA)
+    if (rule.surtax) tax += surtaxOn(rule.surtax, ix.surtaxIndexed ? f : 1, tax);
     if (dtcBase > 0) tax = Math.max(0, tax - dtcBase * rule.dividend.eligible);
     // Low-income tax reduction (after the dividend credit, before Ontario's health premium).
     const li = rule.lowIncomeReduction;
@@ -201,7 +245,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     }
     return base;
   }
-  export function personTaxCA(ctx, ordinaryIncome, gains, yearIndex, dtcBase = 0, age = 0, pensionIncome = 0, familyIncome = null, partnerPool = 0, oas = 0, spouseNet = -1, depKids = 0, childKids = 0, fedCredit = 0, provCredit = 0, provDeduction = 0, medical = 0, redKids = 0, amtCarry = 0, gainHalf = 0, provShift = 0, amtCarryQ = 0) {
+  export function personTaxCA(ctx, ordinaryIncome, gains, yearIndex, dtcBase = 0, age = 0, pensionIncome = 0, familyIncome = null, partnerPool = 0, oas = 0, spouseNet = -1, depKids = 0, childKids = 0, fedCredit = 0, provCredit = 0, provDeduction = 0, medical = 0, redKids = 0, amtCarry = 0, gainHalf = 0, provShift = 0, amtCarryQ = 0, spouseAgeMoved = false) {
     let taxableIncome = Math.max(0, ordinaryIncome + Math.max(0, gains) * 0.5),
       recovery = 0;
     if (oas > 0) {
@@ -242,8 +286,21 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (ctx.inputs.province === 'qc') fedTax *= 0.835;
     // `provShift`: pension income the federal return moved to (positive) or from the spouse that Quebec leaves where it was (buildTaxProfile).
     const provIncome = provDeduction > 0 || provShift !== 0 ? taxableIncome - provDeduction + provShift : taxableIncome;
-    let provTax = provincialTaxCA(ctx, provIncome, yearIndex, dtcBase, age, pensionIncome + provShift, familyIncome, partnerPool, spouseNet, depKids, childKids, provCredit, medical, redKids) + recovery;
-    if (amt !== 0) provTax += Math.max(recovery - provTax, amt * AMT_PROVINCE_RATE[ctx.inputs.province]);
+    let provTax = provincialTaxCA(ctx, provIncome, yearIndex, dtcBase, age, pensionIncome + provShift, familyIncome, partnerPool, spouseNet, depKids, childKids, provCredit, medical, redKids, spouseAgeMoved) + recovery;
+    if (amt !== 0) {
+      let share = amt * AMT_PROVINCE_RATE[ctx.inputs.province];
+      const rule = currentProvince(ctx).rule,
+        s = rule.surtax;
+      if (s) {
+        // Ontario's surtax is on its tax with this share in it (Worksheet ON428, line 72), and a carryover comes off before the surtax,
+        // up to the tax less the dividend credit (ON428 lines 56 to 65); 2025 forms, read 2026-12-29.
+        const sf = rule.indexing.surtaxIndexed ? taxIndexFactor(ctx, yearIndex) : 1,
+          basic = PROV_TAX.basic;
+        if (share < 0) share = -Math.min(-share, Math.max(0, basic - dtcBase * rule.dividend.eligible));
+        share += surtaxOn(s, sf, basic + share) - surtaxOn(s, sf, basic);
+      }
+      provTax += Math.max(recovery - provTax, share);
+    }
     // Quebec's own minimum tax, on the same returns (amt.js).
     if (ctx.inputs.province === 'qc' && amtCarry >= 0 && (amtCarryQ > 0 || gains > 0 || gainHalf > 0 || dtcBase > 0)) {
       const over = provIncome + Math.max(0, gains) * 0.5 + gainHalf - dtcBase * DIVIDEND_GROSS_UP_SHARE - figures(ctx).qcAmtExemption * taxIndexFactor(ctx, yearIndex),
@@ -376,6 +433,13 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         med += ramq;
       }
     }
+    // What each spouse cannot use of the age and pension amounts goes to the other's return (Schedule 2).
+    unusedAmounts(ctx, netA, ageA, pensionA, profile.year, spouseA, fedCreditA, provCreditA, kidsA);
+    const movedFedA = UNUSED.fed,
+      movedProvA = UNUSED.prov;
+    unusedAmounts(ctx, netB, ageB, pensionB, profile.year, spouseB, fedCreditB, provCreditB, kidsB);
+    const movedFedB = UNUSED.fed,
+      movedProvB = UNUSED.prov;
     // The medical claim goes to the lower-income partner (the preferred return), but a return with no tax left to absorb it wastes the
     // credit (a 65+ partner owes nothing up to about 27,700 federally), so with expenses both claimants are priced and the cheaper kept.
     const medPrefB = med > 0 && medicalClaimToB(ctx, netA, netB, profile.year);
@@ -389,7 +453,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       bestCost = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
       const toB = attempt === 0 ? medPrefB : !medPrefB;
-      const tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB - shift, profile.year), oasA, spouseA, 0, kidsA, fedCreditA, provCreditA, profile.provDedA || 0, toB ? 0 : med, highA ? kids18 : 0, profile.amtCarryA, profile.gainHalfA, shift, profile.amtCarryQA);
+      const tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB - shift, profile.year), oasA, spouseA, 0, kidsA, fedCreditA + movedFedB, provCreditA + movedProvB, profile.provDedA || 0, toB ? 0 : med, highA ? kids18 : 0, profile.amtCarryA, profile.gainHalfA, shift, profile.amtCarryQA, movedProvB > 0 && ageB >= 65);
       const qA = PROV_TAX.last,
         fedA = PROV_TAX.fed,
         preA = PROV_TAX.pre,
@@ -398,7 +462,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         addQA = AMT_OUT.addQ,
         usedQA = AMT_OUT.usedQ;
       if (oasA > 0) OAS_RECOVERY.a = OAS_RECOVERY.last;
-      const tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA + shift, profile.year), oasB, spouseB, 0, kidsB, fedCreditB, provCreditB, profile.provDedB || 0, toB ? med : 0, highA ? 0 : kids18, profile.amtCarryB, profile.gainHalfB, -shift, profile.amtCarryQB);
+      const tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA + shift, profile.year), oasB, spouseB, 0, kidsB, fedCreditB + movedFedA, provCreditB + movedProvA, profile.provDedB || 0, toB ? med : 0, highA ? 0 : kids18, profile.amtCarryB, profile.gainHalfB, -shift, profile.amtCarryQB, movedProvA > 0 && ageA >= 65);
       const qB = PROV_TAX.last,
         fedB = PROV_TAX.fed,
         preB = PROV_TAX.pre;
@@ -461,55 +525,66 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         kept = quebecKeeps(ctx, x, ageA, ageB),
         withMed = pay && pay.med > 0,
         prefB = withMed && medicalClaimToB(ctx, nA, nB, yearIndex);
-      const a1 = personTaxCA(ctx, nA, 0, yearIndex, 0, ageA, eligibleA - x, family, quebecPoolAmount(ctx, ageB, eligibleB + x - kept, yearIndex), oasA, nA >= nB ? Math.max(0, nB) : -1, 0, nA <= nB ? kids : 0, pay ? pay.fedA : 0, pay ? pay.provA : 0, pay ? pay.dedA : 0, withMed && !prefB ? pay.med : 0, pay && nA >= nB ? pay.rk : 0, 0, 0, kept),
-        fedA = PROV_TAX.fed,
-        preA = PROV_TAX.pre,
-        b1 = personTaxCA(ctx, nB, 0, yearIndex, 0, ageB, eligibleB + x, family, quebecPoolAmount(ctx, ageA, eligibleA - x + kept, yearIndex), oasB, nB > nA ? Math.max(0, nA) : -1, 0, nB < nA ? kids : 0, pay ? pay.fedB : 0, pay ? pay.provB : 0, pay ? pay.dedB : 0, withMed && prefB ? pay.med : 0, pay && nB > nA ? pay.rk : 0, 0, 0, -kept),
-        fedB = PROV_TAX.fed,
-        preB = PROV_TAX.pre,
-        t1 = a1 + b1;
+      const spA = nA >= nB ? Math.max(0, nB) : -1,
+        spB = nB > nA ? Math.max(0, nA) : -1,
+        kA = nA <= nB ? kids : 0,
+        kB = nB < nA ? kids : 0,
+        penA = eligibleA - x,
+        penB = eligibleB + x;
+      let fedA = pay ? pay.fedA : 0,
+        provA = pay ? pay.provA : 0,
+        fedB = pay ? pay.fedB : 0,
+        provB = pay ? pay.provB : 0;
+      unusedAmounts(ctx, Math.max(0, nA), ageA, penA, yearIndex, spA, fedA, provA, kA);
+      const fromAFed = UNUSED.fed,
+        fromAProv = UNUSED.prov;
+      unusedAmounts(ctx, Math.max(0, nB), ageB, penB, yearIndex, spB, fedB, provB, kB);
+      const agedA = fromAProv > 0 && ageA >= 65,
+        agedB = UNUSED.prov > 0 && ageB >= 65;
+      fedA += UNUSED.fed;
+      provA += UNUSED.prov;
+      fedB += fromAFed;
+      provB += fromAProv;
+      const priceA = (med) => personTaxCA(ctx, nA, 0, yearIndex, 0, ageA, penA, family, quebecPoolAmount(ctx, ageB, penB - kept, yearIndex), oasA, spA, 0, kA, fedA, provA, pay ? pay.dedA : 0, med, pay && nA >= nB ? pay.rk : 0, 0, 0, kept, 0, agedB),
+        priceB = (med) => personTaxCA(ctx, nB, 0, yearIndex, 0, ageB, penB, family, quebecPoolAmount(ctx, ageA, penA + kept, yearIndex), oasB, spB, 0, kB, fedB, provB, pay ? pay.dedB : 0, med, pay && nB > nA ? pay.rk : 0, 0, 0, -kept, 0, agedA);
+      const a1 = priceA(withMed && !prefB ? pay.med : 0),
+        leftFedA = PROV_TAX.fed,
+        leftA = PROV_TAX.pre,
+        t1 = a1 + priceB(withMed && prefB ? pay.med : 0),
+        leftFedB = PROV_TAX.fed,
+        leftB = PROV_TAX.pre;
       // a claimant with no tax left wastes the credit: price the other return too and keep the cheaper
-      if (!withMed || !(prefB ? (fedB === 0 && fedA > 0) || (preB === 0 && preA > 0) : (fedA === 0 && fedB > 0) || (preA === 0 && preB > 0))) return t1;
-      const t2 = (personTaxCA(ctx, nA, 0, yearIndex, 0, ageA, eligibleA - x, family, quebecPoolAmount(ctx, ageB, eligibleB + x - kept, yearIndex), oasA, nA >= nB ? Math.max(0, nB) : -1, 0, nA <= nB ? kids : 0, pay ? pay.fedA : 0, pay ? pay.provA : 0, pay ? pay.dedA : 0, withMed && !!prefB ? pay.med : 0, pay && nA >= nB ? pay.rk : 0, 0, 0, kept) + personTaxCA(ctx, nB, 0, yearIndex, 0, ageB, eligibleB + x, family, quebecPoolAmount(ctx, ageA, eligibleA - x + kept, yearIndex), oasB, nB > nA ? Math.max(0, nA) : -1, 0, nB < nA ? kids : 0, pay ? pay.fedB : 0, pay ? pay.provB : 0, pay ? pay.dedB : 0, withMed && !prefB ? pay.med : 0, pay && nB > nA ? pay.rk : 0, 0, 0, -kept));
+      if (!withMed || !(prefB ? (leftFedB === 0 && leftFedA > 0) || (leftB === 0 && leftA > 0) : (leftFedA === 0 && leftFedB > 0) || (leftA === 0 && leftB > 0))) return t1;
+      const t2 = priceA(prefB ? pay.med : 0) + priceB(prefB ? 0 : pay.med);
       return t2 < t1 ? t2 : t1;
     };
-    // The age-amount clawback makes combined tax non-convex for a 65+ filer
-    // (its slope drops back where the clawback ends), so a ternary search over
-    // the whole range can settle in the wrong dip. With a 65+ partner, scan a
-    // coarse grid first and run the ternary search inside the best cell. Where
-    // both partners are on the same marginal rate the tax is flat over a wide
+    // Combined tax is not convex in the transfer: the age-amount clawback, the low-income reductions and the amounts a spouse passes on
+    // each bend it back, so a ternary search over the whole range can settle in the wrong dip. Scan a coarse grid first and run the
+    // ternary search inside the best cell. Where both partners are on the same marginal rate the tax is flat over a wide
     // stretch, with a narrow dip where their incomes are equal that neither the
     // grid nor the search can see, so that transfer is also a candidate.
-    const search65 = ageA >= 65 || ageB >= 65,
-      loAll = lo,
-      hiAll = hi;
-    let iterations = 40;
-    if (search65) {
-      iterations = 20; // refining inside one grid cell
-      const cells = 48,
-        step = (hi - lo) / cells;
-      let bestI = 0,
-        bestTax = Infinity;
-      for (let i = 0; i <= cells; i++) {
-        const tax = combinedTax(lo + step * i);
-        if (tax < bestTax) {
-          bestTax = tax;
-          bestI = i;
-        }
+    const loAll = lo,
+      hiAll = hi,
+      cells = 96,
+      step = (hi - lo) / cells;
+    let bestI = 0,
+      bestTax = Infinity;
+    for (let i = 0; i <= cells; i++) {
+      const tax = combinedTax(lo + step * i);
+      if (tax < bestTax) {
+        bestTax = tax;
+        bestI = i;
       }
-      const cellLo = lo + step * Math.max(0, bestI - 1),
-        cellHi = lo + step * Math.min(cells, bestI + 1);
-      lo = cellLo;
-      hi = cellHi;
     }
-    for (let i = 0; i < iterations; i++) {
+    lo = loAll + step * Math.max(0, bestI - 1);
+    hi = loAll + step * Math.min(cells, bestI + 1);
+    for (let i = 0; i < 17; i++) {
       const m1 = lo + (hi - lo) / 3,
         m2 = hi - (hi - lo) / 3;
       if (combinedTax(m1) < combinedTax(m2)) hi = m2;
       else lo = m1;
     }
     const found = (lo + hi) / 2;
-    if (!search65) return found;
     const equal = Math.min(hiAll, Math.max(loAll, (otherA - otherB) / 2));
     return combinedTax(equal) < combinedTax(found) ? equal : found;
   }

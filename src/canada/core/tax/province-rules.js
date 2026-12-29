@@ -21,7 +21,8 @@ import { tableYearFor } from './year-tables.js';
   // step 19 of its second example, read 2026-12-26); indexed with the brackets.
   // Credits are subtracted from the tax at `creditRate`, floored at zero, never taken
   // off income as deductions. Quebec's mechanisms are the `pooled` and `payroll` fields and the federal abatement.
-  // PLACEHOLDER 9 (docs/canada-figures-to-check.md): every row's 2026 medical floor is the 2025 form's raised by the index rate. The
+  // `familyBenefit`: Manitoba's family tax benefit, a credit amount less 9% of net income (Schedule MB428-A 2025, read 2026-12-29).
+  // PLACEHOLDER 9 (docs/canada-figures-to-check.md): every row's 2026 medical floor, and New Brunswick's low-income reduction, is the 2025 form's raised by the index rate. The
   // `verified` entries describe the family, not that figure.
   // PROVINCE_RULES:begin
   export const PROVINCE_RULES = {
@@ -45,7 +46,8 @@ import { tableYearFor } from './year-tables.js';
       homeBuyer: null,
       medical: { threshold: 2940, familyIncome: false },
       careAtHome: { age: 70, rate: 0.25, maxExpenses: 6000, startIncome: 35000, reductionRate: 0.05 },
-      lowIncomeReduction: { kind: "perReturn", basic: 294, spouse: 0, dependant: 0, child: 544, age: 0, multiplier: 2, rate: 0, base: 0, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "perReturn", basic: 300, spouse: 0, dependant: 0, child: 554, age: 0, multiplier: 2, rate: 0, base: 0, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[50000, 0]], base: 0, bands: [[50000, 15]] },
       dividend: { eligible: 0.1 },
@@ -75,6 +77,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2748, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: { kind: "income", basic: 690, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[25000, 0]], base: 0, bands: [[25000, 6], [50000, 14]] },
       dividend: { eligible: 0.12 },
@@ -104,6 +107,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2942, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: null,
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[10000, 35], [25000, 135], [125000, 275], [250000, 400]], base: 525, bands: [] },
       dividend: { eligible: 0.0812 },
@@ -133,6 +137,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2735, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: null,
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [], base: 0, bands: [[0, 7]] },
       dividend: { eligible: 0.11 },
@@ -162,13 +167,14 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 1728, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: null,
+      familyBenefit: { amount: 2065, child: 2752, rate: 0.09 },
       healthContributions: null,
       probate: { steps: [], base: 0, bands: [] },
       dividend: { eligible: 0.08 },
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: false, bpaIndexed: false, ageAmountIndexed: false, pensionAmountIndexed: false, surtaxIndexed: false, pausedTo: null },
-      notes: 'The basic personal amount is $15,780 up to $200,000 of net income, reduced proportionally to nil at $400,000 (amount x (400,000 - income) / 200,000 between); it, the phase-down range and the brackets are frozen, not indexed (CRA T4127). The age amount is also unindexed for 2026 per TaxTips (factor 1.000, secondary). Medical and dividend families (read 2026-11-16): the 2025 MB428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5007-c/5007-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,728 for 2025, and Worksheet MB428 (5007-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. Manitoba does not index it: $1,728 for 2026.',
+      notes: 'The basic personal amount is $15,780 up to $200,000 of net income, reduced proportionally to nil at $400,000 (amount x (400,000 - income) / 200,000 between); it, the phase-down range and the brackets are frozen, not indexed (CRA T4127). The age amount is also unindexed for 2026 per TaxTips (factor 1.000, secondary). Medical and dividend families (read 2026-11-16): the 2025 MB428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5007-c/5007-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,728 for 2025, and Worksheet MB428 (5007-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. Manitoba does not index it: $1,728 for 2026. The family tax benefit (Schedule MB428-A, 2025) is a credit amount, not indexed: 2,065 for the person, a claimed spouse or eligible dependant, and age 65, and 2,752 for a child when no spouse is claimed, less 9% of net income.',
     },
     qc: {
       name: 'Quebec',
@@ -191,6 +197,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: null, familyIncome: true },
       careAtHome: null,
       lowIncomeReduction: null,
+      familyBenefit: null,
       healthContributions: { hsf: { t1: 18500, t2: 64355, rate: 0.01, cap1: 150, cap2: 1000 }, ramq: { max: 777.5, step: 5000, couple: { exempt: 33010, childOne: 4305, childMore: 8285, low: 0.0405, high: 0.0606 }, single: { exempt: 20360, childOne: 12650, childMore: 16955, low: 0.0807, high: 0.1211 } } },
       probate: { steps: [], base: 0, bands: [] },
       dividend: { eligible: 0.117 },
@@ -219,14 +226,15 @@ import { tableYearFor } from './year-tables.js';
       homeBuyer: null,
       medical: { threshold: 2854, familyIncome: false },
       careAtHome: null,
-      lowIncomeReduction: { kind: "family", basic: 802, spouse: 802, dependant: 802, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 21920, baseWithDependants: null, eligibility: { singleBelow: 48653, familyBelow: 75387 }, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "family", basic: 818, spouse: 818, dependant: 818, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 22358, baseWithDependants: null, eligibility: { singleBelow: 49626, familyBelow: 76895 }, ageTaxCredit: null },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[20000, 200]], base: 200, bands: [[20000, 5], [100000, 15]] },
       dividend: { eligible: 0.14 },
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false, pausedTo: null },
-      notes: ' Medical and dividend families (read 2026-11-16): the 2025 NB428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5004-c/5004-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,798 for 2025, and Worksheet NB428 (5004-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,798 x 1.020 = 2,854.',
+      notes: ' Medical and dividend families (read 2026-11-16): the 2025 NB428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5004-c/5004-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,798 for 2025, and Worksheet NB428 (5004-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,798 x 1.020 = 2,854. Low-income reduction for 2026: the 2025 form (802, 21,920, 48,653 and 75,387) x 1.020, the same index rate, until the 2026 form is out.',
     },
     ns: {
       name: 'Nova Scotia',
@@ -249,6 +257,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 1637, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: { kind: "family", basic: 300, spouse: 300, dependant: 300, child: 165, age: 0, multiplier: 1, rate: 0.05, base: 15000, baseWithDependants: null, eligibility: null, ageTaxCredit: { amount: 1000, incomeBelow: 24000, age: 65 } },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[10000, 85.6], [25000, 215.2], [50000, 358.15], [100000, 1002.65]], base: 1002.65, bands: [[100000, 16.95]] },
       dividend: { eligible: 0.0885 },
@@ -278,6 +287,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 1678, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: { kind: "family", basic: 350, spouse: 350, dependant: 350, child: 300, age: 250, multiplier: 1, rate: 0.05, base: 22650, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[10000, 50], [25000, 100], [50000, 200], [100000, 400]], base: 400, bands: [[100000, 4]] },
       dividend: { eligible: 0.105 },
@@ -307,6 +317,7 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2437, familyIncome: false },
       careAtHome: null,
       lowIncomeReduction: { kind: "family", basic: 997, spouse: 557, dependant: 557, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 23928, baseWithDependants: 40460, eligibility: null, ageTaxCredit: null },
+      familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[1000, 60]], base: 60, bands: [[1000, 6]] },
       dividend: { eligible: 0.063 },
@@ -387,7 +398,7 @@ import { tableYearFor } from './year-tables.js';
       age: { amount: 6318, threshold: 47035, rate: 0.15, supplement: 0 },
       spouse: { amount: 10988, threshold: 1099 },
       medical: { threshold: 2928, familyIncome: false },
-      lowIncomeReduction: { kind: "family", basic: 823, spouse: 823, dependant: 823, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 22490, baseWithDependants: null, eligibility: { singleBelow: 49923, familyBelow: 77357 }, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "family", basic: 839, spouse: 839, dependant: 839, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 22939, baseWithDependants: null, eligibility: { singleBelow: 50916, familyBelow: 78894 }, ageTaxCredit: null },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
       estimated: 'the medical expense floor and the low-income tax reduction',
       notes: 'Estimated, needs checking: the medical floor and the low-income reduction, the 2026 figures x 1.026 (the T4127 index rate); the 2027 form is not out.',

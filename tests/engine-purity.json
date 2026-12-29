@@ -73,6 +73,9 @@
       "PROV_TAX": "scratch",
       "RAMQ_CAP": "memo"
     },
+    "src/canada/core/tax/tax.js": {
+      "UNUSED": "scratch"
+    },
     "src/canada/core/tax/year-tables.js": {
       "CA_2026": "constant",
       "CA_2027": "constant"
