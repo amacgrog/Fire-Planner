@@ -1,9 +1,9 @@
 # Canada validation, step 6: no money lost, and the best answer found (2026-12-29, Canada V189)
 
-Step 6 of `2026-12-29-canada-validation-plan.md`, by an AI session. Nothing in the planner was changed. All of it is level C: the planner is compared with itself or with simple
+Step 6 of `2026-12-29-canada-validation-plan.md`, by an AI session. **The guardrails finding was corrected the same day in V190** (last part of its section); the rest describes V189. All of it is level C: the planner is compared with itself or with simple
 bookkeeping, so **an error in a tax rule does not show here** (steps 3 to 5 are for that).
 
-**Result: no money appears or disappears, and the spending room, retirement age and start-age answers are right in every plan tried. One thing should be corrected: with guardrails on, the plan search
+**Result: no money appears or disappears, and the spending room, retirement age and start-age answers are right in every plan tried. One thing was wrong: with guardrails on, the plan search
 can offer a plan that leaves a much smaller estate without saying so.**
 
 The made-up plans (`outside-check/canada/random-plans.mjs`) cover ten provinces, singles and couples, working, retired early, pension age and low income, and mix pensions, locked-in accounts, the
@@ -28,7 +28,7 @@ meltdown, guardrails, bond reserves, a death, long-term care, a home purchase wi
 In 54 of the 82 households without guardrails nothing better turned up. In 27 the estate could be larger, in 24 of them by less than 0.4%; the largest three were 4.0% ($8,258 of $208,599), 1.5% and 0.7%. In
 one the home could be drawn on a year later. The planner's documents already say that the search does not promise the best plan. The deeper search closed part of the gap in the twelve households tried with it.
 
-## To correct: guardrails and the plan search
+## Corrected in V190: guardrails and the plan search
 
 The search ranks by how long the money lasts, then how late the home is used, then **how much is spent**, and only then by the estate. Without guardrails the spending is the same in every plan. With them, a
 plan that leaves more savings early raises the spending, so the search buys spending with the estate, although its goal on the page is the most after-tax estate. The card then says only that the plan "keeps more of
@@ -41,13 +41,11 @@ your spending": it names the estate only when it rises.
 | Smaller estate, not said | 13 | estate $1,638,222 to $586,006 for $979,127 more spending over 25 years; $977,425 to $421,682 for $150,336 more over 35 years |
 | Less spending, not said | 6 | the money lasts to 89 instead of 86 by spending $258,832 less |
 
-The last example of the first row is the one that matters: $555,743 given up for $150,336. Two ways to correct it:
+The last example of the first row is the one that matters: $555,743 given up for $150,336. The CPP and OAS start-age card used the same ranking and the same kind of sentence.
 
-1. **Say it.** The card names every change: estate, total spending, how long it lasts, when the home is used. Small, and the search stays as it is.
-2. **Also rank as the US planner does** (`src/shared/core/analysis/spend-floor.js`): a plan that spends less over life than today's ranks below every plan that does not, and beyond that the estate decides.
-   This fits the goal's name. It changes the plans offered to households with guardrails. Recommended, together with 1.
-
-The CPP and OAS start-age card uses the same ranking and has the same kind of sentence ("keeps more of your spending or puts off drawing on your home"), so it needs the same correction.
+**V190:** both searches rank as the US planner does (`src/shared/core/analysis/spend-floor.js`): at the same ages of running out and of using the home, a plan that spends less over life than today's ranks below every
+plan that does not, and beyond that the estate decides. Both cards name every change, a smaller estate or less spending included. The same 33 households again: none is offered a smaller estate; those
+offered less spending have money that lasts longer or a home drawn on later, and the card says both.
 
 ## Limits
 

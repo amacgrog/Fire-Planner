@@ -40,7 +40,7 @@ const checks = {
     if (combos.length > 5000) return false;
     const said = S.measureInputs(contextFor, { ...i, ...r.best.ages });
     let best = said, ages = null;
-    for (const c of combos) { const m = S.measureInputs(contextFor, { ...i, ...c }); if (S.planBeats(m, best)) [best, ages] = [m, c]; }
+    for (const c of combos) { const m = S.measureInputs(contextFor, { ...i, ...c }); if (S.planBeats(m, best, r.now.spend)) [best, ages] = [m, c]; }
     add('runs', combos.length);
     if (ages) note.push({ s, tags, how: why(best, said), more: real(i, best, said), gainShown: Math.round(r.gain), said: r.best.ages, found: ages });
   },
@@ -53,10 +53,11 @@ const checks = {
     if (ages.length === 0) return false;
     const lines = ['none', 'zero', 'basic', 'age', 'b14', 'oas', 'b20', 'b26'], all = [];
     for (const order of i.smoothWithdrawals ? ['taxable'] : ['taxable', 'rrsp']) for (const line of lines) for (const melt of lines.filter((x) => x !== 'zero')) all.push({ order, line, melt });
+    const floor = out.now.spend; // (guardrails: no less spending than today)
     let best = out.best, found = null;
-    const M = (years) => S.measureInputs(contextFor, { ...i, drawPlan: { years } }), tryIt = (years, name) => { const m = M(years); add('runs'); if (S.planBeats(m, best)) [best, found] = [m, name]; return m; };
-    if (S.planBeats(out.now, out.best)) note.push({ s, tags, worseThanNow: true });
-    const whole = all.map((c) => ({ c, m: tryIt(Object.fromEntries(ages.map((a) => [a, c])), 'one choice') })).sort((x, y) => (S.planBeats(x.m, y.m) ? -1 : S.planBeats(y.m, x.m) ? 1 : 0)).slice(0, 8).map((x) => x.c);
+    const M = (years) => S.measureInputs(contextFor, { ...i, drawPlan: { years } }), tryIt = (years, name) => { const m = M(years); add('runs'); if (S.planBeats(m, best, floor)) [best, found] = [m, name]; return m; };
+    if (S.planBeats(out.now, out.best, floor)) note.push({ s, tags, worseThanNow: true });
+    const whole = all.map((c) => ({ c, m: tryIt(Object.fromEntries(ages.map((a) => [a, c])), 'one choice') })).sort((x, y) => (S.planBeats(x.m, y.m, floor) ? -1 : S.planBeats(y.m, x.m, floor) ? 1 : 0)).slice(0, 8).map((x) => x.c);
     for (const at of ages.slice(1).filter((_, k) => k % 3 === 0)) for (const x of whole) for (const y of whole) if (x !== y) tryIt(Object.fromEntries(ages.map((a) => [a, a < at ? x : y])), 'two choices');
     let seed = s * 7919 + 13;
     const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >> 8) % n; };
@@ -65,20 +66,20 @@ const checks = {
       const from = rnd(ages.length), len = 1 + rnd(8), c = all[rnd(all.length)], years = { ...cur };
       for (const a of ages.slice(from, from + len)) years[a] = rnd(2) ? c : { ...years[a], melt: c.melt };
       const m = M(years); add('runs');
-      if (S.planBeats(m, curM)) [cur, curM] = [years, m];
+      if (S.planBeats(m, curM, floor)) [cur, curM] = [years, m];
     }
-    if (S.planBeats(curM, best)) [best, found] = [curM, 'random changes'];
+    if (S.planBeats(curM, best, floor)) [best, found] = [curM, 'random changes'];
     const total = real(i, out.best, { value: 0 });
     note.push({ s, tags, winner: out.winner, gain: Math.round(out.gain), found, how: found && why(best, out.best), more: found ? real(i, best, out.best) : 0, estate: total });
   },
-  // Plans with guardrails: what the found plan gives up for what it gains, beside what the card says (it names the estate only when it rises).
+  // Plans with guardrails: what the found plan gives up for what it gains (before V190 13 of 33 left a smaller estate).
   guardrails(i, s, tags) {
     if (!i.guardrailsEnabled) return false;
     const r = drainSteps(S.searchPlanSteps(i, contextFor)), estate = Math.round(r.gain), spend = Math.round(r.best.spend - r.now.spend);
-    if (!S.planBeats(r.best, r.now)) return;
+    if (!S.planBeats(r.best, r.now, r.now.spend)) return;
     add('a plan offered');
-    if (estate < -1) add('smaller estate, not said');
-    if (spend < -1) add('less spending, not said');
+    if (estate < -1) add('smaller estate');
+    if (spend < -1) add('less spending');
     if (estate < -1 || spend < -1) note.push({ s, estateNow: real(i, r.now, { value: 0 }), estate, spendNow: Math.round(r.now.spend), spend, years: r.now.sim.rows.length, runsOut: [r.now.depletedAge, r.best.depletedAge], home: [r.now.homeDrawAge, r.best.homeDrawAge] });
   },
 };
