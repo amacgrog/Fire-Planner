@@ -36,9 +36,13 @@
     qcAmtExemption: 183680,
     // The federal LIF maximum's bond yield (OSFI, "Life Income Funds ...", the 2026 table).
     lifRate: 0.0349,
+    // A Quebec LIF's yearly maximum under 55, a share of the balance (Retraite Quebec, 2026 key data, read 2026-12-29).
+    qcLifRate: 0.0625,
     // The Quebec Pension Plan's monthly maxima (Retraite Quebec, "Key data", read 2026-12-26): the retirement pension at 65, its base part, and
-    // the surviving spouse's pension under 45 without and with children, from 45 to 64, and from 65.
-    qpp: { retirement: 1507.65, baseMax: 1441.25, survivorYoung: 719.5, survivorParent: 1129.95, survivor45: 1173.58, survivor65: 881.48 },
+    // the surviving spouse's pension under 45 without and with children, from 45 to 64, and from 65. `fixedYoung`, `fixedParent`, `fixed45`: its
+    // fixed part under 65, 2022's 134.37, 487.12 and 524.61 (Retraite Quebec, actuarial valuation of 2021, appendix I) raised each January by the
+    // plan's 6.5, 4.4, 2.6 and 2.0% (2027: 2.7%), to the cent each time; the same steps give the orphan's pension printed for 2027 from 2022's.
+    qpp: { retirement: 1507.65, baseMax: 1441.25, survivorYoung: 719.5, survivorParent: 1129.95, survivor45: 1173.58, survivor65: 881.48, fixedYoung: 156.35, fixedParent: 566.8, fixed45: 610.43 },
     // The CPP survivor's pension, a month (s. 58; income/cpp-oas.js). `flat`: the flat rate under 65 (ESDC "Maximum Benefit Amounts", January
     // to March 2026). `baseMax`: the largest base pension, 25% of a twelfth of the average earnings ceiling of 2022 to 2026.
     cpp: { flat: 238.17, baseMax: 1441.25 },
@@ -72,7 +76,8 @@
     eiWeekly: 749, // 55% of 70,800 / 52
     qcAmtExemption: 189465, // Finance Quebec, AUTEN_IncomeTax2027.pdf
     lifRate: 0.0392, // OSFI, the 2027 table
-    qpp: { retirement: 1578.42, baseMax: 1490.42, survivorYoung: 759.33, survivorParent: 1180.86, survivor45: 1225.67, survivor65: 931.8 }, // Retraite Quebec
+    qcLifRate: 0.0675, // Retraite Quebec, 2027 key data
+    qpp: { retirement: 1578.42, baseMax: 1490.42, survivorYoung: 759.33, survivorParent: 1180.86, survivor45: 1225.67, survivor65: 931.8, fixedYoung: 160.57, fixedParent: 582.1, fixed45: 626.91 }, // Retraite Quebec
     // ESTIMATED, not published on 2026-12-26 (ESDC, in January): 238.17 x 1.027, the CPP's increase of January 2027, and 25% x 71,540 / 12, the
     // average earnings ceiling of 2023 to 2027 (the same number Retraite Quebec prints for the QPP).
     cpp: { flat: 244.6, baseMax: 1490.42 },

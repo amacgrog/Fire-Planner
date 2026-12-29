@@ -23,12 +23,12 @@ Kept at the owner's request (2026-12-29), to be looked up later in a browser. Ad
 | Nova Scotia, pension regulation: https://beta.novascotia.ca/programs-and-services/pension-regulation | site not allowed; the regulations on novascotia.ca are cut off before the LIF part | Schedule 5, the LIF factors: is it Manitoba's table (0.072 at 65, 0.091 at 75)? |
 | Revenu Québec: the minimum tax form, and Schedule K for 2027 | refused | What Quebec's minimum tax adds back; the 2027 drug premium table |
 | ramq.gouv.qc.ca and www.quebec.ca, drug insurance premium | site not allowed | The yearly rate notice (the same question as line 447) |
-| BC Financial Services Authority | refused | BC's rules for a LIF (now from search results) |
-| FCNB, New Brunswick | web pages refused; one PDF opened | One-time unlocking and small balances of locked-in accounts |
+| BC Financial Services Authority | refused | BC's rules for a LIF (now from search results), and its yearly maximum at 65 and 75 (the planner: 7.3799% and 9.7135%) |
+| FCNB, New Brunswick | web pages refused; one PDF opened | One-time unlocking and small balances of locked-in accounts; the LIF maximum at 65 and 75, by the age reached in the year |
 | data.ontario.ca | site not allowed | Ontario GAINS, up to $92 a month, which the planner does not have |
 | parl.ca | site not allowed | Is Bill C-43 (Budget 2026) law? |
 
-Not found, rather than blocked: an official page on LIFs in Prince Edward Island; the rates of three provincial benefits (rows 14, 15 and 20 of `../canada-figures-to-check.md`).
+Not found, rather than blocked: an official worked example of a QPP survivor's pension combined with one's own; an official page on LIFs in Prince Edward Island; the rates of three provincial benefits (rows 14, 15 and 20 of `../canada-figures-to-check.md`).
 
 Not published yet: the 2026 forms 428 (minimum tax rates of BC and Newfoundland, medical floors, low-income reductions).
 

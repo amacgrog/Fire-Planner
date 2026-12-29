@@ -23,7 +23,7 @@ import { shareAfter } from './partner-accounts.js';
     federal: { max: 'bond', late: 0, earned: false, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.5]], grown: false },
     // O. Reg. 909, Schedule 1.1
     on: { max: 'six', late: 0, earned: true, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.4]], grown: false },
-    // Retraite Quebec, "Characteristics of a LIF": no maximum from 55; before it 6.75% (the temporary income is not modeled)
+    // Retraite Quebec, "Characteristics of a LIF": no maximum from 55; before it the year's rate (`qcLifRate` in year-tables.js; the temporary income is not modeled)
     qc: { max: 'quebec', late: 0, earned: false, free: 55, unlock: null, threeMax: false, small: [[65, 0.4]], grown: false },
     // BC Financial Services Authority, read 2026-12-26
     bc: { max: 'six', late: 0, earned: true, free: Infinity, unlock: null, threeMax: false, small: [[0, 0.2], [65, 0.4]], grown: false },
@@ -62,9 +62,10 @@ import { shareAfter } from './partner-accounts.js';
     return t;
   }
   // The most a LIF of `law` may pay in the year as a share of its balance, before last year's return is compared.
-  export function lawMaxShare(law, age, rate) {
+  // `rate`: the federal table's yield, `qcRate` Quebec's share under 55.
+  export function lawMaxShare(law, age, rate, qcRate) {
     if (age >= law.free) return 1;
-    if (law.max === 'quebec') return 0.0675;
+    if (law.max === 'quebec') return qcRate;
     if (law.max === 'factors') return factorShare(age);
     const at = age + law.late;
     return at >= 89 ? 1 : (law.max === 'bond' ? bondMax(rate) : SIX_MAX)[at];
@@ -96,11 +97,11 @@ import { shareAfter } from './partner-accounts.js';
     return a === Infinity && b === Infinity ? null : b < a ? 'B' : 'A';
   }
   export const lockedHeld = (run) => (run === null ? 0 : run.a + run.b);
-  function openYear(run, slot, balance, age, start, pct, done, ympe, lifRate, rrifMin) {
+  function openYear(run, slot, balance, age, start, pct, done, ympe, lifRate, qcLifRate, rrifMin) {
     const law = slot === 'a' ? run.lawA : run.lawB,
       earned = law.earned ? (slot === 'a' ? run.earnedA : run.earnedB) : 0,
       openKey = slot === 'a' ? 'openA' : 'openB',
-      share = lawMaxShare(law, age, lifRate),
+      share = lawMaxShare(law, age, lifRate, qcLifRate),
       canUnlock = law.unlock !== null && age >= law.unlock[0],
       open = run[openKey] || age >= Math.min(start, LIF_LAST_START);
     run[openKey] = open;
@@ -121,8 +122,8 @@ import { shareAfter } from './partner-accounts.js';
   }
   // The top of a year: a death passes the balance to the survivor (their own start age and one-time share apply), an opened LIF frees the
   // share the owner chose (or a small balance whole) to their RRSP, and the year's minimum and maximum are set on what is left.
-  // `ympe`: the year's maximum pensionable earnings, `lifRate` the federal table's yield.
-  export function lockedYearTop(run, inputs, { age, ageB, ympe, lifRate, isSurvivorPeriod, deceasedIsA, rrifMinPct }) {
+  // `ympe`: the year's maximum pensionable earnings, `lifRate` the federal table's yield, `qcLifRate` Quebec's share under 55.
+  export function lockedYearTop(run, inputs, { age, ageB, ympe, lifRate, qcLifRate, isSurvivorPeriod, deceasedIsA, rrifMinPct }) {
     if (isSurvivorPeriod) {
       // A LIF that was paying goes on paying the survivor, whatever their own start age.
       // An account keeps its own law (two of them become one: the survivor's).
@@ -142,8 +143,8 @@ import { shareAfter } from './partner-accounts.js';
     }
     run.charged = run.short = run.taken = run.lifA = run.lifB = 0;
     run.freedA = run.freedB = run.minA = run.minB = run.roomA = run.roomB = 0;
-    if (run.a > 0) run.unlockedA = openYear(run, 'a', run.a, Math.floor(age), inputs.lockedStartAgeA, inputs.lockedUnlockPctA, run.unlockedA, ympe, lifRate, rrifMinPct(Math.floor(age)));
-    if (run.b > 0) run.unlockedB = openYear(run, 'b', run.b, Math.floor(ageB), inputs.lockedStartAgeB, inputs.lockedUnlockPctB, run.unlockedB, ympe, lifRate, rrifMinPct(Math.floor(ageB)));
+    if (run.a > 0) run.unlockedA = openYear(run, 'a', run.a, Math.floor(age), inputs.lockedStartAgeA, inputs.lockedUnlockPctA, run.unlockedA, ympe, lifRate, qcLifRate, rrifMinPct(Math.floor(age)));
+    if (run.b > 0) run.unlockedB = openYear(run, 'b', run.b, Math.floor(ageB), inputs.lockedStartAgeB, inputs.lockedUnlockPctB, run.unlockedB, ympe, lifRate, qcLifRate, rrifMinPct(Math.floor(ageB)));
   }
   // The year's growth (next year's room under some laws, once the LIF is open), then the minimums leave; what a losing year left caps the rest of the year's room.
   export function growLocked(run, stockReturn) {

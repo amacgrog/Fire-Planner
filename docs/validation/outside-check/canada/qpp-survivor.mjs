@@ -18,7 +18,7 @@ export function law(y, age, late, own, start, lowerCap = true) {
 const $ = (x) => Math.round(x).toLocaleString('en-US').padStart(7);
 for (const y of [2026, 2027]) {
   const q = Y.figuresFor(y).qpp;
-  console.log(`\n${y}: fixed part from 45, a month: law ${fixed(y).toFixed(2)}, planner ${(q.survivor45 - 0.375 * q.baseMax - 0.5 * (q.retirement - q.baseMax)).toFixed(2)}`);
+  console.log(`\n${y}: fixed part from 45, a month: law ${fixed(y).toFixed(2)}, planner ${q.fixed45.toFixed(2)}`);
   console.log('age  start  deceased    own |  planner      law   planner less law, a year');
   for (const [age, start] of [[62, 60], [70, 60], [70, 65], [72, 70]])
     for (const [late, own] of [[500, 500], [1000, 500], [500, 1000], [1000, 1000], [1400, 700], [q.retirement, 900]]) {

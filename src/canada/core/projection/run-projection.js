@@ -370,7 +370,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         pensionCash = stub ? pension * share : pension;
       // A LIF's year: the freed share joins its owner's RRSP, then the minimum and the maximum are set.
       if (locked !== null) {
-        lockedYearTop(locked, inputs, { age, ageB, ympe: figures(ctx).ympe * factor, lifRate: figures(ctx).lifRate, isSurvivorPeriod, deceasedIsA, rrifMinPct });
+        lockedYearTop(locked, inputs, { age, ageB, ympe: figures(ctx).ympe * factor, lifRate: figures(ctx).lifRate, qcLifRate: figures(ctx).qcLifRate, isSurvivorPeriod, deceasedIsA, rrifMinPct });
         const freed = locked.freedA + locked.freedB;
         if (freed > 0) {
           if (!singlePerson && !isSurvivorPeriod) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional, locked.freedA, locked.freedB);

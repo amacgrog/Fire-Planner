@@ -7,7 +7,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(91);
+  expect(c.total).toBe(95);
 });
 const near = (a, b, label = '', tol = 0.005) => c.expect(Math.abs(a - b) <= tol, `${label}: ${a} is not ${b}`).toBe(true);
 async function setup(patch = {}, year = 2026) {
@@ -103,15 +103,18 @@ it("the QPP survivor's pension: Retraite Quebec's maxima by age", async () => {
   near(a(45, 1507.65), 1173.58, '45 to 64');
   near(a(64, 1507.65), 1173.58, '64');
   near(a(65, 1507.65), 881.48, 'from 65');
-  // Half a pension, all of it base: a flat 599.91 (1,173.58 - 540.46875 - 33.20) and 37.5% of 720.
-  near(a(50, 720), 869.91125, 'a smaller pension');
+  // Half a pension, all of it base: the fixed part of 610.43 (524.61 in 2022, raised) and 37.5% of 720.
+  near(a(50, 720), 880.43, 'a smaller pension');
+  near(a(44, 720), 426.35, 'a smaller pension, under 45'); // 156.35 + 270
   const kids = await at(2026, true);
   near(kids(44, 1507.65), 1129.95, 'under 45 with a child');
+  near(kids(44, 720), 836.8, 'a smaller pension, under 45 with a child'); // 566.80 + 270
   near(kids(45, 1507.65), 1173.58, 'a child changes nothing from 45');
   const b = await at(2027, false);
   near(b(44, 1578.42), 759.33, '2027');
   near(b(50, 1578.42), 1225.67, '2027');
   near(b(70, 1578.42), 931.8, '2027');
+  near(b(50, 720), 896.91, '2027, a smaller pension'); // 626.91 + 270
 });
 
 it('QPP contributions stop after the year of the 72nd birthday, CPP at 70', async () => {
@@ -153,7 +156,7 @@ it("Alberta's supplemental credit for 2027: 2% of the credit amounts over 62,424
 it("each pension law's yearly maximum", async () => {
   const w = await world();
   const { LIF_LAWS: L, lawMaxShare, smallBalance } = await w.load('canada/core/accounts/locked-in.js');
-  const pct = (code, age, rate = 0.0392) => +(100 * lawMaxShare(L[code], age, rate)).toFixed(4);
+  const pct = (code, age, rate = 0.0392, qcRate = 0.0675) => +(100 * lawMaxShare(L[code], age, rate, qcRate)).toFixed(4);
   // OSFI's 2027 table; the 6% table Newfoundland and Labrador prints; Manitoba's factors.
   c.expect([55, 60, 65, 70, 75, 80, 85].map((a) => pct('federal', a))).toStrictEqual([5.4205, 5.7465, 6.2494, 7.0785, 8.6065, 11.8168, 21.5668]);
   for (const code of ['on', 'ab', 'bc', 'nl']) c.expect([55, 60, 65, 70, 75, 80, 85].map((a) => pct(code, a))).toStrictEqual([6.507, 6.8537, 7.3799, 8.225, 9.7135, 12.8177, 22.3959]);
@@ -199,6 +202,8 @@ it('the law picked decides what the LIF pays and unlocks', async () => {
   near((await first('nb', half)).unlocked, 83297.7, 'New Brunswick', 0.5);
   // Alberta from 50, Ontario from the year of the 55th birthday.
   const young = { ageA: 50, retireAgeA: 50, lockedStartAgeA: 50, ...half };
+  // Quebec under 55: 6.25% of 400,000 in 2026.
+  near((await first('qc', { ...young, spending: 60000 })).lifPaid, 25000, 'Quebec under 55');
   c.expect([(await first('ab', young)).unlocked, (await first('on', young)).unlocked]).toStrictEqual([200000, undefined]);
 });
 

@@ -113,12 +113,14 @@ const CANADA = [
     ['QPP pension at 65, the most a month', ['qpp.retirement'], (y) => usd(y.qpp.retirement), ['rq27', 'Québec Pension Plan, retirement pension'], ['rq26', 'Québec Pension Plan, retirement pension']],
     ['Its base part', ['qpp.baseMax'], (y) => usd(y.qpp.baseMax), ['rq27', 'Québec Pension Plan, retirement pension'], ['rq26', 'Québec Pension Plan, retirement pension']],
     ['QPP survivor’s pension, the most a month', ['qpp.survivorYoung', 'qpp.survivorParent', 'qpp.survivor45', 'qpp.survivor65'], (y) => `under 45 ${usd(y.qpp.survivorYoung)} without and ${usd(y.qpp.survivorParent)} with children; 45 to 64 ${usd(y.qpp.survivor45)}; from 65 ${usd(y.qpp.survivor65)}`, ['rq27', 'Québec Pension Plan, surviving spouse’s pension'], ['rq26', 'Québec Pension Plan, surviving spouse’s pension']],
+    ['Its fixed part under 65', ['qpp.fixedYoung', 'qpp.fixedParent', 'qpp.fixed45'], (y) => `under 45 ${usd(y.qpp.fixedYoung)} without and ${usd(y.qpp.fixedParent)} with children; from 45 ${usd(y.qpp.fixed45)}`, ['rq27', 'the parts of 2022 in Retraite Québec’s actuarial valuation of 2021 (appendix I), raised by the plan’s yearly increases', 'worked'], ['rq26', 'the same, to 2026', 'worked']],
   ]],
   ['Savings plans', [
     ['RRSP, the most new room in a year', ['rrsp'], (y) => usd(y.rrsp), ['craLimits', 'the table of limits, row 2027'], ['craLimits', 'the table of limits, row 2026']],
     ['TFSA, new room in a year', ['tfsa'], (y) => usd(y.tfsa), ['craLimits', 'the table of limits, row 2027'], ['craLimits', 'the table of limits, row 2026']],
     ['FHSA, in a year', ['fhsa'], (y) => usd(y.fhsa), ['craLimits', 'fixed by law, not raised with prices; no change was found', 'worked'], ['craLimits', 'fixed by law, not raised with prices', 'worked']],
     ['Bond yield behind the federal LIF maximum', ['lifRate'], (y) => `${+(y.lifRate * 100).toFixed(2)}%`, ['osfi', 'the 2027 table; the planner gives the same share at every age in it'], ['osfi', 'the 2026 table']],
+    ['Quebec LIF under 55, the most in a year', ['qcLifRate'], (y) => `${+(y.qcLifRate * 100).toFixed(2)}% of the balance`, ['rq27', 'the prescribed rate for LIFs'], ['rq26', 'the prescribed rate for LIFs']],
   ]],
   ['Quebec', [
     ['Workers’ deduction, the most', ['qcWorkersDeduction'], (y) => usd(y.qcWorkersDeduction), ['qc27', 'Table 3, page 13'], ['qc26', 'Table 3, page 13']],

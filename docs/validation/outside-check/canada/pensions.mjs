@@ -38,5 +38,5 @@ section('LIF minimum before 71', () => { for (const a of [55, 65, 70]) near('min
 for (const y of [2026, 2027]) section(`Federal LIF maximum ${y}, OSFI`, () => { for (const [a, p] of Object.entries(T['osfi' + y])) near('LIF ' + a, 100 * K.lawMaxShare(K.LIF_LAWS.federal, +a, Y.figuresFor(y).lifRate), p, 0.000051); });
 section('Newfoundland and Labrador LIF maximum 2027', () => { for (const [a, p] of Object.entries(T.nl2027)) near('NL ' + a, K.lawMaxShare(K.LIF_LAWS.nl, +a, 0.0392), p, 0.000000051); });
 section('Manitoba LIF factors under 65, and Nova Scotia (the same table) at every age', () => { for (const [a, p] of Object.entries(T.mb6)) { if (+a < 65) near('MB ' + a, K.lawMaxShare(K.LIF_LAWS.mb, +a, 0.0392), p, 1e-12); near('NS ' + a, K.lawMaxShare(K.LIF_LAWS.ns, +a, 0.0392), p, 1e-12); } });
-section('Quebec LIF under 55, by year', () => { for (const [y, p] of T.qcUnder55) near('QC ' + y, K.lawMaxShare(K.LIF_LAWS.qc, 50, Y.figuresFor(y).lifRate), p, 1e-12); });
+section('Quebec LIF under 55, by year', () => { for (const [y, p] of T.qcUnder55) near('QC ' + y, K.lawMaxShare(K.LIF_LAWS.qc, 50, Y.figuresFor(y).lifRate, Y.figuresFor(y).qcLifRate), p, 1e-12); });
 console.log(`${n} compared, ${bad} differ`);

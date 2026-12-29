@@ -163,7 +163,7 @@ function figuresCa(e, year) {
 function lifLaws(e, year) {
   const Y = e.figuresFor(year), L = e.locked;
   const NAME = { federal: 'Federal', on: 'Ontario', qc: 'Quebec', bc: 'British Columbia', ab: 'Alberta', sk: 'Saskatchewan', mb: 'Manitoba', ns: 'Nova Scotia', nb: 'New Brunswick', nl: 'Newfoundland and Labrador' };
-  const most = (law, age) => (age >= law.free ? 'no limit' : pct(L.lawMaxShare(law, age, Y.lifRate), 1));
+  const most = (law, age) => (age >= law.free ? 'no limit' : pct(L.lawMaxShare(law, age, Y.lifRate, Y.qcLifRate), 1));
   const from = (age) => (age <= 0 ? 'at any age' : `from ${age === 54 ? 55 : age}`);
   return {
     caption: `What each pension law allows, ${year}`, head: ['Law', 'Most at 60', 'Most at 70', 'Or last year’s return', 'Unlocked once', 'Small balance'],
