@@ -39,3 +39,6 @@ Tax-Calculator has no published 2027 amounts, so `taxcalc_year.py` puts them in.
 `mk.mjs`'s `hh.json`); `aca.mjs` with `acape.py`; `contrib.mjs`; `cons.mjs <first seed> <count>` and `hist.mjs <first> <count>` (money conservation);
 `recomp.mjs`, `recomp2.mjs`, `recomp3.mjs` (formulas); `bk.mjs` with `bk.py` (bucket strategy, Monte Carlo); `room.mjs <from> <to>`, `opt.mjs <from> <to>`.
 They are dense and were written to be run, not read. Split the seeds over several runs to use more than one processor.
+
+`canada/` holds the Canadian checks, described in the `2026-12-29-canada-*.md` reports. From any folder, in seconds: `node --conditions=canada R/canada/pensions.mjs` (start ages, the CPP survivor's
+pension, the RRIF and LIF tables against `pensions-printed.json`; it reports one known difference, Quebec's 2026 rate), `qpp-survivor.mjs` (the size of the QPP survivor gap) and `rrif-lif-plans.mjs` (forced payments inside whole plans).
