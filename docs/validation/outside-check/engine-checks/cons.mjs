@@ -1,6 +1,6 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 import {household} from './gen.mjs';import fs from 'node:fs';
-ensureUsConditions();const E=await loadEngine();
+ensureUsConditions();const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 const {runProjection}=await E.src('us/core/projection/run-projection.js'),{standardYearSource}=await E.src('shared/core/projection/year-sources.js'),{STANDARD_MODE}=await E.src('us/core/projection/year-modes.js');
 const N0=+(process.argv[2]||0),N=+(process.argv[3]||1500);let bad=[],years=0,skipped=0,maxr=0,feat={},errs=0,hb=[],lb=[];
 for(let s=N0;s<N0+N;s++){let h=household(s),i;try{i=E.inputsOf(h);let ctx=E.ctxOf(i);if(i.cliffGuardEnabled){const p=E.autoPlan(i,{search:false}).plan;ctx=E.ctxOf(i,{plan:p,planMode:p?'apply':'off'})}
@@ -11,7 +11,7 @@ for(let s=N0;s<N0+N;s++){let h=household(s),i;try{i=E.inputsOf(h);let ctx=E.ctxO
   let stock,bond,cash;const single=i.singlePerson;
   // inherited rows open?
   const f=Math.pow(inf,y);let inhOpen=0,inhStart=0;
-  for(const o of i.oneTimeIncome)if(o.kind.startsWith('inherited')){const ry=Math.round(o.age)-i.ageA;if(ry===y)inhOpen+=o.amount*(o.flat?1:f);if(ry<0&&!(ry+10<0&&2026+ry>=2020))inhStart+=o.amount}
+  for(const o of i.oneTimeIncome)if(o.kind.startsWith('inherited')){const ry=Math.round(o.age)-i.ageA;if(ry===y)inhOpen+=o.amount*(o.flat?1:f);if(ry<0&&!(ry+10<0&&+(process.env.TAX_YEAR||2026)+ry>=2020))inhStart+=o.amount}
   if(y===0){const all=i.taxable+i.tradIraA+i.trad401kA+i.rothIraA+i.roth401kA+(single?0:i.tradIraB+i.trad401kB+i.rothIraB+i.roth401kB);
    const unknown=(i.bondYears>0||i.bridgeBondYears>0)&&(i.bondStart==='held'||sim.retirementYear<1||i.bondNowTradPct+i.bondNowRothPct+i.bondNowTaxablePct>0);
    if(unknown&&(rs!==rb||rb!==rc)){skipped++;prev=r;seC=trace[y].seSettle||0;home=home*(1+g(i.homeGrowth))-r.homeWithdrawn;return}

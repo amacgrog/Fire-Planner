@@ -1,6 +1,6 @@
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
-export const E=await loadEngine();
+export const E=await loadEngine({ taxYear: +(process.env.TAX_YEAR || 2026) });
 export const store=await E.src('shared/core/store.js');
 export const plan=await E.src('us/core/cliff-plan/planning.js');
 export const cps=(await E.src('us/core/cliff-plan-store.js')).cliffPlanStore;

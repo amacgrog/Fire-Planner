@@ -1,9 +1,13 @@
-"""Independent whole-projection replica. Written from the Methodology card text + IRS 2026 figures; no planner code used."""
+"""Independent whole-projection replica. Written from the Methodology card text + IRS figures of the year; no planner code used."""
 import json,csv
+import os;Y0=int(os.environ.get('TAX_YEAR','2026'))
 o=json.load(open('proj.json'))
 BR={'mfj':[(0,.10),(24800,.12),(100800,.22),(211400,.24),(403550,.32),(512450,.35),(768700,.37)],'single':[(0,.10),(12400,.12),(50400,.22),(105700,.24),(201775,.32),(256225,.35),(640600,.37)]}
 STD={'mfj':32200,'single':16100};EX={'mfj':1650,'single':2050};G={'mfj':(98900,613700),'single':(49450,545500)}
 SSB={'mfj':(32000,44000),'single':(25000,34000)};NI={'mfj':250000,'single':200000}
+if Y0==2027: # Rev. Proc. 2026-35, read 2026-12-29
+    BR={'mfj':[(0,.10),(25600,.12),(104050,.22),(218250,.24),(416650,.32),(529100,.35),(793650,.37)],'single':[(0,.10),(12800,.12),(52025,.22),(109125,.24),(208325,.32),(264550,.35),(661375,.37)]}
+    STD={'mfj':33200,'single':16600};EX={'mfj':1700,'single':2100};G={'mfj':(102100,633600),'single':(51050,563200)}
 ULT=dict(zip(range(72,101),[27.4,26.5,25.5,24.6,23.7,22.9,22.0,21.1,20.2,19.4,18.5,17.7,16.8,16.0,15.2,14.4,13.7,12.9,12.2,11.5,10.8,10.1,9.5,8.9,8.4,7.8,7.3,6.8,6.4]))
 def tax(f,yr,ix,n65,ss,ordy,qd,gain):
     oth=ordy+qd+gain;a,b=SSB[f];p=oth+ss/2
@@ -27,7 +31,7 @@ def run(c):
         ix=(1+inf)**y;ages=[a+y for a in A];sp=p['spending']*ix
         ss=sum(m*12*ix for (m,s),a in zip(SM,ages) if a>=s)
         # RMD: 73 if born 1951-59, 75 if born 1960+
-        rm=[b/ULT[a] if a>=(75 if 2026-A0>=1960 else 73) else 0 for b,a,A0 in zip(own,ages,A)];rmd=sum(rm)
+        rm=[b/ULT[a] if a>=(75 if Y0-A0>=1960 else 73) else 0 for b,a,A0 in zip(own,ages,A)];rmd=sum(rm)
         qd=X*.015*.9;od=X*.015*.1;intr=C*cr;ordy_inv[0]=od+intr
         cap=p['cashReserve']*ix
         n65=sum(a>=65 for a in ages)
@@ -39,7 +43,7 @@ def run(c):
         lo,hi=0,sp*3+1e5
         for _ in range(80):
             t_=(lo+hi)/2;need=max(0,sp+t_-ss-rmd);wx,wt,wr,sh=solve(need)
-            t2=tax(f,2026+y,ix,n65,ss,rmd+wt+od+intr,qd,gp(wx))
+            t2=tax(f,Y0+y,ix,n65,ss,rmd+wt+od+intr,qd,gp(wx))
             if t2>t_: lo=t_
             else: hi=t_
         T=hi;need=sp+T-ss-rmd;wx,wt,wr,sh=solve(max(0,need));sur=max(0,-need)

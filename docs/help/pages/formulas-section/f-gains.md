@@ -15,7 +15,7 @@ gain = amount sold × part that is gain
 ::: example id="gain-share" /
 :::
 
-::: formula id="gains-tax" title="Tax on long-term gains and qualified dividends" source="rp-2026-35 irc-1" row="Federal income tax, 2026"
+::: formula id="gains-tax" title="Tax on long-term gains and qualified dividends" source="rp-2026-35 irc-1" row="Federal income tax, 2026 and 2027"
 ```
 room at 0%  = top of the 0% band − ordinary taxable income
 room at 15% = top of the 15% band − the larger of ordinary taxable income and the top of the 0% band

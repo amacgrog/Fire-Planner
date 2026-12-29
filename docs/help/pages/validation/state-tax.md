@@ -51,7 +51,7 @@ In the places below, the planner's state tax can be off by more than $100 a year
 
 **Maine was corrected on December 28, 2026.** The planner now shrinks Maine's deductions as income rises, and it no longer takes Roth conversions off your Maine income. Before, it could be thousands of dollars a year too low. If you saved a plan for Maine earlier, look at it again: its taxes can be higher now, and Roth conversions may help less. The incomes where the deductions start to shrink are partly the planner's own estimates: for 2026 the one for the pension deduction, and for 2027 all three and the largest pension deduction. The planner can't tell a military pension from another one: Maine doesn't tax military pensions at all, so with one your real tax can be lower.
 
-The comparison used the tax rules of 2026. An AI session then read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. Apart from Maine, the planner has not been corrected for these gaps yet.
+The figures on this page are for the tax rules of 2026. With those of 2027 the result was about the same (67%, 84% and 97%), but the causes of the gaps weren't worked out again state by state. For California, Illinois, Louisiana, Nebraska, Ohio, South Carolina and Washington DC some or all of the 2027 amounts aren't published, so there both sides then used 2026's. For the 2026 comparison, an AI session also read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. Apart from Maine, the planner has not been corrected for these gaps yet.
 
 ## What is left out, and why
 

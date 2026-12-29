@@ -6,7 +6,7 @@ const {planFingerprintJson}=await E.src('us/core/cliff-plan/plan-fingerprint.js'
 const {fnv1a32}=await E.src('shared/core/format/hash.js');
 const [N0,N1]=process.argv.slice(2).map(Number),out=[],t0=Date.now();
 for(let k=N0;k<N1;k++){let {p,tags}=hh.household(430000+k);p.guardrailsEnabled=false;p.lifeExpectancyA=Math.min(p.lifeExpectancyA,92);if(!p.singlePerson)p.lifeExpectancyB=Math.min(p.lifeExpectancyB,92);
- const M=(st)=>{const c=storeContext(),s=simulateWith(c),price=storeContext({withPlan:false}),f=(1+st.inflation/100)**s.rows.at(-1).year;const h=sim.runHistoricalCyclesWith(c);
+ const M=(st)=>{const c=storeContext(),s=simulateWith(c),price=storeContext({withPlan:false}),f=(1+st.inflation/100)**(s.rows.at(-1).year+1);const h=sim.runHistoricalCyclesWith(c);
   return {s,end:US_OBJECTIVES.endValue.value(price,s)/f,rawEnd:s.rows.at(-1).total/f,cost:US_OBJECTIVES.lifetimeCost.value(price,s),spend:s.rows.reduce((a,r)=>a+(r.expenses-r.healthcare)/(1+st.inflation/100)**r.year,0),dep:s.depletedAge,home:s.homeDrawAge,hist:h.successRate}};
  let st=set({...p,cliffGuardEnabled:false,rothConvEnabled:false});const none=M(st);
  st=set({...p,cliffGuardEnabled:false});const off=M(st);

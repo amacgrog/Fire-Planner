@@ -4,18 +4,22 @@ Nothing here runs in `npm test`; the outside answers it gives are frozen there b
 The outside programs are not part of this repository. Owl is GPL-3.0 and RetireGolden AGPL-3.0: install them elsewhere and commit none of their code.
 
 ```
-python3 -m venv pe  && pe/bin/pip install policyengine-us==2.273.0     # about 3 GB of memory for a state run
+python3 -m venv pe  && pe/bin/pip install policyengine-us==2.276.19    # about 3 GB of memory for a state run
 python3 -m venv tc  && tc/bin/pip install taxcalc==6.9.1
 python3 -m venv owl && owl/bin/pip install owlplanner==2026.11.19
 mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 ```
 
+`TAX_YEAR=2027` in front of any US script runs it on the 2027 amounts, plan and all (2026 without it; not the scripts of `whole-plans/` that compare with Owl). Use one folder per year.
+Tax-Calculator has no published 2027 amounts, so `taxcalc_year.py` puts them in. The frozen 2026 answers are from policyengine-us 2.273.0; 2.276.19 gives the same counts.
+
 | What | How |
 |---|---|
 | The fixes of V275 to V298, by hand figures | `node R/fix-review.mjs` (under a second) |
-| Balances in today's dollars, in the page | `npm run build`, then `node R/page-dollars.js` (`CHROME=<path>` if Playwright finds no browser) |
+| Balances in today's dollars, in the page | `npm run build`, then `node R/page-dollars.js` (with `node -r ./tests/helpers/example-start.js -r ./tests/helpers/show-all-sections.js`, since the page starts blank; `CHROME=<path>` if Playwright finds no browser) |
 | Federal and state tax of 1,224 and 960 households | `node R/households.mjs`; `pe/bin/python R/policyengine_check.py fed`, then `0` and `1` (the two halves of the states); `tc/bin/python R/taxcalc_check.py`; `python3 R/compare.py` |
 | The same with a couple's investments all on one spouse, as before 2026-12-28 | in a copy of that folder: `pe/bin/python R/policyengine_check.py 0 one`, then `1 one`; rename `pe_0_one.json` and `pe_1_one.json` to `pe_0.json` and `pe_1.json`; `python3 R/compare.py` |
+| State tax of 2027 without PolicyEngine's forecasts | `pe/bin/python R/policyengine_held.py 0`, then `1`, in the 2027 folder: the state amounts it only forecasts are held at 2026 |
 | What causes each state's gap | after the first row: `pe/bin/python R/policyengine_check.py 0 nopremium`, then `1 nopremium`; `node R/state-causes.mjs` (under a second; `me nj` after it shows only those states) |
 | Couples who file separately in one state return | the same `hh.json`, then `pe/bin/python R/separate-filing.py` |
 | Whole projections, market history | `node R/projection.mjs`, `python3 R/replica.py`, `python3 R/backtest.py` (Shiller's data as `data/shiller.csv`, from github.com/datasets/s-and-p-500) |
@@ -28,7 +32,7 @@ mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 | What the falling cost basis cost (the rule before V334 against now) | `node R/basis-loss.mjs` (seconds) |
 | The market history | `python3 -I R/history-data.py <repo> <Owl's owlplanner/data/rates.csv> data/shiller.csv` |
 | Success rates under lower returns and other block lengths | `node R/mc-sensitivity.mjs` (a minute) |
-| Freeze the outside answers for the tests | `python3 -I -B R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says; with only `<repo> <basic>` it writes `tax-2026.json` alone; `<repo> plans <plans>` writes `plans-owl.json` alone |
+| Freeze the outside answers for the tests | `python3 -I -B R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says; with only `<repo> <basic>` it writes `tax-2026.json` alone; `TAX_YEAR=2027` and `<repo> <basic> <wide> <aca>` write the three files of 2027; `<repo> plans <plans>` writes `plans-owl.json` alone |
 | State tax inside those plans | `ours.mjs CA ours_CA.json` and so on, `state-years.mjs ours_CA.json ...`, then `pe/bin/python R/whole-plans/state_years_policyengine.py` |
 
 `engine-checks/` holds the wider scripts (levels B and C): `mk.mjs` (3,480 households) with `pex.py`, `tcx.py`, `cmp.py`; `law.mjs` (later years, needs

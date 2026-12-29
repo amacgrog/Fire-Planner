@@ -1,9 +1,10 @@
 # couples in the six separate-filing states: PolicyEngine with investments all on A (as the register's run) and split half and half
-import json,numpy as np
+import json,os,numpy as np
 from policyengine_us import Simulation
+YEAR=os.environ.get('TAX_YEAR','2026')
 H0=json.load(open('hh.json'));S=['dc','de','ar','ms','mo','ky']
 hh=[h for h in H0 if h['st'] in S and h['joint']]
-P={};T={};H={};Y=lambda x:{"2026":x};rows=[]
+P={};T={};H={};Y=lambda x:{YEAR:x};rows=[]
 for v,mode in enumerate(['all on A','half each']):
   for i,h in enumerate(hh):
     g=f'g{v}_{i}';m=[]
@@ -15,7 +16,7 @@ for v,mode in enumerate(['all on A','half each']):
     T[g]={"members":m};H[g]={"members":m,"state_name":Y(h['st'].upper())}
 G={k:{"members":x["members"]} for k,x in H.items()}
 s=Simulation(situation=dict(people=P,tax_units=T,marital_units=G,households=H,spm_units=G,families=G))
-r=np.array(s.calculate('state_income_tax',2026)).reshape(2,len(hh))
+r=np.array(s.calculate('state_income_tax',int(YEAR))).reshape(2,len(hh))
 json.dump([dict(h,pe_A=float(r[0][i]),pe_half=float(r[1][i])) for i,h in enumerate(hh)],open('split.json','w'))
 for st in S:
     x=[(h,r[0][i],r[1][i]) for i,h in enumerate(hh) if h['st']==st]

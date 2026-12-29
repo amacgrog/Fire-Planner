@@ -1,4 +1,5 @@
-import json,collections
+import json,collections,os
+BASE={'2026':184500,'2027':192300}[os.environ.get('TAX_YEAR','2026')]   # the Social Security wage base
 from returns import returns
 hh=json.load(open('hh.json'));rs=returns(hh);t=json.load(open('tc.json'));p=json.load(open('pe.json'))
 TC=collections.defaultdict(lambda:collections.defaultdict(float));PE=collections.defaultdict(lambda:collections.defaultdict(float))
@@ -7,7 +8,7 @@ for n,r in enumerate(rs):
     for k,v in p.items():PE[r[0]][k]+=v[n]
 rows=[]
 for i,h in enumerate(hh):
-    fica=sum(min(h[w],184500)*.062+h[w]*.0145 for w in('wageA','wageB'))
+    fica=sum(min(h[w],BASE)*.062+h[w]*.0145 for w in('wageA','wageB'))
     amc=h['fp_pay']-fica-h['fp_se'];h['amc']=amc
     a=h['fp']+amc+h['fp_se']   # planner: income tax+NIIT+AMC+SE
     T=TC[i];P=PE[i]

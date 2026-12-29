@@ -19,9 +19,32 @@ const count = (list, f) => list.filter(f).length;
 // The bond settings before bond reserve Step 6, as tests/helpers/engine-node.mjs spreads them under the scripts' households.
 const NO_BONDS = { bondYears: 0, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 };
 
+// State tax, per state: the fewest of its 24 households within $100, and the largest gap allowed.
+const LIMITS = {
+  2026: {
+    al: [14, 836], ar: [19, 295], az: [24, 1], ca: [24, 49], co: [21, 1474], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [7, 889],
+    ia: [24, 37], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 200], me: [24, 8], mi: [24, 1], mn: [19, 406],
+    mo: [17, 335], ms: [18, 5880], mt: [24, 17], nc: [24, 1], nd: [24, 1], ne: [24, 16], nj: [17, 1514], nm: [24, 1], ny: [24, 2], oh: [14, 389],
+    ok: [24, 0], or: [23, 251], pa: [24, 1], ri: [18, 1971], sc: [21, 351], ut: [24, 36], va: [13, 350], vt: [0, 620], wi: [12, 517], wv: [23, 115],
+  },
+  2027: {
+    al: [14, 860], ar: [20, 116], az: [24, 1], ca: [24, 49], co: [12, 1353], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [9, 475],
+    ia: [24, 16], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 200], me: [24, 39], mi: [24, 14], mn: [19, 323],
+    mo: [17, 340], ms: [18, 5513], mt: [24, 42], nc: [24, 1], nd: [24, 8], ne: [24, 14], nj: [17, 1516], nm: [24, 1], ny: [24, 1], oh: [14, 389],
+    ok: [24, 0], or: [23, 248], pa: [24, 1], ri: [18, 2042], sc: [21, 351], ut: [24, 49], va: [13, 350], vt: [3, 431], wi: [12, 533], wv: [23, 115],
+  },
+};
+// Where the planner keeps 2026's state amounts for 2027 because the state has not published new ones, PolicyEngine's own forecast is held at 2026
+// too (stateHeldPE), so that the comparison is of the rules, not of a forecast.
+const KEEPS_2026 = ['ca', 'dc', 'il', 'la', 'ne', 'oh', 'sc'];
+
 describe('outside answers', () => {
-  it('federal tax: 1,224 households within $1 of both outside programs; state tax: no state drifts from PolicyEngine', async () => {
+  it.each([
+    [2026, 692, 812, 922],
+    [2027, 646, 809, 934],
+  ])('%i federal tax: 1,224 households within $1 of both outside programs; state tax: no state drifts from PolicyEngine', async (year, within5, within100, within500) => {
     const w = await world();
+    w.setTaxYear(year);
     const { taxFor } = await w.load('us/core/tax/federal-tax.js');
     const { stateIncomeTax, SOURCES_JOINT, SOURCES_SINGLE } = await w.load('us/core/tax/state-tax.js');
     const contexts = new Map();
@@ -37,7 +60,7 @@ describe('outside answers', () => {
       LEFT_OUT = [...NO_TAX, 'md', 'in'],
       off = [],
       state = [];
-    const households = rowsOf('tax-2026.json');
+    const households = rowsOf(`tax-${year}.json`);
     for (const h of households) {
       const joint = h.joint === 1,
         filing = joint ? 'mfj' : 'single';
@@ -48,37 +71,34 @@ describe('outside answers', () => {
       if (LEFT_OUT.includes(h.st)) continue;
       const ctx = await contextOf(h.st, !joint);
       taxFor(ctx, { ...p }, h.gain, h.trad); // fills the state's sources, read right after it
-      state.push({ st: h.st, gap: Math.abs(stateIncomeTax(ctx, joint ? SOURCES_JOINT : SOURCES_SINGLE, filing, 0) - h.statePE) });
+      state.push({ st: h.st, gap: Math.abs(stateIncomeTax(ctx, joint ? SOURCES_JOINT : SOURCES_SINGLE, filing, 0) - (year === 2027 && KEEPS_2026.includes(h.st) ? h.stateHeldPE : h.statePE)) });
     }
     c.expect(households.length).toBe(1224);
     c.expect(off).toStrictEqual([]);
     c.expect(state.length).toBe(960);
-    c.expect(count(state, (s) => s.gap <= 5)).toBeGreaterThanOrEqual(692);
-    c.expect(count(state, (s) => s.gap <= 100)).toBeGreaterThanOrEqual(812);
-    c.expect(count(state, (s) => s.gap <= 500)).toBeGreaterThanOrEqual(922);
-    // Per state: the fewest of its 24 households within $100, and the largest gap allowed.
-    const LIMITS = {
-      al: [14, 836], ar: [19, 295], az: [24, 1], ca: [24, 49], co: [21, 1474], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [7, 889],
-      ia: [24, 37], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 200], me: [24, 8], mi: [24, 1], mn: [19, 406],
-      mo: [17, 335], ms: [18, 5880], mt: [24, 17], nc: [24, 1], nd: [24, 1], ne: [24, 16], nj: [17, 1514], nm: [24, 1], ny: [24, 2], oh: [14, 389],
-      ok: [24, 0], or: [23, 251], pa: [24, 1], ri: [18, 1971], sc: [21, 351], ut: [24, 36], va: [13, 350], vt: [0, 620], wi: [12, 517], wv: [23, 115],
-    };
-    for (const [st, [near, worst]] of Object.entries(LIMITS)) {
+    c.expect(count(state, (s) => s.gap <= 5)).toBeGreaterThanOrEqual(within5);
+    c.expect(count(state, (s) => s.gap <= 100)).toBeGreaterThanOrEqual(within100);
+    c.expect(count(state, (s) => s.gap <= 500)).toBeGreaterThanOrEqual(within500);
+    for (const [st, [near, worst]] of Object.entries(LIMITS[year])) {
       const gaps = state.filter((s) => s.st === st).map((s) => s.gap);
       c.expect(count(gaps, (g) => g <= 100), st).toBeGreaterThanOrEqual(near);
       c.expect(Math.max(...gaps) <= worst, `${st}: largest gap`).toBe(true);
     }
   });
 
-  it('federal tax, wider: 3,466 of 3,480 households within $1 of one of the two programs', async () => {
+  it.each([
+    [2026, 3466, 184500],
+    [2027, 3465, 192300],
+  ])('%i federal tax, wider: %i of 3,480 households within $1 of one of the two programs', async (year, floor, wageBase) => {
     const w = await world();
+    w.setTaxYear(year);
     const T = await w.load('us/core/tax/federal-tax.js');
     const ctx = {};
     for (const single of [true, false]) {
       await w.setState({ stateTax: 'tx', singlePerson: single, inflation: 0 });
       ctx[single] = await w.ctx();
     }
-    const households = rowsOf('federal-wide-2026.json');
+    const households = rowsOf(`federal-wide-${year}.json`);
     const near = count(households, (h) => {
       const single = !(h.st === 'mfj' || h.st === 'two'),
         x = ctx[single],
@@ -94,31 +114,38 @@ describe('outside answers', () => {
         rmdA: 0, rmdB: 0, ssA: h.ssA, ssB: h.ssB, ageA: h.ageA, ageB: h.ageB || null, year: 0, invOrd: h.int, invQual: h.qdiv, ownerShareA: single ? 1 : 0.5,
         propertyTax: h.ptax, mortgageInterest: h.mort, medicalExpense: h.med, seOn: h.seA + h.seB > 0, seNetA: nA, seNetB: nB, seEarnedA: nA, seEarnedB: nB,
         sePlanNetA: nA, sePlanNetB: nB, seHealthA: 0, seHealthB: 0, dependents: h.kids.map((age) => ({ age, qualifyingChild: true })) };
-      // Social Security and Medicare tax on wages, by hand (2026 wage base 184,500), leaves the Additional Medicare tax in `pay`.
-      const fica = [h.wageA, h.wageB].reduce((s, wage) => s + Math.min(wage, 184500) * 0.062 + wage * 0.0145, 0);
+      // Social Security and Medicare tax on wages, by hand on the year's wage base, leaves the Additional Medicare tax in `pay`.
+      const fica = [h.wageA, h.wageB].reduce((s, wage) => s + Math.min(wage, wageBase) * 0.062 + wage * 0.0145, 0);
       const total = T.taxFor(x, p, h.gain, h.trad) + pay - fica;
       return Math.min(Math.abs(total - h.totalPE), Math.abs(total - h.totalTC)) <= 1;
     });
     c.expect(households.length).toBe(3480);
-    c.expect(near).toBeGreaterThanOrEqual(3466);
+    c.expect(near).toBeGreaterThanOrEqual(floor);
   });
 
-  it('health insurance credit: 1,533 of 1,632 households within $25 of PolicyEngine', async () => {
+  it.each([
+    [2026, 1632, 1533],
+    [2027, 1632, 1269],
+  ])('%i health insurance credit: %i households, %i within $25 of PolicyEngine', async (year, compared, floor) => {
     const w = await world();
+    w.setTaxYear(year);
     const { acaNetCost } = await w.load('us/core/healthcare/aca.js');
     const contexts = new Map(),
-      households = rowsOf('aca-2026.json');
+      all = rowsOf(`aca-${year}.json`);
+    // 2027: the 363 that differ are 257 where the planner charges the full premium for a known error (it assumes no retired adult without a young child
+    // meets the Medicaid work rule, but a monthly income of $580 meets it, 42 CFR 435.552(f)), 50 just above its Medicaid line, and 56 others (Basic Health Program states, Alaska, rounding).
+    // Correcting the planner should raise this floor by about 257 (docs/validation/README.md, to-do 15).
     let near = 0;
-    for (const h of households) {
-      const key = h.st + h.cpl;
+    for (const h of all) {
+      const key = [h.st, h.cpl, h.kids].join();
       if (!contexts.has(key)) {
-        await w.setState({ stateTax: h.st, singlePerson: !h.cpl, acaEnabled: true });
+        await w.setState({ stateTax: h.st, singlePerson: !h.cpl, acaEnabled: true, children: Array.from({ length: h.kids }, () => ({ birthYear: year - 8 })) });
         contexts.set(key, await w.ctx());
       }
       if (Math.abs(acaNetCost(contexts.get(key), h.magi, 1 + h.cpl + h.kids, h.prem, 0) - h.costPE) <= 25) near++;
     }
-    c.expect(households.length).toBe(1632);
-    c.expect(near).toBeGreaterThanOrEqual(1533);
+    c.expect(all.length).toBe(compared);
+    c.expect(near).toBeGreaterThanOrEqual(floor);
   });
 
   it('whole plans: the end balance keeps its distance from Owl', async () => {
@@ -158,6 +185,6 @@ describe('outside answers', () => {
 
   afterAll(({}, suite) => {
     if (suite.tasks.some((t) => t.mode === 'skip')) return;
-    expect(c.total).toBe(148);
+    expect(c.total).toBe(238);
   });
 });
