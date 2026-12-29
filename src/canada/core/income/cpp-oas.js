@@ -69,14 +69,15 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
   // 904.59 at 65 and over, and 1,531.56 together with the survivor's own pension at 65.
   export const CPP_SURVIVOR = { shareUnder65: 0.375, share65: 0.6, offset: 0.4 };
   // The QPP's (CQLR c. R-9, s. 133 and 134, read 2026-12-26): the CPP's shares of the base pension, half of the enhancement at any age, and
-  // under 65 a flat amount that depends on the survivor's age and children. The flat amounts are worked out from the published maxima
-  // (`qpp` in year-tables.js), which the largest pension then gives to the cent; from 65 the published maximum is a cap.
+  // under 65 a fixed part that depends on the survivor's age and children. The published maximum of each age is a cap, under 65 on the fixed
+  // part too (`qpp` in year-tables.js).
   // PLACEHOLDER 1 (docs/canada-figures-to-check.md): how it combines with the survivor's own pension (s. 135 and after) was not read, so
   // the CPP's offset and combined maximum are used. Retraite Quebec's page agrees at the top: nothing of the base part beside a maximum pension.
   const QPP_ENHANCED_SHARE = 0.5;
-  function qppFlat(Q, age, withChildren) {
-    const max = age >= 45 ? Q.survivor45 : withChildren ? Q.survivorParent : Q.survivorYoung;
-    return max - CPP_SURVIVOR.shareUnder65 * Q.baseMax - QPP_ENHANCED_SHARE * (Q.retirement - Q.baseMax);
+  // The fixed part under 65, less what it and the rest of the survivor's pension (`rest`) come to above the published maximum.
+  function qppFlat(Q, age, withChildren, rest) {
+    const [fixed, max] = age >= 45 ? [Q.fixed45, Q.survivor45] : withChildren ? [Q.fixedParent, Q.survivorParent] : [Q.fixedYoung, Q.survivorYoung];
+    return Math.min(fixed, max - rest);
   }
   // A partner's monthly CPP at 65 in today's dollars: what the Act works a survivor's pension out from, whatever age they started.
   function cppAt65(inputs, p, taxYear) {
@@ -134,7 +135,7 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
       cutBy = Math.min(own, share * theirBase + enhancedShare * (theirs - theirBase) - whole),
       restored = cutBy * Math.max(0, 1 - startFactor(inputs, startAge, own, taxYear));
     let flat = 0;
-    if (age < 65) flat = Q === null ? Y.cpp.flat : qppFlat(Q, age, age < 45 && countKids(dependentsInYear(inputs, taxYear + Math.floor(age - (a ? inputs.ageA : inputs.ageB))), 0, 17) > 0);
+    if (age < 65) flat = Q === null ? Y.cpp.flat : qppFlat(Q, age, age < 45 && countKids(dependentsInYear(inputs, taxYear + Math.floor(age - (a ? inputs.ageA : inputs.ageB))), 0, 17) > 0, pension);
     return paid + (pension + restored + flat) * 12;
   }
   // The price factor of the CPP and OAS in a year: the benefit cut's (benefitCutPct) from January of its year.

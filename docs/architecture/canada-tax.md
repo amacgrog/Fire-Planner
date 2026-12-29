@@ -23,9 +23,9 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   (0.6% less a month before 65, 0.7% more after) or `oasStartFactor` (0.6% more a month after 65). Both stop at 70 (canada.ca, read 2026-12-26). In Quebec
   `qppStartFactor` replaces the first: 0.5% to 0.6% less a month by the size of the pension, and 0.7% more to 72 (R-9, s. 120.1), so `cppStartAgeMax` is 72 there and
   `clampCppStartAges` holds it to 70 elsewhere. Read an amount through `cppYearly(inputs, p, taxYear)` / `oasYearly`, never the input times 12.
-- **The QPP survivor's pension (V165).** `qppFlat` and `QPP_ENHANCED_SHARE`: the CPP's shares of the base part, half of the enhancement, a flat part worked out from
-  the published maxima by age and children, and the published cap from 65 (`qpp` in the year tables). How it combines with the survivor's own pension is still the
-  CPP's rule (PLACEHOLDER 1). QPP contributions stop at `QPP_END_AGE` (72 on January 1).
+- **The QPP survivor's pension (V165).** `qppFlat` and `QPP_ENHANCED_SHARE`: the CPP's shares of the base part, half of the enhancement, a fixed part by age and children
+  (V189: `fixedYoung`, `fixedParent`, `fixed45`, 2022's printed parts raised by the plan's indexation; before, worked out from the maxima and too low), and the published maximum of each age as a cap (`qpp` in the year tables). How it combines with the survivor's own pension is still the
+  CPP's rule (PLACEHOLDER 1; `docs/validation/2026-12-29-canada-pensions-check.md` has the likely Quebec rule and the size of the gap). QPP contributions stop at `QPP_END_AGE` (72 on January 1).
 - **The two what-ifs (V155), off at 0.** `benefitCutPct` / `benefitCutYear` scale CPP and OAS inside `cppAndOasIncome`, so every caller passes the projection
   `year`. `fedRateChangePct` / `fedRateChangeYear` (the US planner's rules, `src/shared/core/inputs/fed-rate-change.js`) multiply the federal brackets and the
   credit rate in `federalTaxCA`; gains follow, being half income. The minimum tax's rate is scaled too, or a cut would raise the tax on a large gain. Not scaled: provincial tax, the dividend credit, the OAS recovery.

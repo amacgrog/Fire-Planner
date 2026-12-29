@@ -44,6 +44,7 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 ## Locked-in accounts (V159, `src/canada/core/accounts/locked-in.js`)
 
 - **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (the pension law, a row of `LIF_LAWS`).
+- **Quebec under 55 (V189):** the year's prescribed rate, `qcLifRate` in the year tables (6.25% in 2026, 6.75% in 2027), kept for the plan's later years like `lifRate`.
 - **`LIF_LAWS` (V165).** One row per law: the yearly maximum (`bond`, `six`, `factors`, `quebec`, `none`), whether last year's return can be drawn when it is more
   (`earned`; `run.earnedA/B`, set by `growLocked` on the balance before the year's draws), the age from which all is free, the one-time unlocking and the small balance.
   `lawMaxShare` and `smallBalance` read a row. A death moves the balance with its law, unless the survivor has a locked balance of their own.
