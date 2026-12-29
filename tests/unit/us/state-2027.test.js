@@ -72,8 +72,9 @@ it('Maine: the federal standard deduction and the 2027 brackets', async () => {
   near(await stateTax('me', { wages: 110000, ages: [40, 40] }, 'mfj'), 3911.5, 'ME joint');
   // Joint, both 70, wages 100,000: 1,700 more each: 52,500 x 5.8% = 3,045.
   near(await stateTax('me', { wages: 100000, ages: [70, 70] }, 'mfj'), 3045, 'ME joint, 70');
-  // Single, taxable 1,100,000: 1,638.50 + 6.75% x 38,600 (2,605.50) + 7.15% x 1,033,150 (73,870.225), and 2% of 69,600 (1,392).
-  near(await stateTax('me', { wages: 1122050 }, 'single'), 79506.225, 'ME surcharge');
+  // Single, wages 1,122,050, the deduction and the exemption gone: 1,638.50 + 6.75% x 38,600 (2,605.50) + 7.15% x 1,055,200
+  // (75,446.80), and 2% of 91,650 (1,833).
+  near(await stateTax('me', { wages: 1122050 }, 'single'), 81523.8, 'ME surcharge');
 });
 
 it('a plan that starts in 2026 reads the published 2027 dollars in its second year, not the 2026 ones indexed', async () => {

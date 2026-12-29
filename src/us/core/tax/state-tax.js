@@ -110,7 +110,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (ssSplit === null && rule.needsSsSplit && ssSubtraction > 0 && taxableSS > 0)
       ssSplit = [(ssSubtraction * (sources.taxableSSA || 0)) / taxableSS, (ssSubtraction * (sources.taxableSSB || 0)) / taxableSS];
     // `start` stands for the federal AGI; `agi` is the state's AGI after its own subtractions.
-    let agi = start - ssSubtraction - stateRetirementExclusion(rule.retirement, sources, fRe, colKey, start, ssSplit, rule.inhKind);
+    let agi = start - ssSubtraction - stateRetirementExclusion(rule.retirement, sources, fRe, colKey, start, ssSplit, rule.inhKind, fedAgi);
     // E1e: the exempt and decedent kinds subtract here; the heir kinds went through the retirement exclusion above.
     if (inh > 0 && rule.ordinary) {
       if (rule.inhKind === INH_EXEMPT) agi -= inh;
@@ -129,6 +129,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (over > 0)
         exemption = Math.max(0, exemption - (typeof p.step === 'number' ? p.step : p.step[colKey]) * fEx * Math.ceil(over / (p.width * fCt)));
     }
+    // A share of the exemption that falls with the state AGI (Maine).
+    if (rule.exemptionFraction !== null) exemption *= phaseLeft(agi, rule.exemptionFraction.start[colKey] * fCt, rule.exemptionFraction.width);
     // A cutoff (Ohio from 2026, R.C. 5747.025): no exemption, the filers' or the dependents', once the state AGI reaches `below`.
     const noExemptions = rule.exemptionCutoff !== null && agi >= rule.exemptionCutoff[colKey] * fCt;
     if (noExemptions) exemption = 0;
@@ -160,6 +162,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
       }
     }
+    // The share of the whole standard deduction left at this state AGI, the row's own amounts at 65 included (Maine).
+    let stdLeft = 1;
+    if (rule.stdFraction !== null) {
+      stdLeft = phaseLeft(agi, rule.stdFraction.start[colKey] * fCt, rule.stdFraction.width[colKey]);
+      deduction *= stdLeft;
+    }
     if (federalAllowance > 0 && rule.lagged.placement === 'deduction') deduction += federalAllowance;
     // Gains with their own flat rate leave the bracketed base (the ordinary deduction does not offset them).
     const separateGains = rule.gainsRate === null && rule.gainsRates === null ? 0 : Math.min(includedGains, Math.max(0, agi));
@@ -186,7 +194,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           const rate = typeof se.phaseOut.rate === 'number' ? se.phaseOut.rate : se.phaseOut.rate[colKey];
           per = Math.max(0, per - rate * Math.max(0, (se.phaseOut.basis === 'federal' ? start : agi) - se.phaseOut.start[colKey] * fCt));
         }
-        taxable -= seniors * per;
+        taxable -= seniors * per * stdLeft;
       }
     }
     // A deduction against all income from an age, instead of the retirement exclusion and the exemptions, when it leaves less (Michigan).
@@ -387,7 +395,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
       // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
       laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
-      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit'),
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit') || !!row.retirementExclusion.phaseOut,
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -400,12 +408,14 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
       exemptionCutoff: row.exemptionPhaseOut.kind === 'cutoff' ? row.exemptionPhaseOut.below : null,
+      exemptionFraction: row.exemptionPhaseOut.kind === 'fraction' ? row.exemptionPhaseOut : null,
       dependentExemption: typeof dep === 'number' ? dep : dep.kind === 'afterFirst' ? dep.amount : 0,
       dependentSkip: typeof dep !== 'number' && dep.kind === 'afterFirst' ? 1 : 0,
       dependentTiers: typeof dep === 'number' || dep.kind === 'afterFirst' ? null : dep.tables,
       seniorExemption: row.seniorExemption.kind === 'perSenior' ? row.seniorExemption : null,
       altSenior: row.seniorExemption.kind === 'alternative' ? row.seniorExemption : null,
-      stdPhase: row.standardDeductionPhase.kind === 'none' ? null : row.standardDeductionPhase,
+      stdPhase: row.standardDeductionPhase.kind === 'none' || row.standardDeductionPhase.kind === 'fraction' ? null : row.standardDeductionPhase,
+      stdFraction: row.standardDeductionPhase.kind === 'fraction' ? row.standardDeductionPhase : null,
       conformStd: conform.standardDeduction,
       conformAge: conform.ageAdditional,
       conformSenior: conform.seniorDeduction,
@@ -441,6 +451,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       tierCaps: ex.tiers.map((t) => (t[1] === null ? Infinity : t[1])), // a number or { single, mfj, hoh }
       reducedBy: ex.reducedBy === 'benefitsReceived' ? 1 : ex.reducedBy === 'socialSecuritySubtracted' ? 2 : 0,
       share: ex.share,
+      // The exclusion shrinks with the federal AGI, after the caps (Maine).
+      phaseOut: ex.phaseOut || null,
     };
   }
   // Amount of pension and traditional-withdrawal income a state leaves out. Kinds read each filer's own pension and traditional
@@ -458,11 +470,13 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //   investmentMinAge (optional)        the filer's age from which their half of it counts (DE: 60)
   //   traditionalCap (optional)          the traditional bucket's own limit per filer (AL)
   //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
+  //   phaseOut (optional)                { start by column, width }: the exclusion loses the share (federal AGI - start) / width,
+  //                                      after the caps; the start rises with the retirement family, the width is fixed (ME)
   //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
   //                                      filers' caps are added and shared (WI)
   // ssSplit is [A, B]: each filer's Social Security subtraction (the household's, in proportion to the
   // taxable benefits), or null.
-  function stateRetirementExclusion(ex, sources, factor, colKey, agi, ssSplit, inhKind = INH_ORDINARY) {
+  function stateRetirementExclusion(ex, sources, factor, colKey, agi, ssSplit, inhKind = INH_ORDINARY, fedAgi = 0) {
     if (ex.kind === 'none') return 0;
     const ages = sources.ages || [];
     if (ex.kind === 'perPerson') {
@@ -508,6 +522,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         total += EXCLUDED[i] = Math.min(pension + traditionalAll, room);
       }
       if (ex.shared !== 0) total = Math.min(total, sharedCap);
+      if (ex.phaseOut !== null) {
+        const left = phaseLeft(fedAgi, ex.phaseOut.start[colKey] * factor, ex.phaseOut.width);
+        EXCLUDED[0] *= left;
+        EXCLUDED[1] *= left;
+        total *= left;
+      }
       return ex.share ? total * stateStepValue(ex.share.tables[colKey], agi, ex.share.inclusive, factor) : total;
     }
     let retirement = Math.max(0, sources.pension + sources.retirement);
@@ -528,6 +548,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       cap *= share;
     }
     return Math.min(federalTax, cap);
+  }
+  // The share of a deduction left when it falls in a straight line over `width` dollars of income from `start`. Only the start
+  // rises with prices (Maine, 36 M.R.S. 5403: the numerators are adjusted, the denominators are not).
+  function phaseLeft(income, start, width) {
+    return income > start ? Math.max(0, 1 - (income - start) / width) : 1;
   }
   // A standard deduction that steps down or phases out with the state AGI (`standardDeductionPhase`):
   // 'stepDown' loses `step` per `width` of AGI over `start` down to `floor`; 'linear' falls from the

@@ -41,6 +41,8 @@
   //   credits          see stateCreditAmount (nonrefundable credits are capped by the tax;
   //                    refundable ones can take the state tax below zero)
   //   standardDeductionPhase  { kind: 'none' } | { kind: 'stepDown' | 'linear', columns[, measure: 'federal'] } (statePhasedDeduction)
+  //                    | { kind: 'fraction', start, width by column }: the whole standard deduction, the perSenior amounts included, loses the
+  //                    share (state AGI - start) / width; the start indexes, the width does not (ME)
   //   seniorExemption  { kind: 'none' } | { kind: 'perSenior', age, amount, phaseOut } (a deduction per filer at or over `age`, `amount` a number or by column, optional `lessSocialSecurity`: less the filer's own taxed Social Security (West Virginia),
   //                    phaseOut null or { start by column, rate } cutting each filer's amount per dollar of AGI over start; phaseOut.perReturn: true
   //                    cuts the filers' amounts together, once: VA)
@@ -49,7 +51,7 @@
   //   dependentExemption  a number per qualifying child, { kind: 'agiTiered', tables } (an AGI step table per column), or
   //                    { kind: 'afterFirst', amount } (an amount per qualifying child beyond the first)
   //   exemptionPhaseOut  { kind: 'none' } | { kind: 'stepDown', start, step, width } | { kind: 'linear', start, rate, full, dependent }
-  //                    | { kind: 'share', tables }
+  //                    | { kind: 'share', tables } | { kind: 'fraction', start by column, width } (as the standard deduction's: ME)
   //                    (share: every exemption keeps the step table's share of itself at the federal AGI; linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
   //   federalConformity   { standardDeduction, seniorDeduction, ageAdditional }: the state deducts the federal standard
   //                    deduction (the columns' standardDeduction are then 0), optionally with the 65+ add-on and the senior deduction
@@ -1282,15 +1284,16 @@
       base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
       standardDeduction: { single: 15700, mfj: 31400, hoh: 23550 },
       exemption: { single: 5300, mfj: 10600, hoh: 5300 },
-      exemptionPhaseOut: { kind: 'none' },
+      exemptionPhaseOut: { kind: 'fraction', start: { single: 341000, mfj: 409150, hoh: 375050 }, width: 125000 },
       dependentExemption: 0,
-      standardDeductionPhase: { kind: 'none' },
+      standardDeductionPhase: { kind: 'fraction', start: { single: 102250, mfj: 204550, hoh: 153400 }, width: { single: 75000, mfj: 150000, hoh: 112500 } },
       seniorExemption: { kind: 'perSenior', age: 65, amount: { single: 2050, mfj: 1650, hoh: 2050 }, phaseOut: null },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
       schedule: [
         {
           // Maine Revenue Services 2027 rate schedule (ind_tax_rate_sched_2027.pdf, read 2026-12-26) and 36 M.R.S. 5124-C
           fromYear: 2027,
+          estimated: 'the incomes from which the standard deduction, the pension deduction and the personal exemption shrink, and the pension maximum',
           tax: {
             kind: 'graduated',
             columns: {
@@ -1300,10 +1303,23 @@
             },
           },
           standardDeduction: { single: 0, mfj: 0, hoh: 0 },
+          standardDeductionPhase: { kind: 'fraction', start: { single: 105350, mfj: 210750, hoh: 158050 }, width: { single: 75000, mfj: 150000, hoh: 112500 } },
           federalConformity: { standardDeduction: true, seniorDeduction: false, ageAdditional: false },
           exemption: { single: 5450, mfj: 10900, hoh: 5450 },
+          exemptionPhaseOut: { kind: 'fraction', start: { single: 351350, mfj: 421550, hoh: 386450 }, width: 125000 },
           seniorExemption: { kind: 'perSenior', age: 65, amount: { single: 2100, mfj: 1700, hoh: 2100 }, phaseOut: null },
           additions: [ { kind: 'threshold', threshold: { single: 1030400, mfj: 1545600, hoh: 1545600 }, rate: 0.02, indexed: true } ],
+          retirementExclusion: {
+            kind: 'perPerson',
+            pensionMinAge: 0,
+            traditionalMinAge: 59.5,
+            employerPlanMinAge: 55,
+            applies: { pension: true, traditional: true },
+            tiers: [ [ 0, 50256 ] ],
+            reducedBy: 'benefitsReceived',
+            share: null,
+            phaseOut: { start: { single: 131700, mfj: 263400, hoh: 197550 }, width: 100000 }
+          },
         },
       ],
       retirementExclusion: {
@@ -1314,7 +1330,8 @@
         applies: { pension: true, traditional: true },
         tiers: [ [ 0, 49824 ] ],
         reducedBy: 'benefitsReceived',
-        share: null
+        share: null,
+        phaseOut: { start: { single: 127800, mfj: 255600, hoh: 191700 }, width: 100000 }
       },
       inherited: { kind: 'ordinary' },
       credits: [
@@ -1328,7 +1345,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "5.8% / 6.75% / 7.15% with 2026 limits of $27,400 and $64,850 single, $54,850 and $129,750 joint, $41,100 and $97,300 head of household; a new 2% surcharge on income over $1,000,000 single or $1,500,000 joint (Maine Revenue Services 2026 rate schedule, read). Standard deduction $15,700 / $31,400 / $23,550, personal exemption $5,300 per filer and none for dependents (36 M.R.S. 5126-A: dependents get the dependent exemption tax credit instead), and an extra $1,650 for a married filer 65 or older ($2,050 unmarried). Social Security is exempt. The pension deduction is $49,824 per filer in 2026 minus all Social Security and railroad benefits received (Maine Revenue Services, search excerpts). An IRA withdrawal counts from 59 and a half (one that bears the federal 10% tax does not qualify) and 401(k) money from 55 (36 M.R.S. 5122(2)(M-2) as amended by P.L. 2025 c. 271; secondary; equal payments before those ages are not modeled); its phase-out above $125,000 single / $250,000 joint of AGI and the standard deduction's phase-out over $102,250 / $204,550 are not modeled. The property tax fairness credit and the personal exemption phase-out (a share of the exemption equal to the Maine AGI over $266,700 single, $293,350 head of household or $320,000 joint, statutory base amounts that are indexed, divided by $125,000; 36 M.R.S. 5126-A(2); it only matters above about $267,000) are not modeled. Dependent exemption tax credit (36 M.R.S. 5219-SS, primary): $300 for each dependent from 2026, doubled for each child under six for tax years from 2025 on with no end date (subsection 5), refundable, reduced by $20 for each $500 or fraction of Maine AGI over $100,000 single, $125,000 head of household and $150,000 joint; the amounts and the thresholds are indexed (36 M.R.S. 5403, subsections 9 and 10). The row uses the 2025 Maine Revenue Services worksheet figures ($305 and $610) for 2026 until the 2026 worksheet is published; the round-downs to $5 and $50 are not modeled. The planner counts the children in its list, not other dependents. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). From 2027 the standard deduction is the federal one (36 M.R.S. 5124-C), the exemption is $5,450, the amount at 65 $1,700 married or $2,100 unmarried, the bracket limits are $28,250 / $66,850 single, $56,500 / $133,750 joint and $42,350 / $100,300 head of household, and the surcharge starts at $1,030,400 single or $1,545,600 joint and head of household (Maine Revenue Services 2027 rate schedule, read 2026-12-26).",
+      notes: "5.8% / 6.75% / 7.15% with 2026 limits of $27,400 and $64,850 single, $54,850 and $129,750 joint, $41,100 and $97,300 head of household; a new 2% surcharge on income over $1,000,000 single or $1,500,000 joint (Maine Revenue Services 2026 rate schedule, read). Standard deduction $15,700 / $31,400 / $23,550, personal exemption $5,300 per filer and none for dependents (36 M.R.S. 5126-A: dependents get the dependent exemption tax credit instead), and an extra $1,650 for a married filer 65 or older ($2,050 unmarried). Social Security is exempt. The pension deduction is $49,824 per filer in 2026 minus all Social Security and railroad benefits received (36 M.R.S. 5122(2)(M-2), read). An IRA withdrawal counts from 59 and a half (one that bears the federal 10% tax does not qualify) and 401(k) money from 55 (36 M.R.S. 5122(2)(M-2) as amended by P.L. 2025 c. 271; secondary; equal payments before those ages are not modeled). Three deductions shrink in a straight line as income rises; the starts are indexed, the widths are not (36 M.R.S. 5403). The pension deduction, after the cap and Social Security: federal AGI over $127,800 single, $191,700 head of household, $255,600 joint, over $100,000 (5122(2)(M-3)); these 2026 starts are worked out from the 2025 ones ($125,000 / $187,500 / $250,000) and the state's price index, to within $50, because no 2026 form with them was found on 2026-12-28. The standard deduction with the extra at 65: Maine AGI over $102,250 / $153,400 / $204,550, over $75,000 / $112,500 / $150,000 (5124-C(2), 2026 worksheet). The personal exemption: Maine AGI over $341,000 / $375,050 / $409,150, over $125,000 (5126-A(2), 2026 worksheet). The state rounds the shares to four decimals, the planner does not (cents). Military pensions, which are fully exempt, are not told apart. The property tax fairness credit is not modeled. Dependent exemption tax credit (36 M.R.S. 5219-SS, primary): $300 for each dependent from 2026, doubled for each child under six for tax years from 2025 on with no end date (subsection 5), refundable, reduced by $20 for each $500 or fraction of Maine AGI over $100,000 single, $125,000 head of household and $150,000 joint; the amounts and the thresholds are indexed (36 M.R.S. 5403, subsections 9 and 10). The row uses the 2025 Maine Revenue Services worksheet figures ($305 and $610) for 2026 until the 2026 worksheet is published; the round-downs to $5 and $50 are not modeled. The planner counts the children in its list, not other dependents. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). From 2027 the standard deduction is the federal one (36 M.R.S. 5124-C), the exemption is $5,450, the amount at 65 $1,700 married or $2,100 unmarried, the bracket limits are $28,250 / $66,850 single, $56,500 / $133,750 joint and $42,350 / $100,300 head of household, and the surcharge starts at $1,030,400 single or $1,545,600 joint and head of household (Maine Revenue Services 2027 rate schedule, read 2026-12-26). Estimated, needs checking: for 2027, until the state publishes them, the incomes from which the three deductions shrink (the 2026 ones with the increase of the published surcharge start) and the pension maximum of $50,256, twelve times the $4,188 a month that news reports give as the highest Social Security benefit at full retirement age (ssa.gov could not be opened).",
     },
     md: {
       name: 'Maryland',
