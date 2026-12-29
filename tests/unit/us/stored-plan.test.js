@@ -113,7 +113,7 @@ it("score: the automatic intents with a year's runner-up (TX) lose on the score;
   const { store, run, makePlan, P } = await setup({ searchOff: true });
   const auto = await run(TX);
   c.expect(auto.plan.family).toBe('all');
-  const ID = { 'Medicaid line': 'medicaid', 'ACA credit floor (100%)': 'acaFloor', 'ACA 400% line': 'aca400' };
+  const ID = { 'Medicaid line': 'medicaid', 'Medicaid work-rule income': 'medicaidWork', 'ACA credit floor (100%)': 'acaFloor', 'ACA 400% line': 'aca400' };
   const trace = P.planTrace();
   let found = null;
   // the trace's year is the projection year: Partner A's age is ageA + year

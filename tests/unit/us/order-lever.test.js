@@ -433,7 +433,7 @@ async function plannedTest(patch, test) {
   return { ...s, ...computeCliffPlan(newRunContext({ ...ctx0, test: { ...ctx0.test, ...test } })) };
 }
 it("PR B with the levers: the user bracket's sized plan replaces toggle off's, never earlier than toggle off (RI, held)", async () => {
-  const H = { ...scanHouseholds({ conversions: true })[0].patch, stateTax: 'ri', bondStart: 'held' };
+  const H = { ...scanHouseholds({ conversions: true })[0].patch, stateTax: 'ri', bondStart: 'held', medicaidWhenEligible: false }; // picked when a retired couple paid the full premium under the Medicaid line from 2027 (before US V335): declining Medicaid keeps that
   const late = (x) => (x === null ? Infinity : x);
   const off = await planned({ ...H, withdrawalMixEnabled: false });
   const on = await planned({ ...H, withdrawalMixEnabled: true });

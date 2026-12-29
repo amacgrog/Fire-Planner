@@ -119,12 +119,12 @@ it('ca, Medicaid (kind 3): the return costs 0 even at a MAGI over the Medicaid l
 // The drift sweep (final review, Minor 5): acaCoverageKind restates acaNetCost's branches, so the two must not drift apart. Over a
 // grid of MAGIs crossing the Medicaid line (138%), the 100% floor, 133%, 150% and 400% of the poverty line, in an expansion state
 // (ca) and a non-expansion one (tx), with medicaidWhenEligible and acaEnhanced on and off, in 2026, in 2027 for a retired adult
-// with no child (the work requirement applies) and in 2027 with a child of 7 (exempt), the in-year price (recon 0) is the
+// with no child (the work requirement applies: a MAGI under $6,960 fails it) and in 2027 with a child of 7 (exempt), the in-year price (recon 0) is the
 // kind's: kind 3 costs 0; kind 2 the gross premium; kind 1 the credit price (recon 1's), strictly below the gross premium (an
 // advance credit was paid: a band point whose expected contribution reaches the premium has no credit and is kind 2). Two
 // gross premiums: 18,000 (a credit at every band point) and 1,500 (no credit at the high band points). Three checks per point.
 const c = makeCounter();
-const RATIOS = [0, 0.5, 0.99, 1, 1.01, 1.2, 1.33, 1.34, 1.38, 1.39, 1.45, 1.5, 1.51, 2.5, 3.99, 4, 4.01, 5, 8];
+const RATIOS = [0, 0.4, 0.5, 0.99, 1, 1.01, 1.2, 1.33, 1.34, 1.38, 1.39, 1.45, 1.5, 1.51, 2.5, 3.99, 4, 4.01, 5, 8];
 const GROSSES = [18000, 1500];
 // [label, children, year index]
 const YEARS = [['2026', [], 0], ['2027, no child', [], 1], ['2027, a child of 7', [{ birthYear: 2020, student: false }], 1]];
@@ -155,7 +155,7 @@ for (const stateTax of ['ca', 'tx'])
                 c.expect(p < gross, `kind 1 at ${r}: an advance credit, below the gross premium`).toBe(true);
               }
               // the work requirement: enrolled, in an expansion state, under the line, 2027
-              if (stateTax === 'ca' && medicaidWhenEligible && y === 1 && r === 1.2) {
+              if (stateTax === 'ca' && medicaidWhenEligible && y === 1 && r === 0.4) {
                 if (children.length === 0 && kind === 2) seen.workReq++;
                 if (children.length === 1 && kind === 3) seen.exempt++;
               }
@@ -164,8 +164,8 @@ for (const stateTax of ['ca', 'tx'])
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // 2 states x 2 Medicaid boxes x 2 enhanced x 3 years x 2 premiums x 19 MAGIs x 3 checks
-  expect(c.total).toBe(2 * 2 * 2 * 3 * 2 * 19 * 3);
+  // 2 states x 2 Medicaid boxes x 2 enhanced x 3 years x 2 premiums x 20 MAGIs x 3 checks
+  expect(c.total).toBe(2 * 2 * 2 * 3 * 2 * 20 * 3);
   // every kind is reached, a band point without a credit (kind 2), and both sides of the work requirement (per enhanced setting)
   expect(seen[1] > 0 && seen[2] > 0 && seen[3] > 0).toBe(true);
   expect(seen.bandNoCredit > 0).toBe(true);

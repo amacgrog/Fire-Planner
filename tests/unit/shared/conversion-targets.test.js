@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
 // The plan's line ids (plan-shape.js PLAN_LINE_IDS), as a literal: shared code never imports us/.
-const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
+const LINE_IDS = ['medicaid', 'medicaidWork', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5'];
 const line = (id, ret, magi, own = magi) => ({ magi, label: id, id, ret, family: 'x', own });
 // A pass's resolution inputs: the bracket tops are 1000 x the percentage.
 const T = (lines, more = {}) => ({ lines, preMagi: 0, preMagiA: 0, preMagiB: 0, shareA: 0.5, convertible: 1e9, bracketTop: (pct) => pct * 1000, ...more });
@@ -40,10 +40,11 @@ it('convLineTargets: the ceilings under, the ACA floor over, senior and ctc drop
   const w = await world();
   const { convLineTargets } = await w.load('shared/core/withdrawals/conversion-targets.js');
   const lines = [
-    line('medicaid', 'H', 20000), line('acaFloor', 'H', 21000), line('senior', 'H', 75000), line('aca400', 'H', 84000),
+    line('medicaidWork', 'H', 6960), line('medicaid', 'H', 20000), line('acaFloor', 'H', 21000), line('senior', 'H', 75000), line('aca400', 'H', 84000),
     line('ctc', 'H', 200000), line('irmaa1', 'B', 210000), line('irmaa5', 'H', 750000),
   ];
   c.expect(convLineTargets(lines, LINE_IDS)).toStrictEqual([
+    { id: 'medicaidWork', ret: 'H', side: 'over' },
     { id: 'medicaid', ret: 'H', side: 'under' },
     { id: 'acaFloor', ret: 'H', side: 'over' },
     { id: 'aca400', ret: 'H', side: 'under' },

@@ -31,7 +31,7 @@ const LEVERS = {
   nyRates: [[RULES, NY27, NY27.replace('2027', '2999')]],
   nyRecapture: [[RULES, 'agiStart: 107650,\n          phaseWidth', 'agiStart: 1e12,\n          phaseWidth'], [RULES, 'agiStart: 107650,\n              phaseWidth', 'agiStart: 1e12,\n              phaseWidth']],
   az: [[RULES, 'gainsIncluded: 0.75, gainsRate: null, gainsOnly: true', 'gainsIncluded: 1, gainsRate: null, gainsOnly: true'], [RULES, "{ kind: 'perSenior', age: 65, amount: 2100, phaseOut: null }", "{ kind: 'none' }"]],
-  // no work requirement: at or under the state's Medicaid line there is nothing to pay (we charge the full premium from 2027)
+  // no work requirement: at or under the state's Medicaid line there is nothing to pay (we charged the full premium from 2027 before V335)
   medicaid: [['us/core/healthcare/medicaid-rules.js', 'workRequirement: { fromYear: 2027,', 'workRequirement: { fromYear: 2999,']],
 };
 // Not Owl's rules, so not in `all`: our own before V334. `oldBasis`: the cost basis falls to the market value for good. `ncOld`: North Carolina

@@ -4,7 +4,7 @@ import { qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { taxYearOf } from '../tax/federal-rules.js';
 import { figures } from '../tax/year-tables.js';
 import { taxIndexFactor, medicalGrowth } from '../../../shared/core/projection/year-factors.js';
-import { hasChildAtMost, MEDICAID_RULES, medicaidLimit } from './medicaid-rules.js';
+import { MEDICAID_RULES, medicaidLimit, medicaidWorkIncome, medicaidWorkMet } from './medicaid-rules.js';
 import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbackSplit, irmaaSurcharge, irmaaMagiOf } from './irmaa.js';
 
   // The enhanced (2021-2025) applicable percentages, IRC 36B(b)(3)(A)(iii): 0% to 150% of the poverty
@@ -82,11 +82,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     if (grossPremium <= 0) return 0;
     const ratio = magi > 0 ? magi / fplForHousehold(ctx, householdSize, yearIndex) : 0;
     const mcdLimit = medicaidLimit(ctx.inputs.stateTax);
-    if (mcdLimit > 0 && ratio <= mcdLimit + 1e-9) {
-      const R = MEDICAID_RULES.workRequirement,
-        taxYear = taxYearOf(ctx, yearIndex);
-      return ctx.inputs.medicaidWhenEligible && (taxYear < R.fromYear || hasChildAtMost(ctx.inputs, taxYear, R.exemptChildMaxAge)) ? 3 : 2;
-    }
+    if (mcdLimit > 0 && ratio <= mcdLimit + 1e-9) return ctx.inputs.medicaidWhenEligible && medicaidWorkMet(ctx.inputs, taxYearOf(ctx, yearIndex), magi) ? 3 : 2;
     if (ratio < MEDICAID_RULES.ptcFloor - 1e-9) return 2;
     if (!ctx.inputs.acaEnhanced && ratio > 4 + 1e-9) return 2;
     // In the band an advance credit was paid only when the expected contribution is below the premium (1.36B-2(b)(6)(C)):
@@ -105,16 +101,13 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     if (recon !== 1) {
       // Medicaid and the credit floor (O1). An adult under 65 at or below the state's Medicaid line is
       // eligible for Medicaid and cannot take the credit: $0 when enrolled, else the full premium (which
-      // is also the price of failing the 2027 work requirement, a retired adult with no child 13 or
-      // younger, who is barred from the credit as well). Below 100% there is no credit in any state.
+      // is also the price of failing the work requirement from 2027: a MAGI under medicaidWorkIncome and no
+      // child 13 or younger; that bars the credit as well). Below 100% there is no credit in any state.
       // The same 1e-9 tolerance as the 400% line below.
       const mcdLimit = medicaidLimit(ctx.inputs.stateTax);
       if (mcdLimit > 0 && ratio <= mcdLimit + 1e-9) {
         if (recon === 2) return grossPremium;
-        const R = MEDICAID_RULES.workRequirement,
-          taxYear = taxYearOf(ctx, yearIndex);
-        if (ctx.inputs.medicaidWhenEligible && (taxYear < R.fromYear || hasChildAtMost(ctx.inputs, taxYear, R.exemptChildMaxAge))) return 0;
-        return grossPremium;
+        return ctx.inputs.medicaidWhenEligible && medicaidWorkMet(ctx.inputs, taxYearOf(ctx, yearIndex), magi) ? 0 : grossPremium;
       }
       if (ratio < MEDICAID_RULES.ptcFloor - 1e-9) return grossPremium;
     }
@@ -123,6 +116,15 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     if (!ctx.inputs.acaEnhanced && ratio > 4 + 1e-9) return grossPremium;
     const expected = (magi * acaExpectedPct(ctx, ratio, ctx.inputs.acaEnhanced)) / 100;
     return Math.min(grossPremium, Math.max(0, expected));
+  }
+  // Whether Medicaid covers someone's premium in a finished year, for the row (display only: no engine path reads it): '' no, 'income' where
+  // the work requirement is met by the year's income, else 'yes'. Read at the realized MAGI (on two returns each partner's own).
+  export function medicaidYear(ctx, eligibleA, eligibleB, singlePerson, isSurvivorPeriod, twoReturns, magi, magiA, magiB, year) {
+    if (!ctx.inputs.acaEnabled || !(ctx.inputs.healthcare > 0) || !(eligibleA || eligibleB)) return '';
+    const on = twoReturns
+      ? (eligibleA && acaCoverageKind(ctx, magiA, 1 + qualifyingChildCount(ctx.inputs, taxYearOf(ctx, year)), 1, year) === 3) || (eligibleB && acaCoverageKind(ctx, magiB, 1, 1, year) === 3)
+      : acaCoverageKind(ctx, magi, acaHouseholdSize(ctx, singlePerson, isSurvivorPeriod, year), 1, year) === 3;
+    return !on ? '' : medicaidWorkIncome(ctx.inputs, taxYearOf(ctx, year)) > 0 ? 'income' : 'yes';
   }
   // Scratch: the coverage kinds healthcareCost fills when called with recon -1 (slot 0 the household or A's return, slot 1 B's).
   export const ACA_KIND = [0, 0];

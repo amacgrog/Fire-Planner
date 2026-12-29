@@ -7,7 +7,7 @@ import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';
 import { filingKey, SENIOR_DEDUCTION_LAST_YEAR, SENIOR_PHASE_START, taxYearOf, filingRow } from '../tax/federal-rules.js';
 import { figures } from '../tax/year-tables.js';
 import { irmaaTopLineFactor, irmaaTopLineGrowth, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
-import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
+import { MEDICAID_RULES, medicaidLimit, medicaidWorkIncome } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { paidBenefitYearly, ssPaidShare, survivorBenefitYearly } from '../income/social-security.js';
@@ -31,7 +31,7 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   export const NO_PLAN = Object.freeze({ kind: 'none', magi: 0, label: '', own: 0 });
   // load-time: freezes an empty array; reads nothing
   export const NO_PLANS = Object.freeze([]);
-  // A line's family (cliff plan): 'aca' (medicaid, acaFloor, aca400), 'irmaa' (irmaa1 ... irmaa5) or 'tax' (the senior-deduction
+  // A line's family (cliff plan): 'aca' (medicaid, medicaidWork, acaFloor, aca400), 'irmaa' (irmaa1 ... irmaa5) or 'tax' (the senior-deduction
   // and child-tax-credit phase-outs, never a candidate).
   export function lineFamily(id) {
     return id.startsWith('irmaa') ? 'irmaa' : id === 'senior' || id === 'ctc' ? 'tax' : 'aca';
@@ -61,8 +61,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   //   is still over that line: if only the conversion puts the year over a line the plan does nothing (the
   //   conversion ceiling sized it inside its tier on purpose), so it never spends Roth to make room for a conversion.
   // - 'fill': just over the nearest FLOOR above the natural MAGI (the first line in reach where this year's premium
-  //   plus IRMAA is lower just over it than just under it: the Medicaid line with Medicaid declined, the 100% credit
-  //   floor without Medicaid; just over a cliff, the 400% line or an IRMAA tier, costs more and is skipped), only
+  //   plus IRMAA is lower just over it than just under it: the income that meets Medicaid's work requirement, the
+  //   Medicaid line with Medicaid declined, the 100% credit floor without Medicaid; just over a cliff, the 400% line or an IRMAA tier, costs more and is skipped), only
   //   with penalty-free traditional money (c.canFill).
   // Lines count only inside the reach: from the MAGI with no discretionary draw and no conversion (c.lo) to the
   // MAGI with the conversion and no draw plus REACH_GROSS_UP x the need (c.hi). c.thresholds is sorted by MAGI.
@@ -367,8 +367,9 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     LAMBDA_MAX = 0.6,
     TAU_GAIN_MAX = 0.5;
   // load-time: freezes an empty array; reads nothing
-  // The year's federal MAGI lines, in household MAGI: the ACA floor (100%), the Medicaid line and the 400%
-  // cliff for partners on the individual market; the IRMAA tier edges from 63 (retired); the senior-
+  // The year's federal MAGI lines, in household MAGI: the ACA floor (100%), the Medicaid line, from 2027 the income
+  // that meets Medicaid's work requirement (a fixed dollar amount, only while enrolling) and the 400% cliff for
+  // partners on the individual market; the IRMAA tier edges from 63 (retired); the senior-
   // deduction phase-out start (65+, through 2028); the child-tax-credit phase-out start. With two returns
   // each return's line is translated into household MAGI through that return's share of the traditional
   // draw (the solver prices candidates with the real functions, so the translation only places them).
@@ -391,7 +392,11 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       shareA = c.profile.ownerShareA === undefined ? 0.5 : c.profile.ownerShareA,
       acaLines = (fpl, put) => {
         const mcd = medicaidLimit(inputs.stateTax);
-        if (mcd > 0) put(fpl * mcd, 'Medicaid line', 'medicaid');
+        if (mcd > 0) {
+          const work = inputs.medicaidWhenEligible ? medicaidWorkIncome(inputs, taxYear) : 0;
+          if (work > 0 && work < fpl * mcd) put(work, 'Medicaid work-rule income', 'medicaidWork');
+          put(fpl * mcd, 'Medicaid line', 'medicaid');
+        }
         put(fpl * MEDICAID_RULES.ptcFloor, 'ACA credit floor (100%)', 'acaFloor');
         if (!inputs.acaEnhanced) put(fpl * 4, 'ACA 400% line', 'aca400');
       },

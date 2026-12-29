@@ -125,16 +125,15 @@ describe('outside answers', () => {
 
   it.each([
     [2026, 1632, 1533],
-    [2027, 1632, 1269],
+    [2027, 1632, 1526],
   ])('%i health insurance credit: %i households, %i within $25 of PolicyEngine', async (year, compared, floor) => {
     const w = await world();
     w.setTaxYear(year);
     const { acaNetCost } = await w.load('us/core/healthcare/aca.js');
     const contexts = new Map(),
       all = rowsOf(`aca-${year}.json`);
-    // 2027: the 363 that differ are 257 where the planner charges the full premium for a known error (it assumes no retired adult without a young child
-    // meets the Medicaid work rule, but a monthly income of $580 meets it, 42 CFR 435.552(f)), 50 just above its Medicaid line, and 56 others (Basic Health Program states, Alaska, rounding).
-    // Correcting the planner should raise this floor by about 257 (docs/validation/README.md, to-do 15).
+    // 2027: the 106 that differ are 50 just above the planner's Medicaid line (PolicyEngine's is newer) and 56 others (Basic Health Program states,
+    // Alaska, rounding).
     let near = 0;
     for (const h of all) {
       const key = [h.st, h.cpl, h.kids].join();

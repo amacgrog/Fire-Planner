@@ -14,14 +14,16 @@
   // credit below this share (IRC 36B(c)(1)(A)). `workRequirement`: from `fromYear` an adult 19 to 64
   // in the adult group (or a waiver covering the same people) must show community engagement, unless
   // a parent or caregiver of a child `exemptChildMaxAge` or younger (SSA 1902(xx), CMCS Informational
-  // Bulletin 12/8/2025); one denied for failing it is barred from the premium credit (1902(xx)(7)(B)).
+  // Bulletin 12/8/2025). A household MAGI of 80 hours a month at the federal minimum wage ($7.25: $580 a month, `yearlyIncome` a
+  // year) meets it too, earned or not (42 CFR 435.552(f)(2), interim final rule, 91 FR June 3, 2026; read 2026-12-29). The amount
+  // moves only when Congress moves the minimum wage, so it is never indexed. The rule tests single months; the year's MAGI stands in. One denied for failing it is barred from the premium credit (1902(xx)(7)(B)).
   // MEDICAID_RULES:begin
   export const MEDICAID_RULES = {
     expansionLimit: 1.38,
     nonExpansion: ['al', 'fl', 'ga', 'ks', 'ms', 'sc', 'tn', 'tx', 'wi', 'wy'],
     adultCoverage: { wi: 1.0 },
     ptcFloor: 1.0,
-    workRequirement: { fromYear: 2027, exemptChildMaxAge: 13 },
+    workRequirement: { fromYear: 2027, exemptChildMaxAge: 13, yearlyIncome: 6960 },
     asOf: 2026,
   };
   // MEDICAID_RULES:end
@@ -46,4 +48,14 @@
       if (age >= 0 && age <= maxAge && !(kids[i].joinYear > taxYear)) return true;
     }
     return false;
+  }
+  // The yearly MAGI an adult needs to meet the work requirement in that calendar year: 0 before it starts or with a young child.
+  export function medicaidWorkIncome(inputs, taxYear) {
+    const R = MEDICAID_RULES.workRequirement;
+    return taxYear < R.fromYear || hasChildAtMost(inputs, taxYear, R.exemptChildMaxAge) ? 0 : R.yearlyIncome;
+  }
+  // Whether a MAGI meets the work requirement that year (always where none applies).
+  export function medicaidWorkMet(inputs, taxYear, magi) {
+    const need = medicaidWorkIncome(inputs, taxYear);
+    return need === 0 || magi >= need;
   }

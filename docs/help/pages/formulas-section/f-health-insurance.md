@@ -28,7 +28,7 @@ income below 100% in any other state → no credit, full premium
 ```
 Ten states haven't expanded Medicaid: Alabama, Florida, Georgia, Kansas, Mississippi, South Carolina, Tennessee, Texas, Wisconsin and Wyoming. Wisconsin covers adults up to 100%.
 
-From 2027 a work rule applies. The planner assumes that a retired adult doesn't meet it unless there is a child of 13 or younger at home. Then it charges the full premium. **That is too strict.** A household income of $580 a month or more also meets the rule, and pensions, taxable withdrawals and investment income count. With such an income in the months your state checks, Medicaid would cost you nothing, so the planner's figure is too high. This isn't corrected yet.
+From 2027 a work rule applies. A household income of $580 a month meets it, and pensions, taxable withdrawals, Roth conversions and investment income count. So does having a child of 13 or younger at home. The planner looks at the whole year: with less than $6,960 and no such child, it charges the full premium. States check by month, so money you take out once a year may count only in that month.
 :::
 
 **The credit is worked out for the whole year,** on the income you end up with that year.

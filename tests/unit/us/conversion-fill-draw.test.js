@@ -1055,7 +1055,7 @@ it('the replay check reaches a forced year with a finite hold (R1)', async () =>
 // R2, apply's split pass that drew nothing replays the stage's starting record: two-return-split.test.js's carry-in 2 household
 // (SPLIT_H1 in Nevada with ACA, B's pension 62,000 from 61, spending 14,500, life 62) with a split intent at 61.
 it('the replay check reaches apply\'s split pass that drew nothing (R2)', async () => {
-  const patch = { ...SPLIT_H1, acaEnabled: true, acaEnhanced: false, stateTax: 'nv', pensionYearlyB: 62000, pensionStartAgeB: 61, lifeExpectancyA: 62, lifeExpectancyB: 62, spending: 14500 };
+  const patch = { ...SPLIT_H1, acaEnabled: true, acaEnhanced: false, medicaidWhenEligible: false, stateTax: 'nv', pensionYearlyB: 62000, pensionStartAgeB: 61, lifeExpectancyA: 62, lifeExpectancyB: 62, spending: 14500 };
   await replayChecked(patch, async (w) => {
     const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
     (await usPlan(w)).runPlanMode({ planMode: 'apply', plan: makePlan({ splits: { 61: 'A' } }) });

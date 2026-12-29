@@ -38,7 +38,7 @@ const runMode = (page, sc, planMode, plan = null, series = null, extra = {}) =>
     { patch: { ...legacyToAccounts(sc.patch, { singlePerson: !!sc.patch.singlePerson }), ...extra }, planMode, plan, series }
   );
 
-const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5', 'senior', 'ctc'];
+const LINE_IDS = ['medicaid', 'medicaidWork', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3', 'irmaa4', 'irmaa5', 'senior', 'ctc'];
 
 (async () => {
   const browser = await chromium.launch();

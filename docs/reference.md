@@ -9072,3 +9072,15 @@ Wording only; no projection result changed. From a first-time user's review, the
 - *The word stays Tight* (owner): Short would reverse the choice of 2026-12-25 and reach the moves, the goal and survivor answers and plans that need the home only
   in the last years.
 Detail: `docs/architecture/inputs-and-ui.md` (the plan verdict; the tiles).
+
+## Medicaid's work rule can be met with income (US V335, 2026-12-29)
+
+Found by the validation rerun on the 2027 amounts (`docs/validation/2026-12-29-rerun-2027.md`, finding 1). Since Batch 7O the planner took a retired adult without a child
+of 13 or younger to fail the 2027 rule, because it was unclear whether investment income counts. 42 CFR 435.552(f)(2) (91 FR, June 3, 2026, document 2026-11094) settles
+it: the household's MAGI-based income, earned or not, at $580 a month.
+- Now a MAGI of $6,960 a year meets it (`medicaidWorkIncome`); under it, without a young child, the full premium stays. The amount is not indexed.
+- The cliff plan has a new line there, crossed from below. Example (single, 60, Washington, $12,000 premium, spending from basis): the plan takes $6,961 from the
+  traditional account at 60 and 61 and pays nothing instead of $12,000 a year. At 55 with Roth money only, conversions do the same.
+- Many low-MAGI early retirees in expansion states are now planned onto Medicaid by default, as they were for 2026. The plan's line says at which ages and how to turn it off.
+- Tests that needed a full premium under the Medicaid line decline Medicaid instead: the same cost from 2027.
+Detail: `docs/architecture/us-health.md`.

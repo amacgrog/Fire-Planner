@@ -26,7 +26,7 @@ The cliff plan looks for years in which you can stay under a line by taking mone
 ## How the planner does it
 
 1. It runs your plan once and notes which years come close to a line, or over it.
-2. For each of those years it tries staying under: the insurance credit's line, the poverty line and Medicaid's line, a Medicare step, or, at the lower lines, going *over* it to qualify for the credit.
+2. For each of those years it tries staying under: the insurance credit's line, the poverty line and Medicaid's line, a Medicare step, or, at the lower lines, going *over* it to qualify for the credit, or for Medicaid from 2027.
 3. It keeps a change only if more is left at the end after tax, and the money doesn't run out sooner.
 4. If [conversions](roth-conversions) are on, it also looks for the best size of them. That is why your bracket setting may seem to do nothing.
 
