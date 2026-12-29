@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **reviewed by Opus on 2026-12-28 and revised; waits for the owner's two decisions. Nothing is built.** What the review changed is at the end.
+Status: **the owner said yes to both decisions on 2026-12-28; built on `claude/maine-tax-fix`.** What the review changed is at the end.
 
 **Goal:** The planner's Maine tax shrinks the pension and standard deductions with income, as the law does, and stops deducting Roth conversions.
 
