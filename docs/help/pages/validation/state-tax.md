@@ -48,9 +48,11 @@ In the places below, the planner's state tax can be off by more than $100 a year
 | Massachusetts | People with a job, about $100 each | up to $200 too high |
 | Arkansas | Couples where one has little income | about $100 too high |
 
-**Too low means that your plan looks better than it is.** In Maine that can be thousands of dollars a year. It applies only in years when your income is in the range shown. To allow for it, work out one such year with the state's own form, or ask a tax preparer, and add the difference as an expense for those years only.
+**Too low means that your plan looks better than it is.** In Maine that can be thousands of dollars a year. The table applies only in years when your income is in the range shown. To allow for it, work out one such year with the state's own form, or ask a tax preparer, and add the difference as an expense for those years only.
 
-The comparison used the tax rules of 2026. The planner has not been corrected for these gaps yet.
+**Roth conversions in Maine.** From 59½ the planner takes up to $49,824 a year of conversions off your Maine income. The state doesn't allow that: only money you really withdraw counts. So in a year with a conversion your real Maine tax is higher, at any income, by up to about $3,600 for each person. The test had no conversions, so this isn't in the table.
+
+The comparison used the tax rules of 2026. An AI session then read the rules behind these gaps on the states' own pages. The planner has not been corrected for these gaps yet.
 
 ## What is left out, and why
 
