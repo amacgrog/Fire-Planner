@@ -447,6 +447,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       employerPlanOnly: ex.applies.employerPlanOnly === true,
       // A Roth conversion is excluded at any age (Pennsylvania, PA-40 instructions: Roth IRA Rollover); see sources.convA/B.
       conversionExempt: ex.applies.conversionExempt === true,
+      // A Roth conversion never takes the exclusion, at any age and from any account (Maine); see sources.convA/B, conv401kA/B.
+      conversionTaxed: ex.applies.conversionTaxed === true,
       tierAges: ex.tiers.map((t) => t[0]),
       tierCaps: ex.tiers.map((t) => (t[1] === null ? Infinity : t[1])), // a number or { single, mfj, hoh }
       reducedBy: ex.reducedBy === 'benefitsReceived' ? 1 : ex.reducedBy === 'socialSecuritySubtracted' ? 2 : 0,
@@ -472,6 +474,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
   //   phaseOut (optional)                { start by column, width }: the exclusion loses the share (federal AGI - start) / width,
   //                                      after the caps; the start rises with the retirement family, the width is fixed (ME)
+  //   applies.conversionTaxed (optional) a Roth conversion is no pension income: it never takes the exclusion (ME)
   //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
   //                                      filers' caps are added and shared (WI)
   // ssSplit is [A, B]: each filer's Social Security subtraction (the household's, in proportion to the
@@ -500,15 +503,18 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           continue;
         }
         const pension = age >= ex.pensionFrom ? Math.max(0, (i === 0 ? sources.pensionA : sources.pensionB) || 0) : 0,
-          retirement = Math.max(0, (i === 0 ? sources.retirementA : sources.retirementB) || 0),
+          // Without the year's conversion where the state gives it no exclusion (Maine), and so its 401(k) part below.
+          conv = ex.conversionTaxed ? (i === 0 ? sources.convA : sources.convB) || 0 : 0,
+          conv401k = conv > 0 ? (i === 0 ? sources.conv401kA : sources.conv401kB) || 0 : 0,
+          retirement = Math.max(0, ((i === 0 ? sources.retirementA : sources.retirementB) || 0) - conv),
           traditional = age >= ex.tradFrom
             ? ex.employerPlanOnly ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0)) : retirement
             : age >= ex.planFrom
-              ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
+              ? Math.min(retirement, Math.max(0, ((i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0) - conv401k))
             : ex.employerPlan || ex.conversionExempt
               ? Math.min(retirement, ex.conversionExempt
                 ? Math.max(0, ((i === 0 ? sources.convA : sources.convB) || 0) + (ex.employerPlan ? ((i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0) - ((i === 0 ? sources.conv401kA : sources.conv401kB) || 0) : 0))
-                // (a row with the employer-plan rule and no conversion rule would count a 401(k) conversion here: none today)
+                // (a row with the employer-plan rule and neither conversion rule would count a 401(k) conversion here: none today)
                 : Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
               : 0;
         let traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;

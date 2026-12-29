@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 5760;
+const NEW_COUNT = 5761;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -206,17 +206,18 @@ it("the per-person exclusion's buckets", async () => {
   const { rules } = await rulesOf();
   // The per-person exclusion's buckets: pension and traditional always, two optional employer-plan flags, all booleans.
   // employerPlanOnly (Rhode Island: a traditional draw qualifies only for its 401(k) part, never an IRA) needs the traditional bucket.
-  // conversionExempt (Pennsylvania: a Roth conversion is excluded at any age) too.
-  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt', 'investment'];
+  // conversionExempt (Pennsylvania: a Roth conversion is excluded at any age) too; conversionTaxed (Maine: never excluded) is its opposite.
+  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt', 'conversionTaxed', 'investment'];
   for (const [code, row] of Object.entries(rules)) {
     for (const ex of [row.retirementExclusion].concat((row.schedule || []).map((s) => s.retirementExclusion).filter(Boolean))) {
       if (ex.kind !== 'perPerson') continue;
       need(Object.keys(ex.applies).every((k) => APPLIES.includes(k) && typeof ex.applies[k] === 'boolean'), code + ': retirementExclusion.applies keys');
       need(!ex.applies.employerPlanOnly || ex.applies.traditional, code + ': employerPlanOnly needs the traditional bucket');
-      need(!ex.applies.conversionExempt || ex.applies.traditional, code + ': conversionExempt needs the traditional bucket');
+      need(!ex.applies.conversionExempt || (ex.applies.traditional && !ex.applies.conversionTaxed), code + ': conversionExempt needs the traditional bucket, and not conversionTaxed');
     }
   }
   need(rules.ri.retirementExclusion.applies.employerPlanOnly === true, 'ri: IRA income never qualifies (PUB 2026-01): employerPlanOnly');
+  need(rules.me.retirementExclusion.applies.conversionTaxed === true, 'me: a Roth conversion takes no pension deduction (1040ME instructions): conversionTaxed');
   need(rules.pa.retirementExclusion.applies.conversionExempt === true, 'pa: a Roth conversion is not taxable (PA-40 instructions): conversionExempt');
 });
 
