@@ -380,7 +380,7 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   pass's draws: the deduction the premium allows falls as D rises, so `g(D) = allowed(D) - D` is decreasing on `[0, step-1 deduction]` and
   has at most one crossing (one search on the total on one return, one per return on two; a return's slot of `seHealthDeduction` reads only
   its own MAGI). Found: held (`seHeld`), counted in `magiStats.seFixed`; not found (a jump in `g`, or a non-monotone `g` below 100% of the
-  poverty line in a non-expansion state or with `medicaidWhenEligible` off): section 5.02's alternative calculation for that part, counted in
+  poverty line in a non-expansion state, with `medicaidWhenEligible` off, or from 2027 under the $6,960 Medicaid's work rule asks for): section 5.02's alternative calculation for that part, counted in
   `magiStats.seAlternative`. The damped 8-pass iteration alone zigzags across the 400% line just below the band, so without the search the
   year charged a premium up to $11,800 too high (single, $18,000 premium, profits 72,750 to 74,000). **9c (speed):** every E1c term is
   skipped, not added as a zero, for a household without self-employment: `taxFor` tests `seOn` once and builds each self-employment term

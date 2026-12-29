@@ -16,7 +16,7 @@ const c = makeCounter();
 // 36 since V232 (the bracket fill counts the year's interest and dividends): the default plan's sizing moved from {60: 12%,
 // 63: 12%} (converting at 60-63) to {60: 12%, 62: none} (converting at 60, 61, 63), one converting year fewer (37 before).
 // 45 since V271: the ACA answer names only the years the run carried out (4 more sentences, 5 checks on validation household 2).
-const EXPECTED = 47; // one check per converting year: 45 until V301, one more year converts since
+const EXPECTED = 48; // one check per converting year. V335: 3 more sentences, and the early household now steers under the Medicaid line (one check fewer)
 
 const CA = 'us/core/analysis/conversion-answer.js';
 const NORMALIZE = 'us/ui/inputs/normalize-state.js';
@@ -167,6 +167,9 @@ it('conversion and ACA sentences', async () => {
   c.expect(acaAnswerText({ ages: [60], missed: [], kept: -4700 })).toBe('The cliff plan stays under the ACA line at 60.');
   c.expect(acaAnswerText({ ages: [55, 56], missed: [], medicaid: 2, kept: 8400 })).toBe(
     "The cliff plan keeps income where Medicaid covers you at 55-56, saving about $8.4K of premiums (today's dollars).",
+  );
+  c.expect(acaAnswerText({ ages: [60], missed: [], medicaid: 1, medicaidToo: [55, 56], kept: 0 })).toBe(
+    'The cliff plan keeps income where Medicaid covers you at 60. Medicaid also covers you at 55-56 in this projection.',
   );
   c.expect(acaAnswerText({ ages: [55, 56], missed: [], medicaid: 1, kept: 0 })).toBe('The cliff plan keeps income where Medicaid or the ACA credit helps at 55-56.');
   c.expect(acaAnswerText({ ages: [], missed: [], kept: 0 })).toBe('No year needs steering under an ACA line.');

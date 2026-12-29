@@ -318,7 +318,9 @@ function readSchedule() {
     const r = window.fireProjectionRows.find((q) => q.age === a), s = window.__test_getState();
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amt / Math.pow(1 + s.inflation / 100, r.year));
   }, [age, x.amount[age]]);
-  const FIXTURE = require('./tests/fixtures/dana-and-chris.json');
+  // Medicaid declined: the schedules below were recorded when a retired couple paid the full premium under the Medicaid line from 2027 (before US V335).
+  const recorded = require('./tests/fixtures/dana-and-chris.json'),
+    FIXTURE = { ...recorded, state: { ...recorded.state, medicaidWhenEligible: false } };
   const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
   const STAY = 'Stayed under the ACA 400% line', ACA = 'Held by the ACA 400% line', IRMAA = 'Held under an IRMAA tier';
 

@@ -129,11 +129,18 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       ? ` Conversion start ages searched: starting at ${n} did best; refining one age at a time then added conversions at ${added.join(', ')}.`
       : ` Conversion start ages searched: starting at ${n} did best; the plan was then refined one age at a time.`;
   };
+  // The years `sim` counts on Medicaid (row.medicaid), however the plan came there: an intent, a conversion or no steering at all.
+  function medicaidText(sim) {
+    const rows = sim ? sim.rows.filter((r) => r.medicaid) : [];
+    if (!rows.length) return '';
+    const byIncome = rows.some((r) => r.medicaid === 'income') ? ' From 2027 Medicaid asks for $580 of income in each month your state checks, so ask how it counts money you take out once a year.' : '';
+    return ` At ${ageRanges(rows.map((r) => r.age))} this counts on Medicaid, with no premium; if you wouldn't enroll, turn off “Enroll in Medicaid when eligible”.${byIncome}`;
+  }
   // `sim` (the plan's own projection, or null): the years the plan names and that run did not carry out are marked ("not followed at 63 in
   // this projection"). They stay in the plan, since a market path can follow them. A year already on the plan's side is not marked: what
   // the line says of it is true.
   export function cliffPlanSummary(plan, report, sim = null) {
-    if (!plan) return 'Cliff plan: off.';
+    if (!plan) return 'Cliff plan: off.' + medicaidText(sim);
     const applied = !!(report && report.stored && report.stored.used);
     // Plan for heirs, the never-worse check stepped in (report.heirsCheck): the plan is the one made with the box off, whose search
     // clauses ("no other flat bracket does better", ...) were judged at another price, so only the plan itself is described.
@@ -173,7 +180,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
     const ages = Object.keys(plan.intents).map(Number).sort((a, b) => a - b),
       orderAges = plan.orders ? Object.keys(plan.orders).map(Number).sort((a, b) => a - b) : [],
       splitAges = plan.splits ? Object.keys(plan.splits).map(Number).sort((a, b) => a - b) : [];
-    if (!ages.length && !orderAges.length && !splitAges.length) return (applied ? 'Applied plan: no steering.' : 'Cliff plan: no steering helps this plan.') + conversions + (applied ? '' : startText(plan, report));
+    if (!ages.length && !orderAges.length && !splitAges.length) return (applied ? 'Applied plan: no steering.' : 'Cliff plan: no steering helps this plan.') + conversions + (applied ? '' : startText(plan, report)) + medicaidText(sim);
     const runs = [];
     for (const age of ages) {
       const i = plan.intents[age],
@@ -213,12 +220,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       for (const [fam, name] of [['aca', 'ACA steering'], ['irmaa', 'IRMAA stay-unders']])
         if (fams.has(fam) && report.kept !== fam && report.kept !== 'all') text += ` ${name} not used (no gain over the whole plan).`;
     }
-    // The years a run was on the Medicaid side as planned: the plan counts on enrolling then.
-    const enrolled = sim
-      ? ages.filter((a) => (plan.intents[a].kind === 'under' ? plan.intents[a].line === 'medicaid' : plan.intents[a].line === 'medicaidWork') && !missed(a) && sim.rows.some((r) => r.age === a))
-      : [];
-    const medicaid = enrolled.length ? ` At ${ageRanges(enrolled)} income stays low enough for Medicaid; if you wouldn't enroll, turn off “Enroll in Medicaid when eligible”.` : '';
-    return text + conversions + (applied ? '' : startText(plan, report)) + medicaid;
+    return text + conversions + (applied ? '' : startText(plan, report)) + medicaidText(sim);
   }
   // The sized conversions' clause (Batch 5 step 5b piece 3, spec B8), when no bracket clause prints: `runs` (convRunsOf, the
   // plan's conversion targets as runs of consecutive ages with an equal target), "Conversions: the top of the 24% bracket at 62-65; just under IRMAA tier 2 at 66-70;

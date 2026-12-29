@@ -35,6 +35,7 @@ it('from $6,960 of income Medicaid costs nothing; under it the full premium', as
 it('no rule before 2027, with a child of 13 or younger, or where Medicaid is declined or does not exist', async () => {
   const y2026 = await costs(2026);
   c.expect(y2026(0)).toStrictEqual([0, 3]);
+  c.expect(y2026(-0.01)).toStrictEqual([0, 3]); // where no rule applies no income is asked for
   c.expect(y2026(0, 1)).toStrictEqual([GROSS, 2]);
   c.expect((await costs(2027, { children: [{ birthYear: 2014 }] }))(0)).toStrictEqual([0, 3]);
   c.expect((await costs(2027, { children: [{ birthYear: 2013 }] }))(0)).toStrictEqual([GROSS, 2]);
@@ -63,23 +64,37 @@ it('the cliff plan takes just enough income to be covered, and says so', async (
   c.expect(row.magiProxy >= AT && row.magiProxy <= AT + 2).toBe(true);
   c.expect(row.healthcare).toBe(0);
   c.expect(text.includes("fill to the income Medicaid's work rule asks for at 60")).toBe(true);
-  c.expect(text.includes("if you wouldn't enroll")).toBe(true);
+  c.expect(text.includes("At 60-61 this counts on Medicaid, with no premium; if you wouldn't enroll")).toBe(true);
+  c.expect(text.includes('From 2027 Medicaid asks for $580 of income in each month your state checks')).toBe(true);
 });
 
 it('Medicaid declined, a young child or Texas: no such line in the plan', async () => {
   for (const patch of [{ medicaidWhenEligible: false }, { children: [{ birthYear: 2026 }] }, { stateTax: 'tx' }]) c.expect(lineIds((await planOf(patch)).plan).includes('medicaidWork')).toBe(false);
 });
 
-it('Roth money only, under 59 and a half: conversions bring the income that Medicaid asks for', async () => {
+it('under 59 and a half, living on Roth money: converting under the Medicaid line brings the income it asks for, and every such year is named', async () => {
   const at55 = { ageA: 55, retireAgeA: 55, taxable: 0, rothIraA: 700000, rothIraBasisA: 700000, spending: 40000 };
   const without = await planOf(at55),
     converting = await planOf({ ...at55, rothConvEnabled: true, rothConvStartAge: 55, rothConvEndAge: 64 });
   c.expect(without.sim.rows[0].healthcare).toBe(GROSS);
   c.expect(converting.sim.rows[0].conversionAmount >= AT).toBe(true);
   c.expect(converting.sim.rows[0].healthcare).toBe(0);
+  // the conversion years at 55-59 are named with the stay-unders after them
+  c.expect(converting.text.includes('At 55-61 this counts on Medicaid')).toBe(true);
+  c.expect(without.sim.rows[0].medicaid).toBe(undefined);
+});
+
+it('a conversion sized to cross the income Medicaid asks for, in a plan with no other steering', async () => {
+  const { plan, sim, text } = await planOf({ ageA: 61, retireAgeA: 61, stateTax: 'mn', healthcare: 23000, spending: 15000, taxable: 0, tradIraA: 37000, rothIraA: 696000, rothIraBasisA: 696000,
+    ssMonthlyA: 0, rothConvEnabled: true, rothConvBracket: 12, rothConvStartAge: 61, rothConvEndAge: 64 });
+  const ages = Object.keys(plan.conv ?? {}).filter((a) => plan.conv[a].id === 'medicaidWork');
+  c.expect(ages.length > 0).toBe(true);
+  for (const r of sim.rows.filter((x) => ages.includes(String(x.age)))) c.expect([r.magiProxy >= AT, r.healthcare, r.medicaid]).toStrictEqual([true, 0, 'income']);
+  c.expect(text.startsWith('Cliff plan: no steering helps this plan.')).toBe(true);
+  c.expect(text.includes('this counts on Medicaid')).toBe(true);
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(24);
+  expect(c.total).toBe(32);
 });

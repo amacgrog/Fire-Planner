@@ -21,7 +21,10 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   wage. The rule tests months (one to three before applying, one or more between renewals, the state's choice); the year's MAGI stands in. Up to V334 the
   planner took every retired adult without a young child to fail. The cost steps down there, so it is a line of the cliff plan, `medicaidWork`, crossed from below
   ([cliff-plan.md](cliff-plan.md)); a test household that must pay the full premium under the Medicaid line now declines Medicaid
-  (`medicaidWhenEligible: false`). Tests: `tests/unit/us/medicaid-work-rule.test.js`.
+  (`medicaidWhenEligible: false`). A year Medicaid covers carries `row.medicaid` (`medicaidYear`, display only: 'income' where the work rule is met by the year's
+  income, else 'yes'); the cliff plan's summary and the ACA answer name every such year from it, steered or not. Known limit: the conversion sizing does not spread a small
+  traditional balance over the years to keep that income going (a balance converted early leaves later years at the full premium).
+  Tests: `tests/unit/us/medicaid-work-rule.test.js`.
 - **Poverty lines by state** (V281). `fplForHousehold` reads the guidelines of Alaska and Hawaii for those two states (HHS, January 2025,
   the ones a 2026 credit uses) and the 48-state ones elsewhere. Hawaii's one-person figure ($17,990) is secondary.
 

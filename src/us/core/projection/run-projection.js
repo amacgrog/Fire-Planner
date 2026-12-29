@@ -29,7 +29,7 @@ import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../../../shared/
 import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaSurchargeAhead, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
 import { retirementContributions } from '../income/contributions.js';
-import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ltcCostFor, onMedicare, ACA_KIND } from '../healthcare/aca.js';
+import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ltcCostFor, medicaidYear, onMedicare, ACA_KIND } from '../healthcare/aca.js';
 import { hsaContributions, hsaMayContribute, hsaYear, HSA_CONTRIB_IN, HSA_CONTRIB_OUT, HSA_YEAR_IN, HSA_YEAR_OUT } from '../accounts/hsa.js';
 import { figures } from '../tax/year-tables.js';
 import { medicalCareAt } from '../../../shared/core/income/medical-care.js';
@@ -2558,8 +2558,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             // satisfy applicable tax law" (section 5.01). The deduction the premium allows falls as D rises (D lowers the MAGI), so
             // g(D) = allowed(D) - D is decreasing and a bisection on [0, step-1 deduction] finds the one crossing. One return: one
             // search on the total (seHealthDeduction splits it, A first). Two returns: one per return (a return's premium reads only
-            // its own MAGI). Where g is not monotone (below 100% of the poverty line in a non-expansion state, or with
-            // medicaidWhenEligible off, the premium rises as MAGI falls) the search may miss a consistent answer and the part takes the
+            // its own MAGI). Where g is not monotone (below 100% of the poverty line in a non-expansion state, with
+            // medicaidWhenEligible off, or from 2027 under the income Medicaid's work rule asks for, the premium rises as MAGI falls) the search may miss a consistent answer and the part takes the
             // alternative calculation: legal either way. A part with no consistent answer takes section 5.02's steps 2-3: the deduction
             // at the premium after the credit the step-1 MAGIs allow.
             const capA = profile.seAllowA ? profile.sePlanNetA || 0 : 0;
@@ -3913,6 +3913,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           row.magiA = magiHistoryA[year];
           row.magiB = magiHistoryB[year];
         }
+        // US V335 (display only): a year whose premium Medicaid covers ('income': its work rule met by the year's income), else absent.
+        const medicaid = medicaidYear(ctx, acaEligibleA, acaEligibleB, singlePerson, isSurvivorPeriod, twoReturns, realizedMagi, magiHistoryA[year], magiHistoryB[year], year);
+        if (medicaid !== '') row.medicaid = medicaid;
         // E3 (spec 5.6): a year whose IRMAA charge an appeal lowered (flat scalars, only in those rows: historical_parity
         // compares non-numbers with !==).
         if (appealYrA >= 0) {

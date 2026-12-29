@@ -2,7 +2,9 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
-const FIXTURE = require('./tests/fixtures/dana-and-chris.json');
+// Medicaid declined, so the plan converts (since US V335 a year on Medicaid leaves this couple with nothing to convert).
+const recorded = require('./tests/fixtures/dana-and-chris.json'),
+  FIXTURE = { ...recorded, state: { ...recorded.state, medicaidWhenEligible: false } };
 
 const STYLES = [
   ['cashFlowStyleBarsBtn', ['Spending', 'Spending + taxes']],

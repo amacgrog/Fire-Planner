@@ -82,7 +82,7 @@ Each cause was tested by switching that rule alone (`ALIGN=<name>`), unless mark
 | The insurance credit's percentages: we keep the table of the plan's first year, Owl takes 2027's from 2027 (*read off*) | $100 to $600 a year in azEarly and nyAll | deliberate |
 | Interest on the bond part of money withdrawn on 1 January (*read off*) | azMix, about $200 a year while the brokerage account pays | simplification |
 | Surcharges are steps: incomes a few thousand dollars apart fall on two sides of a line | nyConv at 71, $4,231 more; paDeath at 86, $2,706 less (lined up) | follows from the causes above |
-| At or under the Medicaid line we charge the full premium from 2027 (`medicaid`) | $26,900 once, in nyAll without dividends only | deliberate, the work rule |
+| At or under the Medicaid line we charge the full premium from 2027 (`medicaid`) | $26,900 once, in nyAll without dividends only | the work rule, read too strictly: corrected in V335 (`2026-12-29-rerun-2027.md`, finding 1) |
 
 The larger yearly gaps of the lined-up copy (about $500 and up) were each traced to a cause above. The smaller ones were matched to causes by their pattern, and the split of
 a year between two *read off* causes is a judgment. In azEarly and ny1966 the late years' gaps ($100 to $800 of tax in the no-dividend run) follow mostly from larger required withdrawals, which

@@ -54,3 +54,8 @@
     const R = MEDICAID_RULES.workRequirement;
     return taxYear < R.fromYear || hasChildAtMost(inputs, taxYear, R.exemptChildMaxAge) ? 0 : R.yearlyIncome;
   }
+  // Whether a MAGI meets the work requirement that year (always where none applies).
+  export function medicaidWorkMet(inputs, taxYear, magi) {
+    const need = medicaidWorkIncome(inputs, taxYear);
+    return need === 0 || magi >= need;
+  }
