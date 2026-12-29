@@ -111,9 +111,9 @@
     cppStartAgeA: 65,
     cppMonthlyB: 1200,
     cppStartAgeB: 65,
-    oasMonthlyA: 762.5,
+    oasMonthlyA: 765.55,
     oasStartAgeA: 65,
-    oasMonthlyB: 762.5,
+    oasMonthlyB: 765.55,
     oasStartAgeB: 65,
     // A single person who is already widowed: their late spouse's monthly CPP at 65 (the CPP survivor's pension, the Allowance for the Survivor).
     cppWidowed: false,

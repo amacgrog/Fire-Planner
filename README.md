@@ -411,7 +411,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Income streams by owner and kind (employment, or not from work), one-time income by tax treatment (tax-free, pay, ordinary income
   or a capital gain), income changes with EI benefits, and other assets such as a cottage (V151).
 - Income-tested benefits: GIS and the Allowance, the Canada Child Benefit, the Groceries and Essentials Benefit,
-  and provincial benefit programs (see `docs/benefits-rules.md`).
+  the Canada Workers Benefit (with Alberta's and Quebec's own amounts), the larger GIS of a partial OAS (V188), and provincial benefit programs (see `docs/benefits-rules.md`).
 - Pension income splitting between partners, solved for the lowest combined tax.
 - An RRSP meltdown ladder that fills a chosen bracket and moves the proceeds to the TFSA while there is room (each partner from their own RRSP), with a bracket search card
   that shows the after-tax estate at each bracket.

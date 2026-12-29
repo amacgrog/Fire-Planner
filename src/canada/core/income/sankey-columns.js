@@ -170,7 +170,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
       { key: 'pensionB', label: 'Pension' + who('B'), value: pension.pensionB * share },
       { key: 'gis', label: 'GIS / Allowance', value: (row.benefitGis + row.benefitAllowance) * share },
       { key: 'childBenefits', label: 'Child benefits', value: (row.benefitCcb + row.benefitProvChild) * share },
-      { key: 'credits', label: "Credits and provincial seniors' programs", value: (row.benefitCgeb + row.benefitProvCredit + row.benefitProvSenior) * share },
+      { key: 'credits', label: "Credits and provincial seniors' programs", value: (row.benefitCgeb + row.benefitCwb + row.benefitProvCredit + row.benefitProvSenior) * share },
     ], row.ss + row.pension + row.benefits + recoveryInTax, issues);
     const parts = cashFlowParts(row, null).in,
       part = (k) => parts.find((p) => p.key === k).value;

@@ -102,7 +102,7 @@ it('a plan that starts in 2026 keeps the 2026 set', async () => {
 
 // Worked out from published indexing, not published on 2026-12-26 (`estimated` in the rows, and the comment on `cpp` in the year
 // table). When the official amounts are out, put them in and work these cases again.
-it('estimated for 2027: the provincial benefits and the GIS', async () => {
+it('estimated for 2027: the provincial benefits; the GIS as published', async () => {
   const run = async (province, profile) => {
     const { w, ctx } = await setup({ province });
     const b = await w.load('canada/core/benefits/benefits.js');
@@ -123,8 +123,8 @@ it('estimated for 2027: the provincial benefits and the GIS', async () => {
   near((await run('sk', couple)).provCredit, 1187, 'Saskatchewan Low-Income Tax Credit');
   // A single person of 70 in Newfoundland and Labrador: 1,944 - 11.66% x (35,000 - 31,412) = 1,525.6392.
   near((await run('nl', { singlePerson: true, otherA: 35000, ageA: 70, oasA: 9150 })).provSenior, 1525.6392, 'NL Seniors Benefit');
-  // The GIS of a single person with OAS and nothing else: 13,666.80 x 1.004.
-  near((await run('bc', { singlePerson: true, otherA: 9150, ageA: 70, oasA: 9150 })).gis, 13721.47, 'GIS');
+  // The GIS of a single person with OAS and nothing else, January 2027: 1,143.46 a month.
+  near((await run('bc', { singlePerson: true, otherA: 9150, ageA: 70, oasA: 9150 })).gis, 13721.52, 'GIS');
 });
 
 it("estimated for 2027: the CPP survivor's pension", async () => {

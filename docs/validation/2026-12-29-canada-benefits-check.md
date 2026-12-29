@@ -1,6 +1,6 @@
 # Canada validation, step 5: GIS and the other benefits (2026-12-29, Canada V187)
 
-The planner was not changed. Everything here was done by an AI session; no person with benefits training has read it.
+**All five were corrected the same day in V188** (this report describes V187). Everything here was done by an AI session; no person with benefits training has read it.
 
 **Result: what the planner has is right; five things are missing or out of date.** The largest hits people without 40 years in Canada.
 

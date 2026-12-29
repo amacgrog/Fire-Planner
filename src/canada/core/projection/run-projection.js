@@ -882,6 +882,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         benefitAllowance: BEN.allowance,
         benefitCcb: BEN.ccb,
         benefitCgeb: BEN.cgeb,
+        benefitCwb: BEN.cwb,
         benefitProvChild: BEN.provChild,
         benefitProvSenior: BEN.provSenior,
         benefitProvCredit: BEN.provCredit,

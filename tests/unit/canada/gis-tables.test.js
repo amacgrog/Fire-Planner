@@ -1,4 +1,5 @@
-// Every row of ESDC GIS tables 1 to 5 (October to December 2026) against the fitted knots in BENEFIT_RULES.gis.
+// Every row of ESDC GIS tables 1 to 5 (October to December 2026, and January to March 2027) against the fitted knots in
+// BENEFIT_RULES.gis and BENEFIT_CHANGES_2027.gis.
 // Table rows are monthly amounts for an income band; the knots are annual, so compare annual values at the band
 // midpoint. Tolerance: 12 dollars a year (1 dollar a month) for tables 1 to 3; 30 for tables 4 and 5, whose bands
 // alternate widths and so carry up to 28 dollars a year of rounding stair.
@@ -6,13 +7,13 @@
 // Converted from tests/gis_tables.js (Playwright, Planner_Canada.html). The old script executed 6,073 assert calls
 // (6,068 table rows, the factor scaling check and four edge checks; the page-error assert excluded); this file asserts the
 // same 6,073. NEW_COUNT tracks the ESDC table file (docs/sources/gis-tables-2026q4.json): it moves when a table row is
-// added. Each it block sets up its own world.
+// added. The tables of 2027 add their 6,097 rows and one check. Each it block sets up its own world.
 import { it, expect, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 6073;
+const NEW_COUNT = 6073 + 6097;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -20,7 +21,8 @@ afterAll(({}, suite) => {
   expect(c.total).toBe(NEW_COUNT);
 });
 
-const tables = JSON.parse(readFileSync(new URL('../../../docs/sources/gis-tables-2026q4.json', import.meta.url), 'utf8'));
+const read = (name) => JSON.parse(readFileSync(new URL(`../../../docs/sources/${name}.json`, import.meta.url), 'utf8'));
+const QUARTERS = [[2026, read('gis-tables-2026q4')], [2027, read('gis-tables-2027q1')]];
 
 // The old assert(cond, message): one check per call, the expect runs only on a failure (same pass/fail result).
 const check = (cond, msg) => {
@@ -43,12 +45,15 @@ async function gis() {
   return gisAnnual;
 }
 
-for (const [key, situation, tol] of SERIES) {
-  it(`${key} (${situation}): every row within ${tol} a year`, async () => {
-    const gisAnnual = await gis();
+for (const [taxYear, tables] of QUARTERS) for (const [key, situation, tol] of SERIES) {
+  it(`${taxYear} ${key} (${situation}): every row within ${tol} a year`, async () => {
+    const w = await world();
+    const { gisAnnual } = await w.load('canada/core/benefits/benefits.js');
+    const { benefitRules } = await w.load('canada/core/benefits/benefit-rules.js');
+    const rules = benefitRules({ taxYear });
     const rows = tables[key];
     const mids = rows.map((r) => (r[0] + r[1]) / 2);
-    const got = mids.map((m) => gisAnnual(situation, m));
+    const got = mids.map((m) => gisAnnual(situation, m, 1, rules));
     rows.forEach((r, i) => {
       const want = r[2] * 12,
         d = Math.abs(got[i] - want);

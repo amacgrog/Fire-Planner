@@ -10,7 +10,7 @@ OAS = amount at 65 × (1 + 0.6% × months after 65)
 ```
 The Quebec plan (QPP) differs before 65: it takes off 0.5% a month for a very small pension and 0.6% for the largest. It can start as late as 72.
 
-Full OAS was {{ca.oas.month}} a month at the end of 2026, the latest amount published. It takes 40 years in Canada after 18; with fewer, enter your share. It goes up by 10% at 75.
+Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount published. It takes 40 years in Canada after 18; with fewer, enter your share. It goes up by 10% at 75.
 
 ::: example id="ca-cpp-start" /
 :::
@@ -33,11 +33,26 @@ Each partner has their own line. It rises with prices.
 
 ::: example id="ca-oas-recovery" /
 :::
-::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="" gap="Fitted to the government's payment tables of late 2026, but not compared with another calculator." who="session"
+::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="" gap="Fitted to the government's payment tables of early 2027. The part for a partial OAS was worked out from the government's income limits, which fit it; no page read states the rule. Not compared with another calculator." who="session"
 ```
 GIS = the payment in the government's table for your income without OAS
 ```
 A couple's income is added together. Part of what you earn from work doesn't count. RRSP and RRIF money does; TFSA money doesn't. The planner reads the table's turning points and draws straight lines between them, and uses the same year's income rather than last year's.
 
+**With fewer than 40 years in Canada,** your OAS is smaller and the GIS makes up the missing part. Past the income where the table ends, that extra goes down by 50 cents for each dollar of income, or 25 cents for each partner of a couple. The planner reads an OAS amount at least 4% under the maximum as a partial one, so a full amount typed in a year or two ago still counts as full. It assumes you may get the GIS at all: a sponsored immigrant with under 10 years here may not.
+
+CPP and EI contributions taken from your pay don't count as income. After them, the first $5,000 of pay doesn't count either, nor half of the next $10,000.
+
 ::: example id="ca-gis" /
+:::
+::: formula id="cwb" title="The Canada Workers Benefit" source="ca-cwb" row="" gap="Read on the government's page and form, but not compared with another calculator. The 2027 amounts for Alberta and Quebec are estimates." who="session"
+```
+benefit = 27% × (pay − $3,000)   (at most {{ca.cwb.alone}} alone, {{ca.cwb.family}} for a couple or a parent)
+          − 15% × (family net income − {{ca.cwb.from}} alone, {{ca.cwb.from.family}} for a couple or a parent)
+```
+It pays people who work for low pay, so part-time work in early retirement can bring it. For a couple, the lower earner's pay doesn't count in the family income, up to their own net income and at most {{ca.cwb.second}}. Alberta and Quebec have their own amounts, and the planner uses those.
+
+The disability supplement isn't included. Neither is the rule that leaves out most full-time students.
+
+::: example id="ca-cwb" /
 :::

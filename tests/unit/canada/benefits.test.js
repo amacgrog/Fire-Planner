@@ -90,10 +90,10 @@ it('OAS: the 75-plus step, the defaults and cppAndOasIncome', async () => {
   near(ys.oasAgeFactor(74), 1, 0, 'factor at 74');
   near(ys.oasAgeFactor(75), 1.1, 1e-12, 'factor at 75');
   near(ys.oasAgeFactor(95), 1.1, 1e-12, 'factor at 95');
-  // The default is the 2026 maximum, 762.50 a month at 65 to 74.
+  // The default is the maximum of January to March 2027, 765.55 a month at 65 to 74.
   const def = [state.oasMonthlyA, state.oasMonthlyB];
-  near(def[0], 762.5, 0, 'default OAS A');
-  near(def[1], 762.5, 0, 'default OAS B');
+  near(def[0], 765.55, 0, 'default OAS A');
+  near(def[1], 765.55, 0, 'default OAS B');
 
   // cppAndOasIncome: by actual age, gated by the start age, scaled by the inflation factor, 0 means none.
   const oas = (over) => {
@@ -323,9 +323,10 @@ it('Ontario Energy and Property Tax Credit, senior homeowners grant and housingF
   near(o.provCredit, 290 + (378 - 0.04 * (30000 - 29047)), 1e-6, 'OEPTC with the grant interaction, OSTC');
   near(o.provSenior, 500, 1e-9, 'grant 500 at income 30,000');
   // (d) Senior couple (66 and 66), renting 12,000, family income 50,000: occupancy 2,400; energy 290; property tax
-  //     min(240, 581) + 617 = 857 -> 857; 1,147 less 2% x (50,000 - 43,571) = 128.58 -> 1,018.42. OSTC 208.36.
+  //     min(240, 581) + 617 = 857 -> 857; 1,147 less 2% x (50,000 - 43,571) = 128.58 -> 1,018.42. OSTC, with the limit of 37,273 for a couple with a
+  //     partner of 64 or older: 756 - 0.04 x 12,727 = 246.92.
   o = withProv('on', prof({ otherA: 25000, otherB: 25000, ageA: 66, ageB: 66, singlePerson: false, rentPaid: 12000 }));
-  near(o.provCredit, 1147 - 0.02 * (50000 - 43571) + (756 - 0.04 * (50000 - 36309)), 1e-6, 'OEPTC senior couple renting');
+  near(o.provCredit, 1147 - 0.02 * (50000 - 43571) + (756 - 0.04 * (50000 - 37273)), 1e-6, 'OEPTC senior couple renting');
   // (e) The grant: single at 42,500 gets 500 - 3.33% x 7,500 = 250.25; a couple at 60,000 or more gets nothing; a tenant never does.
   o = withProv('on', prof({ otherA: 42500, ageA: 70, propertyTaxPaid: 4000 }));
   near(o.provSenior, 500 - 0.0333 * 7500, 1e-6, 'grant single at 42,500');

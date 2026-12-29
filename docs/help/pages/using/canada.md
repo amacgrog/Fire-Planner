@@ -27,7 +27,7 @@ The Canadian planner is a separate file with the same page. The results, charts,
 
 ## CPP and OAS amounts
 
-A new plan asks for both. For OAS, **Full amount** in the guide fills in {{ca.oas.month}} a month, for someone with 40 years in Canada. If you will get less, type your own figure, or 0 for none.
+A new plan asks for both. For OAS, **Full amount** in the guide fills in {{ca.oas.month}} a month, for someone with 40 years in Canada. If you will get less, type your own figure, or 0 for none. With a smaller OAS and a low income, [GIS](f-ca-benefits) makes up the missing part.
 
 **Add your pension, or say you have none.** While it is left out, GIS and the other benefits that depend on income may show too high. The line under the verdict says so, and so do the printed report and the CSV file.
 
