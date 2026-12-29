@@ -3,9 +3,10 @@
 The register of every check of the planners' results: what was checked, against what, the result, and what is still open. Update it in the
 same commit as a new check, and mark a row stale when the code or the tax year behind it changes.
 
-**In one line (2026-12-28, US V331):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
+**In one line (2026-12-29, US V331):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
 with two planners written by other people, apart from named causes, and seven with fixed Roth conversions or real market years agree with one of
-them, but for one with very large conversions (3.2%, explained);
+them, but for one with very large conversions (3.2%, explained); twelve harder plans that combine conversions, deaths, surcharges and state tax
+end within 1.4% as they stand and within 0.2% once known differences of rules are lined up;
 state tax is an estimate (71% of 960 households within $5 of one outside program, 83% within $100, every gap with a named cause); success rates rest on markets like those of the US record; Canadian taxes have not been checked with outside software.
 
 ## How strong is a check
@@ -42,10 +43,11 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | The fixes of V275 to V298 | hand figures, 22 checks, and the rows above | C | V298 | no fix found wrong | Nebraska's cap and separate filing rest on the audit's reading of the law |
 | Pay, rent and housing costs on a path's inflation | the same plan typed in at that inflation | C | V298 | equal in every year | two households |
 | Balances in today's dollars | 1,668 figures read in the page (tiles, table, export, report) | C | V298 | none wrong | chart, tooltips and comparison by reading the code |
-| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V327 against Owl, frozen (ten end balances); V301 against RetireGolden | Owl: ten within 0.5% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
+| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V327 against Owl, frozen (ten end balances); V301 against RetireGolden | Owl: ten within 0.5% at the end, one running out at the same age; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
 | Whole plans with Roth conversions | Owl, three plans with the same conversion fixed in both every year, Texas, steady returns; one of them early retired with the insurance credit | B | V327, frozen | ends 0.3% ($25,000 a year), 0.7% ($60,000) and 3.2% ($150,000) below Owl | Owl converts on 1 January and we in December, which explains part. The 3.2% comes from ages 69 and 70: Owl's January conversion empties the traditional account, so living costs come untaxed from the Roth; ours come from the traditional account first ($19,988 and $2,518 more tax, then 25 years of growth). How much to convert is not compared |
 | Whole plans in real market years | Owl, a single person from 1929, 1966 and 1982, and one plan with conversions from 1966, Texas | B | V327, frozen | within 0.3%; with conversions 0.8% below | all stocks: no bonds, so the bond reserve is not tested; three start years; money leaving on 1 January |
-| Whole plans with state tax | Owl, the eleven households in New York and in California | B | V327 | nineteen of the twenty plans that last within 0.7%; the large brokerage plan in New York ends 1.2% lower than Owl's (the same in V298, not explained) | two states |
+| Whole plans with state tax | Owl, the eleven households in New York and in California | B | V327 | nineteen of the twenty plans that last within 0.7%; the large brokerage plan in New York ends 1.2% lower than Owl's, explained on 2026-12-29: 0.7 points are New York's take-back of its lower brackets, which Owl leaves out, the rest is how dividends of the year of a withdrawal are counted | two states |
+| Harder whole plans | Owl, twelve plans that combine conversions, a death, Medicare surcharges, the insurance credit, a pension, past markets and the tax of NY, PA, NC, AZ or TX (2026-12-29) | B | V331, frozen | as they stand eleven end within 1.4% of Owl, seven of them within 0.4%, and one runs out at the same age; with known differences of rules lined up all eleven within 0.2%. Found an error: the cost basis falls with the market. `2026-12-29-harder-whole-plans.md` | money leaving on 1 January; bonds only as a fixed mix at a steady return, not our reserve; some causes are read off the figures, not tested; the plan that runs out misses its last year by $451 |
 | Whole projection | a separate model, 3 retired Texas households | C | V298 | two within 0.2%; the third runs short at the same age | very few households |
 | Market history | Shiller's data, 66 start years, six spending levels | B | V298 | 0 to 2 start years differ at each level | stocks only; the planner's named source not read |
 | The market history itself | the copy of the same table inside Owl, and Shiller's price index | B | V327 | 98 years: bonds equal, stocks within 0.01 but 2025 (17.78 here, 17.72 there), inflation within 0.06; inflation within 0.03 of Shiller in every year | Owl's copy has the same source, so an error of the source would not show |
@@ -85,7 +87,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 | 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, except Delaware's exclusion from 60, read on 2026-12-25 | those rules rest on excerpts or secondary sources | a person with a browser |
 | 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
 | 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
-| 5 | Whole plans with bonds, a death, Medicare surcharges and a state together with conversions, and at the default withdrawal timing, against another planner | conversions and market years are compared since 2026-12-28, one or two at a time; Owl can hold fixed conversions, the insurance credit and past markets, but not our bond strategy or mid-year timing | a session |
+| 5 | Whole plans with the bond reserve and at the default withdrawal timing against another planner; combinations of the rest are compared since 2026-12-29 | no free program tried holds either; a paid planner (3) may | a person |
 | 6 | Official examples, what is left: decide on late credits for people born before 1943; the examples on ssa.gov itself; read again when the IRS prints its documents for 2026 | 46 of 54 are matched since 2026-12-28; ssa.gov is closed to a session, and most IRS documents were still for 2025, whose amounts the planner does not have | the owner, then a session |
 | 7 | Areas no one checked: self-employed contributions in whole plans, bond building, survivors in the retirement answers, state tax in later years beyond seven states, conversion sizing | gaps named by the auditors | a session |
 | 8 | The stock and bond returns against their named source itself (NYU Stern), 2025 above all | Owl's copy of it agrees but for 2025; the site is blocked here | a person, or allow the host |
@@ -95,6 +97,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 | 12 | Rerun every row not marked V327 or V331, and the level B rows on 2027 amounts | the engine has changed since V301; every row above is for 2026 | a session |
 | 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
 | 14 | Decide which state rules to add or correct, in the order of `2026-12-28-state-tax-official-pages.md`: Maine, New Jersey, Vermont and Virginia first | Maine's tax is up to $4,941 a year too low above an ordinary income, and up to about $4,400 a person too low in a year with a Roth conversion (a couple can pass $8,000); New Jersey's is too high for retirees living on a brokerage account | the owner, then a session, after a person has opened the Maine, New Jersey and Vermont pages (an AI session read them on 2026-12-28) |
+| 15 | Decide on two findings of `2026-12-29-harder-whole-plans.md`: the cost basis that falls with the market (both planners), and North Carolina's cuts from 2030 | the first taxes a recovery as a gain: nothing in most start years, up to $78,822 of tax over a plan with a large new brokerage account; with marketplace insurance it can make a plan look better, by up to $2.6 million at the end in the worst start year; the second is up to about $1,200 a year too high | the owner, then a session; a person opens North Carolina's law first |
 
 ## Rules for a new check
 
@@ -114,6 +117,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 - `2026-12-25-household-sheet.md`: eleven households with our results, to enter by hand in another planner.
 - `2026-12-25-first-user-trust-review.md`: the review, the ranked list, the owner's decisions and the draft text for users.
 - `2026-12-25-audit-findings.md`: every finding, with source, confidence and the second check.
+- `2026-12-29-harder-whole-plans.md`: twelve plans with several complications at once against Owl, the cause of every gap, and one new error.
 - `2026-12-28-official-examples.md`: the official examples that match, the ones that do not, and why others could not be used.
 - `outside-check/`: the scripts of the outside comparisons, kept runnable; its `README.md` says how.
 - `evidence-2026-12-25/`: each auditor's coverage note (what was and was not checked), and `scripts-and-raw-results.tar.gz` with their scripts
