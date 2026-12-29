@@ -150,7 +150,7 @@ describe('outside answers', () => {
       // A plan that runs out does so in the year after the last one Owl can pay for (the last person's age; ours counts in Partner A's).
       for (const h of households.filter((x) => x.k in lastAge)) {
         const run = await runOf(h, common);
-        c.expect(run.depletedAge + h.ages.at(-1) - h.ages[0], h.k).toBe(lastAge[h.k] + 1);
+        c.expect(run.depletedAge + h.ages.at(-1) - h.ages[0], h.k).toBe(lastAge[h.k] + 1); // paOut misses that year by only $451: a small change of the engine may move it a year; then update this and the report
       }
     }
   });

@@ -11,10 +11,12 @@ const patches = [...at(BAL, [['taxable', ' + inv.divTotal'], ['bondTaxable', ' +
   ...at('us/core/projection/run-projection.js', [['taxable', '']]), ['shared/core/withdrawals/draws.js', 'basisTaken: taken * basisRatio };', 'basisTaken: (taken * basis) / pool };']];
 const { common, households } = JSON.parse(fs.readFileSync(new URL('./whole-plans/households.json', import.meta.url), 'utf8'));
 const pick = (k, more = {}) => ({ ...households.find((h) => h.k === k), ...more });
-// No household on marketplace insurance: there the higher income can also keep a plan above the Medicaid line, which hides the size.
+// With marketplace insurance the error can also flatter a plan: the income it invents keeps the household above the Medicaid line, under which
+// the planner charges the full premium.
 const PLANS = [['ordinary couple, basis 60%, Texas', pick('couple', { basisPct: 60 }), 'tx'], ['the same, basis 100%', pick('couple', { basisPct: 100 }), 'tx'],
   ['$3.5 million brokerage, basis 40%, Texas', pick('broker'), 'tx'], ['the same, basis 100%', pick('broker', { basisPct: 100 }), 'tx'], ['the same, basis 100%, California', pick('broker', { basisPct: 100 }), 'ca'],
-  ['the same, basis 100%, California, spending $224,000', pick('broker', { basisPct: 100, spend: 224000 }), 'ca']];
+  ['the same, basis 100%, California, spending $224,000', pick('broker', { basisPct: 100, spend: 224000 }), 'ca'], ['ordinary couple, basis 100%, New York', pick('couple', { basisPct: 100 }), 'ny'], ['the same, spending $110,000', pick('couple', { basisPct: 100, spend: 110000 }), 'ny'],
+  ['retired at 52 and 50 on marketplace insurance, basis 60%, Texas', pick('early'), 'tx'], ['the same, basis 100%', pick('early', { basisPct: 100 }), 'tx']];
 const out = [];
 for (const opt of [{}, { patches }]) {
   const E = await loadEngine(opt), { HIST } = await E.src('shared/core/projection/historical-data.js'), { simulateHistoricalWith } = await E.src('shared/core/projection/runs.js'),
@@ -35,5 +37,5 @@ PLANS.forEach(([label], i) => {
   const A = out[0][i], B = out[1][i], d = A.map((a, j) => ({ start: a.start, sum: a.tax.reduce((t, v, y) => t + v - (B[j].tax[y] ?? 0), 0), top: Math.max(...a.tax.map((v, y) => v - (B[j].tax[y] ?? 0))), end: a.end - B[j].end, share: 100 * (a.end / B[j].end - 1) }));
   const hit = d.filter((x) => x.sum > 100), worst = d.reduce((p, x) => (x.sum > p.sum ? x : p));
   console.log(`${label}: ${A.length} start years, tax over $100 too high in ${hit.length}; over the plan median ${$(mid(d.map((x) => x.sum)))}, worst ${$(worst.sum)} (from ${worst.start}), most in one year ${$(Math.max(...d.map((x) => x.top)))}; `
-    + `end balance up to ${$(-Math.min(...d.map((x) => x.end)))} lower; money lasts in ${A.filter((x) => x.dep == null).length} against ${B.filter((x) => x.dep == null).length}`);
+    + `end balance up to ${$(-Math.min(...d.map((x) => x.end)))} lower and ${$(Math.max(...d.map((x) => x.end)))} higher (over $10,000 lower in ${d.filter((x) => x.end < -1e4).length}, higher in ${d.filter((x) => x.end > 1e4).length}); money lasts in ${A.filter((x) => x.dep == null).length} against ${B.filter((x) => x.dep == null).length}`);
 });

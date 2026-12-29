@@ -29,9 +29,9 @@ planner runs. "No dividends": the same with dividends left out of both.
 | paOut | PA couple, 1966, a death; runs out | lasts through A's age 86 | runs out at 87 | the same | the same |
 
 In paOut both programs pay for everything through Partner A's age 86 and neither can at 87 (ages count on after A's death at 74): the same age. What is
-left at 86 is $104,760 in Owl and 16% more here (1.3% less lined up).
+left at 86 is $104,760 in Owl and 16% more here (1.3% less lined up). As it stands our plan misses the year at 87 by only $451, so a small change could move it a year.
 
-First, five earlier plans were run again (single, couple, survivor, pension, trad) and later all eighteen: equal to the frozen Owl figures to the dollar.
+First, five earlier plans were run again (single, couple, survivor, pension, trad) and later all eighteen: equal to the frozen Owl figures to the dollar. The one of them that runs out (`short`) does so at 79 in both programs; the register had called that a year apart.
 
 ## What Owl can hold
 
@@ -41,7 +41,7 @@ First, five earlier plans were run again (single, couple, survivor, pension, tra
   with its own rules. azMix therefore puts all money in one balanced fund on our side, whose return and interest are those of the mix. That tests tax
   on bond interest, not our reserve. In real market years our side cannot represent the mix, so it was not forced.
 - **Not at all:** our bond reserve, money leaving through the year (our default; Owl draws on 1 January), itemized deductions, the Medicaid work rule.
-- Twice its answer was not a valid one: near the edge its loop stopped before the Medicare premium had settled (it charged $438 for a year that costs
+- Near the edge of running out its answer can be invalid: in paOut its loop stopped before the Medicare premium had settled (it charged $438 for a year that costs
   $2,435). `owl.py` now rejects any year below the basic premium.
 - Its taxable Social Security was still $500 to $1,900 from settled, summed over a plan ($9,081 in paDeath); all else was at zero.
 
@@ -55,21 +55,24 @@ Each cause was tested by switching that rule alone (`ALIGN=<name>`), unless mark
 | Owl does not have New York's lower rates from 2027 (`nyRates`) | 0.05% to 0.2%, the other way | gap in Owl (N.Y. Tax Law 601, in our notes) |
 | North Carolina 3.49% from 2027, Owl 3.99% (`nc`) | ncPension +1.42 to +0.39; ncConv -0.14 to -0.99 | gap in Owl |
 | Arizona leaves a quarter of a gain untaxed and exempts $2,100 at 65; Owl does neither (`az`) | 0.2% | gap in Owl |
-| We file the year after a partner's last birthday in the plan jointly, as the year of the death; Owl has the death on 31 December and files that year single (`death`) | 0.4% to 0.9% of the end; $2,000 to $13,000 of tax in that one year, $31,900 in nyAll | both lawful, a question of when in the year; ours is the hopeful side |
+| Owl takes the federal extra deduction at 65 off Arizona income, we do not (*read off*) | azEarly: $110 to $160 a year at 70 to 73, $216 at 94 | not settled: Arizona's law was not opened |
+| Pennsylvania's tax forgiveness at low incomes; Owl has only the flat 3.07% (*read off*) | pa1929: $135 to $153 less tax at 67, 68 and 73 | gap in Owl |
+| Owl's taxable Social Security not quite settled (*read off*) | txEarlyDeath $123 and $101 at 73 and 74, ncPension $110 at 72 | Owl's method |
+| We file the year after a partner's last birthday in the plan jointly, as the year of the death; Owl has the death on 31 December and files that year single (`death`) | 0.4% to 0.9% of the end; $2,000 to $13,000 of tax in that one year, $35,600 in nyAll | both lawful, a question of when in the year; ours is the hopeful side |
 | We convert in December, Owl on 1 January (`january`); an unspent required withdrawal is reinvested in December or January (`surplus`) | up to 0.8% | deliberate |
-| The taxed share of a sale is measured after the year's growth (`gains`, finding 4) | up to 0.16% here; at the default timing up to $631 in a year ($2,086 in nyAll) and 0.31% | known simplification |
-| Dividends on money that leaves or enters on 1 January: ours are on the opening balance (`DIV=0`) | $200 to $470 a year early; later up to $4,000 less where large withdrawals are reinvested | simplification, small in ordinary years |
-| The year an account runs empty: our sale includes the year's growth (*read off*) | once, in that year: tax $1,800 lower in nyConv at 66, $2,144 lower in ny1966 at 73, $661 lower in ncDeath at 74, $900 higher in paOut at 83 (no dividends) | simplification |
+| The taxed share of a sale is measured after the year's growth (`gains`, finding 4) | up to 0.24% here; at the default timing up to $1,167 in a year ($2,086 in nyAll) and 0.31% | known simplification |
+| Dividends on money that leaves or enters on 1 January: ours are on the opening balance (`DIV=0`) | $200 to $470 a year early; in the lined-up copy, which reinvests in January, later up to $4,000 less | simplification, small in ordinary years |
+| The year an account runs empty: our sale includes the year's growth (*read off*) | once, in that year: tax $1,800 lower in nyConv at 66, $2,144 lower in ny1966 at 73, $375 higher in ncDeath at 72, $900 higher in paOut at 83 (no dividends) | simplification |
 | The first year of Social Security: Owl pays eleven checks and leaves the twelfth untaxed (*read off*) | $100 to $1,400 in that year | Owl's rule |
-| Whose traditional account pays first (*read off*) | equal in total, but the first required withdrawals differ: azEarly at 75, $11,000 less withdrawn and $1,500 less tax; in New York $640 to $760 more tax at 75 and 76, because each partner has an own $20,000 exclusion | either is possible |
+| Whose traditional account pays first (*read off*) | equal in total, but the first required withdrawals differ: azEarly at 75, $11,000 less withdrawn and $1,500 less tax, ncDeath at 74 to 76, up to $2,400 less withdrawn and $390 to $660 less tax; in New York $640 to $760 more tax at 75 and 76, because each partner has an own $20,000 exclusion | either is possible |
 | New York's $20,000 exclusion from 59½: Owl gives it in the year a person is 59, we from 60 (*read off*) | nyAll $343 at 59, $203 at 61 | the law depends on the birthday; ours is the careful side |
 | The insurance credit's percentages: we keep the table of the plan's first year, Owl takes 2027's from 2027 (*read off*) | $100 to $600 a year in azEarly and nyAll | deliberate |
 | Interest on the bond part of money withdrawn on 1 January (*read off*) | azMix, about $200 a year while the brokerage account pays | simplification |
 | Surcharges are steps: incomes a few thousand dollars apart fall on two sides of a line | nyConv at 71, $4,231 more; paDeath at 86, $2,706 less (lined up) | follows from the causes above |
 | At or under the Medicaid line we charge the full premium from 2027 (`medicaid`) | $26,900 once, in nyAll without dividends only | deliberate, the work rule |
 
-No year with $100 or more of tax between the lined-up copy and Owl was left without a cause, but the split of a year between two *read off*
-causes is a judgment. In azEarly and ny1966 the late years' gaps ($100 to $800 of tax in the no-dividend run) follow from larger required withdrawals, which
+The larger yearly gaps of the lined-up copy (about $500 and up) were each traced to a cause above. The smaller ones were matched to causes by their pattern, and the split of
+a year between two *read off* causes is a judgment. In azEarly and ny1966 the late years' gaps ($100 to $800 of tax in the no-dividend run) follow mostly from larger required withdrawals, which
 follow from whose account paid first; that chain was not tested by a switch.
 
 ## Errors and gaps of the planner
@@ -82,7 +85,7 @@ and `run-projection.js`). When the market recovers, the recovery is taxed as a g
 
 - *Who:* past-market runs, Monte Carlo and market scenarios, for a brokerage account whose basis is near its value (new money) or after a crash as deep
   as 1929's. A projection with a steady return is not touched. The Canadian planner has the same lines; it was read, not run.
-- *Size* (`outside-check/basis-loss.mjs`: every start year, default timing, in the first year's prices; tax is too high, so the error is on the careful side):
+- *Size* (`outside-check/basis-loss.mjs`: every start year, default timing, in the first year's prices). Without marketplace insurance the tax is too high and the plan looks worse than it is:
 
 | Household | Start years with over $100 too much tax | Worst total over the plan | Most in one year | End balance too low by up to |
 |---|---|---|---|---|
@@ -92,9 +95,14 @@ and `run-projection.js`). When the market recovers, the recovery is taxed as a g
 | the same, basis 100% | 31 of 63 | $37,935 | $5,020 | $347,948 |
 | the same, California | 31 of 63 | $52,277 | $6,978 | $529,673 |
 | the same, California, spending $224,000 | 28 of 63 | $78,822 | $24,639 | $1,171,319 |
+| ordinary couple, basis 100%, New York | 20 of 68 | $1,173 | $996 | $20,886 |
+| the same, spending $110,000 | 16 of 68 | $2,382 | $1,695 | $27,062 |
 
-  The median start year loses nothing, and in none of the six did the number of start years that last change. With the insurance credit the
-  error can also help: a higher income can keep a household above the Medicaid line.
+  The median start year loses nothing, and in none of these did the number of start years that last change.
+- **With marketplace insurance before 65 it can flatter a plan, and by far more.** The gain it invents keeps the income above the Medicaid line; without it the
+  planner charges the full premium in those years. A couple retired at 52 and 50 with $1.3 million in brokerage, in Texas: with a basis of 100% the end balance is
+  over $10,000 too high in 19 of 56 start years (at most $2,620,841, from 1930) and too low in 8 (at most $112,729); with a basis of 60%, too high in 4 (at most
+  $1,510,021) and too low in 1. All 56 start years last either way. A household that watched its income could convert a little to stay above the line, so the true loss is smaller.
 - *Fix, for the owner to decide:* keep the basis when the value falls below it and set it to 0 only when the account is empty; a sale at a loss takes its share of the
   basis with it. The frozen gaps of the plans in past markets would move by 0.01% at most.
 
@@ -107,8 +115,9 @@ too low. The rates were seen only in search excerpts ([legislature's summary](ht
 
 ## The large brokerage plan in New York
 
-The 1.2% left open on 2026-12-28 is explained: without the take-back of the lower brackets the gap is 0.46%, and the same plan is 0.45% apart in Texas,
-where there is no state tax. New York's rates from 2027 pull 0.2% the other way.
+The 1.18% left open on 2026-12-28 has two parts. New York's take-back of the lower brackets, which Owl leaves out, is 0.7 points: without it 0.46% remains (0.52% with every
+rule lined up). The rest is dividends on the money withdrawn on 1 January: with dividends left out of both programs, the lined-up plan is 0.06% apart in New York
+and 0.03% in Texas. New York's rates from 2027 pull 0.2% the other way in the as-is figure.
 
 ## What still has no outside check
 
@@ -121,3 +130,9 @@ where there is no state tax. New York's rates from 2027 pull 0.2% the other way.
 
 One outside program, twelve made-up plans. Where both share a simplification, no gap shows. A cause found by a switch explains a gap; it does not prove our side right. In
 the three plans with a large late balance, a percent hides many dollars: 0.18% of nyAll's end is $88,000 (nominal, 38 years on).
+
+## Review
+
+A second AI session, given the files and asked to prove the report wrong, recomputed the tables and traced the largest yearly gaps. It confirmed the end balances, the switches and
+the cost-basis error, and corrected this report: the flattering case with marketplace insurance, the two parts of the New York gap, three causes that were missing (Arizona's extra
+deduction, Pennsylvania's forgiveness, Owl's unsettled Social Security), one wrong cause (ncDeath at 74) and three sizes. It opened no law pages and did not rerun Owl.
