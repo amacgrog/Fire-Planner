@@ -41,7 +41,7 @@ In the places below, the planner's state tax can be off by more than $100 a year
 | New Jersey | Income between $100,000 and $150,000 that includes a pension or withdrawals | up to $822 too high |
 | Hawaii | Mostly people who sell investments at a large profit after more than a year. Also anyone from 65, and low incomes, by less than $200 | up to $889 too high |
 | Alabama | People with a job | up to $835 too high |
-| Idaho, Missouri, Wisconsin, New Jersey | From 65. The state lets you subtract Medicare premiums from your income; the planner doesn't | up to $518 too high |
+| Idaho, Missouri, Wisconsin, New Jersey | From 65. The state lets you subtract Medicare premiums from your income; the planner doesn't | up to $518 too high. In Wisconsin this also goes for marketplace insurance before 65, which the test didn't cover |
 | Wisconsin | Couples who both work | up to $480 too high |
 | Virginia | Couples who both have income | up to $350 too high |
 | South Carolina | Couples who both work | up to $350 too high |
@@ -50,9 +50,9 @@ In the places below, the planner's state tax can be off by more than $100 a year
 
 **Too low means that your plan looks better than it is.** In Maine that can be thousands of dollars a year. The table applies only in years when your income is in the range shown. To allow for it, work out one such year with the state's own form, or ask a tax preparer, and add the difference as an expense for those years only.
 
-**Roth conversions in Maine.** From 59½ the planner takes up to $49,824 a year of conversions off your Maine income. The state doesn't allow that: only money you really withdraw counts. So in a year with a conversion your real Maine tax is higher, at any income, by up to about $3,600 for each person. The test had no conversions, so this isn't in the table.
+**Roth conversions in Maine.** Maine lets you take up to $49,824 a year of pensions and retirement withdrawals off your income, less your Social Security. The planner counts Roth conversions too, from 59½ (from 55 for money from a 401(k)). The state doesn't allow that. So in a year with a conversion your real Maine tax can be higher, by up to about $4,300 for each person, and not only at high incomes. The difference is smaller, or nothing, if your Social Security, pension and withdrawals already use up the $49,824, or if your income is low. The test had no conversions, so this isn't in the table.
 
-The comparison used the tax rules of 2026. An AI session then read the rules behind these gaps on the states' own pages. The planner has not been corrected for these gaps yet.
+The comparison used the tax rules of 2026. An AI session then read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. The planner has not been corrected for these gaps yet.
 
 ## What is left out, and why
 
