@@ -142,12 +142,12 @@ async function canada(browser) {
   const csv = await exportCsv(page);
   const n = await page.evaluate(() => window.fireProjectionRows.length);
   check(csv.name === 'outlast-canada-annual-projection-todays-dollars.csv', 'file name: ' + csv.name);
-  check(csv.header.length === 57, '57 columns: ' + csv.header.length);
+  check(csv.header.length === 58, '58 columns: ' + csv.header.length);
   check(csv.rows.length === n && csv.rows.every((r) => r.length === csv.header.length), 'one full row per projection year');
   check(csv.header.includes('RRSP/RRIF (household)') && csv.header.includes('TFSA (household)'), 'RRSP and TFSA columns');
   await page.evaluate(() => { window.__test_editState((x) => { x.singlePerson = true; }); window.__test_showState(); window.__test_flushRender(); });
   const one = await exportCsv(page);
-  check(one.header.length === 54 && !one.header.some((h) => /partner/i.test(h)) && one.rows.every((r) => r.length === 54), 'a single person: 57 columns less three, none for a partner: ' + one.header.length);
+  check(one.header.length === 55 && !one.header.some((h) => /partner/i.test(h)) && one.rows.every((r) => r.length === 55), 'a single person: 58 columns less three, none for a partner: ' + one.header.length);
   await page.evaluate(() => { window.__test_editState((x) => { x.singlePerson = false; }); window.__test_showState(); window.__test_flushRender(); });
   check(!csv.header.some((h) => /Roth|401\(k\)|Social Security/.test(h)), 'no US labels: ' + csv.header.filter((h) => /Roth|401|Social/.test(h)).join(', '));
   const rep = await report(page);
