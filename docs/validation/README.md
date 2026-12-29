@@ -7,7 +7,7 @@ same commit as a new check, and mark a row stale when the code or the tax year b
 with two planners written by other people, apart from named causes, and seven with fixed Roth conversions or real market years agree with one of
 them, but for one with very large conversions (3.2%, explained); twelve harder plans that combine conversions, deaths, surcharges and state tax
 end within 1.4% as they stand and within 0.2% once known differences of rules are lined up;
-state tax is an estimate (76% of 960 households within $5 of one outside program, 88% within $100, every gap with a named cause; about the same on 2027 amounts); the health insurance cost of low-income early retirees from 2027 was too high and is corrected (US V335); success rates rest on markets like those of the US record; Canadian taxes have not been checked with outside software.
+state tax is an estimate (76% of 960 households within $5 of one outside program, 88% within $100, every gap with a named cause; about the same on 2027 amounts); the health insurance cost of low-income early retirees from 2027 was too high and is corrected (US V335); success rates rest on markets like those of the US record; of the Canadian planner, only a first trial of 162 simple tax returns has been compared with outside software.
 
 ## How strong is a check
 
@@ -94,7 +94,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 | 10 | Five first-time users on their own phones | tests whether the answer is understood, not only right | people |
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
 | 12 | Rerun what the run of 2026-12-29 left out: retirement and claiming ages, surcharges and penalties, page flows, wording; whole plans that start in 2027 once Owl has all the 2027 amounts; the 2027 state amounts as states publish them | those rows are for V274 or V298, and the Owl rows for 2026 | a session |
-| 13 | Canada: tax, benefits, credits, whole plans, in the order of `2026-12-29-canada-validation-plan.md` | not compared with outside software | a session; about an hour of the owner's browser for the government calculators |
+| 13 | Canada: tax, benefits, credits, whole plans, in the order of `2026-12-29-canada-validation-plan.md` | step 1 run: 124 of 162 simple returns outside Quebec within $2 of TaxTips, seven differences explained (`2026-12-29-canada-trial.md`) | a session; about an hour of the owner's browser for the government calculators |
 | 14 | Decide which state rules to add or correct, in the order of `2026-12-28-state-tax-official-pages.md`: Rhode Island and Colorado next (Maine was corrected in V333; New Jersey, Vermont, Virginia and Louisiana's 2026 amount in V336) | those two are too low at high incomes | the owner, then a session. A person should still open the New Jersey and Vermont pages (an AI session read them on 2026-12-28 and 2026-12-29) |
 
 ## Rules for a new check

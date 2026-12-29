@@ -1,6 +1,6 @@
 # Checking the Canadian planner: the plan (2026-12-29)
 
-Written at the owner's request (to-do 13). Nothing here has been run yet. Canada's tax, benefits and whole plans have not been compared with outside software; what exists
+Written at the owner's request (to-do 13). Step 1 has been run in part: `2026-12-29-canada-trial.md`. Canada's tax, benefits and whole plans have not been compared with outside software; what exists
 is the planner's own tests, the worked examples of the CRA's 2026 payroll guides (nine provinces, pay only), and figures read on official pages.
 
 ## What there is to compare with
@@ -10,7 +10,7 @@ is the planner's own tests, the worked examples of the CRA's 2026 payroll guides
 | T4127 Engine 0.1.0 (Python, by someone else) | 2026 payroll tax, CPP and EI, twelve provinces and territories | no Quebec provincial tax; no age, pension, dividend or gain rules | brackets, basic amounts, surtax and health premium on many incomes |
 | SRD 1.3.0 and SRPP 0.7.0 (a Montreal university chair) | whole returns, OAS and GIS, family benefits, Quebec and Ontario; CPP and QPP | last amounts are 2022's | the rules, with the planner's 2026 amounts put into it, or 2022's put into ours |
 | PolicyEngine Canada 0.99.2 | the CRA's side to 2025, some provincial credits | most provincial amounts stop at 2022 or 2023; Prince Edward Island and Newfoundland have one and four parameter files | the rules of single benefits, one by one |
-| TaxTips calculator (web page) | by a search excerpt: 2026 and 2027, OAS recovery tax, pension splitting | the page could not be opened from here; typed by hand or in a browser; its terms are not read | full 2026 returns in every province |
+| TaxTips calculator (web page) | 2026 and 2027, every province (Quebec on its own page), OAS recovery tax, pension splitting, minimum tax | not every credit; its content is under copyright, so only differences are recorded | full returns in every province |
 | Government calculators (Revenu Québec, CRA benefits, the OAS estimator) | the state's own answer | a browser, one household at a time | GIS, child benefits, Quebec |
 | RetireePlan (open source) | by its page's excerpt: CPP/QPP, OAS and GIS, RRIF minimums, meltdown | not opened; quality, licence and way to run it unknown | whole plans, if it proves usable |
 
@@ -25,7 +25,7 @@ Every result row says which of the two it checked.
 3. **Federal and provincial tax.** About 960 made-up households, 24 in each of ten provinces for four kinds (working, retired early, pension age, mixed), singles and couples:
    - pay only: T4127 Engine, nine provinces;
    - full returns in Quebec and Ontario: SRD, both ways of filling in amounts;
-   - full returns elsewhere: a hand-picked 3 a province in TaxTips.
+   - full returns elsewhere: TaxTips, which a script can fill in.
 4. **Retirement rules, each on its own.** OAS recovery tax, GIS and the Allowances, pension splitting, dividends and gains, the minimum tax, CPP and QPP start ages, the survivor's pension,
    RRIF and LIF minimums and maximums. Official worked examples first, then SRD and SRPP.
 5. **Benefits.** GIS, the Canada Child Benefit and the provincial programs, against PolicyEngine's rules and the government calculators. Low-income retirees matter most: GIS takes back
@@ -39,12 +39,11 @@ After steps 1 to 3 we know whether the tax is sound; that is the first point to 
 
 ## What it needs from the owner
 
-- **Two websites allowed** for the session: www.taxtips.ca and joeregnier.github.io. Without them, steps 3 and 7 are weaker but still run.
-- **A browser session** (Chrome, about an hour) for the government calculators and TaxTips, for steps 3 to 5. Everything else can be done without it.
+- **A browser session** (Chrome, about an hour) for the government calculators, for steps 4 and 5. Everything else can be done without it.
 - **A decision when an error is found:** as with the US, report first, then correct in a separate pull request.
 
 ## Known limits before starting
 
-- Outside Quebec and Ontario, full returns rest on few households, each checked by hand in a browser.
-- 2027: no outside program found has all of its amounts, so 2027 is checked against published pages only.
+- Full returns outside Quebec and Ontario rest on one program, TaxTips.
+- 2027: TaxTips has it, with at least one wrong amount (British Columbia); the published pages decide.
 - The planner's own list of simplifications (`../next-batches-plan.md`, "Open items: Canada simplifications") is not re-argued; a gap it explains is counted as explained.
