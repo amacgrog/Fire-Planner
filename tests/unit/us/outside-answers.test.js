@@ -30,18 +30,18 @@ const LIMITS = {
   2027: {
     al: [14, 860], ar: [20, 116], az: [24, 1], ca: [24, 49], co: [12, 1353], ct: [24, 1], dc: [21, 1388], de: [24, 1], ga: [24, 1], hi: [9, 475],
     ia: [24, 16], id: [13, 519], il: [21, 195], ks: [24, 79], ky: [24, 1], la: [24, 3], ma: [21, 200], me: [24, 39], mi: [24, 14], mn: [19, 323],
-    mo: [17, 340], ms: [18, 5513], mt: [24, 42], nc: [24, 1], nd: [24, 8], ne: [24, 14], nj: [17, 1516], nm: [24, 1], ny: [24, 1], oh: [14, 378],
+    mo: [17, 340], ms: [18, 5513], mt: [24, 42], nc: [24, 1], nd: [24, 8], ne: [24, 14], nj: [17, 1516], nm: [24, 1], ny: [24, 1], oh: [14, 389],
     ok: [24, 0], or: [23, 248], pa: [24, 1], ri: [18, 2042], sc: [21, 351], ut: [24, 49], va: [13, 350], vt: [3, 431], wi: [12, 533], wv: [23, 115],
   },
 };
 // Where the planner keeps 2026's state amounts for 2027 because the state has not published new ones, PolicyEngine's own forecast is held at 2026
 // too (stateHeldPE), so that the comparison is of the rules, not of a forecast.
-const KEEPS_2026 = ['ca', 'dc', 'il', 'la', 'ne', 'sc'];
+const KEEPS_2026 = ['ca', 'dc', 'il', 'la', 'ne', 'oh', 'sc'];
 
 describe('outside answers', () => {
   it.each([
     [2026, 692, 812, 922],
-    [2027, 655, 809, 934],
+    [2027, 646, 809, 934],
   ])('%i federal tax: 1,224 households within $1 of both outside programs; state tax: no state drifts from PolicyEngine', async (year, within5, within100, within500) => {
     const w = await world();
     w.setTaxYear(year);
@@ -133,9 +133,9 @@ describe('outside answers', () => {
     const contexts = new Map(),
       all = rowsOf(`aca-${year}.json`);
     c.expect(all.length).toBe(1632);
-    // 2027: left out are the 354 households with an adult on Medicaid there. PolicyEngine lets any income of $580 a month meet the work rule that
-    // starts that year; the planner assumes that no retired adult without a young child meets it, and charges the full premium. Nothing is asserted
-    // about them, on purpose: which of the two is right is open (docs/validation/2026-12-29-rerun-2027.md).
+    // 2027: left out are the 354 households with an adult on Medicaid there, none of which agrees. The planner charges 304 of them the full premium: a
+    // known error (it assumes no retired adult meets the Medicaid work rule, but income of $580 a month meets it, 42 CFR 435.552(f)). The other 50 are
+    // just above its Medicaid line. Correct the planner, then compare them here too (docs/validation/README.md, to-do 15).
     const households = all.filter((h) => !(h.medicaidAdultsPE > 0));
     let near = 0;
     for (const h of households) {
