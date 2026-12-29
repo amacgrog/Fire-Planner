@@ -50,6 +50,10 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
     }
   }
 
+  // Maine's page says in its visible part (before the folded notes) what shrinks with income and what a Roth conversion does not get.
+  const maine = html.slice(html.indexOf(' id="state-me"')).split('<details')[0];
+  for (const words of ['A Roth conversion does not count.', 'That amount shrinks as income rises, from $131,700', 'The standard deduction shrinks as income rises, from $105,350', 'The personal exemption shrinks as income rises, from $351,350']) if (!maine.includes(words)) errors.push(`state-me: does not say "${words}"`);
+
   if (/<(?:script|link|img|iframe)[^>]*(?:src|href)=["']?(?!data:)https?:/i.test(html) || /@import|url\(["']?https?:/i.test(html)) errors.push('Help.html loads something from outside');
   if (fs.readFileSync(path.join(ROOT, 'dist', 'Help.html'), 'utf8') !== html) errors.push('dist/Help.html is not the current help (run npm run build)');
 

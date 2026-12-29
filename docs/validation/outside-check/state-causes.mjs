@@ -84,15 +84,7 @@ const CAUSES = {
   il: (h) => tax(h, agi(h) > pick(h, 250000, 500000) ? -(2925 * pick(h, 1, 2) + 1000 * seniors(h)) : 0), // no exemptions over $250,000 / $500,000
   ks: (h) => tax(h, seniors(h) * pick(h, 850, 700)), // the larger standard deduction from 65
   ma: (h) => tax(h, Math.min(2000, fica(h.wageA)) + Math.min(2000, fica(h.wageB))), // Social Security and Medicare tax, $2,000 a person
-  me(h) { // the pension and standard deductions shrink with income; PolicyEngine: exemption $5,250, here $5,300
-    const std = pick(h, 15700, 31400) + pick(h, 2050, 1650) * seniors(h);
-    const stateAgi = taxable(h, -1e6) - 1e6 + 5300 * pick(h, 1, 2) + std;
-    const pension = Math.min(h.pensionA + (h.ageA >= 59.5 ? h.trad : 0), Math.max(0, 49824 - h.ssA));
-    // from $125,000 / $250,000 in 2025; PolicyEngine raises both by 2.3% for 2026
-    const lostPension = pension * clamp((agi(h) - pick(h, 127900, 255800)) / 100000);
-    const lostStd = std * clamp((stateAgi + lostPension - pick(h, 102250, 204550)) / pick(h, 75000, 150000));
-    return tax(h, -lostPension - lostStd - 50 * pick(h, 1, 2));
-  },
+  me: (h) => tax(h, -50 * pick(h, 1, 2)), // PolicyEngine's exemption $5,250, here $5,300 (the shrinking deductions are in the planner since V333)
   mn(h) { // the standard deduction shrinks from $244,400; the marriage credit
     const std = pick(h, 15300, 30600) + pick(h, 2000, 1600) * seniors(h), a = agi(h);
     const cut = Math.min(0.8 * std, 0.03 * Math.min(93400, Math.max(0, a - 244400)) + 0.1 * Math.max(0, a - 337800));

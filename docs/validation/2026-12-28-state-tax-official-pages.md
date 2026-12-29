@@ -6,6 +6,8 @@ read on 2026-12-28. Nothing in the planner was changed: the fixes are the owner'
 
 "Confirmed": the official text says what the report says. "The report is wrong": with the correction. "Still open": not settled by an official page.
 
+**Later on 2026-12-28:** the Maine rows below are corrected in the planner (V333).
+
 ## In short
 
 - **Most of the report holds**, among it the four at the top of its list: Maine, New Jersey, Vermont and Virginia.
