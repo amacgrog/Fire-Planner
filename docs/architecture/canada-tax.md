@@ -64,15 +64,16 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   regular tax, and the provincial share of it (`AMT_PROVINCE_RATE`, 2025 forms 428), is charged that year and kept in the run's `amtLotsA/B` for
   seven years. **A gain that reaches the return as ordinary income (one-time gains, asset sales) must also pass its untaxed half in
   `profile.gainHalfA/B`**, or the minimum tax does not see it. `amtCarry` -1 means a final return (the after-tax estate), which owes none.
-  Ontario's surtax counts the share (Worksheet ON428, line 72) and a carryover comes off before the surtax (V187, `PROV_TAX.basic`).
+  Ontario's surtax counts the share (Worksheet ON428, line 72) and in every province a carryover comes off before the surtax and
+  the low-income reductions (V187, `provincialTaxCA`'s `amtCredit`).
   `AMT_OUT` is a scratch object: the year loop reads it after each `taxFor`, where it reads `OAS_RECOVERY`.
 - **Amounts a spouse cannot use (V187, `unusedAmounts`).** Federal Schedule 2 and the provinces' Schedules S2 (2025, all read 2026-12-29; one rule): the age and
-  pension amounts (Saskatchewan: also the senior supplement and the child amounts) less the person's income over their other amounts (basic, spouse,
-  contributions and employment; not medical). `incomeTaxCA` and `solvePensionSplit` work it out for both returns first, then add it to the other's
+  pension amounts (Saskatchewan: also the senior supplement and the child amounts) less the person's income over their basic amount and their
+  contribution and employment credits (the forms leave the spouse amount and medical expenses out). `incomeTaxCA` and `solvePensionSplit` work it out for both returns first, then add it to the other's
   `fedCredit` / `provCredit`; the scratch is `UNUSED`. It can go either way. Not built: Quebec's own transfer (line 431; the page refuses automated readers,
   `docs/validation/blocked-pages.md`), worth up to about $2,700 a year. The minimum tax halves the moved amounts like any credit; the form was not read on that.
 - **Manitoba's family tax benefit (V187, `familyBenefit`).** Schedule MB428-A: a credit amount less 9% of net income, on each return, inside `provincialTaxCA`.
-  `spouseAgeMoved` (last argument) says the spouse's age amount came to this return, which adds 2,065. The refundable personal tax credit (MB479) is a benefit, `mbptc`.
+  `spouseAgeMoved` (last argument) says the spouse's age amount came to this return (`UNUSED.age`: it alone is more than the spouse's income left), which adds 2,065. The refundable personal tax credit (MB479) is a benefit, `mbptc`.
 - **The pension split search (V187)** scans a 96-cell grid at every age, then refines the best cell: the reductions and the moved amounts make the tax bend back, and
   the old plain ternary search under 65 could cost up to about $360 a year.
 - **Quebec's minimum tax (V165).** The same formula inside `personTaxCA` for `province === 'qc'`: 19%, its own exemption (`qcAmtExemption`), half of Quebec's credits

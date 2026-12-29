@@ -4,7 +4,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 16;
+const NEW_COUNT = 20;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -42,6 +42,10 @@ it('income over the other amounts uses them up first (Saskatchewan, with its sen
   const at = (fed, prov) => couple({ otherA: 60000, otherB: 22000, ageA: 70, ageB: 70, penA: 0, penB: 0, fedCreditB: fed, provCreditB: prov });
   // B owes nothing either way, so A's gain is the whole difference.
   near(at(0, 0) - at(1000, 400), 0.14 * 1000 + 0.105 * 400, "B's own credits");
+  // The one who passes them on may claim the spouse amount; it does not count. A, 70, at 29,000: 8,470 - 8,619 is nothing left in Saskatchewan;
+  // at 28,000: 8,470 - 7,619 = 851, though the 21,400 of B (40) allows a spouse amount of 1,019. Federally 9,208 is used up at both.
+  const b = { net: 21400, age: 40 };
+  near(apart({ net: 28000, age: 70 }, b) - couple({ otherA: 28000, otherB: 21400, ageA: 70, ageB: 40 }), Math.min(0.105 * 851, 0.105 * 1019), 'the spouse amount is left out');
   // Saskatchewan's child amounts pass on as well: 2 x 8,358.
   near(
     apart({ net: 60000, age: 40 }, { net: 10000, age: 40 }) - couple({ otherA: 60000, otherB: 10000, ageA: 40, ageB: 40, penA: 0, penB: 0, dependents: [{ age: 5 }, { age: 8 }] }),
@@ -54,6 +58,10 @@ it('the higher income can be the one that passes them on, and the receiver canno
   const { couple, apart } = await setup('on');
   // A, 70, at 24,000 leaves 9,208 - 7,548 = 1,660 (232.40), B, 40, at 18,000 owes 14% of 1,548 = 216.72 federally.
   near(apart({ net: 24000, age: 70 }, { net: 18000, age: 40 }) - couple({ otherA: 24000, otherB: 18000, ageA: 70, ageB: 40, penA: 0, penB: 0 }), 216.72, 'A to B');
+  // Ontario works its low-income reduction out after a minimum tax carryover: at 40 with 24,000, tax 556.06 less a carryover of 1,231.50
+  // is nil, so only the health premium of 240 is left (federal tax is cleared too: 14% x 7,548 = 1,056.72 is under 5,000).
+  const { tx, ctx } = await setup('on');
+  near(tx.personTaxCA(ctx, 24000, 0, 0, 0, 40, 0, null, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 5000), 240, 'a carryover before the reduction');
   // Nothing to pass on: both under 65 with no pension, or both using everything.
   near(couple({ otherA: 60000, otherB: 5000, ageA: 50, ageB: 50 }), apart({ net: 60000, age: 50 }, { net: 5000, age: 50 }), 'under 65');
   near(couple({ otherA: 60000, otherB: 40000, ageA: 70, ageB: 70 }), apart({ net: 60000, age: 70 }, { net: 40000, age: 70 }), 'both use theirs');
@@ -77,6 +85,13 @@ it("Manitoba's family tax benefit", async () => {
   // Nothing for a child while a spouse is claimed; at 31,715 and a spouse with 10,000 (over 9,134, not claimed) the child counts.
   near(mb(31715, 44, 0, 0, 0, 0, 0, 1), mb(31715, 44, 0), 'no child amount with a claimed spouse');
   near(mb(31715, 44, 10000, 0, 0, 0, 0, 1), 0.108 * (31715 - 15780 - 1962.65), '2,065 + 2,752 - 2,854.35');
+  // Only when the age amount alone is over what is left of the spouse's income: at 20,100 with 1,000 of pension, 4,728 - 4,320 = 408 passes on,
+  // but not the 2,065 (3,728 is under 4,320); at 19,400, 1,108 and the 2,065 do. A, 70, at 30,000 has 4,130 - 2,700 = 1,430 of the benefit already.
+  const prov = (net) => apart({ net: 30000, age: 70 }, { net, age: 70, pen: 1000 }) - couple({ otherA: 30000, otherB: net, ageA: 70, ageB: 70, penB: 1000 });
+  // Federally more passes on than A can use: A's own tax, 14% of 30,000 - 16,452 - 9,208.
+  const fed = 0.14 * 4340;
+  near(prov(20100), fed + 0.108 * 408, 'the pension amount alone');
+  near(prov(19400), fed + 0.108 * (1108 + 2065), 'the age amount too');
   // A spouse's age amount moved to this return adds 2,065: 6,195 - 5,400 = 795 at 60,000, both 70, and the 3,728 itself.
   near(apart({ net: 60000, age: 70 }, { net: 10000, age: 70 }) - couple({ otherA: 60000, otherB: 10000, ageA: 70, ageB: 70 }), 0.14 * 9208 + 0.108 * (3728 + 795), "with the spouse's age amount");
 });
