@@ -38,6 +38,7 @@ import { state } from '../../../shared/core/store.js';
       f('Allowance', 'benefitAllowance'),
       f('Canada Child Benefit', 'benefitCcb'),
       f('Canada Groceries and Essentials Benefit', 'benefitCgeb'),
+      f('Canada Workers Benefit', 'benefitCwb'),
       f('Provincial child benefit', 'benefitProvChild'),
       f('Provincial senior benefit', 'benefitProvSenior'),
       f('Provincial credits', 'benefitProvCredit'),

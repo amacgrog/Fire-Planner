@@ -141,7 +141,7 @@ const PROVINCES = {
 };
 // Benefits whose place in the document is known; the others are web pages without page numbers.
 const BENEFITS = {
-  cgeb: 'the table on this benefit, column 2027', ccb: 'the table on this benefit, column 2027', qcfa: 'Table 3, page 15', qcsol: 'Table 4, page 16', qcwp: 'section 3, page 9; the rates are worked out from the largest amounts',
+  cgeb: 'the table on this benefit, column 2027', cwb: 'the table on this benefit, column 2027; Alberta and Quebec: Schedule 6 of 2025', ccb: 'the table on this benefit, column 2027', qcfa: 'Table 3, page 15', qcsol: 'Table 4, page 16', qcwp: 'section 3, page 9; the rates are worked out from the largest amounts',
   mbhatc: 'page 1, “School Tax”', mbratc: 'page 1, “Income Tax Credits”', nbpta: 'Statutes of New Brunswick 2026, chapter 26',
 };
 

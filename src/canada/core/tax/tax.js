@@ -665,7 +665,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // `self` is net self-employment income (Schedule 8, 2025, read 2026-12-26): both halves of the CPP on what the wages leave of the same
   // yearly limits, half of the base part a credit and the rest a deduction, and no EI (optional for the self-employed; not modeled).
   export function payrollItems(ctx, wages, yearIndex, age = 0, self = 0) {
-    PAY.cash = PAY.fedCredit = PAY.provCredit = PAY.deduction = PAY.provDeduction = 0;
+    PAY.cash = PAY.fedCredit = PAY.provCredit = PAY.deduction = PAY.provDeduction = PAY.gisLeft = 0;
     if (!(wages > 0)) {
       if (self > 0) selfEmployedCpp(ctx, 0, self, yearIndex, age);
       return PAY;
@@ -683,6 +683,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       credit = base + ei + qpip;
     PAY.cash = base + enhanced + ei + qpip;
     PAY.deduction = enhanced;
+    PAY.gisLeft = base + ei;
     PAY.fedCredit = credit + Math.min(T.employmentAmount * f, wages);
     if (rule.pooled) PAY.provDeduction = Math.min(QC_WORKERS_DEDUCTION_RATE * wages, T.qcWorkersDeduction * f);
     else PAY.provCredit = credit;
@@ -707,6 +708,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     PAY.cash += base + enhanced;
     PAY.deduction += base / 2 + enhanced;
     PAY.fedCredit += base / 2;
+    PAY.gisLeft += base / 2;
     if (!rule.pooled) PAY.provCredit += base / 2;
   }
   // Employee CPP/QPP, QPIP and EI contributions on this year's wages (net of pre-tax health

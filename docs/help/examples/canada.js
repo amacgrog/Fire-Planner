@@ -64,13 +64,23 @@ module.exports = [
   },
   {
     id: 'ca-gis', title: 'GIS for a single person',
-    given: 'A single person with OAS and $6,000 a year of other income, at the end of 2026.',
+    given: 'A single person with OAS and $6,000 a year of other income, in early 2027.',
     steps: [
-      { text: 'The payment at $2,040 of income, from the government’s table', value: 12646.8 },
-      { text: 'What each further dollar takes away, up to $10,464', calc: '(12646.80 - 6322.80) / (10464 - 2040)', value: 0.750712, unit: 'dollars', tolerance: 0.000001 },
-      { text: 'The payment', calc: '12646.80 - (6000 - 2040) * 0.750712', value: 9673.98 },
+      { text: 'The payment at $2,040 of income, from the government’s table', value: 12701.52 },
+      { text: 'What each further dollar takes away, up to $10,544', calc: '(12701.52 - 6328.08) / (10544 - 2040)', value: 0.749464, unit: 'dollars', tolerance: 0.000001 },
+      { text: 'The payment', calc: '12701.52 - (6000 - 2040) * 0.749464', value: 9733.64 },
     ],
-    results: [{ label: 'GIS a year', hand: 9673.98, planner: (e) => e.benefits.gisAnnual('single', 6000) }],
+    results: [{ label: 'GIS a year', hand: 9733.64, planner: (e) => e.benefits.gisAnnual('single', 6000, 1, e.benefitRules({ taxYear: 2027 })) }],
+  },
+  {
+    id: 'ca-cwb', title: 'low pay for a single person',
+    given: 'A single person in Ontario earns $30,000 in 2027 and has no other income.',
+    steps: [
+      { text: '27% of the pay over $3,000', calc: '0.27 * (30000 - 3000)', value: 7290 },
+      { text: 'But at most the maximum of 2027', calc: 'min(7290, 1709)', value: 1709 },
+      { text: 'Less 15% of the income over $28,104', calc: '1709 - 0.15 * (30000 - 28104)', value: 1424.6 },
+    ],
+    results: [{ label: 'Canada Workers Benefit', hand: 1424.6, planner: (e) => { e.benefits.benefitsFor(ctx(e), { otherA: 30000, earnedA: 30000, singlePerson: true, year: 0, ageA: 50 }, 0, 0); return e.benefits.getBenefits().cwb; } }],
   },
   {
     id: 'ca-meltdown', title: 'filling the 14% bracket from the RRSP',

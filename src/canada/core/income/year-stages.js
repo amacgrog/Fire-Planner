@@ -1,8 +1,9 @@
 // Canada per-year stages: CPP/OAS, housing, contributions, health cost, tax profile
 
-import { isWidowed } from './cpp-oas.js';
+import { isWidowed, oasShort } from './cpp-oas.js';
 import { PROVINCE_RULES } from '../tax/province-rules.js';
 import { countKids } from '../benefits/benefits.js';
+import { benefitRules } from '../benefits/benefit-rules.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { ROOM_OUT, rrspForPartner, tfsaForPartner } from '../accounts/partner-accounts.js';
@@ -78,6 +79,14 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year, ageB, selfB) };
     const earnedA = Math.max(0, wageA + preWageA + selfA - rrspContribA - fhsaContribA - healthPremiumA),
       earnedB = Math.max(0, wageB + preWageB + selfB - rrspContribB - fhsaContribB - healthPremiumB);
+    // For the benefits: the pay before those contributions, the CPP / QPP and EI taken from it, and what a partial OAS falls short of a full one.
+    const workA = Math.max(0, wageA + preWageA + selfA - healthPremiumA),
+      workB = Math.max(0, wageB + preWageB + selfB - healthPremiumB),
+      cppEiA = payA.gisLeft + payA.deduction,
+      cppEiB = payB.gisLeft + payB.deduction,
+      oasFull = benefitRules(ctx).oas.recommendedMonthly,
+      oasShortA = oasGrossA > 0 ? oasShort(ctx.inputs, 'A', oasFull) : 0,
+      oasShortB = oasGrossB > 0 ? oasShort(ctx.inputs, 'B', oasFull) : 0;
     const otherA =
         earnedA +
         pensionA +
@@ -138,7 +147,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       splitB = totalB + splitTransfer;
     const profile =
       isSurvivorPeriod && deceasedIsA
-        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, amtCarryQA: amtCarryQB, amtCarryQB: 0, provShift: 0, homeAssessed, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
+        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, workA: workB, workB: 0, cppEiA: cppEiB, cppEiB: 0, cppEiLeftA: payB.gisLeft, cppEiLeftB: 0, oasShortA: oasShortB, oasShortB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, amtCarryQA: amtCarryQB, amtCarryQB: 0, provShift: 0, homeAssessed, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
         : {
             otherA: splitA,
             otherB: splitB,
@@ -154,6 +163,14 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             oasB: aliveB ? oasGrossB : 0,
             earnedA,
             earnedB,
+            workA,
+            workB,
+            cppEiA,
+            cppEiB,
+            cppEiLeftA: payA.gisLeft,
+            cppEiLeftB: payB.gisLeft,
+            oasShortA,
+            oasShortB,
             survivor: isSurvivorPeriod || isWidowed(ctx.inputs), // the Allowance for the Survivor (benefitsFor)
             dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year),
             rentPaid,

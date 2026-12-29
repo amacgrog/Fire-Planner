@@ -70,7 +70,7 @@ import { clamp, pct } from '../../../shared/core/format/numbers.js';
     CPP_END_AGE = 70, // CPP contributions stop here, working or not
     QPP_END_AGE = 72, // QPP: none for a year after the one the worker reaches 72 (CQLR c. R-9, s. 37.0.1, read 2026-12-26)
     QC_WORKERS_DEDUCTION_RATE = 0.06;
-  export const PAY = { cash: 0, fedCredit: 0, provCredit: 0, deduction: 0, provDeduction: 0 };
+  export const PAY = { gisLeft: 0, cash: 0, fedCredit: 0, provCredit: 0, deduction: 0, provDeduction: 0 };
   // Medical expense credit (7N N5). The eligible expenses are the household's private health premium plus the whole long-term-care
   // cost (owner decision: nursing-home care), claimed on ONE return: the lower net income's (a smaller 3% floor) unless that
   // partner is under the basic personal amount and could not use it, then the other. Federal: expenses above the lesser of 3% of

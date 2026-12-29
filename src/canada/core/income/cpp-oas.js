@@ -36,7 +36,7 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
     return (1000 + 6 * monthsFrom65(startAge, 65)) / 1000;
   }
   // OAS 75-plus step: the pension is increased 10 percent from age 75 (permanent since July 2022; the ESDC
-  // maximums are 762.50 a month at 65 to 74 and 838.75 at 75 and over, a ratio of exactly 1.10). The OAS
+  // maximums of January 2027 are 765.55 a month at 65 to 74 and 842.11 at 75 and over). The OAS
   // input is the 65 to 74 amount in today's dollars; this factor is applied by the partner's actual age.
   export function oasAgeFactor(age) {
     const f = BENEFIT_RULES.oas.ageFactors;
@@ -54,6 +54,14 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
     const a = p === 'A',
       yearly = (a ? inputs.oasMonthlyA : inputs.oasMonthlyB) * 12;
     return (a ? inputs.oasBenefitBasisA : inputs.oasBenefitBasisB) === 'at65' ? yearly * oasStartFactor(a ? inputs.oasStartAgeA : inputs.oasStartAgeB) : yearly;
+  }
+  // What a partial OAS pension falls short of the full one, a year in today's dollars, at 65 (no late-start increase, no 75-plus step): the GIS
+  // makes it up (benefitsFor). An amount within 4% of the latest maximum is read as a full pension: it may be a maximum typed in a year or two ago.
+  export function oasShort(inputs, p, full) {
+    const a = p === 'A',
+      monthly = a ? inputs.oasMonthlyA : inputs.oasMonthlyB,
+      at65 = (a ? inputs.oasBenefitBasisA : inputs.oasBenefitBasisB) === 'at65' ? monthly : monthly / oasStartFactor(a ? inputs.oasStartAgeA : inputs.oasStartAgeB);
+    return at65 > 0 && at65 <= full * 0.96 ? (full - at65) * 12 : 0;
   }
   // The CPP survivor's pension (Canada Pension Plan, R.S.C. 1985, c. C-8, s. 58, Justice Canada's consolidation
   // of 2026-10-31, read 2026-12-26). Its flat rate under 65, and the most a base pension and the base part of a survivor's pension

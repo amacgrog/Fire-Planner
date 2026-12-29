@@ -37,7 +37,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   }
   // Provinces whose programs pay at any income (no income test), so benefitsFor must not take the high-income early exit.
   const BEN_NO_EXIT = { mb: true, pe: true };
-  export const BEN = { gis: 0, allowance: 0, ccb: 0, cgeb: 0, provChild: 0, provSenior: 0, provCredit: 0, total: 0 };
+  export const BEN = { gis: 0, allowance: 0, ccb: 0, cgeb: 0, cwb: 0, provChild: 0, provSenior: 0, provCredit: 0, total: 0 };
   export function getBenefits() {
     return { ...BEN };
   }
@@ -61,13 +61,22 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function gisAnnual(situation, income, factor = 1, rules = BENEFIT_RULES) {
     return interpKnots(rules.gis.situations[situation], income / factor) * factor;
   }
+  // GIS of one pensioner whose OAS is `short` of a full pension (a year): the missing part is added, and past the income where the table
+  // ends it goes at the table's last rate, `rate` a dollar. ESDC prints no formula; its income limits for a partial pension fit this one
+  // (docs/validation/2026-12-29-canada-benefits-check.md).
+  function gisWithShort(situation, income, f, rules, short, rate) {
+    const base = gisAnnual(situation, income, f, rules);
+    if (!(short > 0)) return base;
+    const k = rules.gis.situations[situation];
+    return base + Math.max(0, short - rate * Math.max(0, income - k[k.length - 1][0] * f));
+  }
   // GIS employment income exemption: the first 5,000 is exempt and half of the next 10,000 (per person).
   export function gisEmploymentExemption(earned) {
     const e = BENEFIT_RULES.gis.employmentExemption;
     return Math.min(earned, e.full) + 0.5 * Math.min(Math.max(earned - e.full, 0), e.halfBand);
   }
   export function benefitsFor(ctx, profile, gains, traditionalExtra) {
-    BEN.gis = BEN.allowance = BEN.ccb = BEN.cgeb = BEN.provChild = BEN.provSenior = BEN.provCredit = BEN.total = 0;
+    BEN.gis = BEN.allowance = BEN.ccb = BEN.cgeb = BEN.cwb = BEN.provChild = BEN.provSenior = BEN.provCredit = BEN.total = 0;
     const rules = benefitRules(ctx),
       couple = !profile.singlePerson,
       f = taxIndexFactor(ctx, profile.year),
@@ -86,27 +95,35 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const oasA = profile.oasA || 0,
       oasB = couple ? profile.oasB || 0 : 0,
       ageA = profile.ageA || 0,
-      ageB = couple ? profile.ageB || 0 : 0;
+      ageB = couple ? profile.ageB || 0 : 0,
+      // The year's pay and self-employment income, before RRSP and FHSA contributions (earnedA is after them).
+      workA = profile.workA ?? profile.earnedA ?? 0,
+      workB = couple ? profile.workB ?? profile.earnedB ?? 0 : 0;
     // GIS and the Allowances. A pensioner is 65 or older and receiving OAS this year.
     const pA = ageA >= 65 && oasA > 0,
       pB = couple && ageB >= 65 && oasB > 0;
     if (pA || pB || (!couple && profile.survivor && ageA >= 60 && ageA < 65)) {
-      const exemption = gisEmploymentExemption(profile.earnedA || 0) + (couple ? gisEmploymentExemption(profile.earnedB || 0) : 0),
-        gisInc = Math.max(0, fam - oasA - oasB - exemption);
+      // The CPP / QPP and EI contributions (cppEi) come off the pay, then the exemption (Old Age Security Act, s. 2 "income"). Net income
+      // has a part of them off already: cppEiLeft is the rest.
+      const exemption = gisEmploymentExemption(Math.max(0, workA - (profile.cppEiA || 0))) + (couple ? gisEmploymentExemption(Math.max(0, workB - (profile.cppEiB || 0))) : 0),
+        left = (profile.cppEiLeftA || 0) + (couple ? profile.cppEiLeftB || 0 : 0),
+        shortA = pA ? (profile.oasShortA || 0) * f : 0,
+        shortB = pB ? (profile.oasShortB || 0) * f : 0,
+        gisInc = Math.max(0, fam - oasA - oasB - left - exemption);
       if (!couple) {
-        if (pA) BEN.gis = gisAnnual('single', gisInc, f, rules);
+        if (pA) BEN.gis = gisWithShort('single', gisInc, f, rules, shortA, 0.5);
         else BEN.allowance = gisAnnual('survivorAllowance', gisInc, f, rules);
       } else if (pA && pB) {
-        BEN.gis = 2 * gisAnnual('spouseOas', gisInc, f, rules);
+        BEN.gis = shortA + shortB > 0 ? gisWithShort('spouseOas', gisInc, f, rules, shortA, 0.25) + gisWithShort('spouseOas', gisInc, f, rules, shortB, 0.25) : 2 * gisAnnual('spouseOas', gisInc, f, rules);
       } else {
         const otherAge = pA ? ageB : ageA;
         // Table 4 (a spouse aged 60 to 64 on the Allowance) ends where that spouse's Allowance reaches 0; the pensioner
         // then continues on table 3 (a spouse who does not receive OAS or the Allowance), so the GIS is continuous.
         const alw = otherAge >= 60 && otherAge < 65 ? gisAnnual('coupleAllowance', gisInc, f, rules) : 0;
         if (alw > 0) {
-          BEN.gis = gisAnnual('couplePensioner', gisInc, f, rules);
+          BEN.gis = gisAnnual('couplePensioner', gisInc, f, rules) + shortA + shortB;
           BEN.allowance = alw;
-        } else BEN.gis = gisAnnual('spouseNoOas', gisInc, f, rules);
+        } else BEN.gis = gisWithShort('spouseNoOas', gisInc, f, rules, shortA + shortB, 0.25);
       }
     }
     // Canada Groceries and Essentials Benefit (ITA 122.5(3.005)): amounts and cutoffs scale with f from 2027.
@@ -120,6 +137,15 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       else if (n > 0) a += (R.eligibleDependant + R.child * (n - 1) + R.singleParentExtra) * f;
       else a += Math.min(R.singleSupplement.max * f, Math.max(0, R.singleSupplement.rate * (fam - R.singleSupplement.from * f)));
       BEN.cgeb = Math.max(0, a - R.reduction.rate * Math.max(0, fam - R.reduction.from * f));
+    }
+    // Canada Workers Benefit (Schedule 6): a share of the family's pay over a base, up to a maximum, less a share of family net income over a
+    // limit. The lower earner's pay, or their net income if that is less, does not count in that income, up to a maximum (line 14).
+    if (workA + workB > 0) {
+      const R = rules.cwb,
+        P = R[ctx.inputs.province] || R.other,
+        S = couple ? (countKids(kids, 0, R.childMaxAge) > 0 ? P.coupleKids : P.couple) : countKids(kids, 0, R.childMaxAge) > 0 ? P.singleParent : P.alone,
+        most = Math.min(S.max * f, S.rate * Math.max(0, workA + workB - S.base));
+      if (most > 0) BEN.cwb = Math.max(0, most - P.reductionRate * Math.max(0, fam - (couple ? Math.min(workA < workB ? workA : workB, workA < workB ? incA : incB, R.secondEarner * f) : 0) - S.from * f));
     }
     // Canada Child Benefit: per child by age band, reduced by the number of children on family net income.
     if (kids.length) {
@@ -149,7 +175,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         let n = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.childMaxAge) n++;
         const people = (couple ? 2 : 1) + n,
-          from = (couple || n > 0 ? R.reduction.from : R.reduction.fromSingle) * f;
+          from = (couple || n > 0 ? (ageA >= R.seniorAge || ageB >= R.seniorAge ? R.reduction.fromSenior : R.reduction.from) : R.reduction.fromSingle) * f;
         BEN.provCredit = Math.max(0, R.adult * f * people - R.reduction.rate * Math.max(0, fam - from));
         // Ontario Child Benefit: per child under 18, family total reduced over a threshold.
         const O = rules.ocb;
@@ -437,7 +463,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         break;
       }
     }
-    BEN.total = BEN.gis + BEN.allowance + BEN.ccb + BEN.cgeb + BEN.provChild + BEN.provSenior + BEN.provCredit;
+    BEN.total = BEN.gis + BEN.allowance + BEN.ccb + BEN.cgeb + BEN.cwb + BEN.provChild + BEN.provSenior + BEN.provCredit;
     return BEN.total;
   }
   // How much more income (extra traditional draw) the household can take before GIS and the Allowances end:

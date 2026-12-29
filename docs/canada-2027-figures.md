@@ -33,7 +33,8 @@ The planner uses the estimates in this section and in section 3 since V166, mark
 | Figure | What we have | What is missing |
 |---|---|---|
 | Minimum tax exemption, federal | 186,157, the 2027 start of the fourth bracket | No page states it for 2027 |
-| OAS and GIS, January to March | Up 0.4% (canada.ca); 762.50 x 1.004 = 765.55 at 65 to 74. The GIS tables are raised by it; the OAS field still starts at 762.50 | The dollar table |
+| OAS and GIS, January to March | **Published 2026-12-29, in the planner since V188:** OAS 765.55 at 65 to 74 and the five GIS tables (`docs/sources/gis-tables-2027q1.json`) | Nothing |
+| Canada Workers Benefit, Alberta and Quebec | Alberta's 2025 form raised by the federal index; Quebec's from its 2027 work premium thresholds | The 2027 forms |
 | Medical expense floors (ON 3,002, AB 3,001, SK 2,806, NB 2,928, NL 2,517), and the low-income reductions of NB and NL | The earlier figure raised by the index rate | The 2027 forms (even the 2026 ones are not out) |
 | Quebec drug insurance premium | 2026's maximum is 777.50 | 2027's depends on the rate set in July 2027 |
 | LIF small-balance limits | Half of 76,700 is 38,350 (Nova Scotia prints it; Quebec's 40% is 30,680) | Printed 2027 amounts elsewhere |

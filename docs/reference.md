@@ -9104,3 +9104,13 @@ From the validation work (`docs/validation/2026-12-29-canada-tax-check.md`): 960
 - Ontario's surtax applies to the minimum tax's share (Worksheet ON428, line 72), $3,223 on a $900,000 gain with $20,000 of other income; in every province a carryover comes off before the surtax and the low-income reductions.
 - The pension split search used a plain ternary search under 65 and could miss the best split by up to about $360 a year (it did before this change too). It now scans a grid at every age.
 Detail: `docs/architecture/canada-tax.md`.
+
+## A partial OAS, the Canada Workers Benefit and the GIS of a worker (Canada V188, 2026-12-29)
+
+From `docs/validation/2026-12-29-canada-benefits-check.md`, five gaps:
+- The GIS now makes up a partial OAS: $4,575 a year for a person with 20 years in Canada (2026). The rule is worked out from ESDC's income limits, which fit it.
+- The Canada Workers Benefit is new (2026: $1,665 alone, $2,869 for a family), with Alberta's and Quebec's versions. Quebec's four maxima of 2025 are its rate on pay up to the threshold of
+  the Quebec work premium, to the cent, so the thresholds of 2026 and 2027 give the later ones; its income limits are raised in proportion.
+- CPP and EI contributions no longer count as income for the GIS (up to about $740 a year for a worker with $25,000 of pay), and the work exemption is taken from the pay before RRSP contributions.
+- The GIS tables of January 2027 (within $18 a year of every row) and the OAS of $765.55, also the field's new default. Ontario's sales tax credit: the limit of $37,273 for a couple with a partner of 64 or older.
+Detail: `docs/architecture/canada-benefits.md`.
