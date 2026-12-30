@@ -14,7 +14,7 @@ Same-year income stands in for the prior-year return the programs really use (an
 | cgeb | Canada Groceries and Essentials Benefit (formerly the GST/HST credit) | familyCredit | federal | [page](https://www.parl.ca/DocumentViewer/en/45-1/bill/C-19/royal-assent), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, formula: primary | amountsAndThresholds: true | none |
 | ccb | Canada Child Benefit | childSchedule | federal | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview/canada-child-benefit-we-calculate-your-ccb.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | cwb | Canada Workers Benefit | workersBenefit | federal | [page](https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html), retrieved 2026-12-29 | 2026-01-01 | amounts: primary, formula: primary, quebecAlberta: secondary | amountsAndThresholds: true | none |
-| ocb | Ontario Child Benefit | childSchedule | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: secondary | amountsAndThresholds: true | none |
+| ocb | Ontario Child Benefit | childSchedule | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | ostc | Ontario Sales Tax Credit | familyCredit | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | bcfb | BC Family Benefit | childSchedule | bc | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-british-columbia.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | acfb | Alberta Child and Family Benefit | childSchedule | ab | [page](https://www.alberta.ca/alberta-child-and-family-benefit), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, baseReduction: secondary, workingComponent: secondary | amountsAndThresholds: true | none |
@@ -389,7 +389,7 @@ CRA indexation page (2026 amounts) and Schedule 6 for 2025: 27 percent of family
 
 ### ocb: Ontario Child Benefit
 
-Up to 146.66 a month per child under 18 (CRA); partial above 26,865. The 8 percent reduction rate on the family total is secondary and on the verification backlog.
+Up to 146.66 a month per child under 18 (CRA); partial above 26,865. The CRA calculator gives the 8 percent reduction rate on the family total (2026-12-29).
 
 ```json
 {
@@ -459,7 +459,7 @@ Per child by order: 145.83, 91.66 and 75 a month; 41.66 more for the first child
 
 ### acfb: Alberta Child and Family Benefit
 
-Maximums are on the Alberta page. The base reduction rates are implied by each maximum divided by the 18,999 dollar span to 47,115; the working component rates and the 15 percent phase-in come from a reviewer and are on the verification backlog. Working income is wages.
+Maximums are on the Alberta page. The base reduction rates are implied by each maximum divided by the 18,999 dollar span to 47,115; the 15 percent phase-in is on the CRA page; the working component rates come from a reviewer, and the CRA calculator gives the one for two children (2026-12-29). Working income is wages.
 
 ```json
 {

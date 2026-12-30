@@ -50,15 +50,37 @@ addition for blindness.
 | Newfoundland and Labrador, benefit amounts now | The two regulations of row 2: Child Benefit rates 10.61%, 21.86%, 33.94%, and 12.98% for each more child; Income Supplement $254, $266, $69, $231; Seniors' Benefit $1,882 less 11.66% over $30,409 | equal; the straight line used for the Child Benefit gives those rates |
 | Alberta Child and Family Benefit: largest amounts, limits, 15% phase-in | [CRA](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-alberta.html): the base part ends at $47,115 | equal, and it supports the base rates worked out from the largest amounts |
 
+## The CRA's child and family benefits calculator
+
+[The calculator](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html), version 2026-12-15, tax year 2025 (benefits from July 2026). The owner agreed to its disclaimer. Two made-up
+families: a married couple, one earner, children of 8 and 10.
+
+| | CRA | The planner |
+|---|---|---|
+| **Alberta, $55,000 of pay** | | |
+| Canada Child Benefit, a month | $958.58 | $958.58 |
+| Groceries and Essentials Benefit, a quarter | $232.39 | $232.40 |
+| Alberta Child and Family Benefit, a quarter | $245.56 | $245.57 |
+| **Ontario, $40,000 of pay, $12,000 of rent** | | |
+| Canada Child Benefit, a month | $1,127.33 | $1,127.33 |
+| Groceries and Essentials Benefit, a quarter | $339.50 | $339.50 |
+| Ontario Child Benefit, a month | $205.76 | $205.75 |
+| Sales tax credit, a month | $113.69 | $113.70 |
+| Energy and property tax credit, a month | $44.09 | $44.10 |
+| Workers benefit | $704.42 paid in advance | $1,556.65 for the year |
+
+- **Workers benefit:** the advance is half, on 2025 amounts. With 2025's largest amount and limit ($2,813 and $30,639, from a search excerpt) the planner's formula gives $1,408.85, half of which is $704.42. The planner's figure uses 2026's amounts.
+- **Alberta's working component** (row 14 of `../canada-figures-to-check.md`): at $55,000 the base part is nil, so the result tests the fall for two children: 6.49%, as in the planner. The rates for one, three and four
+  children were not run; all four end the benefit at about the same income ($70,100), so they are of one piece.
+- **Ontario Child Benefit:** confirms the 8% at which it falls.
+
 ## Still open
 
-- **Alberta's working component:** the rates at which it falls were not found. The Act's page (kings-printer.alberta.ca) refuses Chrome.
 - **Saskatchewan's reduction rate:** the Act leaves it to a regulation, which was not read. The planner's 3.029% follows from the CRA's two income limits.
 - **Quebec drug premium and Schedule K:** line 447 and the premium's own page still show 2025 ($755). No Schedule K for 2026 or 2027 is out. 2025's $755 does fit half a year at each of RAMQ's two rates, which is how the planner
   got 777.50 for 2026.
 - **2026 provincial forms 428:** New Brunswick's page still offers 2025. The other provinces' pages were not opened.
 - **OAS and GIS estimator:** its certificate, ended 2026-12-28, had not been renewed; not opened.
-- **CRA child and family benefits calculator:** opens in Chrome, but starting it means agreeing to its disclaimer and privacy statement. That is the owner's decision; not started.
 
 ## Facts for later
 
