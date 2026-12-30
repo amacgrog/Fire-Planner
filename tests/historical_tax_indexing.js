@@ -152,6 +152,7 @@ async function run(file, label, extra) {
   await run(plannerPath('Planner_Canada.html', root), 'Canada', [
     ['cppMonthlyA', 0],
     ['oasMonthlyA', 0],
+    ['province', 'ab'], // every Alberta bracket is indexed; Ontario's top two are fixed in dollars
   ]);
 })().catch((e) => {
   console.error(e);

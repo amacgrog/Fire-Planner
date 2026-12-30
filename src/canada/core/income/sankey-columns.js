@@ -238,9 +238,10 @@ import { cppAndOasIncome } from './cpp-oas.js';
       { key: 'intoRrsp', label: employerShown ? 'Into RRSP (your contributions)' : 'Into RRSP', value: row.contribRrsp },
       { key: 'intoRrspEmployer', label: 'Into RRSP (employer)', value: row.employerContrib },
       { key: 'intoTfsa', label: 'Into TFSA', value: row.contribTfsa },
+      { key: 'surplusToTfsa', label: 'Into TFSA (money left over)', value: row.surplusToTfsa ?? 0 },
       { key: 'intoFhsa', label: 'Into FHSA', value: row.contribFhsa },
       { key: 'intoCash', label: 'Into cash', value: row.cashTopUp },
-      { key: 'intoNonRegistered', label: 'Into non-registered', value: row.reinvested - row.toBondReserve },
+      { key: 'intoNonRegistered', label: 'Into non-registered', value: row.reinvested - row.toBondReserve - (row.surplusToTfsa ?? 0) },
       { key: 'intoBonds', label: 'Into the bond reserve', value: row.toBondReserve },
     ];
 

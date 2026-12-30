@@ -21,7 +21,7 @@ tax = tax on the province's brackets − its credit rate × its credit amounts
 ```
 ::: table name="ca-provinces" /
 
-Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. British Columbia holds its brackets and amounts still through 2030, and the planner does too. In Quebec the federal tax is 16.5% lower.
+Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. Ontario's brackets at $150,000 and $220,000 don't rise with prices. British Columbia holds its brackets and amounts still through 2030, and the planner does too. In Quebec the federal tax is 16.5% lower.
 
 ::: example id="ca-province" /
 :::

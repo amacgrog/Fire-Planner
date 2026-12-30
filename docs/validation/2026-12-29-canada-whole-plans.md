@@ -4,7 +4,7 @@ Step 7 of `2026-12-29-canada-validation-plan.md`, by an AI session. Twelve made-
 (level B). Quebec's own tax is level C there: that program has no Quebec, so it was written for this check from Finances Québec's document. The planner's code was not changed.
 
 **Result: as they stand, seven of the twelve plans end within 3.5% of the other program, two are 8% and 12% apart, and three run out of money 3 to 5 years later here; each gap has a cause. With the known differences of rules lined up, all twelve stay within 0.42% of it in
-every year, but for one plan at 1.0% ($900) in its last years, and the three that run out do so at the same age. No arithmetic error was found. Three of our own rules are worth correcting; they are listed below.**
+every year, but for one plan at 1.0% ($900) in its last years, and the three that run out do so at the same age. No arithmetic error was found. Three of our own rules were wrong or costly; they were corrected in V191 (below).**
 Percentages are of the plan's largest savings in the other program.
 
 ## Which program
@@ -42,7 +42,7 @@ CPP, QPP, OAS (with the raise at 75) and pensions are equal to the dollar in eve
 
 ## What each gap is made of
 
-Each cause was changed alone in a temporary copy of our engine (`ALIGN=` in the script), so its size is measured. Sizes are what our rule adds to or takes from the money left at the end.
+Each cause was changed alone in a temporary copy of our engine (`ALIGN=` in the script; findings 1 and 2 with the script of commit 254854c), so its size is measured. Sizes are what our rule adds to or takes from the money left at the end.
 
 | Cause | Size | Who is right |
 |---|---|---|
@@ -67,17 +67,22 @@ is still to come in the year the plan starts, and a year early for someone whose
 
 **Already known, not repeated here:** how the QPP survivor's pension combines with one's own follows the CPP's rule (`2026-12-29-canada-pensions-check.md`). No Quebec plan here has a death.
 
-## What should be corrected
+## Corrected in V191 (2026-12-30)
 
-Nothing has been changed. In order of size:
+The owner chose to correct all three. The tables above describe V190, where they were found.
 
-1. **Spare money should go to the TFSA first.** When a RRIF minimum brings in more than is spent, we put the rest in the non-registered account, even with TFSA room, and its dividends and gains are then taxed. Most people
-   would use the TFSA. Correcting it adds up to $40,000 in these plans (up to 1.4%). The help doesn't mention the rule.
-2. **A meltdown should pay for the year's spending first.** The help says that the whole amount is moved and the tax comes from other accounts. So the Ontario couple sells about $90,000 of investments a year,
-   pays about $3,200 of extra tax on it, and buys as much back. Correcting it adds $146,000 at the end ($167,000 with finding 1). The planner now makes a meltdown look worse than it is.
-3. **Ontario's tax brackets at $150,000 and $220,000 don't rise with prices**: they are the same in the CRA's tables for 2026 and 2027, while the lower ones rose (CRA payroll formulas, 124th edition). We raise them, and so does Open Retire CA,
-   so the comparison could not show it. No effect in the three Ontario plans; a single person in Ontario with an RRSP of $2.2 million would end $57,000 lower (2.4% of what is left), with $3.5 million $107,000 lower (4.4%). **No page saying in words
-   that they are fixed was opened** (ontario.ca refused).
+1. **Spare money goes to the TFSA first.** In a year when nobody works, what is left after spending goes to the TFSAs while there is room, then to the non-registered account. While someone works, the TFSA still gets only what
+   the person set. The seven plans end $1,000 to $40,000 higher, as measured before. One-time cash still goes to the non-registered account.
+2. **A meltdown fills the TFSA, then pays for the year's spending and tax, and only the rest is reinvested.** Before, all of it was reinvested while other investments were sold to live on. Paying for the year *before* the TFSA, as the other
+   program does, was tried: in 16 cases (eight test households, two brackets) filling the TFSA first left more in 13, the same in one, and at most $3,000 less in two, so the TFSA stays first. The Ontario couple now ends at $6,798,351, against $6,798,563 in the other program (it was $178,669 lower).
+3. **Ontario's brackets at $150,000 and $220,000 no longer rise with prices.** They are the same in the CRA's tables for 2026 and 2027, while the lower ones rose (CRA payroll formulas, 124th edition). Open Retire CA raises them, so the
+   comparison could not show it. A single person in Ontario with an RRSP of $2.2 million ends $69,000 lower (2.8%), with $3.5 million $144,000 lower (5.9%). When a lower bracket rises past $150,000, after about 17 years at 2%, it stops there:
+   that is our reading. **No page saying in words that the two are fixed was opened** (ontario.ca refused).
+
+How it was checked: with the three rules switched off, all 399 saved Canadian scenarios are the same as before, to the last digit; no US result changed; lined up, the twelve plans agree with the other program exactly as well as before.
+Three of the plans' gaps as they stand grew, because the other program has the other rule: ON single +1.8%, BC single +4.7%, SK couple +13.3%; the Quebec couple's fell to -6.7%.
+
+**Seen on the way, not changed:** when several ways of splitting a pension cost the same tax, the planner takes one of them before it knows the year's gains, and the tax of a year can then differ by up to about $1,500 at the end of a long plan.
 
 ## Limits
 

@@ -46,4 +46,4 @@ Step 6: `node --conditions=canada R/canada/money.mjs 0 1500` (no money lost, sec
 every choice, about a minute). `TAX_YEAR=2026` starts the plans in 2026.
 Step 7, whole plans against Open Retire CA (MIT; clone github.com/open-retire-ca/open-retire-ca.github.io elsewhere, here as `OR`; it uses this repository's esbuild, so `npm ci` first), seconds:
 `node --conditions=canada R/canada/whole-plans-ours.mjs ours.json`, `node R/canada/whole-plans-open-retire.mjs OR ours.json theirs.json`, `node R/canada/whole-plans-compare.mjs ours.json theirs.json` (a plan's name
-after it, `onMelt`, shows its years). Lined up: `ALIGN=all` on the first (`all.json`), `FIX=1` on the second with `all.json`, then compare those two. `ALIGN=tfsa` and the other names in the script change one rule each.
+after it, `onMelt`, shows its years). Lined up: `ALIGN=all` on the first (`all.json`), `FIX=1` on the second with `all.json`, then compare those two. `ALIGN=drug` and the other names in the script change one rule each.

@@ -28,7 +28,7 @@ It helps when **your tax rate now is lower than it will be later**, often betwee
 ## How the planner does it
 
 - Between the two ages you choose, it takes enough each year to **fill a federal bracket**, after pensions, CPP, OAS and other income.
-- The whole amount goes into the TFSA while there is room, then into the non-registered account. The tax on it is paid with that year's spending, from your other accounts.
+- The money goes into the TFSA while there is room. The rest pays for that year's spending and tax, so less has to be sold from your other accounts. Only what is still left goes into the non-registered account.
 - In a year when a withdrawal could be taxed back to the partner who paid into a [spousal RRSP](canada), that partner's meltdown waits.
 
 ## Risks and trade-offs

@@ -9,7 +9,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 8720;
+const NEW_COUNT = 8721;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -162,10 +162,11 @@ it('benefits: a low-income senior receives the GIS, a low-income family the chil
 it('surplus: a pension above spending, reinvested, a cash top-up and a bond reserve', async () => {
   const { cols } = await planned('surplus', {
     ...LISTS0, singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 95, tenure: 'rent', rent: 1500, cash: 0, cashReserve: 50000,
-    bondYears: 3, taxable: 400000, traditional: 300000, roth: 100000, spending: 50000, pensionCoverage: 'a', pensionYearlyA: 90000,
+    bondYears: 3, taxable: 400000, traditional: 300000, roth: 100000, spending: 50000, pensionCoverage: 'a', pensionYearlyA: 150000,
     pensionStartAgeA: 65, cppMonthlyA: 0, oasMonthlyA: 0,
   });
   feature('surplus: into non-registered', cols.some((k) => item(k, 'intoNonRegistered')?.label === 'Into non-registered'));
+  feature('surplus: into the TFSA', cols.some((k) => item(k, 'surplusToTfsa')?.label === 'Into TFSA (money left over)'));
   feature('surplus: into cash', cols.some((k) => item(k, 'intoCash')?.label === 'Into cash'));
   feature('surplus: into the bond reserve', cols.some((k) => item(k, 'intoBonds')?.label === 'Into the bond reserve'));
   feature("surplus: a single person's pension label", cols.some((k) => item(k, 'pensionA')?.label === 'Pension'));

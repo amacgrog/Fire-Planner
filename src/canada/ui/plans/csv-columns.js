@@ -56,6 +56,7 @@ import { state } from '../../../shared/core/store.js';
       f('RRSP meltdown', 'meltdown'),
       ...(sim.rows.some((r) => r.lifPaid > 0) ? [f('Paid by the LIF (in the RRIF minimum and RRSP/RRIF withdrawals)', 'lifPaid')] : []),
       ...(sim.rows.some((r) => r.unlocked > 0) ? [f('Unlocked to the RRSP (untaxed)', 'unlocked')] : []),
+      ...(sim.rows.some((r) => r.meltdownSpent > 0) ? [f('Meltdown spent (in RRSP/RRIF withdrawals)', 'meltdownSpent')] : []),
       ...(sim.rows.some((r) => r.meltdownToTaxable > 0) ? [f('Meltdown over the TFSA room (into non-registered)', 'meltdownToTaxable')] : []),
       // Spending
       f('Total spending', 'expenses'),
@@ -86,7 +87,8 @@ import { state } from '../../../shared/core/store.js';
       f('Contributions: FHSA', 'contribFhsa'),
       f('Employer contributions', 'employerContrib'),
       f('Into cash', 'cashTopUp'),
-      f('Into non-registered (incl. bond reserve)', 'reinvested'),
+      f('Into TFSA and non-registered (incl. bond reserve)', 'reinvested'),
+      ...(sim.rows.some((r) => r.surplusToTfsa > 0) ? [f('Left-over money into the TFSA (in the line above)', 'surplusToTfsa')] : []),
       f('Into bond reserve', 'toBondReserve'),
       // Balances
       bal('Non-registered', 'taxable'),

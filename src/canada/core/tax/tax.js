@@ -9,11 +9,12 @@ import { currentProvince } from './province-rules.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
   // Same loop as progressiveTax, with the caps scaled by `f` in place of a scaled copy.
-  function scaledProgressiveTax(income, caps, rates, f) {
+  // `fixedFrom`: caps from this amount up stay in dollars (Ontario's top two); a cap raised with prices stops at it.
+  function scaledProgressiveTax(income, caps, rates, f, fixedFrom = Infinity) {
     let tax = 0,
       prev = 0;
     for (let i = 0; i < caps.length; i++) {
-      const cap = caps[i] * f;
+      const cap = caps[i] >= fixedFrom ? caps[i] : Math.min(caps[i] * f, fixedFrom);
       tax += Math.min(Math.max(0, income - prev), cap - prev) * rates[i];
       prev = cap;
       if (income <= cap) break;
@@ -153,7 +154,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       ix = rule.indexing,
       f = ix.pausedTo === null ? taxIndexFactor(ctx, yearIndex) : resumedFactor(ctx, yearIndex, ix.pausedTo),
       ni = Math.max(0, income);
-    const base = scaledProgressiveTax(ni, c.caps, c.rates, ix.bracketsIndexed ? f : 1);
+    const base = scaledProgressiveTax(ni, c.caps, c.rates, ix.bracketsIndexed ? f : 1, ix.capsFixedFrom);
     const bpa = provBasicAmount(rule, ix.bpaIndexed ? f : 1, ni);
     // Age amount (65+): reduced by 15% of net income over the threshold, plus a supplement
     // that is not reduced; pension amount: the first dollars of eligible pension income.

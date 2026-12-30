@@ -39,8 +39,8 @@ const pct = (r) => +(r * 100).toFixed(4) + '%';
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function indexingText(ix) {
-  const held = ix.pausedTo ? `; held still through ${ix.pausedTo}` : '';
-  ix = Object.fromEntries(Object.entries(ix).filter(([k]) => k !== 'pausedTo'));
+  const held = ix.pausedTo ? `; held still through ${ix.pausedTo}` : ix.capsFixedFrom < Infinity ? `; bracket tops from ${money(ix.capsFixedFrom)} up are fixed` : '';
+  ix = Object.fromEntries(Object.entries(ix).filter(([k]) => k !== 'pausedTo' && k !== 'capsFixedFrom'));
   const on = Object.entries(ix).filter(([, v]) => v).map(([k]) => k.replace(/Indexed$/, ''));
   const off = Object.entries(ix).filter(([, v]) => !v).map(([k]) => k.replace(/Indexed$/, ''));
   if (!off.length) return 'all indexed' + held;

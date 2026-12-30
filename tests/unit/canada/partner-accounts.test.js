@@ -99,7 +99,7 @@ it('each partner melts down their own RRSP, into the TFSA only while there is ro
   near(both.meltdown, 117046, 'two brackets');
   // Not entered: each TFSA has this year's 7,000.
   near(both.roth, 14000, 'TFSA room');
-  near(both.meltdownToTaxable, 103046, 'the rest');
+  near(both.meltdownToTaxable + both.meltdownSpent, 103046, 'the rest: the year\'s tax, then the non-registered account');
   near(both.traditional, 882954, 'RRSP left');
   // Partner B with 10,000 can move only that.
   near((await rowsOf({ ...plan, rrspA: 500000, rrspB: 10000 }))[0].meltdown, 68523, 'a small second RRSP');
@@ -110,7 +110,7 @@ it('each partner melts down their own RRSP, into the TFSA only while there is ro
   const crash = (await rowsOf({ ...plan, rrspA: 50000, rrspB: 0, returnRate: -20 }))[0];
   near(crash.meltdown, 40000, 'after a 20% loss');
   near(crash.traditional, 0, 'nothing below zero');
-  near(crash.roth + crash.meltdownToTaxable, 40000, 'and nothing made');
+  near(crash.roth + crash.meltdownToTaxable + crash.meltdownSpent, 40000, 'and nothing made');
 });
 
 it('self-employment pays both halves of the CPP on what the wages leave (Schedule 8)', async () => {

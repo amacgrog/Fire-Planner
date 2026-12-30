@@ -102,9 +102,10 @@ it('stub RRIF minimum: the required withdrawal is whole', async () => {
 it('stub growth: a market scenario year 0 of -43.75% grows a half year by sqrt(0.5625) - 1 = -25%', async () => {
   const SPELL = { kind: 'inflation', order: 'standard', spell: { age: 60, years: 1, inflation: 0, bondReturn: 0, stockReturn: -43.75 } };
   const [stub, whole] = await pair({ ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, taxable: 100000, marketScenario: SPELL });
-  // the surplus (the year's benefits) is reinvested in the taxable account after the growth
-  expect(stub.rows[0].taxable - stub.rows[0].reinvested).toBe(75000);
-  expect(whole.rows[0].taxable - whole.rows[0].reinvested).toBe(56250);
+  // the surplus (the year's benefits) goes to the TFSA after the growth
+  expect(stub.rows[0].reinvested).toBe(stub.rows[0].surplusToTfsa);
+  expect(stub.rows[0].taxable).toBe(75000);
+  expect(whole.rows[0].taxable).toBe(56250);
 });
 
 it('stub contributions: an RRSP at 50% of the room on a 200000 wage contributes half the whole year', async () => {

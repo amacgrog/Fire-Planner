@@ -44,7 +44,7 @@ import { displayValueOf } from '../format/display-value.js';
       penalty = 0;
     for (const row of rows) {
       const paidIn = row.contributions - (row.contribFhsa ?? 0),
-        traditional = row.traditionalWithdrawn - row.rmd - (row.inheritedDraw ?? 0);
+        traditional = row.traditionalWithdrawn - row.rmd - (row.inheritedDraw ?? 0) - (row.meltdownSpent ?? 0);
       if (!(paidIn > DUST) || !(traditional > DUST || row.rothWithdrawn > DUST)) continue;
       if (someoneRetired(row, inputs) || oneOffYear(row, inputs)) continue;
       if (from === null) from = row.age;

@@ -35,23 +35,14 @@ const LEVERS = {
   premium: [[TAX, 'export function ontarioHealthPremium(taxableIncome, factor) {', 'export function ontarioHealthPremium(taxableIncome, factor) {\n    factor = 1;']],
   // the OAS paid back is not taken off the income that is taxed
   payback: [[TAX, 'taxableIncome -= recovery;', '']],
-  // a year's spare money goes to the TFSA while there is room
-  tfsa: [[RUN, 'cfToTaxable = SURPLUS_OUT.toTaxable;', `{
-          const lone = isSurvivorPeriod && deceasedIsA, mine = lone ? 0 : room.tfsaA, theirs = singlePerson ? 0 : room.tfsaB, move = Math.min(SURPLUS_OUT.toTaxable, mine + theirs);
-          if (move > 0) {
-            const inA = move * mine / (mine + theirs);
-            if (couple) tfsaShareA = shareAfter(tfsaShareA, bal.roth + bal.bondRoth, inA, move - inA);
-            room.tfsaA -= inA; room.tfsaB -= move - inA; bal.taxable -= move; bal.taxableBasis -= move; bal.roth += move; SURPLUS_OUT.toTaxable -= move;
-          }
-        }
-        cfToTaxable = SURPLUS_OUT.toTaxable;`]],
-  // the meltdown leaves on 1 January and pays for the year first; what is left over is a surplus like any other
+  // Ontario's brackets at 150,000 and 220,000 rise with prices like the others
+  ontario: [[RULES, 'capsFixedFrom: 150000', 'capsFixedFrom: Infinity']],
+  // the meltdown pays for the year first; what is left over is a surplus like any other (ours, V191: the TFSA first, then the year)
   melt: [[RUN, 'const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;', 'const flow = flowOwn + meltdownAmount;'],
-    [RUN, 'applyRrspMeltdown(bal, meltdownAmount, meltToTfsa);', 'bal.traditional = Math.max(0, bal.traditional - meltdownAmount * (1 + stockReturn));'],
-    [RUN, 'inA = Math.min(meltA, survivorB', 'inA = 0 * Math.min(meltA, survivorB'], [RUN, 'inB = Math.min(meltB, room.tfsaB);', 'inB = 0;']],
+    [RUN, 'applyRrspMeltdown(bal, meltdownAmount - meltSpent, meltToTfsa);', 'bal.traditional = Math.max(0, bal.traditional - meltdownAmount * (1 + stockReturn));'],
+    [RUN, 'inA = Math.min(meltA, survivorB', 'inA = 0 * Math.min(meltA, survivorB'], [RUN, 'inB = Math.min(meltB, room.tfsaB);', 'inB = 0;'],
+    [RUN, 'if (flow < 0 && meltdownAmount > meltToTfsa) {', 'if (false) {']],
 };
-// Not a rule of theirs, so not in `all`: Ontario's brackets at 150,000 and 220,000 stay there, as in the CRA's tables of 2026 and 2027
-const EXTRA = { on150: [[TAX, 'const cap = caps[i] * f;', 'const cap = caps[i] === 150000 || caps[i] === 220000 ? caps[i] : caps[i] * f;']] };
 // each partner's own meltdown, for the other program (nothing in the year changes)
 const SHOW = [[RUN, 'meltdown: meltdownAmount,', 'meltdown: meltdownAmount, meltA, meltB,']];
 const picked = !process.env.ALIGN ? [] : process.env.ALIGN === 'all' ? Object.keys(LEVERS) : process.env.ALIGN.split(',');
@@ -65,7 +56,7 @@ let src = path.join(ROOT, 'src');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   fs.cpSync(src, path.join(dir, 'src'), { recursive: true });
   src = path.join(dir, 'src');
-  for (const [rel, from, to] of [...SHOW, ...picked.flatMap((k) => LEVERS[k] || EXTRA[k])]) {
+  for (const [rel, from, to] of [...SHOW, ...picked.flatMap((k) => LEVERS[k])]) {
     const f = path.join(src, rel), text = fs.readFileSync(f, 'utf8'), n = text.split(from).length - 1;
     if (n !== 1) throw new Error(`${rel} has ${n} copies of ${JSON.stringify(from)}, expected 1`);
     fs.writeFileSync(f, text.replace(from, () => to));
@@ -94,7 +85,7 @@ const { common: C, households } = JSON.parse(fs.readFileSync(process.env.SET || 
 for (const h of households.filter((x) => !only || only.includes(x.k))) {
   const inputs = inputsOf(h, C), r = simulateWith(variantContext(inputs, inputs));
   out[h.k] = { dep: r.depletedAge, rows: r.rows.map((x) => ({ year: C.year + x.year, age: x.age, spend: x.baseSpend, tax: x.tax + x.oasClawback, claw: x.oasClawback, state: x.ss + x.oasClawback, gis: x.benefitGis + x.benefitAllowance,
-    other: x.benefits - x.benefitGis - x.benefitAllowance, pension: x.pension, wReg: x.traditionalWithdrawn + x.meltdown, min: x.rmd, wNon: x.taxableWithdrawn, wTfsa: x.rothWithdrawn, melt: x.meltdown, meltA: x.meltA, meltB: x.meltB, lif: x.lifPaid || 0, short: x.shortfall,
+    other: x.benefits - x.benefitGis - x.benefitAllowance, pension: x.pension, wReg: x.traditionalWithdrawn + x.meltdown - (x.meltdownSpent ?? 0), min: x.rmd, wNon: x.taxableWithdrawn, wTfsa: x.rothWithdrawn, melt: x.meltdown, meltA: x.meltA, meltB: x.meltB, lif: x.lifPaid || 0, short: x.shortfall,
     reg: x.traditional, non: x.taxable + x.cash, tfsa: x.roth, total: x.investable })) };
 }
 fs.writeFileSync(process.argv[2] || 'ours_ca.json', JSON.stringify(out));
