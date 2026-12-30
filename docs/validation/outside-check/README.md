@@ -44,3 +44,6 @@ They are dense and were written to be run, not read. Split the seeds over severa
 pension, the RRIF and LIF tables against `pensions-printed.json`; every line equal since V189), `qpp-survivor.mjs` (the size of the QPP survivor gap) and `rrif-lif-plans.mjs` (forced payments inside whole plans).
 Step 6: `node --conditions=canada R/canada/money.mjs 0 1500` (no money lost, seconds; add `history` for past markets) and `best-choice.mjs room|retire|claim|plan|guardrails 0 40` (the planner's answers against trying
 every choice, about a minute). `TAX_YEAR=2026` starts the plans in 2026.
+Step 7, whole plans against Open Retire CA (MIT; clone github.com/open-retire-ca/open-retire-ca.github.io elsewhere, here as `OR`; it uses this repository's esbuild, so `npm ci` first), seconds:
+`node --conditions=canada R/canada/whole-plans-ours.mjs ours.json`, `node R/canada/whole-plans-open-retire.mjs OR ours.json theirs.json`, `node R/canada/whole-plans-compare.mjs ours.json theirs.json` (a plan's name
+after it, `onMelt`, shows its years). Lined up: `ALIGN=all` on the first (`all.json`), `FIX=1` on the second with `all.json`, then compare those two. `ALIGN=drug` and the other names in the script change one rule each.

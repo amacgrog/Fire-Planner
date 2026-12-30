@@ -29,6 +29,12 @@
     bal.roth += rothContrib;
     bal.fhsa += fhsaContrib;
   }
+  // Moves `amount` of the surplus just routed to the non-registered account on to the TFSA.
+  export function surplusToTfsa(bal, amount) {
+    bal.taxable -= amount;
+    bal.taxableBasis -= amount;
+    bal.roth += amount;
+  }
   // The explicit differences between the two ways of running the engine. These switches
   // reproduce today's behavior exactly; the historical-parity work turns the bucket mode's
   // switches on one at a time.

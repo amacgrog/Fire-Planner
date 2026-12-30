@@ -71,8 +71,8 @@ export function cashFlowParts(row, prevInvestable) {
     out: outParts,
     spendingBands: spendingBands(row),
     // the dollars moved to Roth: a US basis year's gross (conversionGross; conversionAmount is its taxable part, PR 2), plus a US
-    // backdoor Roth's gross (PR 3)
-    conversion: (row.conversionGross ?? row.conversionAmount ?? row.meltdown ?? 0) + (row.backdoor ?? 0),
+    // backdoor Roth's gross (PR 3); Canada: the meltdown less the part spent, which is in traditionalWithdrawn
+    conversion: (row.conversionGross ?? row.conversionAmount ?? (row.meltdown ?? 0) - (row.meltdownSpent ?? 0)) + (row.backdoor ?? 0),
     rate,
     excessRmd,
     bondReserve: row.toBondReserve,

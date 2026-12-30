@@ -247,7 +247,7 @@ async function fullRunner() {
       for (const k of Object.keys(st)) delete st[k];
       Object.assign(st, JSON.parse(JSON.stringify(baseState)), legacyToAccounts(patch, baseState));
       return e.simulateRaw().rows.map((r) => ({
-        age: r.age, bonds: r.bonds, target: (r.expenses - r.lumpExpense) * 4, traditional: r.traditional, roth: r.roth,
+        age: r.age, bonds: r.bonds, target: (r.expenses - r.lumpExpense) * 4, traditional: r.traditional, roth: r.roth, surplusToTfsa: r.surplusToTfsa,
         taxableWithdrawn: r.taxableWithdrawn, rothWithdrawn: r.rothWithdrawn || 0,
       }));
     },
@@ -290,16 +290,16 @@ it('a surplus year whose surplus already reached the target moves nothing', asyn
   // the build is a surplus year whose surplus tops the reserve up to the target by itself.
   const rich = isUS
     ? { singlePerson: true, ageA: 67, retireAgeA: 67, lifeExpectancyA: 85, ssMonthlyA: 6000, ssClaimAgeA: 67, taxable: 200000, traditional: 0, roth: 600000, cash: 40000, spending: 5000, bondYears: 4, stockReturn: 7, bondReturn: 0, inflation: 3, stateTax: 'tx' }
-    : { singlePerson: true, ageA: 67, retireAgeA: 67, lifeExpectancyA: 85, cppMonthlyA: 4000, oasMonthlyA: 800, taxable: 200000, traditional: 0, roth: 600000, cash: 40000, spending: 5000, bondYears: 4, stockReturn: 7, bondReturn: 0, inflation: 3, province: 'on' };
+    : { singlePerson: true, ageA: 67, retireAgeA: 67, lifeExpectancyA: 85, cppMonthlyA: 4000, oasMonthlyA: 800, taxable: 200000, traditional: 0, roth: 600000, cash: 40000, spending: 5000, bondYears: 4, stockReturn: 7, bondReturn: 0, inflation: 3, province: 'on', withdrawalTiming: 'end' };
   const rows = std(rich);
   const after = rows.slice(4);
   expect(after.length > 10).toBe(true);
   expect(after.filter((r) => !atTarget(r))).toStrictEqual([]);
   expect(after.filter((r) => r.taxableWithdrawn !== 0 || r.rothWithdrawn !== 0)).toStrictEqual([]);
-  // The refill had nothing to do: Roth grows by exactly its 7% every year, as it would with the call a no-op. (The first
+  // The refill had nothing to do: Roth grows by exactly its 7% every year (Canada: plus the spare money the TFSA has room for), as it would with the call a no-op. (The first
   // year after the build is left out: the ladder built more than that year's target, and the trim hands the excess back to
   // Roth.)
   const notGrown = [];
-  for (let i = 5; i < rows.length; i++) if (rows[i].roth !== rows[i - 1].roth * (1 + 0.07)) notGrown.push(rows[i].age);
+  for (let i = 5; i < rows.length; i++) if (rows[i].roth !== rows[i - 1].roth * (1 + 0.07) + (rows[i].surplusToTfsa ?? 0)) notGrown.push(rows[i].age);
   expect(notGrown).toStrictEqual([]);
 });

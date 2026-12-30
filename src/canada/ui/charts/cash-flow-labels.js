@@ -14,6 +14,6 @@ export const CASH_FLOW_LABELS = {
   spending: 'Spending',
   contributions: 'RRSP / TFSA / FHSA contributions',
   cashTopUp: 'Into cash',
-  reinvested: 'Into non-registered',
-  conversion: 'RRSP meltdown',
+  reinvested: 'Into TFSA / non-registered',
+  conversion: 'RRSP meltdown, not spent',
 };

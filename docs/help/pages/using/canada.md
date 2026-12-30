@@ -67,7 +67,9 @@ To use room left over from earlier years, use the catch-up amount instead: a per
 
 Each partner has their own RRSP and TFSA balance. Money taken out is taxed on its owner's return, and the RRIF minimum follows its owner's age.
 
-Type [[Partner A RRSP room]] and [[Partner A TFSA room]] if you know them: your notice of assessment shows the first and CRA My Account the second. Left at 0, the planner counts only the room that opens from this year on. That matters for the meltdown, which goes into the TFSA only while there is room; the rest goes to the non-registered account.
+Type [[Partner A RRSP room]] and [[Partner A TFSA room]] if you know them: your notice of assessment shows the first and CRA My Account the second. Left at 0, the planner counts only the room that opens from this year on. That matters for the meltdown, which goes into the TFSA only while there is room; the rest pays for the year, and what is left goes to the non-registered account.
+
+Once everyone has retired, money you don't spend, such as part of a RRIF minimum, goes into the TFSA too while there is room. While someone still works, the TFSA gets only what you set.
 
 A catch-up amount is contributed on top of your usual contribution each working year, until the unused room runs out.
 

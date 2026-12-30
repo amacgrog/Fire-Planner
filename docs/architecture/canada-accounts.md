@@ -20,12 +20,16 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   `rrspPayPctA/B` is a percent of pay held to that room; `*CatchUp*` comes on top either way, so a percent of pay never reaches unused room. No RRSP
   contribution or match after 71. TFSA room grows every year, and a withdrawal opens the same room the next year.
 - **Meltdown.** Each partner fills the bracket from their own RRSP, after their RRIF minimum, on balances already marked down in a losing year (the money leaves
-  after the year's growth). The TFSA takes it while that partner has room; the rest goes to the non-registered account at full cost
-  (`row.meltdownToTaxable`). Before V152 a couple's amount was sized on Partner A's income and taxed half on each return, room was not
+  after the year's growth). The TFSA takes it while that partner has room; the rest pays for the year (V191: `meltdownSpend`,
+  `row.meltdownSpent`, inside `row.traditionalWithdrawn`, timed like the spent RRIF minimum), and only what is left goes to the non-registered account at full cost
+  (`row.meltdownToTaxable`). Spending it before the TFSA is filled was measured too: it leaves less in nearly every plan with room. In a down year of the bucket mode the reserve pays
+  first. The guardrail and first-withdrawal records still read `flowOwn`: a meltdown that pays is a draw. Before V152 a couple's amount was sized on Partner A's income and taxed half on each return, room was not
   checked, and a crash could deposit more than the RRSP held.
+- **Spare money (V191).** In a year when nobody works, a surplus goes to the TFSAs, by each partner's room, before the non-registered account (`row.surplusToTfsa`, inside `row.reinvested`).
+  A working year keeps to the TFSA percentages set. Excess cash (`sweepExcessCash`, one-time cash) still goes to the non-registered account, and existing non-registered money is not moved over.
 - **Known gaps.** With a withdrawal timing other than the year's end, a contribution's part-year growth joins the pool, not its owner's share. A match
   larger than the room is deposited in full. The pension-split solver is not symmetric in the partners (before V152 too), and the meltdown reads its result.
-- Tests: `tests/unit/canada/partner-accounts.test.js`, `rrsp-percent-of-pay.test.js`, `reserve-meltdown.test.js`.
+- Tests: `tests/unit/canada/partner-accounts.test.js`, `rrsp-percent-of-pay.test.js`, `reserve-meltdown.test.js`, `spare-money.test.js`.
 
 ## Spousal RRSP and RESP (V161, `spousal.js`, `resp.js`)
 

@@ -1,0 +1,17 @@
+{
+  "common": { "ret": 5, "infl": 2, "div": 2, "oas": 751.97, "year": 2026 },
+  "households": [
+    { "k": "onEarly", "what": "ON, single 55, retired early", "prov": "on", "to": 92, "spend": 50000, "A": { "age": 55, "rrsp": 750000, "tfsa": 110000, "cpp": 900, "cppAt": 65, "oasAt": 65 }, "nonreg": 400000, "basis": 60 },
+    { "k": "abEarly", "what": "AB, couple 57 and 54, retired early", "prov": "ab", "to": 92, "spend": 78000, "A": { "age": 57, "rrsp": 650000, "tfsa": 100000, "cpp": 1100, "cppAt": 60, "oasAt": 65 }, "B": { "age": 54, "rrsp": 450000, "tfsa": 100000, "cpp": 700, "cppAt": 65, "oasAt": 67 }, "nonreg": 300000, "basis": 70 },
+    { "k": "onPension", "what": "ON, couple 65 and 63, workplace pension", "prov": "on", "to": 96, "spend": 88000, "A": { "age": 65, "rrsp": 250000, "tfsa": 80000, "cpp": 1200, "cppAt": 65, "oasAt": 65, "pension": 42000 }, "B": { "age": 63, "rrsp": 180000, "tfsa": 80000, "cpp": 500, "cppAt": 65, "oasAt": 65 }, "nonreg": 100000, "basis": 80 },
+    { "k": "nsLow", "what": "NS, single 65, low income with GIS", "prov": "ns", "to": 95, "spend": 30500, "A": { "age": 65, "rrsp": 60000, "tfsa": 60000, "cpp": 450, "cppAt": 65, "oasAt": 65 } },
+    { "k": "nbLow", "what": "NB, couple 68 and 65, low income with GIS", "prov": "nb", "to": 98, "spend": 48000, "A": { "age": 68, "rrsp": 50000, "tfsa": 40000, "cpp": 600, "cppAt": 65, "oasAt": 65 }, "B": { "age": 65, "rrsp": 20000, "tfsa": 30000, "cpp": 250, "cppAt": 65, "oasAt": 65 } },
+    { "k": "bcLarge", "what": "BC, single 63, large RRSP", "prov": "bc", "to": 95, "spend": 95000, "A": { "age": 63, "rrsp": 2200000, "tfsa": 120000, "cpp": 1300, "cppAt": 65, "oasAt": 65 }, "nonreg": 500000, "basis": 60 },
+    { "k": "onMelt", "what": "ON, couple 60 and 60, RRSP meltdown to 70", "prov": "on", "to": 92, "spend": 72000, "melt": { "from": 60, "to": 70, "bracket": 14 }, "A": { "age": 60, "rrsp": 900000, "tfsa": 100000, "cpp": 1100, "cppAt": 70, "oasAt": 70 }, "B": { "age": 60, "rrsp": 400000, "tfsa": 100000, "cpp": 700, "cppAt": 70, "oasAt": 70 }, "nonreg": 900000, "basis": 75 },
+    { "k": "skDeath", "what": "SK, couple 66 and 66, one dies at 77", "prov": "sk", "to": 96, "spend": 74000, "death": { "who": "A", "last": 77, "spendPct": 75 }, "A": { "age": 66, "rrsp": 550000, "tfsa": 90000, "cpp": 1150, "cppAt": 65, "oasAt": 65, "pension": 18000, "pensionSurvivor": 60 }, "B": { "age": 66, "rrsp": 150000, "tfsa": 60000, "cpp": 450, "cppAt": 65, "oasAt": 65 }, "nonreg": 200000, "basis": 75 },
+    { "k": "mbLif", "what": "MB, single 60, locked-in money under BC's law", "prov": "mb", "to": 92, "spend": 47000, "A": { "age": 60, "rrsp": 300000, "tfsa": 90000, "locked": 350000, "lifAt": 65, "law": "bc", "cpp": 1000, "cppAt": 65, "oasAt": 65 }, "nonreg": 150000, "basis": 80 },
+    { "k": "qcEarly", "what": "QC, single 57, retired early", "prov": "qc", "to": 92, "spend": 47000, "A": { "age": 57, "rrsp": 700000, "tfsa": 100000, "cpp": 950, "cppAt": 65, "oasAt": 65 }, "nonreg": 250000, "basis": 70 },
+    { "k": "qcCouple", "what": "QC, couple 66 and 64, workplace pension", "prov": "qc", "to": 96, "spend": 80000, "A": { "age": 66, "rrsp": 400000, "tfsa": 80000, "cpp": 1200, "cppAt": 65, "oasAt": 65, "pension": 30000 }, "B": { "age": 64, "rrsp": 250000, "tfsa": 80000, "cpp": 600, "cppAt": 65, "oasAt": 65 }, "nonreg": 80000, "basis": 80 },
+    { "k": "qcLow", "what": "QC, single 66, low income with GIS", "prov": "qc", "to": 96, "spend": 32000, "A": { "age": 66, "rrsp": 50000, "tfsa": 50000, "cpp": 500, "cppAt": 65, "oasAt": 65 } }
+  ]
+}

@@ -52,8 +52,8 @@ module.exports = [
     rows: [tax, { label: 'GIS and credits received', get: (x) => x.total(x.rows, (r) => r.benefits) }, end, history],
     claims: [
       { text: (r, k) => `RRSP first pays about ${k(near(r[0].retiredTax) - near(r[1].retiredTax))} less tax, but leaves ${k(near(r[0].endAfterTax) - near(r[1].endAfterTax))} less at the end. The lowest tax bill is not the best plan.`, holds: (r) => r[1].retiredTax < r[0].retiredTax && r[1].endAfterTax < r[0].endAfterTax },
-      { text: (r, k) => `Stopping at the top of the 14% bracket gives the most of the four (${k(r[2].endAfterTax)}), only a little more than the normal order.`, holds: (r) => r[2].endAfterTax === Math.max(...r.map((x) => x.endAfterTax)) && r[2].endAfterTax < 1.05 * r[0].endAfterTax },
-      { text: (r, k) => `Leaving the RRSP alone until the minimum forces money out does worst: about ${k(near(r[0].endAfterTax) - near(r[3].endAfterTax))} less.`, holds: (r) => r[3].endAfterTax === Math.min(...r.map((x) => x.endAfterTax)) },
+      { text: (r, k) => `Stopping at the top of the 14% bracket pays almost as little tax and leaves ${k(near(r[2].endAfterTax) - near(r[1].endAfterTax))} more than going on. The normal order still leaves the most of the four (${k(r[0].endAfterTax)}).`, holds: (r) => r[2].retiredTax < 1.05 * r[1].retiredTax && r[2].endAfterTax > r[1].endAfterTax && r[0].endAfterTax === Math.max(...r.map((x) => x.endAfterTax)) },
+      { text: (r, k) => `Leaving the RRSP alone until the minimum forces money out pays the most tax, and ends about ${k(near(r[0].endAfterTax) - near(r[3].endAfterTax))} under the normal order.`, holds: (r) => r[3].retiredTax === Math.max(...r.map((x) => x.retiredTax)) && r[3].endAfterTax < r[0].endAfterTax },
     ],
   },
   {

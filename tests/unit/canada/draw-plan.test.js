@@ -103,7 +103,8 @@ it('a couple stops when the first partner reaches the line', async () => {
 
 it('a yearly plan rules the ages it names, and the settings the rest', async () => {
   const r = (await run({ drawPlan: PLAN({ 61: { order: 'rrsp', line: 'basic' }, 62: { melt: 'b14' }, 64: { melt: 'none' } }), meltdownEnabled: true, meltdownStartAge: 63, meltdownEndAge: 64, meltdownBracket: 14 })).rows;
-  c.expect(r.slice(0, 5).map((x) => cents(x.traditionalWithdrawn))).toStrictEqual([0, 16452, 0, 0, 0]);
+  // (what a meltdown pays of the year is inside traditionalWithdrawn)
+  c.expect(r.slice(0, 5).map((x) => cents(x.traditionalWithdrawn - (x.meltdownSpent ?? 0)))).toStrictEqual([0, 16452, 0, 0, 0]);
   c.expect(r.slice(0, 5).map((x) => cents(x.meltdown))).toStrictEqual([0, 0, 58523, 58523, 0]);
 });
 
