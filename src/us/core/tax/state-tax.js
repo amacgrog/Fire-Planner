@@ -838,7 +838,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // arrays) for every call: stateIncomeTax reads it and keeps nothing, and the two returns of the two-filer branch
   // use two objects because both are built before either is evaluated. The per-person fields are only written (and
   // so only valid) when the selected row reads them (rule.needsPerPerson); every row reads the others.
-  function newStateSources(agesCount) {
+  export function newStateSources(agesCount) {
     return {
       wages: 0, wagesA: 0, wagesB: 0, notPay: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, interest: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
       pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0, federalBeforeCredits: 0,

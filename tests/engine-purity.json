@@ -302,6 +302,13 @@
       "NO_AGES": "constant",
       "INH_CODE": "constant"
     },
+    "src/us/core/tax/home-sale.js": {
+      "EXCLUSION": "constant",
+      "EXEMPT": "constant",
+      "HOME_SALE_OUT": "scratch",
+      "SOURCES_ONE": "scratch",
+      "SOURCES_TWO": "scratch"
+    },
     "src/us/core/tax/state-tax.js": {
       "stateRuleCache": "memo",
       "EXCLUDED": "scratch",

@@ -14,14 +14,14 @@ import { housingForYear } from '#country/core/seam-housingForYear';
   // kept reserve's reserveSpend also leaves out; the buy-year mortgage payment stays).
   // Months PR 1: year 0 is always a whole year here (a stub year 0's FI number equals the no-month run's): the housing reads
   // the whole-year switch (housingForYear's seventh argument) and the loans their fullYear0.
-  export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB }) {
+  export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, loans, homes = null, singlePerson, retireAgeA, retireAgeB }) {
     const buyNoCash = futureBuy === null ? null : { ...futureBuy, purchaseCash: 0 };
     // PR 7: the other assets' carrying costs (US; Canada's inputs have no list), never a purchase or a payoff
     const assets = Array.isArray(ctx.inputs.otherAssets) && ctx.inputs.otherAssets.length > 0 ? ctx.inputs.otherAssets : null;
     return (year) => {
       const factor = Math.pow(1 + infl, year);
       // The 6th argument differs: US (share = 1), Canada (fhsa = 0); undefined is the default of both. The 7th is fullYear in both.
-      const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash, undefined, true).housing;
+      const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash, undefined, true, undefined, homes).housing;
       const ageA = ctx.inputs.ageA + year,
         ageB = ctx.inputs.ageB + year;
       const healthcare = singlePerson
