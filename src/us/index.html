@@ -192,6 +192,10 @@
               <div class="range-field"><div class="range-head"><label for="buyExtraPrincipal">Extra monthly principal</label><span class="range-value" id="buyExtraPrincipalOut"></span></div><input id="buyExtraPrincipal" type="range" min="0" max="5000" step="100"><small class="range-note" id="buyPayoffHint"></small></div>
             </div>
           </div>
+          <div class="tenure-fields" id="homeMoveGroup">
+            <div class="field" id="homePaidField" hidden><label for="homePaid">What you paid for your <span class="info-nw">home<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="The price you paid, plus buying costs and improvements such as an extension or a new roof (not repairs). When a move sells the home, the gain over this and the selling costs is tax-free up to $250,000, or $500,000 for a couple filing jointly; the rest is a long-term capital gain. If you leave it blank, no tax on the gain is counted.">i</button></span><small>With improvements; used for the tax when you sell</small></label><input id="homePaid" type="number" class="money" min="0" step="1000"></div>
+            <div id="homeMoveFields"></div>
+          </div>
         </details>
         <details class="group" id="otherAssetsGroup" data-cat="assets">
           <summary><span class="group-summary-text"><span class="group-title">Other assets</span><span class="group-state" id="otherAssetsGroupState"></span></span></summary>

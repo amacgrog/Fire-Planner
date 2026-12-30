@@ -1,5 +1,6 @@
 // The one-line summaries on the collapsed sidebar groups (US fields)
 
+import { homeMovesText } from '../../../shared/core/inputs/home-move-fields.js';
 import { stateMovesText } from '../../core/inputs/state-moves.js';
 import { savingShort } from '../../../shared/core/format/saving-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
@@ -107,6 +108,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     } else {
       housingText = `Own · ${compact(state.homeValue)} · ${compact(state.mortgage)} mortgage`;
     }
+    if (homeMovesText(state) !== '') housingText += ` · ${homeMovesText(state)}`;
     setGroupState('housingGroupState', housingText);
 
     // Benefits: SS start age(s) + LTC clause (the ACA

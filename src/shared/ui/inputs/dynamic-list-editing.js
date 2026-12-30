@@ -73,7 +73,8 @@ import { render } from '#country/ui/seam-render';
           else if (f.kind === 'select') it[f.key] = el.value;
           // `dropZero: true`: 0 or an empty box deletes the key, as a load does.
           else if (f.kind === 'money' && f.dropZero && !(parseMoney(el.value) > 0)) delete it[f.key];
-          else if (f.kind === 'money') it[f.key] = parseMoney(el.value);
+          // `blankTo: null` on a money box: an empty box is an amount not entered.
+          else if (f.kind === 'money') it[f.key] = f.blankTo === null && el.value.trim() === '' ? null : parseMoney(el.value);
           // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
           else if (f.blank && String(el.value).trim() === '') delete it[f.key];
           // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.

@@ -46,6 +46,7 @@ import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
     renderDynList('incomeChanges');
     renderDynList('medicalChanges');
     renderDynList('stateMoves');
+    renderDynList('homeMoves');
     syncSsSurvivorStart();
     // Partner B's elements hide in single-person mode, and otherwise only when their own registry reveal
     // hides them (the 72(t) first-payment fields while their box is unchecked).
@@ -135,6 +136,7 @@ import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
     document.getElementById('homeValueFields').hidden = state.tenure === 'rent';
     document.getElementById('ownerFields').hidden = state.tenure !== 'own';
     syncRentBox();
+    document.getElementById('homeMoveGroup').hidden = state.tenure === 'rent';
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
       state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';

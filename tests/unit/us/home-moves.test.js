@@ -5,7 +5,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 82;
+const NEW_COUNT = 111;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -159,4 +159,62 @@ it('the housing comparison leaves the moves out of the other side', async () => 
   c.expect(rows(s)).toStrictEqual([[]]);
   c.expect(rows({ ...s, homeMoves: [] })).toStrictEqual([undefined]);
   c.expect(rows({ ...s, tenure: 'rent', buyAge: 71, propertyTax: 1, homeInsurance: 1, maintenance: 1 })).toStrictEqual([[]]);
+});
+
+it('the cash-flow diagram shows the sale and all it paid for, and still balances', async () => {
+  const { w, run } = await setup();
+  const { sankeyColumns } = await w.load('us/core/income/sankey-columns.js');
+  const at = (cols, side, key) => cols[side].flatMap((g) => g.items).find((it) => it.key === key)?.value ?? 0;
+  const loan = { homeValue: 600000, mortgage: 100000, mortgagePrincipal: 100000, mortgageYears: 10, mortgageRate: 0, homePaid: 600000 };
+  // 600,000 - 42,000 - 100,000 owed = 458,000. The down payment and closing costs are 103,000 (355,000 left) or 618,000 (160,000 more).
+  for (const [price, brokerage, gap] of [[500000, 355000, 0], [3000000, 0, 160000]]) {
+    const { rows } = await run({ ...FLAT, ...loan, homeMoves: [{ ...MOVE, sellCostPct: 7, price, cash: false, rate: 0, closingPct: 0.6 }] });
+    const cols = sankeyColumns(await w.ctx(), rows[0]);
+    c.expect(cols.issues).toStrictEqual([]);
+    near(at(cols, 'in', 'homeSale'), 600000, 'the sale');
+    near(at(cols, 'out', 'homeLoan'), 100000, 'the loan');
+    near(at(cols, 'out', 'homeCosts'), 42000, 'the costs');
+    near(at(cols, 'out', 'intoBrokerage'), brokerage, 'left over');
+    near(cols.spendItems.other.find((it) => it.key === 'homeMove')?.value ?? 0, gap, 'the spending band');
+    near(cols.in.reduce((t, g) => t + g.value, 0), cols.out.reduce((t, g) => t + g.value, 0), 'in equals out', 1);
+  }
+});
+
+it('a home bought later, or in a part first year, is sold and paid off like any other', async () => {
+  const { w, run } = await setup();
+  const buyer = { ...FLAT, tenure: 'rentThenBuy', rent: 1000, buyAge: 68, homeValue: 400000, buyCash: true, buyClosingPct: 0, homePaid: 1 };
+  const plain = (await run(buyer)).rows,
+    { rows } = await run({ ...buyer, homeMoves: [{ ...RENT, age: 67 }, { ...RENT, age: 68 }, { ...RENT, age: 70 }] });
+  c.expect(rows.filter((r) => r.homeMove !== undefined).map((r) => r.age)).toStrictEqual([70]);
+  near(rows[4].homeMove.sold, 400000, 'the bought home');
+  near(rows[4].homeMove.gain, 0, 'its cost is what was paid in the plan, not homePaid');
+  near(rows[4].total, plain[4].total - 12000, 'only the rent is different');
+  // July start: the sale is today's, and the new loan pays six months this year.
+  await w.setTaxYear(2026);
+  const part = (await run({ ...FLAT, planStartMonth: 7, homeMoves: [{ ...MOVE, cash: false, rate: 0, term: 20, price: 480000, downPct: 50 }] })).rows;
+  near(part[0].homeMove.net, 960000, 'net');
+  near(part[0].housing, 6000, 'six payments of 1,000');
+  near(part[1].housing, 12000, 'then twelve');
+  // The plan's last year.
+  const last = (await run({ ...FLAT, homeMoves: [{ ...RENT, age: 90 }] })).rows.at(-1);
+  near(last.homeEquity, 0, 'sold in the last year');
+  near(last.homeMove.net, 1200000, 'into savings');
+});
+
+it('a row says what it needs, why it does nothing, and what the run did', async () => {
+  const { w, run } = await setup();
+  const f = await w.load('shared/core/inputs/home-move-fields.js'),
+    store = await w.load('shared/core/store.js');
+  const say = async (patch) => {
+    const { rows } = await run({ ...FLAT, ...patch });
+    f.assignHomeMoveRows(rows);
+    return store.state.homeMoves.map((m) => [f.homeMoveProblem(m).text, f.homeMoveResult(m).text, f.homeMoveWarning(m).text]);
+  };
+  c.expect(await say({ homeMoves: [{ ...MOVE, price: null, insurance: null }] })).toStrictEqual([["Enter the new home's price and insurance: until then this move isn't in the plan.", '', '']]);
+  c.expect((await say({ homeMoves: [{ ...MOVE, age: 65 }, { ...MOVE, age: 95 }, MOVE, MOVE] })).map((x) => x[0].slice(0, 20))).toStrictEqual(['This age has passed.', 'This is after the en', '', 'Another move above h']);
+  c.expect(await say({ homePaid: 300000, homeMoves: [{ ...MOVE, sellCostPct: 8, closingPct: 3 }] })).toStrictEqual([['', 'Sells for about $1,200,000. After $96,000 selling costs, $1,104,000 is left. $304,000 of the gain is taxed that year. The new home takes $1,030,000 (its price and closing costs). $74,000 goes into savings.', '']]);
+  c.expect((await say({ homeMoves: [{ ...MOVE, cash: false }] }))[0][2]).toBe('No tax on a gain is counted: enter what you paid for your home above.');
+  c.expect(f.homeMovesText(store.state)).toBe('sell and buy at 66');
+  // 1,200,000 and 1,550,000 of savings against 2,900,000, with the year's spending and any tax first.
+  c.expect(/^Your savings fall \$\d{2,3},\d{3} short of this home\.$/.test((await say({ homePaid: 1200000, homeMoves: [{ ...MOVE, price: 2900000 }] }))[0][2])).toBe(true);
 });
