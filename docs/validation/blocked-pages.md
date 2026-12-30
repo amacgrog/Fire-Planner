@@ -7,29 +7,21 @@ Kept at the owner's request (2026-12-29), to be looked up later in a browser. Ad
 | Page | What happened | What to look up |
 |---|---|---|
 | Revenu Québec, line 447: the same address as line 431's, `.../400-to-447-income-tax-and-contributions/line-447/` | opened 2026-12-29: still the 2025 return ($755) | The highest drug insurance premium for 2026, and for 2027 if set. The planner has 777.50, the average of RAMQ's $766 and $789; TaxTips has 773 and 793 |
-| Ontario tax reduction: https://www.ontario.ca/page/ontario-tax-reduction | opened 2026-12-29: prints no amounts | The 2026 amount per child. The planner has 554, worked out as 2025's 544 raised by the index rate; the basic amount, 300, is confirmed by the CRA's payroll guide |
-| Prince Edward Island, low-income reduction | the province's page gives the 2026 threshold (23,000) but not this | Is there still 250 for age 65? |
-| Newfoundland and Labrador: https://www.gov.nl.ca/fin/tax-programs-incentives/personal/lowincometaxreduction/ | opened 2026-12-29: stops at 2025 | Low-income reduction for 2026: basic amount and income threshold (2025: 997 and 23,928) |
+| Newfoundland and Labrador, low-income reduction: https://www.gov.nl.ca/fin/tax-programs-incentives/personal/lowincometaxreduction/ | opened 2026-12-29: stops at 2025. The 2026 amounts ($842 and $563) were read in Regulation 18/26 | The 2026 income limits (a firm's table has 24,191 for a single person; the planner has 23,928), and all of 2027 once set |
 | The government's OAS and GIS estimator: https://estimateursv-oasestimator.digital.service.canada.ca/en | its security certificate ended on 2026-12-28; still so on 2026-12-29 in Chrome; try again once renewed | Three answers: a single person of 68 with 20 years in Canada and $6,000 of CPP; the same with 40 years; a person of 66 with $20,000 of pay |
-| The CRA's child and family benefits calculator (canada.ca) | needs a browser; not tried | One family with two children in Ontario and in Alberta |
-| Revenu Québec: Schedule K for 2027 | refused; not tried in Chrome | The 2027 drug premium table |
-| BC Financial Services Authority: https://www.bcfsa.ca/public-resources/pensions/unlocking-pension-funds | its page on the yearly maximum opened in Chrome; this one was not tried | BC's rules for a LIF other than the yearly maximum (now from search results) |
-| FCNB, New Brunswick: https://fcnb.ca/en/personal-finances/pensions-and-retirement/pension-transfers-and-withdrawals | refuses Chrome too; the regulation opens (https://laws.gnb.ca/en/document/cr/91-195) but was not read through | One-time unlocking and small balances of locked-in accounts; the LIF maximum at 65 and 75, by the age reached in the year |
+| The CRA's child and family benefits calculator: https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html | opens in Chrome (2026-12-29); starting it means agreeing to its disclaimer and privacy statement, so not started | One family with two children in Ontario and in Alberta; the Alberta one also shows the working component's rates |
+| Revenu Québec: Schedule K for 2027 | looked for in Chrome 2026-12-29: neither 2026 nor 2027 is published | The 2027 drug premium table |
+| Alberta, the Act behind the Child and Family Benefit (kings-printer.alberta.ca) | refuses Chrome too (2026-12-29) | The rates at which the working component falls (row 14 of `../canada-figures-to-check.md`) |
 
-The other Canadian rows were read on 2026-12-29 in the owner's browser: `2026-12-29-canada-official-pages.md`.
+The other Canadian rows were read on 2026-12-29 in the owner's browser: `2026-12-29-canada-official-pages.md` and `2026-12-29-remaining-official-pages.md`.
 
-Not found, rather than blocked: an official worked example of a QPP survivor's pension combined with one's own; an official page on LIFs in Prince Edward Island; the rates of three provincial benefits (rows 14, 15 and 20 of `../canada-figures-to-check.md`).
+Not found, rather than blocked: an official worked example of a QPP survivor's pension combined with one's own; an official page on LIFs in Prince Edward Island; the rates of two provincial benefits (rows 14 and 15 of `../canada-figures-to-check.md`).
 
-Not published yet: the 2026 forms 428 (minimum tax rates of BC and Newfoundland, medical floors, low-income reductions).
+Not published yet: the 2026 forms 428 (minimum tax rates of BC and Newfoundland, medical floors, low-income reductions); New Brunswick's page still offered 2025 on 2026-12-29.
 
 ## United States
 
-| Page | What happened | What to look up |
-|---|---|---|
-| aspe.hhs.gov, poverty guidelines 2026 | refused | The guideline amounts, Alaska and Hawaii too (the planner's equal two outside programs') |
-| ssa.gov | refused | The 2026 earnings test amounts, and Social Security's own worked examples (the wage base is confirmed by the IRS) |
-| Delaware, 2025 return instructions: https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf | site not allowed on 2026-12-29; its exclusion from 60 was read on 2026-12-25 | The rest of Delaware's rules |
-| NYU Stern, yearly stock and bond returns (Damodaran) | site blocked | The planner's yearly returns, 2025 above all |
+None left. The four rows (poverty guidelines, ssa.gov, Delaware, NYU Stern) were read on 2026-12-29 in the owner's browser and agree with the planner: `2026-12-29-remaining-official-pages.md`.
 
 The other states' sites that refused at first (Maine, New Jersey, Vermont, Virginia, Wisconsin, Hawaii, Ohio, Arkansas, Alabama, South Carolina, West Virginia, Kansas, DC) were opened
 later in the owner's browser: `2026-12-28-state-tax-official-pages.md`, whose last section names the few amounts still not found.
