@@ -162,10 +162,11 @@ it("each pension law's yearly maximum", async () => {
   for (const code of ['on', 'ab', 'bc', 'nl']) c.expect([55, 60, 65, 70, 75, 80, 85].map((a) => pct(code, a))).toStrictEqual([6.507, 6.8537, 7.3799, 8.225, 9.7135, 12.8177, 22.3959]);
   c.expect([50, 55, 60, 64].map((a) => pct('mb', a))).toStrictEqual([6.1, 6.4, 6.7, 7.1]);
   c.expect([55, 65, 70, 75, 80, 85, 87, 88, 95].map((a) => pct('ns', a))).toStrictEqual([6.4, 7.2, 7.9, 9.1, 11.5, 16, 18.9, 20, 20]);
-  // New Brunswick goes by the age reached in the year.
-  for (const a of [55, 70, 87]) c.expect(lawMaxShare(L.nb, a, 0.0392)).toBe(lawMaxShare(L.on, a + 1, 0.0392));
+  // New Brunswick (Regulation 91-195, s. 22(2) and (5)) has Ontario's formula; FCNB prints 6.23197% for 50 reached in the year, 49 on January 1.
+  c.expect([49, 65, 75, 85, 89].map((a) => pct('nb', a))).toStrictEqual([6.232, 7.3799, 9.7135, 22.3959, 100]);
+  for (const a of [55, 70]) c.expect(lawMaxShare(L.nb, a, 0.0392)).toBe(lawMaxShare(L.on, a, 0.0392));
   // No maximum: Quebec from 55, Saskatchewan at any age, Manitoba from 65; and everywhere at 89 but under Nova Scotia's table.
-  c.expect([pct('qc', 54), pct('qc', 55), pct('sk', 50), pct('mb', 65), pct('nb', 88), pct('on', 89), pct('federal', 89)]).toStrictEqual([6.75, 100, 100, 100, 100, 100, 100]);
+  c.expect([pct('qc', 54), pct('qc', 55), pct('sk', 50), pct('mb', 65), pct('nb', 88), pct('on', 89), pct('federal', 89)]).toStrictEqual([6.75, 100, 100, 100, 51.4563, 100, 100]);
   // Small balances on 2026's 74,600: shares of 50, 40 and 20%.
   const small = (code, age) => +smallBalance(L[code], age, 74600).toFixed(2);
   c.expect([small('federal', 53), small('federal', 54), small('ns', 54), small('on', 54)]).toStrictEqual([0, 37300, 37300, 29840]);
@@ -198,8 +199,8 @@ it('the law picked decides what the LIF pays and unlocks', async () => {
   const half = { lockedUnlockPctA: 50 };
   for (const law of ['federal', 'on', 'ab', 'mb', 'ns']) c.expect((await first(law, half)).unlocked).toBe(200000);
   for (const law of ['bc', 'qc', 'sk', 'nl']) c.expect((await first(law, half)).unlocked).toBe(undefined);
-  // New Brunswick: three yearly maximums (6.94147% at 61) are less than 25%.
-  near((await first('nb', half)).unlocked, 83297.7, 'New Brunswick', 0.5);
+  // New Brunswick: three yearly maximums (6.8537% at 60) are less than 25%.
+  near((await first('nb', half)).unlocked, 82244.4, 'New Brunswick', 0.5);
   // Alberta from 50, Ontario from the year of the 55th birthday.
   const young = { ageA: 50, retireAgeA: 50, lockedStartAgeA: 50, ...half };
   // Quebec under 55: 6.25% of 400,000 in 2026.

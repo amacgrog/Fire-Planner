@@ -14,7 +14,7 @@ Same-year income stands in for the prior-year return the programs really use (an
 | cgeb | Canada Groceries and Essentials Benefit (formerly the GST/HST credit) | familyCredit | federal | [page](https://www.parl.ca/DocumentViewer/en/45-1/bill/C-19/royal-assent), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, formula: primary | amountsAndThresholds: true | none |
 | ccb | Canada Child Benefit | childSchedule | federal | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview/canada-child-benefit-we-calculate-your-ccb.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | cwb | Canada Workers Benefit | workersBenefit | federal | [page](https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html), retrieved 2026-12-29 | 2026-01-01 | amounts: primary, formula: primary, quebecAlberta: secondary | amountsAndThresholds: true | none |
-| ocb | Ontario Child Benefit | childSchedule | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: secondary | amountsAndThresholds: true | none |
+| ocb | Ontario Child Benefit | childSchedule | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | ostc | Ontario Sales Tax Credit | familyCredit | on | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | bcfb | BC Family Benefit | childSchedule | bc | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-british-columbia.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: true | none |
 | acfb | Alberta Child and Family Benefit | childSchedule | ab | [page](https://www.alberta.ca/alberta-child-and-family-benefit), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, baseReduction: secondary, workingComponent: secondary | amountsAndThresholds: true | none |
@@ -28,7 +28,7 @@ Same-year income stands in for the prior-year return the programs really use (an
 | mbsstr | Manitoba Seniors School Tax Rebate | occupancyCredit | mb | [page](https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package/manitoba/5007-tc.html), retrieved 2026-10-05 | 2025-01-01 | amounts: primary, incomeTest: primary, schoolTaxLimit: primary | amountsAndThresholds: false | none |
 | mbratc | Manitoba Renters Affordability Tax Credit | occupancyCredit | mb | [page](https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package/manitoba/5007-tc.html), retrieved 2026-12-26 | 2026-01-01 | baseAmount: primary, seniorsTopUp: primary, rentLimit: primary | amountsAndThresholds: true | none |
 | mbptc | Manitoba Personal Tax Credit | familyCredit | mb | [page](https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package/manitoba/5007-tc.html), retrieved 2026-12-29 | 2025-01-01 | amounts: primary, reduction: primary | amountsAndThresholds: false | none |
-| sklitc | Saskatchewan Low-Income Tax Credit | familyCredit | sk | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-saskatchewan.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, threshold: primary, reductionRate: secondary, childAge: secondary, singleParent: secondary | amountsAndThresholds: true | none |
+| sklitc | Saskatchewan Low-Income Tax Credit | familyCredit | sk | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-saskatchewan.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, threshold: primary, reductionRate: secondary, childAge: primary, singleParent: primary | amountsAndThresholds: true | none |
 | sksip | Saskatchewan Seniors Income Plan | seniorSupplement | sk | [page](https://www.saskatchewan.ca/residents/family-and-social-support/seniors-services/seniors-income-plan), retrieved 2026-10-05 | 2026-04-01 | maxima: primary, zeroPoints: primary, shape: primary, spouseUnder60Endpoint: primary | amountsAndThresholds: true | oas, gis |
 | mbmcb | Manitoba Child Benefit | childSchedule | mb | [page](https://www.gov.mb.ca/fs/eia/mcb_table.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, fullIncome: primary, nilPoints: primary, shape: secondary | amountsAndThresholds: false | none |
 | mb55j | Manitoba 55 PLUS, junior component | seniorSupplement | mb | [page](https://web2.gov.mb.ca/laws/regs/current/_pdf-regs.php?reg=64/90), retrieved 2026-10-05 | 2026-10-05 | tables: primary, eligibility: primary | amountsAndThresholds: false | oas |
@@ -40,8 +40,8 @@ Same-year income stands in for the prior-year return the programs really use (an
 | nbss | New Brunswick School Supplement | childSchedule | nb | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-new-brunswick.html), retrieved 2026-10-05 | 2026-07-01 | amount: primary, incomeTest: primary | amountsAndThresholds: false | none |
 | nbhst | New Brunswick Harmonized Sales Tax Credit | familyCredit | nb | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-new-brunswick.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, reduction: primary | amountsAndThresholds: false | none |
 | nblisb | New Brunswick Low-Income Seniors Benefit | seniorSupplement | nb | [page](https://www2.gnb.ca/content/gnb/en/corporate/promo/new-brunswick-low-income-seniors-benefit.html), retrieved 2026-10-05 | 2026-01-01 | amount: primary, eligibility: primary | amountsAndThresholds: false | oas, gis |
-| nlcb | Newfoundland and Labrador Child Benefit | childSchedule | nl | [page](https://www.gov.nl.ca/sswb/income-support/child/), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, thresholds: primary, shape: secondary | amountsAndThresholds: true | none |
-| nlis | Newfoundland and Labrador Income Supplement | familyCredit | nl | [page](https://www.gov.nl.ca/fin/tax-programs-incentives/personal/income-supplement/), retrieved 2026-10-05 | 2025-07-01 | amounts: primary, phaseIn: primary, phaseOut: primary, year2026: secondary | amountsAndThresholds: true | none |
+| nlcb | Newfoundland and Labrador Child Benefit | childSchedule | nl | [page](https://www.gov.nl.ca/sswb/income-support/child/), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, thresholds: primary, shape: primary | monthlyAmounts: true, incomeLimit: false, nutrition: false | none |
+| nlis | Newfoundland and Labrador Income Supplement | familyCredit | nl | [page](https://www.gov.nl.ca/fin/tax-programs-incentives/personal/income-supplement/), retrieved 2026-10-05 | 2025-07-01 | amounts: primary, phaseIn: primary, phaseOut: primary, year2026: primary | amountsAndThresholds: false | none |
 | nlsb | Newfoundland and Labrador Seniors Benefit | seniorSupplement | nl | [page](https://www.gov.nl.ca/fin/tax-programs-incentives/personal/income-supplement/), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, thresholds: primary, rate: primary | amountsAndThresholds: true | oas |
 | peicb | Prince Edward Island Child Benefit | childSchedule | pe | [page](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-prince-edward-island.html), retrieved 2026-10-05 | 2026-07-01 | amounts: primary, thresholds: primary | amountsAndThresholds: false | none |
 | peieb | Prince Edward Island Island Essentials Benefit | familyCredit | pe | [page](https://www.princeedwardisland.ca/en/information/finance-and-affordability/island-essentials-benefit-frequently-asked-questions), retrieved 2026-10-05 | 2026-04-23 | amounts: primary, thresholds: primary | amountsAndThresholds: false | none |
@@ -389,7 +389,7 @@ CRA indexation page (2026 amounts) and Schedule 6 for 2025: 27 percent of family
 
 ### ocb: Ontario Child Benefit
 
-Up to 146.66 a month per child under 18 (CRA); partial above 26,865. The 8 percent reduction rate on the family total is secondary and on the verification backlog.
+Up to 146.66 a month per child under 18 (CRA); partial above 26,865. The CRA calculator gives the 8 percent reduction rate on the family total (2026-12-29).
 
 ```json
 {
@@ -459,7 +459,7 @@ Per child by order: 145.83, 91.66 and 75 a month; 41.66 more for the first child
 
 ### acfb: Alberta Child and Family Benefit
 
-Maximums are on the Alberta page. The base reduction rates are implied by each maximum divided by the 18,999 dollar span to 47,115; the working component rates and the 15 percent phase-in come from a reviewer and are on the verification backlog. Working income is wages.
+Maximums are on the Alberta page. The base reduction rates are implied by each maximum divided by the 18,999 dollar span to 47,115; the 15 percent phase-in is on the CRA page; the working component rates come from a reviewer, and the CRA calculator gives the one for two children (2026-12-29). Working income is wages.
 
 ```json
 {
@@ -686,17 +686,17 @@ Form MB479 for 2025 (page 1, lines 7 to 19): 195 for the person, for a spouse or
 
 ### sklitc: Saskatchewan Low-Income Tax Credit
 
-CRA Saskatchewan page for July 2026 to June 2027: 460 for the individual, 460 for a spouse or eligible dependant, 181 a child for two children at most, family maximum 1,282; reduced from family net income 39,345 to nil at 81,668. The reduction rate is derived: 1,282 divided by the 42,323 dollar span is 3.029 percent (the saskatchewan.ca page states 2.88 percent for the 2025 to 2026 year only; the 2025 rate is not carried). Children under 18 is a reading. A single parent gets the eligible dependant amount and the child amounts (up to two children), a reading: the GST-style alternative (the first child counts as the dependant) would be 181 lower. Indexed annually, with 5 percent yearly increases announced under the Affordability Act (not modeled beyond inflation).
+CRA Saskatchewan page for July 2026 to June 2027: 460 for the individual, 460 for a spouse or eligible dependant, 181 a child for two children at most, family maximum 1,282; reduced from family net income 39,345 to nil at 81,668. The reduction rate is derived: 1,282 divided by the 42,323 dollar span is 3.029 percent (the saskatchewan.ca page states 2.88 percent for the 2025 to 2026 year only; the 2025 rate is not carried). The Income Tax Act, 2000, s. 39 (read 2026-12-29): children count under 19 (the federal definition), and the eligible dependant of a single parent is left out of the children, the others then counting as one child amount at most: 920 with one child, 1,101 with more. Indexed annually, with 5 percent yearly increases announced under the Affordability Act (not modeled beyond inflation).
 
 ```json
 {
- "childMaxAge": 17,
+ "childMaxAge": 18,
  "childCap": 2,
  "adult": 460,
  "spouse": 460,
  "eligibleDependant": 460,
  "child": 181,
- "dependantReplacesChild": false,
+ "dependantReplacesChild": true,
  "reduction": {
   "rate": 0.03029085839850672,
   "from": 39345
@@ -1191,7 +1191,7 @@ gnb.ca: 629 for 2026 for a person who received GIS, the Allowance or the Allowan
 
 ### nlcb: Newfoundland and Labrador Child Benefit
 
-gov.nl.ca, July 2026 to June 2027: 157.33, 166.83 and 179.16 a month for the first three children under 18 and 192.50 for each later child (yearly totals 1,888, 3,890, 6,040 and 8,350), full below family net income 20,397 and nil at 38,193. A straight line between the two reproduces the regulation reduction rates (10.61, 21.86 and 33.94 percent, plus 12.98 for each child over three), so the shape is consistent with the regulation although its text was not read. The Prenatal-Early Childhood Nutrition Supplement (gov.nl.ca nutrition supplement page) is added: 150 a month for each child under five, paid to a family eligible for the Child Benefit (income below the nil point); the page states no income reduction; pregnancy and the one-time birth payment are not modeled, and a child counts as under five by tax-year age (0 to 4). Indexed each July.
+gov.nl.ca, July 2026 to June 2027: 157.33, 166.83 and 179.16 a month for the first three children under 18 and 192.50 for each later child (yearly totals 1,888, 3,890, 6,040 and 8,350), full below family net income 20,397 and nil at 38,193. A straight line between the two reproduces the regulation reduction rates (10.61, 21.86 and 33.94 percent, plus 12.98 for each child over three), the ones in Regulation 43/09, s. 7 (read 2026-12-29). The Prenatal-Early Childhood Nutrition Supplement (gov.nl.ca nutrition supplement page) is added: 150 a month for each child under five, paid to a family eligible for the Child Benefit (income below the nil point); the page states no income reduction; pregnancy and the one-time birth payment are not modeled, and a child counts as under five by tax-year age (0 to 4). The monthly amounts are indexed each July; section 8 (1) leaves out the income limit, the reduction rates and the nutrition supplement, so the nil point moves with the amounts only.
 
 ```json
 {
@@ -1214,7 +1214,7 @@ gov.nl.ca, July 2026 to June 2027: 157.33, 166.83 and 179.16 a month for the fir
 
 ### nlis: Newfoundland and Labrador Income Supplement
 
-gov.nl.ca page (2025 benefit year; the maxima 520 single, 589 with a spouse and 231 a child match the CRA 2026-27 page): a basic credit of 254, plus 266 phased in at 5.32 percent of family net income over 15,000 (so 520 at 20,000), 69 for a spouse and 231 for each child under 19, the whole reduced at 9 percent over 40,000. The phase-in means a taxable sale can net more than its gross between 15,000 and 20,000. Disability amounts are not modeled. Indexed.
+gov.nl.ca page (2025 benefit year; the maxima 520 single, 589 with a spouse and 231 a child match the CRA 2026-27 page): a basic credit of 254, plus 266 phased in at 5.32 percent of family net income over 15,000 (so 520 at 20,000), 69 for a spouse and 231 for each child under 19, the whole reduced at 9 percent over 40,000. The phase-in means a taxable sale can net more than its gross between 15,000 and 20,000. Disability amounts are not modeled. Not indexed: Regulation 32/16, s. 3.1, indexes the Seniors Benefit only (read 2026-12-29).
 
 ```json
 {
