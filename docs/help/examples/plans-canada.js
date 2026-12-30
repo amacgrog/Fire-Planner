@@ -22,7 +22,7 @@ module.exports = [
     claims: [
       { text: (r, k) => `Filling the 14% bracket from 60 to 70 cuts the tax by about ${k(near(r[0].retiredTax) - near(r[1].retiredTax))} and leaves about ${k(near(r[1].endAfterTax) - near(r[0].endAfterTax))} more.`, holds: (r) => r[1].retiredTax < r[0].retiredTax && r[1].endAfterTax > r[0].endAfterTax },
       { text: (r, k) => `Going on to the 20.5% bracket is too much here: it leaves ${k(r[2].endAfterTax)}, less than doing nothing.`, holds: (r) => r[2].endAfterTax < r[0].endAfterTax },
-      { text: (r) => `The gain has a price. With the 14% meltdown, ${r[1].history.lasted} of ${r[1].history.of} past starting years last, against ${r[0].history.lasted} without: tax paid early is money that is gone if markets then fall.`, holds: (r) => r[1].history.lasted < r[0].history.lasted },
+      { text: (r) => `Every version lasts in all ${r[1].history.of} past starting years, so the choice here is about tax and what is left, not about running out.`, holds: (r) => r.every((x) => x.history.lasted === x.history.of) },
     ],
   },
   {
@@ -41,7 +41,7 @@ module.exports = [
     rows: [{ label: 'CPP and OAS received in all', get: (x) => x.ss }, { label: 'GIS and credits received', get: (x) => x.total(x.rows, (r) => r.benefits) }, lasts, history, end],
     claims: [
       { text: (r, k) => `For a life to 80, starting early leaves more: ${k(r[0].endAfterTax)} against ${k(r[1].endAfterTax)}.`, holds: (r) => r[0].endAfterTax > r[1].endAfterTax },
-      { text: (r, k) => `For a life to 95, waiting brings in about ${k(near(r[3].ss) - near(r[2].ss))} more CPP and OAS, and the money lasts. Starting early, it runs out at ${r[2].depletedAge}.`, holds: (r) => r[3].ss > r[2].ss && r[3].lasts && !r[2].lasts },
+      { text: (r, k) => `For a life to 95, waiting brings in about ${k(near(r[3].ss) - near(r[2].ss))} more CPP and OAS and leaves about ${k(near(r[3].endAfterTax) - near(r[2].endAfterTax))} more. The money lasts either way.`, holds: (r) => r[3].ss > r[2].ss && r[3].endAfterTax > r[2].endAfterTax && r[2].lasts && r[3].lasts },
       { text: (r) => `In past markets the two are close: ${r[2].history.lasted} and ${r[3].history.lasted} of ${r[3].history.of} starting years last.`, holds: (r) => Math.abs(r[3].history.lasted - r[2].history.lasted) <= 3 },
     ],
   },
@@ -52,7 +52,7 @@ module.exports = [
     rows: [tax, { label: 'GIS and credits received', get: (x) => x.total(x.rows, (r) => r.benefits) }, end, history],
     claims: [
       { text: (r, k) => `RRSP first pays about ${k(near(r[0].retiredTax) - near(r[1].retiredTax))} less tax, but leaves ${k(near(r[0].endAfterTax) - near(r[1].endAfterTax))} less at the end. The lowest tax bill is not the best plan.`, holds: (r) => r[1].retiredTax < r[0].retiredTax && r[1].endAfterTax < r[0].endAfterTax },
-      { text: (r, k) => `Stopping at the top of the 14% bracket pays almost as little tax and leaves ${k(near(r[2].endAfterTax) - near(r[1].endAfterTax))} more than going on. The normal order still leaves the most of the four (${k(r[0].endAfterTax)}).`, holds: (r) => r[2].retiredTax < 1.05 * r[1].retiredTax && r[2].endAfterTax > r[1].endAfterTax && r[0].endAfterTax === Math.max(...r.map((x) => x.endAfterTax)) },
+      { text: (r, k) => `Stopping at the top of the 14% bracket pays only a little more tax and leaves ${k(near(r[2].endAfterTax) - near(r[1].endAfterTax))} more than going on. The normal order still leaves the most of the four (${k(r[0].endAfterTax)}).`, holds: (r) => r[2].retiredTax < 1.1 * r[1].retiredTax && r[2].endAfterTax > r[1].endAfterTax && r[0].endAfterTax === Math.max(...r.map((x) => x.endAfterTax)) },
       { text: (r, k) => `Leaving the RRSP alone until the minimum forces money out pays the most tax, and ends about ${k(near(r[0].endAfterTax) - near(r[3].endAfterTax))} under the normal order.`, holds: (r) => r[3].retiredTax === Math.max(...r.map((x) => x.retiredTax)) && r[3].endAfterTax < r[0].endAfterTax },
     ],
   },
@@ -63,7 +63,7 @@ module.exports = [
     rows: [lasts, history, tax, end],
     claims: [
       { text: (r) => `With steady returns every version lasts. In past markets the start age matters: ${r[1].history.lasted} of ${r[1].history.of} starting years last with the LIF from 57, against ${r[0].history.lasted} from 65. In a bad start the other savings run out while the LIRA is still locked.`, holds: (r) => r.every((x) => x.lasts) && r[1].history.lasted > r[0].history.lasted + 5 },
-      { text: (r, k) => `Unlocking half leaves ${k(r[2].endAfterTax)}, against ${k(r[1].endAfterTax)} without, and lasts in ${r[2].history.lasted} of ${r[2].history.of} starting years against ${r[1].history.lasted}.`, holds: (r) => r[2].endAfterTax > r[1].endAfterTax && r[2].history.lasted >= r[1].history.lasted },
+      { text: (r, k) => `Unlocking half changes little here: it lasts in ${r[2].history.lasted} of ${r[2].history.of} starting years against ${r[1].history.lasted}, and leaves ${k(r[2].endAfterTax)} against ${k(r[1].endAfterTax)}.`, holds: (r) => Math.abs(r[2].history.lasted - r[1].history.lasted) <= 2 && Math.abs(r[2].endAfterTax - r[1].endAfterTax) < 0.05 * r[1].endAfterTax },
       { text: () => 'The small gaps between the last three columns come from when the tax is paid. They do not mean that locking money in is safer.', holds: () => true },
     ],
   },

@@ -52,6 +52,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   the other country's plan, no plan). On a blank page a one-plan file opens as the plan, as one undo entry; otherwise the plans join the scenario
   list and the note (`#planNote`, `src/shared/ui/plans/plan-note.js`) has an "Open it" button. A failed import changes nothing
   and stores nothing.
+- **Canada's save migration** (V196): `normalizeState(raw, { save: true })` reads the four reserve keys a save lacks at 5 / 0 / 0 / 0 (`OLD_BOND_DEFAULTS_CA`, `src/canada/core/inputs/bond-defaults-migration.js`; the rule is `src/shared/core/inputs/old-bond-defaults.js`, which the US uses too). A new plan starts at 4 / 5 / 10 / 20, the US shape. There is no note offering it to an old plan, as the US has.
 - The save migration (bond reserve Step 6, US): `normalizeState(raw, { save: true })` first runs `migrateSaveBondDefaults(raw)`
   (`src/us/core/inputs/bond-defaults-migration.js`), a shallow copy in which each bond reserve key the save lacks reads its value
   from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). A new plan, Reset and a test's `setState` patch read the new `defaults` instead: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondCapPct` 20 (`bondSizing` `'gross'`); the Retirement bonds tip opens with a sentence built from them (`insertBondDefaultsTip`, `bond-buy-buttons.js`). `bondYears` lacks
@@ -456,6 +457,13 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The retirement tile says "you have 15% today", the one for today's lifestyle "You have 18% of it today".
+  **What keeps a plan Comfortable** (US V340 / Canada V196; `core/analysis/comfortable-room.js`): a Comfortable, room-judged plan leads with `lastVerdict.comfortable`,
+  "You could spend about $6K more a year (today's dollars) and stay Comfortable. The most your money lasts with is about $15K more.", because spending the
+  whole room left the plan Tight. `comfortableGuess(v)` is arithmetic on the verdict's own room (no run, so the first paint has it): the largest shown
+  amount that leaves `displayRoom` of the rest at 10% of the higher spending, the home unspent. The guidance job then checks it as typed in
+  (`comfortableRoomSteps`: that spending's own plan in the US, its room as typed, and its history, stopping as soon as 80% is settled) and
+  `lowerComfortableRoom` lowers it, by a few thousand dollars in about half of the US plans tried and none of the Canadian ones. `null`: history makes the plan Tight already.
+  The bar says `+$6K/yr comfortably` (`+$9K/yr at most` when nothing more stays Comfortable), the spend goal's answer leads with it too, and the gauge's green ends there. Tight, Short, home-spending and guardrail plans read as before.
   **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
   `#planVerdictBudget` above the next one, "About $12,000 a year is left over, and the plan invests it." or "Your
   tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …"; it names the yearly saving beside the spending when

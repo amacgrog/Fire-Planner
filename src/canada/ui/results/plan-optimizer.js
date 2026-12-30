@@ -47,7 +47,8 @@ import { render } from './render.js';
   function settingsText(r, from) {
     if (!r.changed || r.changed.length === 0) return '';
     const s = { ...from, ...r.settings };
-    return `Bond reserve: ${s.bondYears === 0 ? 'none' : `${years(s.bondYears)} of expenses, ${s.bondGlideYears > 0 ? `moved to stocks over ${years(s.bondGlideYears)}` : 'kept for life'}`} (now ${years(from.bondYears)}). `;
+    const shape = (x) => (x.bondYears === 0 ? 'none' : `${years(x.bondYears)} of expenses, ${x.bondGlideYears > 0 ? `moved to stocks over ${years(x.bondGlideYears)}` : 'kept for life'}`);
+    return `Bond reserve: ${shape(s)} (now ${shape(from)}). `;
   }
   function summaryText(x) {
     const { r, goal } = x;

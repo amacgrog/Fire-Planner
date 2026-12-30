@@ -15,10 +15,6 @@ const HOUSEHOLDS = {
   'a couple already retired': { ageA: 67, ageB: 66, retireAgeA: 67, retireAgeB: 66, incomeA: 0, incomeB: 0, spending: 58000, ...OWN, mortgage: 0, saved: 1300000, share: 0 },
 };
 
-// The one that differs, kept as it is. Its margin is $4,400 a year on $34,000 of spending, just over the 10% that makes a plan Comfortable;
-// its own pay growth (2.8% against the assumed 3%) alone brings that to $3,400.
-const DIFFERS = { 'canada: one person who rents': ['comfortable', 'tight'] };
-
 function valuesOf({ saved, share, ...h }, us) {
   const accounts = us
     ? { trad401kA: saved * 0.6, rothIraA: saved * 0.1, taxable: saved * 0.25, cash: saved * 0.05, k401PctA: share, k401PctB: share, iraPctA: 0, iraPctB: 0, stateTax: 'pa' }
@@ -54,6 +50,6 @@ describe('the setup alone gives the verdict of the full plan', () => {
       const full = { ...freshPlan(), ...values, ...EXTRA };
       delete full.setupRecord;
       const words = [await wordOf(setupOnly), await wordOf(full)];
-      expect(words).toStrictEqual(DIFFERS[`${w.country}: ${name}`] ?? [words[1], words[1]]);
+      expect(words).toStrictEqual([words[1], words[1]]);
     });
 });

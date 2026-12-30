@@ -6,7 +6,7 @@ import { engine } from '../helpers/engine.js';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
-const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
+const { PRE_STEP6_BOND, OLD_BOND_CA } = require('../../helpers/pre-step6-bond.js');
 
 const load = async () => {
   const w = await world();
@@ -159,7 +159,7 @@ async function runner({ retireNowBuild = false } = {}) {
   // Bond reserve Step 4 (US): the test switch back to the pre-Step 4 retire-now ramp
   if (isUS && retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
   // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
-  const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
+  const st = await w.setState(isUS ? PRE_STEP6_BOND : OLD_BOND_CA);
   const e = await engine(w);
   const { scenarioMarketPath } = await w.load('shared/core/projection/scenario-source.js');
   const baseState = JSON.parse(JSON.stringify(st));

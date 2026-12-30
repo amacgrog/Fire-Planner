@@ -1,11 +1,13 @@
 ---
 title: Where the starting bond settings come from
-summary: Why a new US plan holds four years of spending in bonds, and what was measured to choose that.
+summary: Why a new plan holds four years of spending in bonds, and what was measured to choose that.
 related: bond-reserve bond-glide checks not-checked
 ---
 A new plan starts with these settings under [[Assets]]: a [bond reserve](bond-reserve) of **four years** of spending, moved to stocks over the **five years** after you retire. It is used when stocks are more than **10%** below their peak, and is never more than **20%** of your savings.
 
 They are a starting point, not advice. This page shows what they rest on.
+
+The US settings were chosen first. [Canada](starting-bonds/canada) was measured later and starts with the same ones.
 
 ## What was measured
 
@@ -45,8 +47,27 @@ US history alone slightly favored five. When the settings were chosen, in mid-De
 
 - The planner measured itself. An error in how it handles bonds would affect every row.
 - Past starting years overlap, so 3,064 runs are far fewer separate tests than they sound.
-- The households are made up, and all live in Texas.
+- The households are made up. The US ones all live in Texas, the Canadian ones in Ontario.
 - The differences between nearby rows are small. Don't read much into two or three runs out of three thousand.
+
+## Canada {#canada}
+
+Until V196 a new Canadian plan held five years of spending in bonds for life. That was never measured. On December 30, 2026, it was, on 96 made-up households in Ontario built like the US ones. Set A has no CPP or OAS for single people; set B has them for everyone. Bonds in the last four rows use the 10% and 20% settings.
+
+| Bonds | Set A, of 3,064 runs | Set B, of 3,064 runs |
+|---|---|---|
+| None | 133 (4.3%) | 147 (4.8%) |
+| 5 years, kept for life, used after any year in which stocks fell (the old start) | 280 (9.1%) | 441 (14.4%) |
+| 5 years, kept for life | 140 (4.6%) | 177 (5.8%) |
+| 3 years, moved to stocks over 5 | 115 (3.8%) | 114 (3.7%) |
+| **4 years, moved over 5 (a new plan)** | **116 (3.8%)** | **115 (3.8%)** |
+| 5 years, moved over 5 | 113 (3.7%) | 126 (4.1%) |
+
+- **The old start did worse than no bonds at all,** in 83 of the 96 households, and better in none.
+- **The new one did about as well as any shape tried.** Against no bonds it did better in 41 households, worse in 12 and the same in 43.
+- **It has a price here too.** The middle ending balance was about 4% lower than with no bonds in set A, and 9% lower in set B.
+
+The markets are the US ones, as everywhere in the planner. Other countries' markets were not tried on Canadian households. A plan saved before V196 keeps its own bonds: to change them, open [[Assets]].
 
 ## What to do with it
 
