@@ -73,7 +73,7 @@ import { STATE_RULES } from '../tax/state-rules.js';
         const age = x.age === '' || x.age === null ? NaN : Number(x.age);
         return {
           state: typeof x.state === 'string' && Object.hasOwn(STATE_RULES, x.state) ? x.state : '',
-          age: Number.isFinite(age) ? wholeAge(Math.min(120, Math.max(0, age))) : 65,
+          age: Number.isFinite(age) ? wholeAge(Math.min(120, Math.max(18, age))) : 65,
         };
       });
   }

@@ -2,6 +2,7 @@
 
 import { withoutInertListKeys } from '../../../shared/core/inputs/lists.js';
 import { fnv1a32 } from '../../../shared/core/format/hash.js';
+import { movesChangePlan, statesLivedIn } from '../tax/resident-state.js';
 import { workingYearBondsChanged } from '../../../shared/core/projection/year-factors.js';
 
 // The JSON a stored plan's fingerprint hashes: normalizeState(s) without the stored plan, the two dismissal lists, the guidance goals, the setup record
@@ -96,9 +97,9 @@ function fingerprintBody(inputs, history) {
   if (k401ModeB === 'pay') Object.assign(out, { k401ModeB, k401PayPctB });
   if (iraModeA === 'dollars') Object.assign(out, { iraModeA, iraYearlyA });
   if (iraModeB === 'dollars') Object.assign(out, { iraModeB, iraYearlyB });
-  // Moves to another state count only once a row names one, so neither the new key nor an unfinished row stales a saved plan.
-  const moves = (stateMoves ?? []).filter((m) => m.state !== '');
-  if (moves.length > 0) out.stateMoves = moves;
+  // Moves to another state count by the states they lead to, so neither the new key nor a row that changes nothing (unfinished, past the
+  // plan's end, to the state already lived in) stales a saved plan.
+  if (stateMoves !== undefined && stateMoves.length > 0 && movesChangePlan(inputs)) out.statesLivedIn = statesLivedIn(inputs);
   // historyPlanFingerprint only: the start-age switch counts (D27), appended after the rest.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   // First-time user fixes (2026-12-27): the bucket strategy buys no reserve bonds while somebody still works. No input changed, but the runs

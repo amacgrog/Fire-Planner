@@ -7,7 +7,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorOptions } from '../helpers/markup.js';
 
-const NEW_COUNT = 95;
+const NEW_COUNT = 102;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -48,7 +48,7 @@ it('a stored list is cleaned on load', async () => {
   c.expect((await w.setState({})).stateMoves).toStrictEqual([]);
   c.expect(await load('x')).toStrictEqual([]);
   c.expect(await load([move('zz', 60), move(5, 60), move('constructor', 60), { age: 60 }])).toStrictEqual([move('', 60), move('', 60), move('', 60), move('', 60)]);
-  c.expect(await load([move('fl', '62.4'), move('fl', ''), move('fl', null), move('fl', 'x'), move('fl', 500), move('fl', -3)])).toStrictEqual([move('fl', 62), move('fl', 65), move('fl', 65), move('fl', 65), move('fl', 120), move('fl', 0)]);
+  c.expect(await load([move('fl', '62.4'), move('fl', ''), move('fl', null), move('fl', 'x'), move('fl', 500), move('fl', -3)])).toStrictEqual([move('fl', 62), move('fl', 65), move('fl', 65), move('fl', 65), move('fl', 120), move('fl', 18)]);
   c.expect(await load([null, 3, { ...move('fl', 60), extra: 1 }])).toStrictEqual([move('fl', 60)]);
   c.expect((await load(Array.from({ length: 11 }, () => move('fl', 60)))).length).toBe(10);
 });
@@ -191,6 +191,10 @@ it('only a finished move changes a stored plan\'s fingerprint, and none the Mont
     c.expect(moved).not.toBe(was);
     c.expect(hash({ ...s, stateMoves: [move('fl', 60), move('', 70)] })).toBe(moved);
     c.expect(hash({ ...s, stateMoves: [move('fl', 61)] })).not.toBe(moved);
+    // Rows that change nothing: past the end, to the state already lived in, and an earlier row of the same age.
+    c.expect(hash({ ...s, stateMoves: [move('fl', 119)] })).toBe(was);
+    c.expect(hash({ ...s, stateMoves: [move(s.stateTax, 60)] })).toBe(was);
+    c.expect(hash({ ...s, stateMoves: [move('tx', 60), move('fl', 60)] })).toBe(moved);
   }
   // The same market paths with and without a move.
   for (const x of [s, { ...s, stateMoves: [move('', 60)] }, { ...s, stateMoves: [move('fl', 60)] }]) c.expect(monteCarloSeed(2026, 1000, x)).toBe(monteCarloSeed(2026, 1000, old));
@@ -198,7 +202,8 @@ it('only a finished move changes a stored plan\'s fingerprint, and none the Mont
 
 it('the list offers the selector\'s own states, and the plan\'s states read in one line', async () => {
   const w = await world();
-  const { STATE_LABELS, stateMovesText, stateMoveNote, statesLivedIn } = await w.load('us/core/inputs/state-moves.js');
+  const { STATE_LABELS, stateMovesText, stateMoveNote } = await w.load('us/core/inputs/state-moves.js');
+  const { statesLivedIn } = await w.load('us/core/tax/resident-state.js');
   const { DYN } = await w.load('us/core/inputs/dyn.js');
   c.expect(STATE_LABELS).toStrictEqual(stateSelectorOptions());
   c.expect(DYN.stateMoves.fields[0].options).toStrictEqual([['', 'Choose a state'], ...STATE_LABELS]);
@@ -217,6 +222,7 @@ it('the list offers the selector\'s own states, and the plan\'s states read in o
   c.expect((await note([move('fl', 50)])).text).toMatch(/already reached/);
   c.expect((await note([move('fl', 45), move('ca', 47)])).text).toMatch(/later move is already reached/);
   c.expect((await note([move('fl', 45), move('ca', 47)], 1)).text).toMatch(/This age is already reached/);
+  c.expect((await note([move('fl', 60), move('fl', 70)], 1)).text).toMatch(/already live in Florida by then/);
   c.expect((await note([move('fl', 91)])).text).toMatch(/after the end of the plan/);
   c.expect(await note([move('fl', 60), move('tx', 60)], 1)).toStrictEqual({ text: 'Taxed as a resident of Texas for the whole year you turn 60, and after.', warn: false });
 });

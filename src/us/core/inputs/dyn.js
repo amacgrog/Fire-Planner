@@ -278,7 +278,7 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       rowTitle: LIST_ROW_TITLES.stateMoves,
       addLabel: '+ Add a move to another state',
       note: 'If you plan to live in another state later.',
-      tip: "State income tax, the Medicaid income limit and the poverty line follow the new state from the year of the move, and the whole of that year is taxed there. Health insurance premiums, living costs, property tax and the cost of moving don't change by themselves: enter those where they belong. A move lasts until the next one.",
+      tip: "State income tax, the Medicaid income limit and the poverty line follow the new state from the year of the move, and the whole of that year is taxed there. Health insurance premiums, living costs, property tax and the cost of moving don't change by themselves: enter those where they belong. A move lasts until the next one. The last state also sets the state tax counted on what you leave behind, so even a late move can change how much the plan converts to Roth.",
       fresh: () => ({ state: '', age: Math.max(65, state.ageA + 1) }),
       fields: [
         { key: 'state', kind: 'select', label: 'New state', options: [['', 'Choose a state'], ...STATE_LABELS] },

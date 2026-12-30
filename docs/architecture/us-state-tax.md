@@ -101,7 +101,8 @@ How close each state is to an outside program, and which rules are left out or w
 - `acaCoverageKind`, `acaNetCost`, `fplForHousehold` and `magiThresholds` read their own year's state.
 - `stateBasis` (contributions PA, NJ and MA taxed) goes to 0 in a year whose state differs from the year before's: a new state gives no credit for it, and it does
   not come back. Set at the year's top, before the passes, so it has no snapshot entry.
-- The stored plans' fingerprints hold only the rows that name a state, so neither the key nor an unfinished row stales a plan. The Monte Carlo seed leaves the list
+- The stored plans' fingerprints hold the states lived in (`statesLivedIn`), so neither the key nor a row that changes nothing (unfinished, past the end, to the state already lived in) stales a plan.
+- The last state prices the state tax on the estate's traditional accounts (`endTaxUS`) and the last sample of `lambdaEstimate`, so a move in the final years changes conversions decades earlier. The row's tip and the help say so. The Monte Carlo seed leaves the list
   out: the same paths run with and without a move.
 - The page: `DYN.stateMoves`, with `STATE_LABELS` (the selector's own options, held equal by a test), the row's note and the summary in `src/us/core/inputs/state-moves.js`.
 - Not modeled: a part-year return, a credit for tax paid to another state, income still earned in the old one.
