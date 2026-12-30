@@ -1,5 +1,7 @@
 // The help's text format: a small part of Markdown (headings, paragraphs, lists, tables, bold, italics, code, links) plus blocks
 // written "::: name key="value"" ... ":::" that the help build fills (inputs, examples, formulas, "not checked yet" marks, ...).
+const { formulaHtml } = require('./math.js');
+
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = (s) => s.toLowerCase().replace(/<[^>]*>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -49,7 +51,7 @@ function render(text, ctx) {
       const eq = [];
       for (i++; !/^```/.test(lines[i] ?? '```'); i++) eq.push(lines[i]);
       i++;
-      out.push(`<pre class="eq">${eq.map((l) => { const pad = /^ */.exec(l)[0].length; return `<span${pad ? ` style="margin-left:${Math.min(pad, 6) / 2}em"` : ''}>${inline(l.trim(), ctx) || ' '}</span>`; }).join('\n')}</pre>`);
+      out.push(formulaHtml(eq.map((l) => l.replace(/\{\{([^{}]+)\}\}/g, (_, name) => ctx.figure(name.trim()))), (t) => inline(t, ctx)));
       continue;
     }
     if ((m = /^(#{2,4}) (.+?)(?:\s+\{#([\w-]+)\})?$/.exec(line))) {

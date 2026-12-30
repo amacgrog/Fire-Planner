@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildHelp } = require('../scripts/lib/help/index.js');
+const { formulaHtml } = require('../scripts/lib/help/math.js');
 const { abbreviations } = require('../scripts/lib/help/abbreviations.js');
 const { readPage } = require('../scripts/lib/help/markup.js');
 
@@ -42,6 +43,21 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
     if (!figures.length) errors.push(`${f}: the verdict's "Checked" line was not found or has no figure`);
     for (const n of figures) if (!new RegExp(`(?<![\\d,])${n.replace('$', '\\$')}(?![\\d]|,\\d)`).test(said)) errors.push(`${f}: the verdict's "Checked" line says ${n}, which is not in the register's row`);
   }
+
+  // The formulas' notation: a division is a fraction, never ÷ in a line of text, and a slip stops the build.
+  const f = (l) => formulaHtml([l], (t) => t), words = (l) => f(l).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  for (const [src, said] of [
+    ['a × \\frac{b + c}{35 × 12} − d', 'a × ((b + c) divided by (35 × 12)) − d'],
+    ['x = \\smaller{years}{\\frac{a}{b}}', 'x = the smaller of (years, and (a divided by b))'],
+    ['(1 + r)^{n + 1}', '(1 + r) to the power (n + 1)'],
+    ['y = \\cases{1 & if a \\\\ 2 & if b}', 'y = 1, if a; 2, if b;'],
+  ]) if (words(src) !== said) errors.push(`formula notation: "${src}" says "${words(src)}", not "${said}"`);
+  for (const bad of ['a ÷ b', 'a^2', '\\frac{a}', '\\frac{a}{b', '\\farc{a}{b}', 'a } b', 'a { b }', '\\cases{a \\\\ b & c}']) {
+    let threw = false;
+    try { f(bad); } catch { threw = true; }
+    if (!threw) errors.push(`formula notation: "${bad}" was accepted`);
+  }
+  if ((html.match(/<div class="eq">[^]*?<\/div>/g) ?? []).some((e) => /÷|\\[a-z]|\{\{/.test(e))) errors.push('a formula shows ÷ or raw notation');
 
   // A page about a top bar button uses the button's own name.
   const topbar = ['src/us/index.html', ...fs.readdirSync(path.join(ROOT, 'src/shared/partials')).map((f) => `src/shared/partials/${f}`)].map(read).join('\n');

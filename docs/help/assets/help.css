@@ -48,14 +48,28 @@ th,td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-bottom:1p
 th{border-bottom:2px solid var(--ink);font-weight:700}
 .num{text-align:right}
 .note,.gap,.fits{margin:1.4rem 0;padding:.9rem 1.1rem;background:var(--surface)}
-.eq span{display:block;padding-left:1.4em;text-indent:-1.4em;white-space:normal}
 .note>:last-child,.gap>:last-child,.fits>:last-child{margin-bottom:0}
 .gap{background:none;border:2px dashed var(--amber-text)}
 .gap strong:first-child,.tag{color:var(--amber-text)}
 .tag{font-size:.86rem;font-weight:700;white-space:nowrap}
 .who,.seen,.see,.made,.src{font-size:.92rem;color:var(--muted)}
 .fits h3{margin-top:0}
-.eq{font-family:inherit;font-size:1.02rem;line-height:1.7;white-space:normal;overflow-wrap:anywhere;margin:0 0 1rem;padding:.8rem 1rem;background:var(--surface)}
+.eq{font-size:1.02rem;line-height:1.6;margin:0 0 1rem;padding:.9rem 1rem;background:var(--surface)}
+.eq p{margin:0;padding-left:1.4em;text-indent:-1.4em}.eq p+p{margin-top:.7rem}.eq p+.more{margin-top:.25rem}
+.eq .more{padding-left:2.8em}.eq .title{padding:0;text-indent:0;font-weight:700}.eq .title+p{margin-top:.3rem}
+.eq .frac,.eq .paren,.eq .pick,.eq .cases,.eq .rows{text-indent:0;vertical-align:middle;max-width:100%}
+.eq .frac{display:inline-block;text-align:center;line-height:1.35;margin:.15em .1em}
+.eq .over,.eq .under{display:block;padding:.1em .35em}.eq .under{border-top:1.5px solid currentColor}
+.eq .paren{display:inline-block;padding:0 .4em;border:solid currentColor;border-width:0 1.5px;border-radius:.7em}
+.eq .pick{display:inline-flex;align-items:center;gap:.4em}.eq .which{flex:none}
+.eq .of,.eq .cases{border-left:1.5px solid currentColor;border-radius:.5em;padding:.1em 0 .1em .6em}
+.eq .of{border-right:1.5px solid currentColor;padding-right:.6em}
+.eq .alt,.eq .row{display:block;line-height:1.4}.eq .alt+.sr+.alt,.eq .row+.row{margin-top:.35em}
+.eq .cases{display:inline-block}.eq .rows{display:block}
+.eq .when{color:var(--muted)}.eq .rows .val{font-weight:700}
+.eq .cases .when,.eq .rows .when{display:block;font-size:.94em}
+.eq .note{display:block;margin:0;padding:0;background:none;text-indent:0;font-size:.92em;color:var(--muted)}
+.eq sup{font-size:.72em;line-height:0}
 .steps .calc{display:block;font-variant-numeric:tabular-nums}
 .formula{margin-top:2.2rem}
 .status{font-size:.95rem}

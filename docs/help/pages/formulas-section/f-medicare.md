@@ -7,8 +7,7 @@ From 65 the planner charges each person half of the Medicare cost you entered. H
 
 ::: formula id="surcharge" title="The surcharge" source="cms-2027 usc-1395r" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
-surcharge = the amount for your band × 12 × number of people on Medicare
-the band is set by your MAGI of two years before
+surcharge = the amount for your band × 12 × number of people on Medicare \note{your band is set by your MAGI of two years before}
 ```
 ::: table name="irmaa" /
 
@@ -21,7 +20,7 @@ One dollar over a line costs the full step. The lines rise with inflation, excep
 
 ::: formula id="appeal" title="After you stop working" source="cfr-418" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
-if you stop work, or your spouse dies → the surcharge uses the lower income since then
+If you stop work, or your spouse dies, the surcharge uses the lower income since then.
 ```
 You can ask Social Security for this with form SSA-44. The planner assumes that you do. The table shows it in the years when it helps.
 :::

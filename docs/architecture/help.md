@@ -36,6 +36,11 @@ Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, contro
   `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `source-list`, `estimate-list`.
 - `::: notchecked id what who` marks a gap, `who` being `person`, `session` or `either`. The page "Not checked yet" collects them.
 - `::: formula id title source` needs a source and either `row` (the register's row that checked it) or `gap` and `who`. Both may be given.
+- The formula itself is a ``` block in a small LaTeX-like notation (`scripts/lib/help/math.js`, plain HTML and CSS, no font or script), one formula a line; an
+  indented line goes on with the sum above it. `\frac{a}{b}`, `x^{*n*}`, `\paren{…}` (tall brackets), `\smaller{a}{b}`, `\larger{a}{b}`,
+  `\cases{value & if … \\ value & if …}`, `\rows{name & text \\ …}`, `\head{…}`, `\note{never below 0}`. The build refuses `÷`, a bare `^`, an unknown
+  command and an open brace: a division is always a fraction, so what is divided is never in doubt. A cap goes in `\smaller`, never as "x, at most 35".
+  Hidden words (`.sr`) say the structure to a screen reader and to the search.
 
 ## Worked examples
 

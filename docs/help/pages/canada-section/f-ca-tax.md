@@ -7,7 +7,7 @@ Each partner has their own return. Half of a [capital gain](term:capital-gain) c
 
 ::: formula id="federal" title="Federal income tax" source="ca-index ca-t4127" row="Canada: income tax"
 ```
-tax = tax on the brackets − 14% × your credit amounts
+tax = tax on the brackets − 14% × your credit amounts \note{never below 0}
 ```
 ::: table name="ca-brackets" /
 
@@ -27,8 +27,8 @@ Some provinces add to this, and the planner follows them: Ontario's surtax and h
 :::
 ::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form, tested by hand and compared with one outside calculator on a few very large gains. The rates of British Columbia and Newfoundland and Labrador are from the 2025 forms: on a gain of $900,000 that calculator was $1,191 and $491 away. Quebec's own minimum tax was read on its 2026 form; the planner leaves out the deductions that form adds back." who="session"
 ```
-minimum = 20.5% × (income with the whole gain − exemption) − half of your credits
-added = minimum − your regular federal tax   (if that is more than 0)
+minimum = 20.5% × (income with the whole gain − exemption) − \frac{14% × your credit amounts}{2}
+added = minimum − your regular federal tax \note{if that is more than 0}
 ```
 The exemption is {{ca.amt.exemption}}. It matters mostly in a year with a very large gain. What you paid extra can lower your regular tax in the next seven years. A province adds its own share, and Ontario's surtax counts it. Quebec has a minimum tax of its own instead: 19% over an exemption of {{ca.qc.amt}}, worked out the same way.
 
@@ -36,7 +36,7 @@ The exemption is {{ca.amt.exemption}}. It matters mostly in a year with a very l
 :::
 ::: formula id="estate" title="What is left after tax" source="planner-rule" row="" gap="The planner's own simplified last return. It has not been compared with a real estate return." who="session"
 ```
-left after tax = everything you own
+left after tax = everything you own − what you still owe
   − tax on the RRSP, RRIF and LIF, all as income in the last year
   − tax on half of the gains not yet taxed
   − the province's probate fee

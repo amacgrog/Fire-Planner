@@ -6,8 +6,8 @@ related: health cliff-plan f-medicare
 
 ::: formula id="credit" title="What you pay for a marketplace plan" source="irc-36b rp-2026-26 hhs-poverty-2026 i8962" row="Health insurance credit"
 ```
-ratio = MAGI ÷ poverty line for your household
-you pay = MAGI × the percentage for that ratio, at most the full premium
+ratio = \frac{MAGI}{poverty line for your household}
+you pay = \smaller{MAGI × the percentage for that ratio}{the full premium}
 credit = premium − what you pay
 ```
 **MAGI** here counts all of your Social Security, taxed or not. The credit for {{year}} is based on the poverty line of the year before: {{fpl.1}} for one person and {{fpl.next}} for each further one. Alaska and Hawaii have higher lines.
@@ -23,8 +23,7 @@ Between the rows the percentage rises in a straight line. Above four times the p
 
 ::: formula id="medicaid" title="Low incomes and Medicaid" source="cfr-medicaid fr-medicaid-work irc-36b" row="Health insurance credit"
 ```
-income up to 138% of the poverty line, in a state that expanded Medicaid → Medicaid, premium $0
-income below 100% in any other state → no credit, full premium
+your insurance = \cases{Medicaid, premium $0 & if income is up to 138% of the poverty line, in a state that expanded Medicaid \\ no credit, full premium & if income is below 100% of it, in any other state \\ a marketplace plan, priced as above & with any other income}
 ```
 Ten states haven't expanded Medicaid: Alabama, Florida, Georgia, Kansas, Mississippi, South Carolina, Tennessee, Texas, Wisconsin and Wyoming. Wisconsin covers adults up to 100%.
 
