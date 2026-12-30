@@ -144,6 +144,12 @@ normalizers of the last two shared. What differs:
 is `{ name, amount, startAge, endAge }`: a yearly figure in today's dollars that replaces `medicalCare` at those of Partner A's ages; the
 one that started latest wins (`medicalCareAt`, `src/shared/core/income/medical-care.js`). `normalizeMedicalChanges` guards it on load.
 
+## Moves to another state (US)
+
+`state.stateMoves` (US) is a DYN list (ids `stateMove<i>…`; container `#stateMoveFields` under the state selector). A row is `{ state, age }`; `state: ''`
+(a new row, or a code the table doesn't know) is no move yet. An emptied age box reads as next year (`blankTo`), never 0. What reads it:
+[us-state-tax.md](us-state-tax.md), "Moves to another state".
+
 ## Income changes
 
 `state.incomeChanges` is a DYN list (ids `incChg<i>…`; container `#incomeChangeFields`, `DYN.incomeChanges` in `src/us/core/inputs/dyn.js`;

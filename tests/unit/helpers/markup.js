@@ -47,3 +47,10 @@ export function usCoreFilesContaining(needle) {
     .map((f) => String(f).split('\\').join('/'))
     .filter((f) => f.endsWith('.js') && readFileSync(new URL(f, root), 'utf8').includes(needle));
 }
+
+// The state selector's options as [value, label].
+export function stateSelectorOptions() {
+  const m = /<select id="stateTax">([\s\S]*?)<\/select>/.exec(usShellText());
+  if (!m) throw new Error('markup: #stateTax select not found');
+  return [...m[1].matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((o) => [o[1], o[2]]);
+}

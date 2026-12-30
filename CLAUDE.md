@@ -160,6 +160,8 @@ constant in the function; page text writes it as `[[name]]` (`wireYearText`), ne
 - **`needsPerPerson`:** a state mechanism that reads a per-person `sources` field (`pensionA/B`, `retirementA/B`,
   `ssBenefitsA/B`, `taxableSSA/B`, `retirement401kA/B`) must set the row's flag in `compileRow`, or it reads a stale scratch
   value (`tests/unit/us/tax-caches.test.js`). `stateIncomeTax` and its credit helpers keep nothing from `sources`.
+- **A state's rule is read for its year** through `stateCodeAt(inputs, yearIndex)` (`src/us/core/tax/resident-state.js`; the plan can move to another state), never from `inputs.stateTax`
+  (`tests/state_reads.js`).
 - State first, federal second: a state base never reads a federal deduction or federal tax (a state that deducts federal tax gets
   one lagged pass).
 - Never write `filing === 'mfj'`: read `filingKey` / `filingRow`, and add a row or a family.

@@ -5,8 +5,9 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
+import { stateSelectorOptions } from '../helpers/markup.js';
 
-const NEW_COUNT = 75;
+const NEW_COUNT = 87;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -187,4 +188,24 @@ it('only a finished move changes a stored plan\'s fingerprint and the Monte Carl
     c.expect(hash({ ...s, stateMoves: [move('fl', 60), move('', 70)] })).toBe(moved);
     c.expect(hash({ ...s, stateMoves: [move('fl', 61)] })).not.toBe(moved);
   }
+});
+
+it('the list offers the selector\'s own states, and the plan\'s states read in one line', async () => {
+  const w = await world();
+  const { STATE_LABELS, stateMovesText, stateMoveNote, statesLivedIn } = await w.load('us/core/inputs/state-moves.js');
+  const { DYN } = await w.load('us/core/inputs/dyn.js');
+  c.expect(STATE_LABELS).toStrictEqual(stateSelectorOptions());
+  c.expect(DYN.stateMoves.fields[0].options).toStrictEqual([['', 'Choose a state'], ...STATE_LABELS]);
+  const text = (stateMoves, more) => stateMovesText({ stateTax: 'ma', ageA: 50, stateMoves, ...more });
+  c.expect(text([])).toBe('');
+  c.expect(text([move('', 60)])).toBe('');
+  c.expect(text([move('ny', 70), move('fl', 62)])).toBe('Massachusetts, then Florida at 62, then New York at 70');
+  c.expect(text([move('fl', 50)])).toBe('Florida');
+  c.expect(statesLivedIn({ stateTax: 'ma', ageA: 50, stateMoves: [move('ma', 55), move('fl', 60)] })).toStrictEqual([{ code: 'ma', age: null }, { code: 'fl', age: 60 }]);
+  const note = async (rows, i = 0) => stateMoveNote((await w.setState({ ...ONE, ageA: 50, stateTax: 'ma', stateMoves: rows })).stateMoves[i]);
+  c.expect((await note([move('', 60)])).warn).toBe(true);
+  c.expect((await note([move('fl', 60), move('tx', 60)])).text).toMatch(/later row/);
+  c.expect((await note([move('fl', 50)])).text).toMatch(/already reached/);
+  c.expect((await note([move('fl', 91)])).text).toMatch(/after the end of the plan/);
+  c.expect(await note([move('fl', 60), move('tx', 60)], 1)).toStrictEqual({ text: 'Taxed as a resident of Texas for the whole year you turn 60, and after.', warn: false });
 });

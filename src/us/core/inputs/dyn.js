@@ -6,12 +6,13 @@ import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { state } from '../../../shared/core/store.js';
 import { defaults } from './defaults.js';
+import { STATE_LABELS, stateMoveNote } from './state-moves.js';
 import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/life-event-lists.js';
 
   // An income change's weekly benefit for partner p ('A' | 'B'): about half the partner's weekly pay, capped at $600 (0 for a
   // self-employed partner).
   const weeklyBenefit = (p) => (state['incomeKind' + p] === 'self' ? 0 : Math.min(600, Math.round(state['income' + p] / 104)));
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and weeklyBenefit (an arrow above); defaults and state are read only inside arrows
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and weeklyBenefit (an arrow above) and spreading STATE_LABELS (a literal of a module outside any cycle); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -267,6 +268,22 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
         },
         { key: 'startAge', kind: 'num', int: true, intHow: 'up', label: 'Starts at Partner A age', min: 18, max: 120, step: 1 },
         { key: 'endAge', kind: 'num', int: true, intHow: 'down', label: 'Ends at Partner A age', short: 'Last age it applies', min: 18, max: 120, step: 1 },
+      ],
+    },
+    stateMoves: {
+      key: 'stateMoves',
+      container: 'stateMoveFields',
+      prefix: 'stateMove',
+      noun: 'move to another state',
+      rowTitle: LIST_ROW_TITLES.stateMoves,
+      addLabel: '+ Add a move to another state',
+      note: 'If you plan to live in another state later.',
+      tip: "State income tax, the Medicaid income limit and the poverty line follow the new state from the year of the move, and the whole of that year is taxed there. Health insurance premiums, living costs, property tax and the cost of moving don't change by themselves: enter those where they belong. A move lasts until the next one.",
+      fresh: () => ({ state: '', age: Math.max(65, state.ageA + 1) }),
+      fields: [
+        { key: 'state', kind: 'select', label: 'New state', options: [['', 'Choose a state'], ...STATE_LABELS] },
+        { key: 'age', kind: 'num', int: true, clamp: true, label: 'Moves at Partner A age', min: 18, max: 120, step: 1, blankTo: () => state.ageA + 1 },
+        { key: 'moveNote', kind: 'note', text: (it) => stateMoveNote(it) },
       ],
     },
     lumpExpenses: {

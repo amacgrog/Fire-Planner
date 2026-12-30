@@ -45,6 +45,7 @@ import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
     renderDynList('otherAssets');
     renderDynList('incomeChanges');
     renderDynList('medicalChanges');
+    renderDynList('stateMoves');
     syncSsSurvivorStart();
     // Partner B's elements hide in single-person mode, and otherwise only when their own registry reveal
     // hides them (the 72(t) first-payment fields while their box is unchecked).

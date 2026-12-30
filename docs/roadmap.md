@@ -19,7 +19,8 @@ against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24.
 3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
    order (2026-11-16) that are not built.
 4. **The historical view, M8** (about 2 days): a band and a median, with the failed runs labelled by starting year.
-5. **State relocation, E4 / D1** (a batch): the next large US feature in the current plan.
+5. **State relocation, E4** (US V340, 2026-12-30): built. Next: moving house (US, then Canada),
+   [the design](superpowers/specs/2026-12-30-moving-state-and-home-design.md); a province move stays later.
 
 ### The 2027 tax-year refresh
 **Merged as #226 (2026-12-26).** The 2027
@@ -192,7 +193,7 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   which matter and how to word the choice). **Done (2026-10-30; the last piece, step 5, is US V149):** the old per-year search and its
   30-year cap (`ROTH_PER_YEAR_MAX_WINDOW`) were deleted in Batch 5 step 5, so the cap is moot; the follow-ups are listed in the Batch 5 status line of
   `docs/next-batches-plan.md`. First because the optimizer is the US planner's headline value and where the Roth-conversion question lives.
-- **E4. State relocation (US)** (`docs/next-batches-plan.md`, "Batch E: life events", E4).
+- **E4. State relocation (US)**: built (US V340; `docs/next-batches-plan.md`, "Batch E: life events", E4).
 - **6. Social Security and others** (**the US Social Security items are built, V181-V197, and so is the HSA, 2026-12-26;
   the CPP/OAS basis is open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
   rules, spousal and survivor benefits, trust-fund benefit-cut what-if; HSA; CPP/OAS claim-age basis; loose
