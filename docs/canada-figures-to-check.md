@@ -30,10 +30,10 @@ All in `src/canada/core/benefits/benefit-rules.js`.
 - **8, Prince Edward Island's 20% bracket over $200,000:** in force for 2026 (CRA, T4032-PE, July 2026, read 2026-12-26). The planner had it.
 - **11, British Columbia's July 2026 payroll guide:** read 2026-12-26 and in the test. It showed one figure to correct: the low-income tax reduction is 690 for 2026, not
   575. The same reading confirmed Newfoundland and Labrador's basic amount of 13,094.
-- **15, Saskatchewan's child age and single parents:** read 2026-12-29 in the Act. The planner differs: children count under 19, and a single parent's first child is not counted twice.
-  Not corrected yet: [the report](validation/2026-12-29-remaining-official-pages.md), row 3.
+- **15, Saskatchewan's child age and single parents:** read 2026-12-29 in the Act: children count under 19, and a single parent's first child is not counted twice.
+  Corrected in V194: [the report](validation/2026-12-29-remaining-official-pages.md), row 3.
 - **20, Newfoundland and Labrador's Child Benefit and Income Supplement:** read 2026-12-29 in the regulations. The amounts and rates are the planner's; most of them are not
-  indexed, and the planner raises them. Not corrected yet: the same report, row 2.
+  indexed, and the planner raised them. Corrected in V194: the same report, row 2.
 
 The numbers of the rows that are left do not change.
 

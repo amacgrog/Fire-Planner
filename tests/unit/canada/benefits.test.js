@@ -8,7 +8,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 1425;
+const NEW_COUNT = 1428;
 const cnt = makeCounter();
 
 afterAll(({}, suite) => {
@@ -642,7 +642,11 @@ it('7M: Saskatchewan Low-Income Tax Credit and Seniors Income Plan', async () =>
   o = withProv('sk', par({ otherA: 0, otherB: 0, dependents: kidsAt(1, 5, 10) }));
   near(o.provCredit, 1282, 1e-9, 'SLITC: only two children count');
   o = withProv('sk', prof({ otherA: 20000, ageA: 40, dependents: kidsAt(5) }));
-  near(o.provCredit, 460 + 460 + 181, 1e-9, 'SLITC: a single parent gets the eligible dependant amount and the child amount');
+  near(o.provCredit, 920, 1e-9, 'SLITC: a single parent of one: 460 and 460 for the eligible dependant (Act s. 39)');
+  o = withProv('sk', prof({ otherA: 20000, ageA: 40, dependents: kidsAt(5, 10, 12) }));
+  near(o.provCredit, 1101, 1e-9, 'SLITC: a single parent of three: 460 + 460 + one child amount of 181');
+  o = withProv('sk', par({ otherA: 20000, otherB: 0, dependents: kidsAt(18) }));
+  near(o.provCredit, 1101, 1e-9, 'SLITC: a child of 18 counts');
 
   // --- Saskatchewan Seniors Income Plan (saskatchewan.ca, April 2026): 360 a month for a single recipient (4,320 a year) falling to nil at
   // 4,560 of income excluding OAS and GIS; both spouses on OAS and GIS 325 each (7,800) nil at 7,440; one spouse under 60 360
@@ -710,7 +714,7 @@ it('7M: Manitoba Child Benefit and 55 PLUS junior component', async () => {
 });
 
 it('7M: Nova Scotia, New Brunswick, Newfoundland and Labrador and Prince Edward Island child benefits and credits', async () => {
-  const { withProv } = await setup();
+  const { withProv, state } = await setup();
   // --- Nova Scotia Child Benefit (CRA Nova Scotia page; novascotia.ca childbenefit): 127.08 a month (1,524.96 a year) a child under
   // 18 below 26,000; from 26,000 to 33,999 the first child is full and later children half (762.48); nil from 34,000.
   let o = withProv('ns', par({ otherA: 10000, otherB: 10000, dependents: kidsAt(5, 10) }));
@@ -799,6 +803,17 @@ it('7M: Nova Scotia, New Brunswick, Newfoundland and Labrador and Prince Edward 
   near(o.provCredit, 520 - 0.09 * 5000, 1e-9, 'NLIS: reduced above 40,000');
   o = withProv('nl', prof({ otherA: 60000, ageA: 40 }));
   near(o.provCredit, 0, 0, 'NLIS: nil at 60,000');
+  // Later years at 100% inflation (factor 2 in year 1): the Income Supplement stays (Reg. 32/16 s. 3.1); the Child Benefit's monthly amounts
+  // double, its 20,397 limit and the 150 nutrition amount do not (Reg. 43/09 s. 8(1)). Nil at 20,397 + 2 x 17,796 = 55,989.
+  const inflation = state.inflation;
+  state.inflation = 100;
+  o = withProv('nl', prof({ year: 1, otherA: 30000, ageA: 40 }));
+  near(o.provCredit, 520, 1e-9, 'NLIS: still 520 once prices have doubled');
+  o = withProv('nl', prof({ year: 1, otherA: 20397, ageA: 40, dependents: kidsAt(3) }));
+  near(o.provChild, 3775.92 + 1800, 1e-9, 'NLCB: twice 1,887.96, and the same 1,800');
+  o = withProv('nl', prof({ year: 1, otherA: 38193, ageA: 40, dependents: kidsAt(5) }));
+  near(o.provChild, 1887.96, 1e-9, 'NLCB: half of 3,775.92, halfway from 20,397 to 55,989');
+  state.inflation = inflation;
   // Seniors Benefit (gov.nl.ca): 1,882 up to 30,409, less 11.66 percent above, for someone 64 or older (either spouse).
   o = withProv('nl', prof({ otherA: 30409, ageA: 64 }));
   near(o.provSenior, 1882, 1e-9, 'NL Seniors Benefit: maximum at 30,409');
@@ -859,7 +874,7 @@ it('7M review fixes: Manitoba 55 PLUS and Allowance recipients, band edges, inde
   check(Number.isFinite(o.provSenior), 'couple junior 55 PLUS just above 14,479.20 must be finite');
 
   // Indexing: every row flagged amountsAndThresholds scales amounts and thresholds together, so a household whose income and
-  // children are the same in real terms gets the benefit times the inflation factor (Saskatchewan, NL; MB, NB, NS, PEI rows are flat).
+  // children are the same in real terms gets the benefit times the inflation factor (Saskatchewan, NL Seniors Benefit; MB, NB, NS, PEI rows are flat, and NL's other two are partly or not indexed).
   const f5 = yf.taxIndexFactor(5);
   check(f5 > 1.05, 'the inflation factor at year 5 should exceed 1 (got ' + f5 + ')');
   const scaled = (code, base) => {
@@ -872,8 +887,6 @@ it('7M review fixes: Manitoba 55 PLUS and Allowance recipients, band edges, inde
   r = scaled('sk', prof({ otherA: 9150 + 2280, oasA: 9150, ageA: 70 }));
   near(r.b.provSenior, r.a.provSenior * f5, 1e-6, 'SK Income Plan scales with the inflation factor');
   r = scaled('nl', par({ otherA: 15000, otherB: 14000, ageA: 65, ageB: 60, dependents: kidsAt(5, 8) }));
-  near(r.b.provChild, r.a.provChild * f5, 1e-6, 'NL Child Benefit scales with the inflation factor');
-  near(r.b.provCredit, r.a.provCredit * f5, 1e-6, 'NL Income Supplement scales with the inflation factor');
   near(r.b.provSenior, r.a.provSenior * f5, 1e-6, 'NL Seniors Benefit scales with the inflation factor');
 });
 

@@ -1,11 +1,11 @@
 # The remaining blocked pages, read in the owner's browser (2026-12-29, US V337, Canada V193)
 
 The rest of `blocked-pages.md`, opened in the owner's Chrome after `2026-12-29-canada-official-pages.md`. Read by an AI session; no tax or pension professional has checked it.
-**No planner code was changed.** Where a figure comes from a search excerpt or was worked out, the row says so.
+**The four corrections were made in V194**; the column "The planner" describes V193. Where a figure comes from a search excerpt or was worked out, the row says so.
 
-**Result: the four US pages agree with the planner. Four Canadian rules need a correction. Five rows stay open.**
+**Result: the four US pages agree with the planner. Four Canadian rules needed a correction. The rows under "Still open" stay on the list.**
 
-## To correct (Canada), largest first
+## Corrected in V194 (Canada), largest first
 
 | # | What | What the source says | The planner (V193) | Size | Source |
 |---|---|---|---|---|---|
@@ -17,8 +17,10 @@ The rest of `blocked-pages.md`, opened in the owner's Chrome after `2026-12-29-c
 More on row 4:
 
 - **The income limit.** The law indexes it, and a firm's table (EY, search excerpt) has $24,191 for 2026. The planner has 2025's $23,928, up to $42 the other way. No official 2026 figure was found.
+- **What V194 uses.** The 2026 amounts as read; the income limits are 2025's raised by the 2026 index rate (24,191 and 40,905), and 2027 is 2026 raised by the 2027 rate (870, 582, 24,989 and 42,255). All but the 2026 amounts
+  are estimates.
 - **2027 is not set.** The cut to $842 matches the higher basic amount of 2026: the difference is close to 8.7% of the rise. If the rise to $15,495 in 2027 is treated the same way, the 2027 figure would be near $700
-  and the planner's $1,030 about $330 too high. That is a guess from the pattern, not a rule.
+  and the planner's $870 about $170 too high. That is a guess from the pattern, not a rule.
 
 ## Settled: the planner is right (US)
 

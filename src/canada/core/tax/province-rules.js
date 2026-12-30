@@ -316,7 +316,7 @@ import { tableYearFor } from './year-tables.js';
       homeBuyer: null,
       medical: { threshold: 2437, familyIncome: false },
       careAtHome: null,
-      lowIncomeReduction: { kind: "family", basic: 997, spouse: 557, dependant: 557, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 23928, baseWithDependants: 40460, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "family", basic: 842, spouse: 563, dependant: 563, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 24191, baseWithDependants: 40905, eligibility: null, ageTaxCredit: null },
       familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[1000, 60]], base: 60, bands: [[1000, 6]] },
@@ -324,7 +324,7 @@ import { tableYearFor } from './year-tables.js';
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false, pausedTo: null, capsFixedFrom: Infinity },
-      notes: 'Basic personal amount: $13,094 for the whole of 2026 (CRA T4032-NL, July 2026, read 2026-12-26: raised from $11,188 on April 29; payroll withholds on a prorated $15,000 from July). The planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437.',
+      notes: 'Basic personal amount: $13,094 for the whole of 2026 (CRA T4032-NL, July 2026, read 2026-12-26: raised from $11,188 on April 29; payroll withholds on a prorated $15,000 from July). The planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437. Low-income reduction 2026: 842, and 563 for a spouse or eligible dependant (Newfoundland and Labrador Regulation 18/26, read 2026-12-29; 997 and 557 in 2025). Its income limits are estimated: the 2025 ones (23,928 and 40,460) raised by the 2026 index rate, 1.1 percent, as the Income Tax Act, 2000, s. 21.1, indexes them.',
     },
   };
   // PROVINCE_RULES:end
@@ -421,10 +421,10 @@ import { tableYearFor } from './year-tables.js';
       age: { amount: 7378, threshold: 40429, rate: 0.15, supplement: 0 },
       spouse: { amount: 9444, threshold: 945 },
       medical: { threshold: 2517, familyIncome: false },
-      lowIncomeReduction: { kind: "family", basic: 1030, spouse: 575, dependant: 575, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 24718, baseWithDependants: 41795, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "family", basic: 870, spouse: 582, dependant: 582, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 24989, baseWithDependants: 42255, eligibility: null, ageTaxCredit: null },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
       estimated: 'the medical expense floor and the low-income tax reduction',
-      notes: 'The basic personal amount is the first full year at $15,000, indexed. Estimated, needs checking: the medical floor and the low-income reduction, the 2026 figures x 1.033 (the T4127 index rate); the 2027 form is not out.',
+      notes: 'The basic personal amount is the first full year at $15,000, indexed. Estimated, needs checking: the medical floor and the low-income reduction, the 2026 figures x 1.033 (the T4127 index rate); the 2027 form is not out. The reduction was cut for 2026 when the basic personal amount rose, so it may be cut again for 2027.',
     },
   };
   // PROVINCE_CHANGES_2027:end

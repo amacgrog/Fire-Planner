@@ -81,7 +81,7 @@ Run on 2026-12-29 and 2026-12-30. The 960 returns were run again on V192, TaxTip
 | Social Security: earnings test, one worked example, start ages, spouse | ssa.gov, links in `2026-12-29-remaining-official-pages.md` | A, for these figures only | equal before Social Security's rounding down to the dollar (2026-12-29) |
 | Poverty guidelines 2026, Alaska and Hawaii too | [HHS](https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines) | A | equal (2026-12-29) |
 | Delaware's deductions, credits and exclusions | the 2025 resident instructions, pages 5 to 8 and part of 9 | A, for these amounts only | equal; the rate table was not read (2026-12-29) |
-| Canada: rules of BC, NB, NL, PE, SK, AB and Ontario's amount per child | the laws and official pages in `2026-12-29-remaining-official-pages.md` | A, for these rules only | four rules to correct (New Brunswick's LIF maximum, Saskatchewan's credit, two in Newfoundland and Labrador); the rest equal |
+| Canada: rules of BC, NB, NL, PE, SK, AB and Ontario's amount per child | the laws and official pages in `2026-12-29-remaining-official-pages.md` | A, for these rules only | four rules were wrong (New Brunswick's LIF maximum, Saskatchewan's credit, two in Newfoundland and Labrador) and are corrected in V194; the rest equal |
 | Delaware's exclusion from 60 (V300) | [2025 resident instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6, opened by the owner 2026-12-25 | A, for this rule only | interest, dividends and gains count, half each on joint accounts, $2,000 and pensions only under 60; the state's worked example ($12,500 + $4,500 = $17,000) is a test. Rental income and military pensions also count there and are not modeled |
 | Taxable Social Security | [Publication 915 (2026)](https://www.irs.gov/pub/irs-pdf/p915.pdf), pages 4 to 15 | A, for these examples only | 5 examples match |
 | Social Security claimed early: own, spouse, survivor; claimed late | [20 CFR 404.410](https://www.law.cornell.edu/cfr/text/20/404.410) and 404.313 | A, for these examples only | 3 match to the 10 cents. Late credits do not for people born before 1943 (the example: $19.60 a month too much), and no example covers later birth years |
@@ -137,7 +137,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 - `2026-12-29-canada-brute-force.md`: money conservation in random Canadian plans, and the planner's answers against trying every choice.
 - `2026-12-29-canada-whole-plans.md`: twelve Canadian plans against Open Retire CA, the cause of every gap, and three rules corrected in V191.
 - `2026-12-29-canada-official-pages.md`: the Canadian pages that had refused, read in the owner's browser: four rules to correct, ten settled.
-- `2026-12-29-remaining-official-pages.md`: the last blocked pages, US and Canada: the US ones agree, four Canadian rules to correct, not made yet.
+- `2026-12-29-remaining-official-pages.md`: the last blocked pages, US and Canada: the US ones agree, four Canadian rules corrected in V194.
 - `2026-12-29-rerun-2027.md`: every comparison again on the 2027 amounts, the older checks on V334, five findings, and what could not be opened.
 - `2026-12-28-official-examples.md`: the official examples that match, the ones that do not, and why others could not be used.
 - `outside-check/`: the scripts of the outside comparisons, kept runnable; its `README.md` says how.

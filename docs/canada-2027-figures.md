@@ -97,12 +97,12 @@ splits only from 65).
 | Saskatchewan | **None** (a prescribed RRIF) | 55, or earlier by the plan | Not needed | 20% |
 | Manitoba | Factor table (7.2% at 65), or last year's growth if more | Any age | 50% once from 55; **all of it from 65** | Under 40%, the balance first grown at 6% to 65 |
 | Nova Scotia | The same factor table | The plan's earliest date, or 55 | 50% of money moved in, from 55 | Under 50%, from 55 |
-| New Brunswick | 6% table; the regulation gives Ontario's ages, not one later (read 2026-12-29, not corrected yet) | 55 (search) | The lesser of 25% and three yearly maximums (FCNB, read) | Under 40%, the balance grown at 6% to 65 (worked out: it gives the 20,475 FCNB prints for age 60 in 2024) |
+| New Brunswick (Regulation 91-195, read) | 6% table | 55 (search) | The lesser of 25% and three yearly maximums (FCNB, read) | Under 40%, the balance grown at 6% to 65 (worked out: it gives the 20,475 FCNB prints for age 60 in 2024) |
 | Newfoundland and Labrador | 6% table, or last year's earnings if more | 55, or earlier by the plan | None found | Under 40% from that age; a LIRA under 10% at any age |
 | British Columbia (BCFSA, read) | 6% table, or last year's return if more | 50 | None | Under 20% before 65, under 40% from 65 |
 | PEI | Not found | | | |
 
-Maximum by age on January 1, percent of the balance. The 6% table is `lifMaxShare(age, 0.06)`: it matches Newfoundland's and Alberta's printed tables, and New Brunswick's too, by the age on January 1 (Regulation 91-195, read 2026-12-29; the planner still reads it one age later).
+Maximum by age on January 1, percent of the balance. The 6% table is `lifMaxShare(age, 0.06)`: it matches Newfoundland's and Alberta's printed tables, and New Brunswick's too, by the age on January 1 (Regulation 91-195, read 2026-12-29; corrected in V194).
 
 | Age | 55 | 60 | 65 | 70 | 75 | 80 | 85 |
 |---|---|---|---|---|---|---|---|

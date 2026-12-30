@@ -746,16 +746,16 @@ it("low-income provincial tax reductions (7N N6)", async () => {
     st.province = 'nb';
     near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 25000 }), 0, 0)), 818 - 0.03 * (25000 - 22358), 1e-6, 'NB family reduction, single');
     near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 50000 }), 0, 0)), 0, 1e-9, 'NB: single at 50,000 is not eligible');
-    // Newfoundland and Labrador: a couple 30,000 + 5,000: basic 997 + spouse 557 = 1,554; base 40,460 (spouse claimed) so no income
+    // Newfoundland and Labrador: a couple 30,000 + 5,000: basic 842 + spouse 563 = 1,405; base 40,905 (spouse claimed) so no income
     // reduction; limited to the family's provincial tax; the rest passes to the spouse.
     st.province = 'nl';
     {
       const pA = t.provincialTaxCA(30000, 0, 0, 0, 0, null, 0, 5000, 0, 0),
         pB = t.provincialTaxCA(5000, 0, 0, 0, 0, null, 0, -1, 0, 0);
-      near(effect('nl', () => t.incomeTax(pr6({ singlePerson: false, otherA: 30000, otherB: 5000 }), 0, 0)), Math.min(1554, pA + pB), 1e-6, 'NL family reduction, limited to the family tax');
+      near(effect('nl', () => t.incomeTax(pr6({ singlePerson: false, otherA: 30000, otherB: 5000 }), 0, 0)), Math.min(1405, pA + pB), 1e-6, 'NL family reduction, limited to the family tax');
     }
-    // A single NL filer at 30,000: 997 - 16% x (30,000 - 23,928) = 25.48.
-    near(effect('nl', () => t.incomeTax(pr6({ singlePerson: true, otherA: 30000 }), 0, 0)), 997 - 0.16 * (30000 - 23928), 1e-6, 'NL family reduction, single over the 23,928 base');
+    // A single NL filer at 30,000: 842 - 16% x (27,000 - 24,191) = 392.56.
+    near(effect('nl', () => t.incomeTax(pr6({ singlePerson: true, otherA: 27000 }), 0, 0)), 392.56, 1e-6, 'NL family reduction, single over the 24,191 base');
     // Nova Scotia single 66 at 20,000: reduction 300 - 5% x 5,000 = 50 and the age tax credit (1,000) limited to the tax.
     st.province = 'ns';
     {

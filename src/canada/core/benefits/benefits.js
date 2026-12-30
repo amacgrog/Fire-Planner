@@ -433,17 +433,18 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           I = rules.nlis,
           S = rules.nlsb,
           n = countKids(kids, 0, C.maxAge);
-        if (n > 0 && fam < C.zero * f) {
+        const zero = C.from + (C.zero - C.from) * f; // the amounts are indexed; the income limit and the rates are not
+        if (n > 0 && fam < zero) {
           let total = 0;
           for (let i = 0; i < n; i++) total += (i < 3 ? C.monthly[i] : C.monthlyLater) * 12;
           total *= f;
-          BEN.provChild += fam <= C.from * f ? total : Math.max(0, total * (1 - (fam - C.from * f) / ((C.zero - C.from) * f)));
+          BEN.provChild += fam <= C.from ? total : Math.max(0, total * (1 - (fam - C.from) / (zero - C.from)));
           // Nutrition supplement: flat 150 a month for each child under five while the family is eligible for the Child Benefit.
           BEN.provChild += C.nutrition.monthly * 12 * countKids(kids, 0, C.nutrition.maxAge);
         }
         const k = countKids(kids, 0, I.childMaxAge),
-          a = I.basic * f + Math.min(I.phaseInAdd * f, I.phaseInRate * Math.max(0, fam - I.phaseInFrom * f)) + (couple ? I.spouse * f : 0) + I.child * f * k;
-        BEN.provCredit += Math.max(0, a - I.reduction.rate * Math.max(0, fam - I.reduction.from * f));
+          a = I.basic + Math.min(I.phaseInAdd, I.phaseInRate * Math.max(0, fam - I.phaseInFrom)) + (couple ? I.spouse : 0) + I.child * k; // not indexed
+        BEN.provCredit += Math.max(0, a - I.reduction.rate * Math.max(0, fam - I.reduction.from));
         if (ageA >= S.minAge || (couple && ageB >= S.minAge)) BEN.provSenior += Math.max(0, S.max * f - S.rate * Math.max(0, fam - S.from * f));
         break;
       }

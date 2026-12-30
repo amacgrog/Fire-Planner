@@ -36,7 +36,7 @@ The law that covered your pension decides the limits, not where you live now. Pi
 
 “Last year's return” means you can take what the account earned the year before when that is more than the share. Prince Edward Island has no pension law of its own.
 
-::: notchecked id="provinces" who="person" what="New Brunswick's limit for a small balance was worked out from one example on the regulator's page, not read as a rule. Quebec's temporary income before 55 is left out."
+::: notchecked id="provinces" who="person" what="New Brunswick's limit for a small balance goes by the age at the end of the year; the planner uses the age on January 1, so before 65 its limit is a little low. Quebec's temporary income before 55 is left out."
 :::
 
 ## Risks and trade-offs
