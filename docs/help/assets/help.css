@@ -40,6 +40,7 @@ li{margin-bottom:.35rem}
 code{font-size:.92em}
 .toc{list-style:none;padding:0}.toc li{margin-bottom:.55rem}.toc span{color:var(--muted)}
 .columns{columns:2;padding-left:1.2rem}
+.ask{list-style:none;padding:0;column-gap:2rem}.ask li{break-inside:avoid;margin-bottom:.55rem}
 .table-wrap{overflow-x:auto;margin:0 0 1.2rem}
 table{border-collapse:collapse;width:100%;font-size:.94rem;font-variant-numeric:tabular-nums}
 caption{text-align:left;font-weight:700;padding-bottom:.4rem}

@@ -14,7 +14,7 @@ Open the arrow beside **Undo**. It lists your last changes. Go back one at a tim
 It says why underneath, and keeps the number it had. A box you never answered stays empty. Usually the value is outside the range: a loan term in months, or a Social Security start age under 62.
 
 ### My plan is gone
-The planner keeps it in one browser on one device. Look in the browser you used before, and at the same address or file. If you have an [exported file](scenarios), import it. If not, it can't be recovered.
+The planner keeps it in one browser on one device. If your plan seems lost, look in the browser you used before, and at the same address or file. If you have an [exported file](scenarios), import it. If not, it can't be recovered.
 
 ### Changing the conversion bracket does nothing
 With the [cliff plan](cliff-plan) on, the planner tries other brackets itself and keeps the best plan it finds. Your bracket is only where it starts.

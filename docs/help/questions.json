@@ -1,0 +1,15 @@
+[
+  { "q": "Can I retire early?", "to": "retirement-date" },
+  { "q": "How much do I need to retire?", "to": "f-results/nest-egg" },
+  { "q": "How do I add my spouse or partner?", "to": "household" },
+  { "q": "How do I enter my savings and accounts?", "to": "savings" },
+  { "q": "How do I enter Social Security, CPP or a pension?", "to": "benefits" },
+  { "q": "What do Comfortable, Tight and Short mean?", "to": "reading-results" },
+  { "q": "Which strategy fits me?", "to": "choosing" },
+  { "q": "What if the market crashes?", "to": "market-scenario" },
+  { "q": "How do I pay for health insurance before 65?", "to": "health" },
+  { "q": "Should I do Roth conversions?", "to": "roth-conversions" },
+  { "q": "What happens if one of us dies?", "to": "survivor" },
+  { "q": "Why did my results change?", "to": "problems" },
+  { "q": "How do I save or back up my plan?", "to": "save-print-undo" }
+]

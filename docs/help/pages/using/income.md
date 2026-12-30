@@ -15,7 +15,7 @@ Enter your pay **before** tax and before 401(k) or IRA contributions. If you hav
 
 | You have | Use |
 |---|---|
-| A career break, a pay cut, a new job, or a layoff | [[Add an income change]] |
+| A career break or sabbatical, a pay cut, a new job, or a layoff | [[Add an income change]] |
 | Part-time work in retirement, rent, a side business | [[Add an income stream]], under [[Additional income]] |
 | An inheritance, severance, the sale of a business | [[Add a one-time income]], under [[Additional income]] |
 | A pension or Social Security | [Benefits](benefits) |

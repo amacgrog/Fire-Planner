@@ -43,6 +43,13 @@ const ok = (name, pass, detail = '') => { if (!pass) { failed++; console.error(`
     });
     ok(`${at}: every page`, bad.length === 0, bad.join('; '));
 
+    // The popular questions stand on the front page, and each opens its page.
+    await page.goto(`${url}#index`);
+    const asked = page.locator('#index .ask a');
+    ok(`${at}: popular questions`, await asked.count() >= 6);
+    await asked.first().click();
+    ok(`${at}: a popular question opens its page`, await page.waitForFunction(() => document.querySelector('article.on').id !== 'index').then(() => true, () => false));
+
     // A link into a page scrolls to its place.
     await page.goto(`${url}#glossary/ltc`);
     await page.waitForFunction(() => { const r = document.getElementById('glossary/ltc').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }, null, { timeout: 5000 }).catch(() => ok(`${at}: a link to a term shows it`, false));
@@ -53,6 +60,16 @@ const ok = (name, pass, detail = '') => { if (!pass) { failed++; console.error(`
     ok(`${at}: search 72(t)`, /72\(t\)/.test(await first('72(t)')), await first('72(t)'));
     ok(`${at}: search guardrails`, /guardrail/i.test(await first('guardrails')), await first('guardrails'));
     ok(`${at}: search roth conversion`, /Roth conversion/i.test(await first('roth conversion')), await first('roth conversion'));
+    // Questions as people type them: filler words, other words for the same thing, other forms of a word, and a word no page has.
+    for (const [q, want] of [
+      ['how do I add my spouse', /spouse or partner/], ['add my income', /^Income/], ['401k', /^401\(k\)/], ['529', /^529 plan/], ['sabbatical', /in Income/], ['lost my job', /in Income/], ['lost my plan', /^My plan is gone/],
+      ['move to another state', /^Moving to another state/], ['why did my tax go up', /^(Household and taxes|Income tax|Federal income tax|Tax-aware)/], ["what's a 401(k)", /^401\(k\)/], ['403(b)s', /^403\(b\)/], ['401 k', /^401\(k\)/],
+      ['back up', /^(Save|How do I save or back up)/], ['how much do I need to retire', /^How much do I need to retire/], ['can I retire early', /^Can I retire early/], ['kids', /^Children/], ['my plan is gone', /^My plan is gone/],
+    ]) ok(`${at}: search "${q}"`, want.test(await first(q)), await first(q));
+    await page.fill('#q', 'quit my job');
+    ok(`${at}: search "quit my job" offers the retirement date`, (await page.locator('#results a[href="#retirement-date"]').count()) > 0);
+    await page.fill('#q', 'zzqx roth');
+    ok(`${at}: search names the word no page has`, /don't mention “zzqx”/.test(await page.textContent('#results')) && (await page.locator('#results li').count()) > 0);
     await page.fill('#q', 'zzqx');
     ok(`${at}: search without a match says so`, /Nothing found/.test(await page.textContent('#results')));
     await page.fill('#q', 'irmaa');

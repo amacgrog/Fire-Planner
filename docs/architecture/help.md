@@ -8,6 +8,8 @@ with no network. The planners only link to it: about 1 KB each. Related: [inputs
 
 - `docs/help/contents.json`: the sections and the order of the pages. `docs/help/pages/<section>/<id>.md`: one file per page; the id is
   its link (`Help.html#cliff-plan`), so never rename one that is linked from outside.
+- `docs/help/questions.json`: the popular questions at the top of the front page (`q`, and `to`, the page or place it opens; the build
+  checks that it exists). The search finds them too.
 - `docs/help/glossary.md`: `### TERM = Full name`, the text, `see: page, glossary/term`.
 - `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy
   pages; `examples/plans-canada.js`: the Canadian ones, run by the Canadian engine (`examples/canada.js`: `country: 'canada'` on each worked example).
@@ -43,6 +45,14 @@ stated rule. **Never copy it from the planner.** `planner(e)` runs the engine. T
 `engine.js` is the year of the tables (2027 since 2026-12-26); the refresh changes it, and the references in `figure-sources.js` with it.
 
 An example plan (`plans.js`) has variants, rows and `claims`: a sentence with a test, so a sentence about a result can't become untrue.
+
+## The search
+
+In `docs/help/assets/page.js`, with an index made from the page's own text. It skips filler words (`FILLER`), also looks for words that mean
+the same (`SAME`: what people type, and the words the pages use) and other forms of a word (move, moving), and counts a rare word more than
+a common one. An entry without some of the words still shows if it has at least half of their weight; a word on no page is named above the
+results. When a search people make finds nothing, add the word to a page or the glossary first, and to `SAME` if the pages say it otherwise.
+A few such searches are in `tests/help_page.js`.
 
 ## The checks
 

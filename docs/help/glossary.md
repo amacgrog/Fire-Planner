@@ -14,6 +14,10 @@ see: savings
 A workplace plan for government and some nonprofit workers, with withdrawal rules of its own. The planner does not model it.
 see: not-modeled
 
+### 529 plan
+A US account for education costs that grows free of tax. The planner has no box for one. Leave its balance out, and enter only the college costs it won't cover, under Spending.
+see: spending
+
 ### 72(t) = see SEPP
 Section 72(t) of the US tax code sets the 10% early-withdrawal tax. “72(t) payments” are the yearly payments that avoid it.
 see: sepp-72t, glossary/sepp
@@ -343,7 +347,7 @@ A company that owns property and pays most of its income out as dividends, mostl
 see: markets
 
 ### RESP = Registered Education Savings Plan
-A Canadian account for a child's education. The planner does not model it.
+A Canadian account for a child's education, with government grants added. The Canadian planner models it, one for each child, with the basic federal grant only.
 see: canada
 
 ### RMD = required minimum distribution
