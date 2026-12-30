@@ -8,6 +8,9 @@ Columbia's with TaxTips' amount in a copy of the planner). Every return of Alber
 (TaxTips' amount, 40), Quebec (58), Prince Edward Island (10), Newfoundland and Labrador (6), Ontario's LIFT credit (2). The search for the best pension split was also corrected: under 65 it
 could miss by up to about $360 a year. The tables below are the state before (V186).
 
+**V192, run again on 2026-12-30** with fresh answers from TaxTips, after Quebec's transfer between spouses and Prince Edward Island's threshold were corrected: **849 within $5**. Quebec has 41 of 96 (38 before) and 95 within $100;
+the largest gap there is $126, a low-income couple in 2027. Left: Quebec 55, British Columbia 40 (TaxTips' amount for 2027 is wrong), Prince Edward Island 8, Newfoundland and Labrador 6, Ontario 2.
+
 ## The amounts (step 2)
 
 | What | Against | Result |

@@ -26,6 +26,13 @@ const opened = async (page, act) => {
     ok(`${file}: opened as a file, the note says what to do if nothing opened`, await page.isVisible('#helpToast'));
     await page.click('#helpToastClose');
     ok(`${file}: the note closes`, await page.isHidden('#helpToast'));
+    // The line in the verdict: what was checked, with a way to the trust page. A collapsed verdict hides it.
+    const checked = await page.innerText('#planVerdictChecked');
+    ok(`${file}: the verdict says what was checked`, (file === 'Planner_US.html' ? /1,224 test households\. State tax is an estimate/ : /849 of 960 test returns\. Quebec has been checked less/).test(checked), checked);
+    ok(`${file}: its link opens the trust page`, (await opened(page, () => page.click('#planVerdictChecked a'))) === 'Help.html#trust');
+    await page.click('#planVerdict > .banner-toggle');
+    ok(`${file}: a collapsed verdict hides the line`, await page.isHidden('#planVerdictChecked'));
+    await page.click('#planVerdict > .banner-toggle');
     const cats = await page.$$eval('#categoryRail button[data-cat]', (bs) => bs.filter((b) => !b.hidden).map((b) => b.dataset.cat));
     const seen = {};
     for (const cat of cats) {
@@ -38,6 +45,9 @@ const opened = async (page, act) => {
 
     const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await phone.goto(dist(file));
+    await phone.evaluate(() => window.__test_openSection(null));
+    const short = await phone.evaluate(() => { const a = document.querySelector('#planVerdictChecked .checked-short'); return { shown: a.checkVisibility(), full: document.querySelector('#planVerdictChecked .checked-full').checkVisibility(), lines: a.getClientRects().length, text: a.textContent }; });
+    ok(`${file}: on the phone the verdict says what was checked in one line`, short.shown && !short.full && short.lines === 1 && /state estimated|Quebec less so/.test(short.text), JSON.stringify(short));
     await phone.click('#topbarMoreBtn');
     ok(`${file}: on the phone Help is in the menu`, await phone.isVisible('#helpBtn') && (await phone.getAttribute('#helpBtn', 'role')) === 'menuitem');
     ok(`${file}: on the phone it opens too`, (await opened(phone, () => phone.click('#helpBtn'))) === 'Help.html#index');

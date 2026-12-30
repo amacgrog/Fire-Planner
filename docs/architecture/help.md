@@ -52,12 +52,12 @@ An example plan (`plans.js`) has variants, rows and `claims`: a sentence with a 
 - `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the contents list.
 - `test_help.js` (root): the planners' and the landing page's links.
 
-A change to `docs/validation/README.md` needs the matching text in `register.json`. A claim about checking names a row of that register.
+The register has a table per country; a Canadian row's name starts with "Canada: ", and `::: register country="canada" /` lists them. A change to `docs/validation/README.md` needs the matching text in `register.json`. A claim about checking names a row of that register.
 
 ## The links from the planners
 
 `#helpBtn` in the top bar (in the ⋯ menu on the phone), `#panelHelpLink` in the input panel's heading (`src/shared/ui/layout/help-links.js`
-maps each section to a page), two links in the US method card, one in each limitations callout, and two on the landing page (the help and its trust page). A planner opened as a file can't see whether
+maps each section to a page), two links in the US method card and one in the Canadian one, one in each limitations callout, one in each verdict (`#planVerdictChecked`), and two on the landing page (the help and its trust page). A planner opened as a file can't see whether
 `Help.html` lies beside it, so a click there also shows a note with the online address (`#helpToast`). On the web there is no note.
 
 ## The figures typed by hand: `starting-bonds.md`

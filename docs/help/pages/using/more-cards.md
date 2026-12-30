@@ -18,7 +18,7 @@ It is the quickest way to answer “why is tax so high at 73?”.
 
 ## Methodology & assumptions
 
-What the projection calculates, what it leaves out, and how it was checked, in short form. The link [[Learn about limitations]] at the top of the page opens it. [This help's own pages](trust) say more.
+What the projection calculates, what it leaves out, and how it was checked, in short form. The link [[Learn about limitations]] at the top of the page opens it. [These help pages](trust) say more.
 
 ## Choose what you see
 

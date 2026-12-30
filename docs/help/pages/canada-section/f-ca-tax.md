@@ -5,7 +5,7 @@ related: ca-pension-splitting f-ca-benefits f-ca-accounts canada
 ---
 Each partner has their own return. Half of a [capital gain](term:capital-gain) counts as income. A dividend from a Canadian company counts at 138% of what you got, and a credit takes most of that back.
 
-::: formula id="federal" title="Federal income tax" source="ca-index ca-t4127" row="" gap="Compared with the worked examples in the CRA's 2026 payroll guides, and with one outside calculator (TaxTips) on 960 test returns, federal and provincial together: 844 came within $5." who="session"
+::: formula id="federal" title="Federal income tax" source="ca-index ca-t4127" row="Canada: income tax"
 ```
 tax = tax on the brackets − 14% × your credit amounts
 ```
@@ -15,7 +15,7 @@ Everyone has the basic personal amount, {{ca.bpa}}. Between {{ca.bpa.from}} and 
 
 ::: example id="ca-federal" /
 :::
-::: formula id="provincial" title="Provincial income tax" source="ca-t4127 ca-qc-2027" row="" gap="Compared with the CRA's 2026 payroll guides for nine provinces, and with one outside calculator (TaxTips) for all ten." who="session"
+::: formula id="provincial" title="Provincial income tax" source="ca-t4127 ca-qc-2027" row="Canada: income tax"
 ```
 tax = tax on the province's brackets − its credit rate × its credit amounts
 ```
@@ -25,7 +25,7 @@ Some provinces add to this, and the planner follows them: Ontario's surtax and h
 
 ::: example id="ca-province" /
 :::
-::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form and tested by hand, but not compared with tax software. Quebec's own minimum tax was read on its 2026 form; the planner leaves out the deductions that form adds back." who="session"
+::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form, tested by hand and compared with one outside calculator on a few very large gains. The rates of British Columbia and Newfoundland and Labrador are from the 2025 forms: on a gain of $900,000 that calculator was $1,191 and $491 away. Quebec's own minimum tax was read on its 2026 form; the planner leaves out the deductions that form adds back." who="session"
 ```
 minimum = 20.5% × (income with the whole gain − exemption) − half of your credits
 added = minimum − your regular federal tax   (if that is more than 0)

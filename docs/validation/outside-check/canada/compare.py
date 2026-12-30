@@ -6,7 +6,10 @@ for y in (2026,2027):
     o=json.load(open(f'ours{y}.json'));e=[h for h in o if h['pr']!='QC'];q=[h for h in o if h['pr']=='QC']
     p=[json.load(open(f'tt{y}_{i}.json')) for i in(0,1)];tt=[p[i%2][i//2] for i in range(432)]
     for h,t in list(zip(e,tt))+list(zip(q,json.load(open(f'qc{y}.json')))):
-        allr.append(dict(h,y=y,t=t,d=h['tax']-t['fed']-t['prov']))
+        d=h['tax']-t['fed']-t['prov']
+        if h['pr']=='MB': # Manitoba's personal tax credit (MB479) is a benefit in the planner (mbptc), a cut in tax at TaxTips
+            c=bool(h.get('ageB'));d-=max(0,195+195*c+113*((h['ageA']>=65)+(c and h['ageB']>=65))-.01*(h['netA']+h['netB']+(h.get('gain') or 0)/2))
+        allr.append(dict(h,y=y,t=t,d=d))
 json.dump(allr,open('all.json','w'))
 P=['ON','BC','AB','SK','MB','NB','NS','PE','NL','QC']
 def tab(rows,title):

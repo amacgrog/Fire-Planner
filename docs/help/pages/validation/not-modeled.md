@@ -27,4 +27,4 @@ What is left out there, and why, is on the page about [state income tax](state-t
 
 ::: planner-list heading="Not modeled" country="canada" /
 
-The Canadian planner has not been audited. See [what that means](canada).
+The Canadian planner has been checked less than the US one. See [how far you can trust it](trust/canada).

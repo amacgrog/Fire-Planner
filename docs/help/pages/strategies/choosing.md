@@ -34,6 +34,6 @@ Most of a retirement plan is decided by three things: when you stop working, wha
 
 ## How to read the examples
 
-Every strategy page has an example that the planner itself worked out when this help was built. They are made-up households. Your result can be larger, smaller or the other way round. If two choices end within a few percent of each other, treat them as equal and take the simpler one.
+Every strategy page has an example that the planner itself worked out when these help pages were built. They are made-up households. Your result can be larger, smaller or the other way round. If two choices end within a few percent of each other, treat them as equal and take the simpler one.
 
 “Past starting years that last” counts how many real starting years since 1928 the plan would have survived. “Left at the end, after tax” uses steady returns.

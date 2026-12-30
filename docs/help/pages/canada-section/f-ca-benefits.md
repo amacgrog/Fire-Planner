@@ -3,7 +3,7 @@ title: CPP, OAS and GIS
 summary: Start ages, the survivor's pension, OAS that is paid back, and help for low incomes.
 related: ca-cpp-oas f-ca-tax canada survivor
 ---
-::: formula id="start-age" title="CPP and OAS by start age" source="ca-cpp-start ca-qpp" row="" gap="Read on the governments' pages and tested by hand, but not compared with another calculator." who="either"
+::: formula id="start-age" title="CPP and OAS by start age" source="ca-cpp-start ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF"
 ```
 CPP = amount at 65 × (1 − 0.6% × months before 65)   or   × (1 + 0.7% × months after 65)
 OAS = amount at 65 × (1 + 0.6% × months after 65)
@@ -14,7 +14,7 @@ Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount pu
 
 ::: example id="ca-cpp-start" /
 :::
-::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="" gap="Worked out from the Act and matched to the government's three published maximums for 2026. The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="either"
+::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="person"
 ```
 from 65:   60% × their amount at 65 − 40% × the smaller of that share and your own at 65
 before 65: 37.5% × their amount at 65 + a flat amount, less the same 40% once your own has started
@@ -25,7 +25,7 @@ The QPP combines the two pensions its own way. The flat amount depends on the su
 
 ::: example id="ca-survivor" /
 :::
-::: formula id="oas-recovery" title="OAS that is paid back" source="ca-oas-recovery" row="" gap="Tested by hand, but not compared with tax software. The planner uses the same year's income; the government first estimates from an earlier year." who="session"
+::: formula id="oas-recovery" title="OAS that is paid back" source="ca-oas-recovery" row="Canada: income tax" gap="The planner uses the same year's income; the government first estimates from an earlier year." who="session"
 ```
 paid back = 15% × (net income − {{ca.oas.line}})   (at most your OAS)
 ```
@@ -33,7 +33,7 @@ Each partner has their own line. It rises with prices.
 
 ::: example id="ca-oas-recovery" /
 :::
-::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="" gap="Fitted to the government's payment tables of early 2027. The part for a partial OAS was worked out from the government's income limits, which fit it; no page read states the rule. Not compared with another calculator." who="session"
+::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="Canada: GIS and other benefits" gap="Fitted to the government's payment tables of early 2027. The part for a partial OAS was worked out from the government's income limits, which fit it; no page read states the rule." who="session"
 ```
 GIS = the payment in the government's table for your income without OAS
 ```

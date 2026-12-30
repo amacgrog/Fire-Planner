@@ -5,7 +5,7 @@ related: checks sources not-modeled
 ---
 These pages were written by reading the planner's program, not its description. Each formula names its source and says how it was checked. Where nobody has checked something, it says “Not checked yet”.
 
-**The worked examples** are done step by step from the formula. Next to them is what the planner itself gives for the same numbers, worked out when this help was built. A test fails if the two ever differ. The examples use whole numbers and simple cases, so they show that the formula is followed. They don't show that every unusual case is right.
+**The worked examples** are done step by step from the formula. Next to them is what the planner itself gives for the same numbers, worked out when these help pages were built. A test fails if the two ever differ. The examples use whole numbers and simple cases, so they show that the formula is followed. They don't show that every unusual case is right.
 
 The examples were worked out by an AI session, like the planner. They would not catch a rule that both misread.
 

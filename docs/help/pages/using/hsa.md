@@ -87,7 +87,7 @@ When one partner dies, the other takes the account over. What is left at the end
 ## Common mistakes
 
 - **Leaving the same costs in household spending.** They are then paid twice.
-- **Adding the HSA to your Roth IRA balance as well.** Older versions of this help suggested that, before the planner had an HSA. Take it out again.
+- **Adding the HSA to your Roth IRA balance as well.** Older versions of these help pages suggested that, before the planner had an HSA. Take it out again.
 - **Entering premiums as medical care.** They have their own boxes.
 
 ::: inputs group="Medical costs and HSA" /
