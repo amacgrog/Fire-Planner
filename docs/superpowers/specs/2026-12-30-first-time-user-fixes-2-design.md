@@ -125,7 +125,8 @@ written by an AI, and AI sessions did the checks. **This is not an independent a
 - Leading the verdict with the spending that keeps a plan Comfortable. Taking the US example's "$8K more" moved it from Comfortable (83%) to Tight (69%).
 - Canada's bond reserve defaults: 5 years with no cap or glide, against 4 years, a 20% cap and a 5-year glide in the US. The Canadian example holds up in 87%
   of past markets at 5 years, 97% at 2, and all 41 at 0.
-- Whether the US example should have an employer match, now that it reads Tight.
+- ~~Whether the US example should have an employer match, now that it reads Tight.~~ Yes (owner, 2026-12-30): 3% of pay each, half of the first 6%. It reads Comfortable again:
+  49 of 59 past markets, $1.14M at retirement, $212K left at 97.
 - Whether selling a home in the housing comparison should count selling costs. It follows the plan's existing rule for now, and says so.
 
 ## Left for later

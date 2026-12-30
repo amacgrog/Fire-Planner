@@ -79,7 +79,7 @@ const example = require('./scripts/landing-example.json');
   }, example);
   ok('the example saves 9% of its pay', Math.abs(saves.paidIn - 0.09 * (example.incomeA + example.incomeB)) < 0.01, saves);
   ok('the example lives within its pay', /^About \$[\d,]+ a year is left over/.test(saves.budget) && saves.contrib === '', saves);
-  ok('the page says what they save', body.includes(`They each put ${example.k401PayPctA}% of their pay into a 401(k).`) && example.k401PayPctB === example.k401PayPctA, body);
+  ok('the page says what they save and what their employers add', body.includes(`They each put ${example.k401PayPctA}% of their pay into a 401(k), and their employers add ${example.matchA}%.`) && example.k401PayPctB === example.k401PayPctA && example.matchA > 0 && example.matchB === example.matchA, body);
   // What the stated spending leaves out is on the sheet.
   const usd = (n) => '$' + n.toLocaleString('en-US');
   ok('the page names the home and its mortgage', text.includes(`They own a ${usd(example.homeValue)} home with ${usd(example.mortgage)} left on the mortgage.`), text);

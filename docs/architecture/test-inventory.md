@@ -888,7 +888,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the page, on `window`, in print, CSV or the assistant tools, then answered from its row; results taken back by an undo with every job pending, and brought back by a redo;
   what is stored and when, two tabs, Start over, an unreadable save, an old plan with nothing new, one name for the five renamed boxes in the setup, the list, the sidebar and its search, Canada's CSV line about a left-out pension), `test_fresh_setup.js` (a couple through the six steps, with the keyboard
   and with taps, to the verdict and the two lines under it) and `test_fresh_example.js` (the example from a blank, a half-answered and a finished plan: state, history and stored text
-  as they were; the landing page's 47 of 59). They share `tests/helpers/fresh-page.js` and run without the example start. Vitest, both projects:
+  as they were; the landing page's 49 of 59). They share `tests/helpers/fresh-page.js` and run without the example start. Vitest, both projects:
   `tests/unit/shared/fresh-start-pr2.test.js` (typical amounts, the assumption list, the example household) and `fresh-start-verdicts.test.js` (five invented
   households in each country: the setup's answers alone give the full plan's verdict word, one named exception).
 - `tests/example_start.js` (plain Node, a guard): every browser check starts on the example plan or is on the list of those that do not.

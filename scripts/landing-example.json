@@ -12,6 +12,8 @@
   "k401ModeB": "pay",
   "k401PayPctA": 9,
   "k401PayPctB": 9,
+  "matchA": 3,
+  "matchB": 3,
   "iraPctA": 0,
   "iraPctB": 0,
   "trad401kA": 360000,
