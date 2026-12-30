@@ -4,7 +4,7 @@ import { LIST_MAX } from '../inputs/lists.js';
 import { itemGrowthFactor, lumpExpenseHits } from './spending-and-loans.js';
 import { medicalGrowth } from '../projection/year-factors.js';
 import { rowActiveAt, rowEndMonth, rowHasMonths, rowMonthShare, rowMonthsBefore, rowStartMonth, windowDepositFraction } from './year-share.js';
-import { assetCarry as assetCarryOf, assetGain as assetGainOf } from './other-assets.js';
+import { assetBuyCost, assetCarry as assetCarryOf, assetGain as assetGainOf, assetSellCost } from './other-assets.js';
 
   // load-time: a literal scratch object whose arrays are sized by LIST_MAX, imported from a module outside any cycle
   // This year's amounts from the add-as-you-go lists: recurring extra income
@@ -181,17 +181,19 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from './other-as
   // year joins LUMP_OUT (`lumps`) before oneTimeAmount is read: its gain is taxable (flowTotal, on the owner's slot: joint half
   // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
   // totals go on the run object (not a scratch: kept until the next year top): the purchases, the carrying costs, the sales,
-  // their gains, the payoffs, the underwater rest and `sales` (the year's sales for the Sankey; null in a year without one).
+  // their gains, the payoffs, the underwater rest and `sales` (the year's sales, net of selling costs, for the Sankey; null in a year without one).
   function assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps, startMonth) {
     const ageA0 = ctx.inputs.ageA,
       // Months PR 3: in a stub year 0 the carry counts from the plan start month; carryFull (from month 1) only there
       from = year === 0 && startMonth > 0 ? startMonth : 1,
       both = from > 1;
-    let buy = 0, carry = 0, carryFull = 0, sale = 0, gainSum = 0, payoffSum = 0, restSum = 0, sales = null;
+    let buy = 0, carry = 0, carryFull = 0, sale = 0, costs = 0, gainSum = 0, payoffSum = 0, restSum = 0, sales = null;
     for (let i = 0; i < assets.n; i++) {
       const a = assets.rows[i];
       if (assets.sale[i] === year) {
-        const value = assets.value[i],
+        const gross = assets.value[i],
+          cost = gross * assetSellCost(a),
+          value = gross - cost, // what the sale brings in, before the loan
           gain = assetGainOf(a, value, assets.basis[i]),
           payoff = assets.payoff[i],
           paid = Math.min(payoff, value - gain),
@@ -205,17 +207,22 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from './other-as
           else if (a.owner === 'B') lumps.gainB += gain;
           else { lumps.gainA += gain / 2; lumps.gainB += gain / 2; }
         }
-        sale += value;
+        sale += gross;
+        costs += cost;
         gainSum += gain;
         payoffSum += payoff;
         restSum += rest;
         if (sales === null) sales = [];
         sales.push({ i, value, gain, paid, rest });
-      } else if (year === assets.buy[i] && !a.owned) buy += assets.value[i];
+      } else if (year === assets.buy[i] && !a.owned) {
+        const cost = assets.value[i] * assetBuyCost(a);
+        buy += assets.value[i] + cost;
+        costs += cost;
+      }
       carry += assetCarryOf(a, ageA0, year, factor, from);
       if (both) carryFull += assetCarryOf(a, ageA0, year, factor, 1);
     }
-    assets.yearBuy = buy; assets.yearCarry = carry; assets.yearCarryFull = both ? carryFull : carry; assets.yearSale = sale; assets.yearGain = gainSum;
+    assets.yearBuy = buy; assets.yearCarry = carry; assets.yearCarryFull = both ? carryFull : carry; assets.yearSale = sale; assets.yearCosts = costs; assets.yearGain = gainSum;
     assets.yearPayoff = payoffSum; assets.yearRest = restSum; assets.yearSales = sales;
   }
   // `assets` (PR 7): the run's asset state, or null (every plan without assets: the old statements only). With assets, the

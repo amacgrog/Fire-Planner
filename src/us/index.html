@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast</span> <span class="brand-ver">V341</span></h1></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast</span> <span class="brand-ver">V342</span></h1></div></div>
     <div class="topbar-actions" id="topbarActions"><span class="save-status" id="saveStatus">Changes save in this browser</span><button class="cta-btn" id="wizardBtn">Get started</button><a class="reset" id="helpBtn" href="Help.html" target="_blank" rel="noopener">Help</a><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <button class="reset" id="exampleBtn" type="button">See an example</button>
       <!-- @@include undoMenu -->
@@ -191,6 +191,10 @@
               <div class="field"><label for="buyTerm" data-search="Loan term (years)">Mortgage length (years)<small>Uses the mortgage interest rate above.</small></label><input id="buyTerm" type="number" min="0" max="40" step="1"></div>
               <div class="range-field"><div class="range-head"><label for="buyExtraPrincipal">Extra monthly principal</label><span class="range-value" id="buyExtraPrincipalOut"></span></div><input id="buyExtraPrincipal" type="range" min="0" max="5000" step="100"><small class="range-note" id="buyPayoffHint"></small></div>
             </div>
+          </div>
+          <div class="tenure-fields" id="homeMoveGroup">
+            <div class="field" id="homePaidField" hidden><label for="homePaid">What you paid for your <span class="info-nw">home<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="The price you paid, plus buying costs and improvements such as an extension or a new roof (not repairs). When a move sells the home, the gain over this and the selling costs is tax-free up to $250,000, or $500,000 for a couple filing jointly; the rest is a long-term capital gain. If you leave it blank, no tax on the gain is counted.">i</button></span><small>With improvements; used for the tax when you sell</small></label><input id="homePaid" type="number" class="money" min="0" step="1000"></div>
+            <div id="homeMoveFields"></div>
           </div>
         </details>
         <details class="group" id="otherAssetsGroup" data-cat="assets">
@@ -474,7 +478,8 @@
               <li>The Medicare late-enrollment penalty, and IRMAA appeals for other life events (marriage, divorce, a lost pension).</li>
               <li>State itemized deductions, earned-income and circuit-breaker credits, local income tax outside Maryland and Indiana, and a year split between two states.</li>
               <li>S corporations and business losses.</li>
-              <li>Costs of selling or borrowing against the home when home equity is used.</li>
+              <li>Costs of selling or borrowing against the home when it is spent because the savings ran out (a planned home move counts its costs).</li>
+              <li>On a home move: mortgage insurance, and the smaller tax exclusion after moving early for work or health.</li>
             </ul>
           </div>
         </details>

@@ -109,6 +109,18 @@ How close each state is to an outside program, and which rules are left out or w
 
 Tests: `tests/unit/us/state-moves.test.js`, `test_state_moves.js`.
 
+## A home's gain by state (2026-12-30)
+
+`homeSaleTax` takes the federal exclusion off before any state sees the gain. A search of all income-tax states found none with another amount or an add-back. Most state sites were
+blocked, so most of it rests on search extracts of the states' own pages; DE, DC, NC, UT and WV could not be confirmed at all, and Mississippi rests on a 2009 bulletin. Pennsylvania (REV-625) and Washington
+(RCW 82.87.050) are the `EXEMPT` rows. Known gaps on the part above the exclusion, none built:
+
+- **Too high:** Oklahoma (a full deduction for Oklahoma real estate owned 5 years, OAC 710:50-15-48), Idaho (60% off an Idaho home's gain, Form CG, read), Hawaii (the 7.25% cap).
+- **Too low:** Maryland (2% above $350,000 of federal AGI, for a home sold at $1.5 million or more), Minnesota (1% of investment income above $1 million), Arizona (its 25% subtraction is only for
+  assets bought after 2011).
+
+Read OAC 710:50-15-48 and the current Form 561 before building Oklahoma's.
+
 ## The 2027 rows (2026-12-23)
 
 - State figures are not in the federal year sets. A row's top level is its latest published year up to 2026, and what changes for 2027 is a

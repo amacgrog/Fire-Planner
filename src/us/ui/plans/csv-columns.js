@@ -23,6 +23,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       withCare = sim.rows.some((r) => r.medicalCare !== undefined),
       withHsa = state.hsaEnabled,
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
+      home = (label, key) => ({ label, money: true, value: (r) => r.homeMove?.[key] ?? 0 }),
       bal = (label, key) => ({ ...f(label, key), balance: true }),
       slot = (label, kind, i) => ({ label, money: true, balance: true, value: (r, n) => accountLog[n][kind][i] });
     const columns = [
@@ -73,12 +74,27 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Other recurring expenses', 'extraExpense'),
       f('One-time expenses', 'lumpExpense'),
       ...assetCols(
-        f('Asset purchases (in one-time expenses)', 'assetBuy'),
+        f('Asset purchases (with buying costs, in one-time expenses)', 'assetBuy'),
         f('Asset carrying costs (in other recurring expenses)', 'assetCarry'),
-        f('Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)', 'assetSale'),
+        f('Asset sales (gross; the untaxed part, less selling costs and a loan paid off, in one-time income, the gain in wages)', 'assetSale'),
+        f('Asset buying and selling costs', 'assetCosts'),
         f('Asset sale gains (in wages)', 'assetGain'),
         f('Loan paid off from a sale', 'loanPayoff'),
       ),
+      // The home moves' own columns, only in a plan with one: a sale and a purchase meet in one step at the start of the year, and what
+      // is left joins the brokerage account, so only a shortfall is in another column.
+      ...(sim.rows.some((r) => r.homeMove !== undefined)
+        ? [
+            home('Home sold for', 'sold'),
+            home('Home selling costs', 'costs'),
+            home('Mortgage paid off from the sale', 'owed'),
+            home('Home sale gain taxed (in MAGI)', 'taxable'),
+            home('New home price', 'price'),
+            home('New home mortgage', 'loan'),
+            home('New home closing costs', 'closing'),
+            { label: 'Home move: into brokerage (+) or paid from savings (-, in one-time expenses)', money: true, value: (r) => r.homeMove?.net ?? 0 },
+          ]
+        : []),
       f('Payroll health premiums (not in spending)', 'payrollPremiums'),
       // Taxes
       f('Taxes (total)', 'tax'),

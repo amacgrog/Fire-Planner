@@ -96,6 +96,7 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from '../../../shared/c
       penaltyAware: false,
       profile,
       need: 0,
+      homeHold: 0, // the part of this year's need the home may not pay (takeHomeEquity)
       homeDrawn: 0, // this pass's draws on home equity (takeHomeEquity's returns), for the run's homeDrawAge
       // The cash-flow chart's row fields (display only, never read by a draw): the pass's cash draws (takeCash), the fill's
       // after-tax proceeds kept as cash (fillTraditional), and the tax part of a bond-reserve refill's taxable sale.

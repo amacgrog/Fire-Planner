@@ -89,6 +89,8 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'qualifiedDivPct', type: 'number' },
     { key: 'homeValue', type: 'number' },
     { key: 'homeGrowth', type: 'number' },
+    // An amount not entered is null, never 0 (`blankNull`): a home that cost $0 is all gain.
+    { key: 'homePaid', type: 'number', blankNull: true },
     { key: 'mortgagePrincipal', type: 'number' },
     { key: 'mortgage', type: 'number' },
     { key: 'mortgageRate', type: 'number' },

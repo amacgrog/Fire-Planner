@@ -1,6 +1,7 @@
 // DYN: the US add-as-you-go list specs (loans, income, expenses, other assets, income and medical cost changes)
 
 import { assetLoanNote, incomeChangesSpec, otherAssetsSpec } from '../../../shared/core/inputs/asset-rows.js';
+import { homeMovesSpec } from '../../../shared/core/inputs/home-move-fields.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
 import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
@@ -12,7 +13,7 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
   // An income change's weekly benefit for partner p ('A' | 'B'): about half the partner's weekly pay, capped at $600 (0 for a
   // self-employed partner).
   const weeklyBenefit = (p) => (state['incomeKind' + p] === 'self' ? 0 : Math.min(600, Math.round(state['income' + p] / 104)));
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and weeklyBenefit (an arrow above) and spreading STATE_LABELS (a literal of a module outside any cycle); defaults and state are read only inside arrows
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec, homeMovesSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and weeklyBenefit (an arrow above) and spreading STATE_LABELS (a literal of a module outside any cycle); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -88,7 +89,7 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       ],
     },
     otherAssets: otherAssetsSpec({
-      tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. A kept asset counts in the end value at its value, untaxed. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation. At a sale, a property's gain over what was paid is a long-term capital gain on the owner's return that year: it pays its own federal and state tax, the 3.8% net investment income tax, and counts toward the ACA and IRMAA income. The rest of the sale (up to what was paid) comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. With survivor modeling, every loan is paid off in the death year, and the basis of the dead partner's share steps up to its value then. Enter selling costs by lowering the growth or the price; rent from it goes in Additional income. Not modeled: depreciation recapture on a rental, the home-sale exclusion (this is never your main home: use Housing for it), selling early to cover a shortfall.",
+      tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. A kept asset counts in the end value at its value, untaxed. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation. At a sale, a property's gain over what was paid is a long-term capital gain on the owner's return that year: it pays its own federal and state tax, the 3.8% net investment income tax, and counts toward the ACA and IRMAA income. The rest of the sale (up to what was paid) comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. With survivor modeling, every loan is paid off in the death year, and the basis of the dead partner's share steps up to its value then. A property's buying costs are paid with the price and count in what was paid; its selling costs come off the sale, and off the gain. Rent from it goes in Additional income. Not modeled: depreciation recapture on a rental, the home-sale exclusion (this is never your main home: use Housing for it), selling early to cover a shortfall.",
       ownerTip: "Whose return the gain is on (a joint one: half on each). At a death, the basis of the dead partner's share steps up to its value then, and a later gain is on the survivor's return.",
     }),
     incomeSources: {
@@ -286,6 +287,9 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
         { key: 'moveNote', kind: 'note', text: (it) => stateMoveNote(it) },
       ],
     },
+    homeMoves: homeMovesSpec({
+      tip: "On the move, the home you live in is sold: its value in the plan then, or your price, less the selling costs, what you still owe and any of its value the plan already spent. The new home's down payment and closing costs come out of that, and what is left goes into your brokerage account; if it isn't enough, the rest is a one-time expense that year. The new home's costs replace the old ones and grow at the same rates as today's. A gain over what you paid and the selling costs is taxed above $250,000, or $500,000 for a couple filing jointly, by the state the old home is in. Not counted: moving costs and repairs (add a one-time expense), mortgage insurance under 20% down, and the smaller exclusion after a move for work or health. To keep the old home, add the new one under Other assets instead.",
+    }),
     lumpExpenses: {
       key: 'lumpExpenses',
       container: 'lumpExpenseFields',

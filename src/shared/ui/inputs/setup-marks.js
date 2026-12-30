@@ -145,7 +145,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
       else if (open && !(el === document.activeElement && isTyping(el))) el.value = '';
     }
     // Rows that depend on whether one owns, rents or plans to buy wait for that answer.
-    if (isOpenKey(state, 'tenure')) for (const id of ['homeValueFields', 'ownerFields', 'renterFieldsShared', 'buyLaterFields']) document.getElementById(id).hidden = true;
+    if (isOpenKey(state, 'tenure')) for (const id of ['homeValueFields', 'ownerFields', 'renterFieldsShared', 'buyLaterFields', 'homeMoveGroup']) {
+      const group = document.getElementById(id);
+      if (group) group.hidden = true; // the home moves are the US planner's
+    }
   }
 
   function mark(row, text) {

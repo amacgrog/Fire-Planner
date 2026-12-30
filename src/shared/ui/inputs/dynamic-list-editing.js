@@ -10,6 +10,7 @@ import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
 import { closeEdit } from '../../core/edits.js';
 import { answerInput } from './answer-input.js';
+import { revealField } from './reveal-field.js';
 import { listEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dynApplyVisibility, renderDynList } from './dynamic-lists.js';
@@ -73,7 +74,8 @@ import { render } from '#country/ui/seam-render';
           else if (f.kind === 'select') it[f.key] = el.value;
           // `dropZero: true`: 0 or an empty box deletes the key, as a load does.
           else if (f.kind === 'money' && f.dropZero && !(parseMoney(el.value) > 0)) delete it[f.key];
-          else if (f.kind === 'money') it[f.key] = parseMoney(el.value);
+          // `blankTo: null` on a money box: an empty box is an amount not entered.
+          else if (f.kind === 'money') it[f.key] = f.blankTo === null && el.value.trim() === '' ? null : parseMoney(el.value);
           // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
           else if (f.blank && String(el.value).trim() === '') delete it[f.key];
           // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
@@ -121,7 +123,7 @@ import { render } from '#country/ui/seam-render';
               if (item) e.target.value = item[f.key];
             }
             // `clampTyped` or `int`: a number box shows the value held (what was typed, clamped or made whole).
-            else if (f && (spec.clampTyped || f.int) && f.kind === 'num') {
+            else if (f && (spec.clampTyped || f.clamp || f.int) && f.kind === 'num') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item && typeof item[f.key] === 'number' && String(e.target.value).trim() !== '' && Number(e.target.value) !== item[f.key]) e.target.value = item[f.key];
             }
@@ -136,7 +138,8 @@ import { render } from '#country/ui/seam-render';
       });
       container.addEventListener('click', (e) => {
         const add = e.target.closest('[data-dyn-add]'),
-          remove = e.target.closest('[data-dyn-remove]');
+          remove = e.target.closest('[data-dyn-remove]'),
+          action = e.target.closest('[data-dyn-action]');
         if (add) {
           if (state[spec.key].length >= LIST_MAX) return;
           answerInput('Added ' + spec.rowTitle(state[spec.key].length, null).toLowerCase(), [spec.key], (s) => {
@@ -149,6 +152,18 @@ import { render } from '#country/ui/seam-render';
           const rows = container.querySelectorAll('.dyn-row'),
             first = rows.length && rows[rows.length - 1].querySelector('input:not([type=checkbox])');
           if (first) first.focus();
+        } else if (action) {
+          const i = Number(action.dataset.dynI),
+            f = spec.fields.find((x) => x.key === action.dataset.dynK),
+            edit = f.edit(state[spec.key][i]);
+          if (edit !== null) {
+            answerInput(`Added a loan for ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, f.keys, (s) => edit(s[spec.key][i], s));
+            renderDynList(name, true);
+            redrawLinked();
+            render();
+            saveInputs();
+          }
+          revealField(f.target(state[spec.key][i]));
         } else if (remove) {
           const i = Number(remove.dataset.dynRemove);
           if (!state[spec.key][i]) return;

@@ -4,6 +4,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
 import { mortgageInterestShare, filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { stateRuleForYear } from '../tax/state-tax.js';
+import { homeInYear } from '../../../shared/core/income/home-moves.js';
 import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
 
   // Shelter cost for one year: rent, or (once a home is owned) mortgage payment
@@ -19,7 +20,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // as a whole year: projectedExpense) reads the mortgage's fullYear0 and fullInterest0.
   // `priceRatio`: the path's price level over the plan's (priceRatioFor). The rent, property tax and insurance growths are nominal at
   // the plan's inflation, like the home's own growth, so a historical year with other prices moves them with it (1 on the plan's path).
-  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false, priceRatio = 1) {
+  // `homes`: the planned home moves (home-moves.js; null without one). From the first move on the moved-to home sets the costs, each
+  // entered in today's dollars and grown like the same cost of today's home. The purchase itself is not here (homeYearTop).
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false, priceRatio = 1, homes = null) {
+    const moved = homes === null ? null : homeInYear(homes, year);
+    if (moved !== null) return movedHousing(ctx, moved, year, factor, share, fullYear, priceRatio);
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
@@ -83,6 +88,24 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
           : buyAnnualPI + (ctx.inputs.maintenance * factor + propCosts) * share + (year === futureBuy.buyYear ? futureBuy.purchaseCash : 0),
       mortgage: futureBuy.buySchedule.balances[year] || 0,
       homeValue: year === futureBuy.buyYear ? futureBuy.homeValueAtPurchase : null,
+    };
+  }
+  function movedHousing(ctx, { row, buys, schedule, loan }, year, factor, share, fullYear, priceRatio) {
+    const { inputs } = ctx;
+    if (!buys) {
+      const rent = row.rent * 12 * Math.pow(1 + pct(inputs.rentGrowth), year) * priceRatio;
+      return { housing: rent * share, mortgage: 0, homeValue: null, propertyTax: 0, rent, mortgageInterest: 0 };
+    }
+    const whole0 = year === 0 && (fullYear || share !== 1),
+      propertyTax = row.propertyTax * Math.pow(1 + pct(inputs.propertyTaxGrowth), year) * priceRatio,
+      insurance = row.insurance * Math.pow(1 + pct(inputs.homeInsuranceGrowth), year) * priceRatio;
+    return {
+      housing: ((year === 0 && fullYear ? schedule.fullYear0 : schedule.payments[year]) || 0) + (row.maintenance * factor + propertyTax + insurance) * share,
+      mortgage: schedule.balances[year] || 0,
+      homeValue: null,
+      propertyTax,
+      rent: 0,
+      mortgageInterest: ((whole0 ? schedule.fullInterest0 : schedule.interest[year]) || 0) * mortgageInterestShare(loan),
     };
   }
   // The share of each filer's traditional draw that is employer-plan (401(k)) money: their 401(k) over their own
@@ -259,6 +282,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             stateAddB: 0,
             stateBasisA: 0,
             stateBasisB: 0,
+            // Moving house: a home's sale another state taxes, or its own state exempts (set by the year loop; read when homeOn).
+            homeOn: false,
+            homeGainSkipA: 0,
+            homeGainSkipB: 0,
+            homeStateTaxA: 0,
+            homeStateTaxB: 0,
             // HSA contributions and dividends the state taxes (base.hsaTaxed; set by the year loop).
             stateHsaA: 0,
             stateHsaB: 0,
@@ -334,6 +363,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             stateAddB: 0,
             stateBasisA: 0,
             stateBasisB: 0,
+            // Moving house: a home's sale another state taxes, or its own state exempts (set by the year loop; read when homeOn).
+            homeOn: false,
+            homeGainSkipA: 0,
+            homeGainSkipB: 0,
+            homeStateTaxA: 0,
+            homeStateTaxB: 0,
             // HSA contributions and dividends the state taxes (base.hsaTaxed; set by the year loop).
             stateHsaA: 0,
             stateHsaB: 0,

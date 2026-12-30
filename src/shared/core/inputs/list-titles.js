@@ -13,6 +13,7 @@
     incomeChanges: (i) => `Income change ${i + 1}`,
     medicalChanges: (i) => `Medical change ${i + 1}`,
     stateMoves: (i) => `Move ${i + 1}`,
+    homeMoves: (i) => `Home move ${i + 1}`,
     otherAssets: (i) => `Asset ${i + 1}`,
     lumpExpenses: (i) => `One-time expense ${i + 1}`,
   });

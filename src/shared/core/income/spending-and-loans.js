@@ -362,7 +362,7 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // months from `fullOff` (the raw purchase month b0 less 1; 0 without a buy month, so PR 1's whole year): recomputed only when
   // off !== fullOff (a year-0 purchase month before the plan start), else payments[0] / interest[0]. lastPayYear and
   // lastPayMonth (1..12) are the last payment the loop makes (null with none).
-  function buildDeferredMortgage(
+  export function buildDeferredMortgage(
     principal,
     annualRate,
     termYears,

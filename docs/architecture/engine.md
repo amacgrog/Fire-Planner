@@ -902,3 +902,20 @@ does), then `pickBest`, the tie going to the current bracket, else the lowest co
 tied bracket the tie-break picks converts nothing (the row's `converts`). The shared `renderRothOptimizer` writes its
 four-cell rows first; the US `annotateRothOptimizer` (fed by `lastRothOptimizer`, called right after it from `render()`, as
 Canada's is) rewrites the summary and the five-cell rows.
+
+## Home moves
+
+`src/shared/core/income/home-moves.js` (US runs only, for now). `activeHomeMoves(inputs)` is the finished rows that happen: from today's age to the plan's end, after a Rent → Buy
+purchase, the first of a year, none while renting. With none, `planHomes` and `newHomeRun` return `null` and every old statement runs untouched.
+
+- **Two copies of the homes.** `planHomes(ctx)` is priced at the plan's own inflation and never written (`projectedExpense`, the reserve, the nest egg, the notes). The run's
+  (`newHomeRun`) replaces an entry in its move year, at the path's prices.
+- **`homeYearTop`** runs once a year before the MAGI passes, so it needs no snapshot entry. It sells and buys in one step and writes `bal.home`, `bal.mortgage` and, when money is left,
+  `bal.taxable` and its basis. A shortfall is `run.expense`, a one-time expense. Taking the sale as cash and the purchase as an expense would sell stocks for a down payment the sale had covered.
+- **`run.value`** is the home's value without any last-resort draw, so what was drawn (`value - bal.home`) is paid back once, from the sale.
+- **The gain** is only in `lumpGainA/B` (with `lumpYear`), never in `flowTotal`: the money is already in the brokerage account. `homeSaleTax` (`src/us/core/tax/home-sale.js`) works out the
+  exclusion (a survivor's $500,000 needs the test passed before the death) and, for a home outside the year's state (its own is the one lived in the year after the purchase), that state's own tax; the profile carries `homeGainSkipA/B` and `homeStateTaxA/B`.
+- **`wd.homeHold`:** the home just bought can't pay for its own purchase. `takeHomeEquity` holds that much back, so the year is short.
+- Not modeled: a move in a given month, mortgage insurance, the partial exclusion, keeping the old home (Other assets has second homes).
+
+Tests: `tests/unit/us/home-moves.test.js`, `test_home_moves.js`.

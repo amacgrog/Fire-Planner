@@ -25,4 +25,4 @@ If you stop work, or your spouse dies, the surcharge uses the lower income since
 You can ask Social Security for this with form SSA-44. The planner assumes that you do. The table shows it in the years when it helps.
 :::
 
-In the first two years of the plan, the planner needs the income you had before it starts. If you enter it under [[I know my income from the last two years]], it uses that. If not, it uses an estimate.
+In the first two years of the plan, the planner needs the income you had before it starts. If you enter it under [[I know my income from the last two years]], it uses that. If not, it uses an estimate: your first year's income, without a one-time gain such as a home sold that year.

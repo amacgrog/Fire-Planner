@@ -25,6 +25,7 @@ import { displayValueOf } from '../format/display-value.js';
   // (the loans are paid off in that year). Canada's RESP contributions are in lumpExpense every year they are made, and are not one-off.
   export function oneOffYear(row, inputs) {
     return (
+      row.homeMove !== undefined ||
       row.lumpExpense - (row.respContrib ?? 0) > DUST ||
       (row.assetBuy ?? 0) > DUST ||
       (inputs.tenure === 'rentThenBuy' && row.year === Math.max(0, Math.round(inputs.buyAge - inputs.ageA))) ||

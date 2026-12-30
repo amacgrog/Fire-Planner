@@ -16,7 +16,7 @@ This list is taken word for word from the planner's own method section.
 - **Living costs paid from an HSA.** The planner [models an HSA](hsa), but it pays health costs only. If a plan runs out with a balance left there, count that balance, less income tax, as a reserve from 65 on.
 - **A pension without raises.** Add it as other income with 0% growth instead of as a pension.
 - **Gifts to charity from an IRA.** Count the gift as spending. The planner will then show too much tax.
-- **Costs of selling a home.** Enter a home value that is about 6% lower.
+- **Costs of selling a home** that is spent because your savings ran out. Enter a home value that is about 6% lower. A move you plan counts them.
 
 ## State tax
 

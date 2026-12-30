@@ -6,7 +6,7 @@ import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
-import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/income/other-assets.js';
+import { assetValue, assetCarry, assetBuyCost, assetBuyYear } from '../../../shared/core/income/other-assets.js';
 import { planYearShare, planStartMonthOf, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
@@ -220,7 +220,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
           carry = assetCarry(a, inputs.ageA, year, factor, year === 0 && share !== 1 ? planStartMonthOf(inputs) : 1) * share;
         if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
-          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));
+          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0)) * (1 + assetBuyCost(a));
           if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
         }
       }
@@ -228,7 +228,23 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
         for (const s of row.assetSales)
           if (s.rest > 0) extra.push(assetItem('loanPayoff:' + s.i, assets[s.i], s.i, 'loan payoff', s.rest));
     }
+    // A home move: the row holds only what the sale doesn't cover (a one-time expense) or nothing (money left over goes straight to the
+    // brokerage account). The spending band keeps that one item; the diagram shows the sale and all it paid for.
+    const move = row.homeMove ?? null,
+      gap = { key: 'homeMove', label: 'Home move: from savings', value: move === null ? 0 : Math.max(0, -move.net) };
+    if (gap.value > 0) extra.push(gap);
     const extraItems = reconcile('extra', 'Extra & one-time', extra, row.extraExpense + row.lumpExpense, issues);
+    const moveOut = move === null ? [] : [
+      { key: 'homeLoan', label: 'Mortgage paid off', value: move.owed },
+      { key: 'homeCosts', label: 'Home selling costs', value: move.costs },
+      { key: 'homeBuy', label: 'New home (down payment, closing costs)', value: move.down + move.closing },
+    ];
+    if (move !== null && move.owned) {
+      // Its value less what the plan had already spent of it.
+      const got = move.sold - move.drawn;
+      if (got >= 0) otherItems = [...otherItems, { key: 'homeSale', label: 'Home sale', value: got }];
+      else moveOut.push({ key: 'homeDrawn', label: 'Home value already spent', value: -got });
+    }
     const employerShown = row.employerContrib >= 1;
     const saved = [
       { key: 'intoTrad', label: employerShown ? 'Into traditional (your contributions)' : 'Into traditional', value: row.contribTraditional },
@@ -237,7 +253,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
       { key: 'intoHsa', label: hsaEmployer >= 1 ? 'Into HSA (your contributions)' : 'Into HSA', value: hsaContrib },
       { key: 'intoHsaEmployer', label: 'Into HSA (employer)', value: hsaEmployer },
       { key: 'intoCash', label: 'Into cash', value: row.cashTopUp },
-      { key: 'intoBrokerage', label: 'Into brokerage', value: row.reinvested - row.toBondReserve },
+      { key: 'intoBrokerage', label: 'Into brokerage', value: row.reinvested - row.toBondReserve + (move === null ? 0 : Math.max(0, move.net)) },
       { key: 'intoBonds', label: 'Into the bond reserve', value: row.toBondReserve },
     ];
 
@@ -252,7 +268,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
       finish('taxes', 'Taxes', taxes, issues),
       finish('essentials', 'Essentials', essentials, issues),
       finish('everyday', 'Everyday spending', [everydayItem], issues),
-      finish('extra', 'Extra & one-time', extraItems, issues),
+      finish('extra', 'Extra & one-time', move === null ? extraItems : [...extraItems.filter((it) => it !== gap), ...moveOut], issues),
       finish('saved', 'Savings', saved, issues),
     ];
     let total = 0;

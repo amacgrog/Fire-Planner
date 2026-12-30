@@ -120,7 +120,7 @@ describe('the asset row', () => {
   it('fresh: the normalizer defaults with a buy age of next year', async () => {
     const { w, dyn, store } = await setup(BASE);
     const fresh = dyn.DYN.otherAssets.fresh();
-    c.expect(fresh).toStrictEqual(asset({ buyAge: 51 }));
+    c.expect(fresh).toStrictEqual({ ...asset({ buyAge: 51 }), buyCostPct: 3, sellCostPct: 7 }); // the costs a new row starts with; a saved one without them has none
     await w.setState({ otherAssets: [fresh] });
     c.expect(store.state.otherAssets[0]).toStrictEqual(fresh);
   });
@@ -233,20 +233,17 @@ describe('notes', () => {
     a.sell = 99;
     c.expect(dyn.assetNote(a).text).toBe(`The loan starts when it is bought (at age 99) and ${LOAN_TXT} It runs its term.`);
   });
-  it('assetNote: cash with no loan to pick asks for one only for a price above 0', async () => {
-    const { dyn, w, store } = await setup({ loans: [], otherAssets: [asset({ price: 30000 })] });
-    const ASK = { text: 'To borrow for it, add a fixed-term loan under Other loans first.', warn: false },
-      NONE = { text: '', warn: false };
-    c.expect(dyn.assetNote(store.state.otherAssets[0])).toStrictEqual(ASK);
-    store.state.otherAssets[0].price = 0;
-    c.expect(dyn.assetNote(store.state.otherAssets[0])).toStrictEqual(NONE);
-    // Only a card, or a fixed-term row another asset names: nothing to pick.
-    await w.setState({ ...BASE, loans: [loan({ type: 'revolving', balance: 500 }), loan({})], otherAssets: [asset({ price: 30000 }), asset({ loan: 1 })] });
-    c.expect(dyn.assetNote(store.state.otherAssets[0])).toStrictEqual(ASK);
-    // A loan it could pick: no note.
-    await w.setState({ ...BASE, loans: [loan({})], otherAssets: [asset({ price: 30000 })] });
-    c.expect(dyn.assetNote(store.state.otherAssets[0])).toStrictEqual(NONE);
-    c.expect(field(dyn.DYN.otherAssets, 'assetNote').text(store.state.otherAssets[0])).toStrictEqual(NONE);
+  it('the loan button: adds a loan for the asset, linked to it, or shows the one it has', async () => {
+    const { dyn, store } = await setup({ mortgageRate: 6, loans: [loan({})], otherAssets: [asset({ name: 'Cabin', price: 300000 }), asset({ type: 'vehicle', price: 30000 }), asset({ owned: true, price: 100000 })] });
+    const f = field(dyn.DYN.otherAssets, 'loanAction'),
+      s = store.state,
+      [cabin, car, owned] = s.otherAssets;
+    c.expect(dyn.assetNote(cabin)).toStrictEqual({ text: '', warn: false });
+    c.expect([f.label(cabin), f.label(car)]).toStrictEqual(['+ Add a mortgage for it', '+ Add a loan for it']);
+    for (const a of [cabin, car, owned]) f.edit(a)(a, s);
+    c.expect(s.loans.slice(1).map((l) => [l.name, l.principal, l.rate, l.term])).toStrictEqual([['Cabin loan', 240000, 6, 30], ['', 24000, 6, 5], ['', 0, 6, 30]]);
+    c.expect([cabin.loan, car.loan, owned.loan]).toStrictEqual([1, 2, 3]);
+    c.expect([f.label(cabin), f.edit(cabin), f.target(cabin)]).toStrictEqual(['Go to its loan', null, 'loan1Principal']);
   });
   it('assetLoanNote: unnamed, a bought asset sold or kept, a missing amount or term, an owned asset', async () => {
     const { dyn, store } = await setup({ loans: [loan({}), loan({})], otherAssets: [asset({ name: 'Lake house', buyAge: 60, sell: 70, loan: 0 })] });

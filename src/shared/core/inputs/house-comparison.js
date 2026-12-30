@@ -15,12 +15,15 @@ function missingFor(s, patch, keys, side) {
   return keys.some((key) => isExampleValue(s, key)) ? side + 'Example' : null;
 }
 
+// The planned home moves belong to the home owned now (or before), so the other side of the comparison has none.
+const withoutMoves = (s) => (s.homeMoves !== undefined && s.homeMoves.length > 0 ? { homeMoves: [] } : {});
+
 // Selling the home now: what is left after the loan joins the taxable account with no gain in it. No selling costs and no tax, as where the
 // home pays for spending (takeHomeEquity).
 function sold(s) {
   const proceeds = Math.max(0, s.homeValue - s.mortgage),
     taxable = s.taxable + proceeds;
-  return { tenure: 'rent', taxable, basisRatio: taxable > 0 ? (s.taxable * s.basisRatio + proceeds * 100) / taxable : s.basisRatio };
+  return { tenure: 'rent', ...withoutMoves(s), taxable, basisRatio: taxable > 0 ? (s.taxable * s.basisRatio + proceeds * 100) / taxable : s.basisRatio };
 }
 
 // { variants: [{ key, patch }] worth measuring against the plan's own tenure, missing: 'rent' or 'buy' when the other side was not entered
@@ -33,7 +36,7 @@ export function houseVariants(s) {
     return { variants, missing };
   }
   if (s.tenure === 'rentThenBuy') return { variants: [{ key: 'rent', patch: { tenure: 'rent' } }], missing: null };
-  const patch = { tenure: 'rentThenBuy', buyAge: Math.max(s.ageA, s.buyAge) };
+  const patch = { tenure: 'rentThenBuy', buyAge: Math.max(s.ageA, s.buyAge), ...withoutMoves(s) };
   const missing = missingFor(s, patch, BUYING, 'buy');
   return { variants: missing === null ? [{ key: 'buy', patch }] : [], missing };
 }

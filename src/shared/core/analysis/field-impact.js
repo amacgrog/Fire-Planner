@@ -1,6 +1,7 @@
 // How far a realistic error in one field moves the spending room (the guidance list's figure)
 
 import { balanceValueOf, displayValueOf } from '../format/display-value.js';
+import { activeHomeMoves } from '../income/home-moves.js';
 import { simulateWith } from '../projection/runs.js';
 import { findSpendingRoom, spendingVariant } from './spending-room.js';
 
@@ -28,7 +29,16 @@ import { findSpendingRoom, spendingVariant } from './spending-room.js';
       out['retireAge' + who] = Math.max(base['retireAge' + who], x);
       out['lifeExpectancy' + who] = Math.max(base['lifeExpectancy' + who], x + 1);
     }
+    if (id === 'ageA' || id === 'buyAge') keepHomeMoves(base, out);
     return out;
+  }
+  // A nudged age must not drop a home move (its age passed, or no longer after the purchase): the move then happens at the first age it can.
+  function keepHomeMoves(base, out) {
+    const active = activeHomeMoves(base);
+    if (active.length === 0) return;
+    const first = out.ageA + (out.tenure === 'rentThenBuy' ? Math.max(0, Math.round(out.buyAge - out.ageA)) + 1 : 0);
+    if (active[0].row.age >= first) return;
+    out.homeMoves = base.homeMoves.map((m) => (m.age < first && active.some((x) => x.row === m) ? { ...m, age: first } : m));
   }
 
   // The run's end-of-plan position in today's dollars: the final total minus every year's shortfall (what no account covered).

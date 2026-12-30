@@ -1,5 +1,6 @@
 // Unusual-assumption ranges and the estimate-countable rules for field badges
 
+import { movesToRent } from './home-move-fields.js';
 import { decisionDeltaPhrase } from '../analysis/decisions.js';
 import { simulateWith } from '../projection/runs.js';
 import { variantContext } from '#country/core/seam-variantContext';
@@ -87,7 +88,7 @@ import { defaults } from '#country/core/seam-defaults';
       unit: '%',
       min: 0,
       max: 6,
-      applicable: () => state.tenure !== 'own',
+      applicable: () => state.tenure !== 'own' || movesToRent(state),
     },
     { id: 'bondYears', label: 'bridgeBondYears' in defaults ? 'Retirement bonds' : 'Bond reserve size', unit: ' yrs', min: 0, max: 8 },
     ...('bridgeBondYears' in defaults ? [{ id: 'bridgeBondYears', label: 'Bridge bonds', unit: ' yrs', min: 0, max: 15 }] : []),

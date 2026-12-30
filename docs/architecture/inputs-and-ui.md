@@ -526,7 +526,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   type (a selector, `el.type`, a CSS rule) must accept `search` too. A box added outside a sync or a list rebuild calls `keepAutofillBarOff(root)`.
 - `impactSetup()` / `fieldImpact()` (`src/shared/core/analysis/field-impact.js`) — the guidance card's "moves your room ±$X/yr"
   figure, described under "The guidance card" below. They replaced the sensitivity (tornado) card and its lever checkboxes
-  (removed in dashboard guidance PR 2): a field's realistic error is nudged both ways and the larger move in spending room is the figure.
+  (removed in dashboard guidance PR 2): a field's realistic error is nudged both ways and the larger move in spending room is the figure. A nudged `ageA` or `buyAge` keeps the
+  home moves: one whose age it passes happens at the first age it can (`keepHomeMoves`).
 - `chartView`/`mode`/`logScale`/`mcPathCount`/`chartShiftMode`/
   `chartGapPartner` (live bindings exported by `src/shared/core/chart-prefs.js`
   and `store.js`; assign them through `assign<Name>`) are all
