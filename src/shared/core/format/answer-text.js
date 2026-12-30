@@ -132,18 +132,28 @@ import { compact, money } from './numbers.js';
   // What the housing comparison still needs, by houseVariants' `missing`.
   const HOUSE_MISSING = {
     rent: 'To compare with renting, enter what you would pay in rent.',
+    rentExample: "To compare with renting, change the rent, which is still the old example's, or press ✓ beside it if it is right.",
     buy: "To compare with buying, choose Rent → Buy in Housing and enter the home's price and costs. That changes your plan; Undo brings it back.",
+    buyExample: 'To compare with buying, choose Rent → Buy in Housing. Its home still has values from the old example: change them, or press ✓ beside those that are right. Undo brings your plan back.',
   };
   // The home a renter would buy, with the terms the comparison rests on.
+  const inCash = (s) => s.buyCash || s.buyDownPct >= 100;
+  const homeText = (s) => `the ${compact(s.homeValue)} home ${s.buyAge > s.ageA ? `at ${s.buyAge}` : 'now'}`;
   function purchaseText(s) {
-    const cash = s.buyCash || s.buyDownPct >= 100;
-    return `the ${compact(s.homeValue)} home ${s.buyAge > s.ageA ? `at ${s.buyAge}` : 'now'}, ${cash ? 'in cash' : `with ${s.buyDownPct}% down and a ${s.mortgageRate}% loan`},`;
+    const loan = s.buyExtraPrincipal > 0 ? `${s.buyDownPct}% down, a ${s.mortgageRate}% loan and ${money(s.buyExtraPrincipal)} a month extra on it` : `${s.buyDownPct}% down and a ${s.mortgageRate}% loan`;
+    return `${homeText(s)}, ${inCash(s) ? 'in cash' : `with ${loan}`},`;
+  }
+  // Instead of a figure, for a purchase the run says nothing about (purchaseProblem).
+  function noPurchaseText(s, problem) {
+    if (problem === 'never') return `The plan ends before you would buy the home at ${s.buyAge}, so there is nothing to compare.`;
+    return `Your savings wouldn't cover the ${inCash(s) ? 'price' : 'down payment'} and closing costs of ${homeText(s)}, so buying can't be compared with renting.`;
   }
 
-  // The housing answer: one sentence per change { key, delta } (delta: the variant's room minus the base room), then what is `missing`.
+  // The housing answer: one sentence per change { key, delta } (delta: the variant's room minus the base room) or { key, problem } (purchaseProblem's), then what is `missing`.
   export function houseAnswerText(base, changes, missing = null) {
     const LITTLE = 'makes little difference (under $500 a year).';
-    const sentences = changes.map(({ key, delta }) => {
+    const sentences = changes.map(({ key, delta, problem = null }) => {
+      if (problem !== null) return noPurchaseText(base, problem);
       const d = displayRoom(Math.abs(delta)),
         little = d < 500,
         more = delta > 0,

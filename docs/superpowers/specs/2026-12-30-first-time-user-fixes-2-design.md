@@ -27,7 +27,7 @@ flips. So asking only for the missing figure would still give a wrong answer.
 | Rent | Buying as Rent → Buy does, at the later of the buy age and the age now | home value, buy age, property tax, insurance, upkeep | "To compare with buying, choose Rent → Buy in Housing and enter the home's price and costs. That changes your plan; Undo brings it back." Link: Housing settings → |
 | Own | Selling now and renting: the home's value less the mortgage goes into the taxable account, with no gain in it | a rent | "To compare with renting, enter what you would pay in rent." Link: Enter a rent → |
 | Own, with a mortgage | also the extra payment, as today | nothing more | the payoff sentence stands alone, followed by the sentence above |
-| Rent → Buy | Renting throughout, as today | nothing more: both sides are already required answers | |
+| Rent → Buy | Renting throughout, as today | nothing more: both sides are the plan's own | |
 
 - **Not entered** means: an item the setup would ask for with the other tenure (`neededItems`); a home value or rent of $0; and, on a plan from before the setup record, a
   value that is still the old example's (`isExampleValue`, which respects "They are right").
@@ -39,6 +39,9 @@ flips. So asking only for the missing figure would still give a wrong answer.
 - An owner has no rent box today. It shows for an owner while the goal is chosen, labelled "Monthly rent to compare with", with "Your plan doesn't pay it". It is not one of the old
   example's values "still in your plan". In the US a kept optimizer plan reads "different inputs" after the rent changes: its fingerprint holds the rent of every plan, and taking
   it out would do the same to every saved plan.
+- After the code review: a purchase the savings don't cover gives no figure ("Your savings wouldn't cover the down payment and closing costs of the $400K home at 36, so buying
+  can't be compared with renting."), because the engine then takes the rest out of the home it has just bought; nor does one after the plan's end. An old plan's example value is asked
+  to be changed or confirmed with ✓, the buy age included, so that somebody whose real figure is the example's is not stuck.
 - The answer is measured again when the record changes, not only the numbers: "None" for property tax leaves $0 and settles the question.
 
 ## 2. A hint for figures that look mistyped (both planners)

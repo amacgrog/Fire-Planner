@@ -26,10 +26,10 @@ Then choose a mortgage or cash, the down payment and closing costs.
 
 ## Compare owning and renting
 
-Pick the goal [[Buy, rent or pay off the house]] and the planner answers from amounts you entered, never from an example:
+Pick the goal [[Buy, rent or pay off the house]] and the planner compares your plan with the other choice, from amounts you entered:
 
 - **You own.** Enter what you would pay in rent in the box that appears. It is only compared: your plan doesn't pay it. The answer sells the home now, pays off the mortgage and puts the rest in your brokerage account (in Canada, your non-registered account). Selling costs and tax are not counted, so renting looks a little better than it is.
-- **You rent.** Choose [[Rent → Buy]] and enter the home once. You can go back to [[Rent]] afterwards, and the comparison keeps the home.
+- **You rent.** Choose [[Rent → Buy]] and enter the home once. You can go back to [[Rent]] afterwards, and the comparison keeps the home. If your savings wouldn't cover the down payment and closing costs at that age, the answer says so instead of giving a figure.
 
 ## What it changes
 

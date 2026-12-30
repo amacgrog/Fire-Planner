@@ -4,7 +4,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 45;
+const NEW_COUNT = 59;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -72,11 +72,33 @@ it('rent then buy compares with renting throughout, which it has already', async
 
 it("a plan from before the setup record: the old example's value is not an entry until changed or confirmed", async () => {
   const { old, keys } = await house();
-  c.expect(keys(old({ tenure: 'own' }))).toStrictEqual([['payoff'], 'rent']);
+  c.expect(keys(old({ tenure: 'own' }))).toStrictEqual([['payoff'], 'rentExample']);
+  c.expect(keys(old({ tenure: 'own', rent: 0 }))).toStrictEqual([['payoff'], 'rent']);
   c.expect(keys(old({ tenure: 'own', rent: 2600 }))).toStrictEqual([['rent', 'payoff'], null]);
   c.expect(keys(old({ tenure: 'own', dismissedEstimates: ['rent'] }))).toStrictEqual([['rent', 'payoff'], null]);
-  c.expect(keys(old({ tenure: 'rent' }))).toStrictEqual([[], 'buy']);
-  c.expect(keys(old({ tenure: 'rent', ...HOME }))).toStrictEqual([['buy'], null]);
+  c.expect(keys(old({ tenure: 'rent' }))).toStrictEqual([[], 'buyExample']);
+  // the age is part of it
+  c.expect(keys(old({ tenure: 'rent', ...HOME }))).toStrictEqual([[], 'buyExample']);
+  c.expect(keys(old({ tenure: 'rent', ...HOME, buyAge: 44 }))).toStrictEqual([['buy'], null]);
+  c.expect(keys(old({ tenure: 'rent', ...HOME, dismissedEstimates: ['buyAge'] }))).toStrictEqual([['buy'], null]);
+});
+
+it('the engine: a purchase the savings do not cover, and one after the plan ends', async () => {
+  const { w } = await house();
+  const { purchaseProblem } = await w.load('shared/core/inputs/house-comparison.js');
+  const { simulateWith } = await w.load('shared/core/projection/runs.js');
+  const of = async (values) => {
+    const s = await w.setState({ singlePerson: true, ageA: 35, retireAgeA: 60, lifeExpectancyA: 90, incomeA: 95000, spending: 34000, tenure: 'rentThenBuy', rent: 2300, buyAge: 36, buyDownPct: 20, buyCash: false,
+      taxable: 0, cash: 20000, ...(w.country === 'us' ? { stateTax: 'tx', trad401kA: 0, tradIraA: 0, roth401kA: 0, rothIraA: 0 } : { province: 'on', rrspA: 0, tfsaA: 0 }), ...HOME, ...values });
+    return purchaseProblem(simulateWith(await w.ctx()).rows, s);
+  };
+  // 20% of 400,000 is 80,000 before closing costs
+  c.expect(await of({})).toBe('short');
+  c.expect(await of({ cash: 300000 })).toBe(null);
+  c.expect(await of({ cash: 300000, buyCash: true })).toBe('short');
+  // at the age now, or one already past
+  c.expect([await of({ buyAge: 35 }), await of({ buyAge: 30, cash: 300000 })]).toStrictEqual(['short', null]);
+  c.expect(await of({ buyAge: 99, cash: 300000 })).toBe('never');
 });
 
 it('the engine: a mortgage left from an earlier "Own" is not part of buying', async () => {
@@ -116,6 +138,12 @@ it('every sentence', async () => {
   c.expect(t(rent, [{ key: 'buy', delta: 100 }])).toBe(`Buying the $400K home at 50, with 20% down and a 5.5% loan, or renting ${LITTLE}`);
   c.expect(t({ ...rent, ageA: 58, buyCash: true }, [{ key: 'buy', delta: -2000 }])).toBe('Renting leaves about $2K a year more room than buying the $400K home now, in cash.');
   c.expect(t({ ...rent, buyDownPct: 100 }, [{ key: 'buy', delta: 2000 }])).toBe('Buying the $400K home at 50, in cash, would leave about $2K a year more room than renting.');
+  c.expect(t({ ...rent, buyExtraPrincipal: 300 }, [{ key: 'buy', delta: 2000 }])).toBe('Buying the $400K home at 50, with 20% down, a 5.5% loan and $300 a month extra on it, would leave about $2K a year more room than renting.');
+  c.expect(t(rent, [{ key: 'buy', problem: 'short' }])).toBe("Your savings wouldn't cover the down payment and closing costs of the $400K home at 50, so buying can't be compared with renting.");
+  c.expect(t({ ...rent, ageA: 58, buyCash: true }, [{ key: 'buy', problem: 'short' }])).toBe("Your savings wouldn't cover the price and closing costs of the $400K home now, so buying can't be compared with renting.");
+  c.expect(t({ ...rent, buyAge: 99 }, [{ key: 'buy', problem: 'never' }])).toBe('The plan ends before you would buy the home at 99, so there is nothing to compare.');
+  c.expect(t(own, [], 'rentExample')).toBe("To compare with renting, change the rent, which is still the old example's, or press ✓ beside it if it is right.");
+  c.expect(t(rent, [], 'buyExample')).toBe('To compare with buying, choose Rent → Buy in Housing. Its home still has values from the old example: change them, or press ✓ beside those that are right. Undo brings your plan back.');
   const rtb = { ...rent, tenure: 'rentThenBuy' };
   c.expect(t(rtb, [{ key: 'rent', delta: 6000 }])).toBe('Renting throughout would leave about $6K a year more room than buying at 50.');
   c.expect(t(rtb, [{ key: 'rent', delta: -6000 }])).toBe('Buying at 50 leaves about $6K a year more room than renting throughout.');

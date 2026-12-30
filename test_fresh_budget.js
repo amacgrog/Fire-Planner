@@ -135,7 +135,7 @@ const HOME = { homeValue: 400000, propertyTax: 5000, homeInsurance: 1800, mainte
 async function housing(browser, P) {
   const at = `${P.name}, the housing goal`, c = C[P.name];
   const page = await openPlanner(browser, P, { ok, label: at });
-  const person = { singlePerson: true, ageA: 35, retireAgeA: 60, incomeA: 85000, spending: 30000, taxable: 60000, cash: 20000, ...c.person };
+  const person = { singlePerson: true, ageA: 35, retireAgeA: 60, incomeA: 85000, spending: 30000, taxable: 200000, cash: 40000, ...c.person };
   const settle = () => page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); });
   const answer = async () => {
     await settle();
@@ -150,7 +150,7 @@ async function housing(browser, P) {
   };
   const rentBox = () => page.evaluate(() => {
     const el = document.getElementById('rent'), label = document.querySelector('label[for="rent"]');
-    return { shown: el.checkVisibility(), value: el.value, label: label.innerText, focus: document.activeElement === el };
+    return { shown: el.checkVisibility(), value: el.value, label: label.innerText, tip: label.querySelector('.info-tip').checkVisibility(), focus: document.activeElement === el };
   });
   // A renter who gave no home.
   await finishWith({ ...person, tenure: 'rent', rent: 1500 }, [...Object.keys(HOME), 'mortgage', 'mortgagePrincipal', 'mortgageRate', 'mortgageYears'].filter((k) => k !== 'mortgageYears'));
@@ -165,13 +165,20 @@ async function housing(browser, P) {
   await page.evaluate(() => window.__test_editState((s) => { s.setupRecord = { ...s.setupRecord, open: [] }; window.__test_showState(); }));
   a = await answer();
   ok(`${at}: answered with 0, the answer changes though no number did`, /\$400K home at \d+, with \d+% down and a [\d.]+% loan/.test(a.text) && !/To compare/.test(a.text), a);
+  // Savings that do not cover the purchase: no figure, whatever the engine makes of it.
+  await finishWith({ ...person, tenure: 'rent', rent: 2300, ...HOME, buyAge: 36, taxable: 0, cash: 20000, ...(P.name === 'US' ? {} : { tfsaA: 0, rrspA: 0 }) }, []);
+  a = await answer();
+  ok(`${at}: a purchase the savings don't cover gets no figure`, a.text === "Your savings wouldn't cover the down payment and closing costs of the $400K home at 36, so buying can't be compared with renting.", a);
+  await page.evaluate(() => { window.__test_editState((s) => { s.tenure = 'rentThenBuy'; }); window.__test_showState(); });
+  a = await answer();
+  ok(`${at}: nor in a plan that buys later`, a.text.startsWith("Your savings wouldn't cover the down payment"), a);
   // An owner without a rent.
   await finishWith({ ...person, tenure: 'own', ...HOME, mortgagePrincipal: 300000, mortgage: 250000 }, ['rent']);
   a = await answer();
   ok(`${at}: an owner is asked for a rent`, a.text.endsWith('To compare with renting, enter what you would pay in rent.') && !/renting at/.test(a.text) && a.link === 'Enter a rent →', a);
   await page.click('[data-goal-answer="house"] .goal-answer-link');
   let box = await rentBox();
-  ok(`${at}: the link leads to an empty rent box that says it is only compared`, box.shown && box.focus && box.value === '' && /^Monthly rent/.test(box.label) && /Only compared: your plan doesn't pay it/.test(box.label), box);
+  ok(`${at}: the link leads to an empty rent box that says it is only compared`, box.shown && box.focus && box.value === '' && /^Monthly rent/.test(box.label) && /Only compared: your plan doesn't pay it/.test(box.label) && !box.tip, box);
   const before = await page.evaluate(() => [window.__test_planVerdict().room, JSON.stringify(window.fireProjectionRows)]);
   await page.keyboard.type('20');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('guidance-change')));
@@ -192,8 +199,22 @@ async function housing(browser, P) {
   });
   a = await answer();
   const examples = await page.textContent('#planVerdictExamples');
-  ok(`${at}: an old plan's example rent is neither compared with nor named`, /To compare with renting/.test(a.text) && !/\brent\b/.test(examples), [a, examples]);
+  ok(`${at}: an old plan's example rent is neither compared with nor named`, /^(Paying|An extra).*To compare with renting, change the rent, which is still the old example's/.test(a.text) && !/\brent\b/.test(examples), [a, examples]);
   ok(`${at}: and its box is there`, (await rentBox()).shown);
+  // As a renter, every value of the old example's home has a check to press.
+  await page.evaluate((home) => { window.__test_editState((s) => Object.assign(s, home, { tenure: 'rent', homeValue: 450000, maintenance: 6000, buyAge: 50, propertyTax: 0, homeInsurance: 0 })); window.__test_showState(); }, HOME);
+  ok(`${at}: an old plan's example home is not compared with`, (await answer()).text.startsWith('To compare with buying, choose Rent → Buy in Housing. Its home still has values from the old example'));
+  await page.click('#buyLaterBtn');
+  const checks = await page.evaluate(() => ['homeValue', 'buyAge', 'propertyTax', 'homeInsurance', 'maintenance'].filter((id) => {
+    const b = document.getElementById(id).closest('.field, .range-field').querySelector('.estimate-dismiss');
+    if (!b) return true;
+    b.click();
+    return false;
+  }));
+  ok(`${at}: each has a check to press`, checks.length === 0, checks);
+  await page.click('#rentBtn');
+  a = await answer();
+  ok(`${at}: and then it is`, /\$450K home/.test(a.text) && !/To compare/.test(a.text), a);
   await page.context().close();
 }
 

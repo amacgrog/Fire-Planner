@@ -611,8 +611,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/contribution-draws.test.js` (Vitest, in `npm test`, both projects, counted: 57 US / 55 Canada; first-time user fixes, W6) —
   `contributionDraws` on hand-made rows: the ages and the summed penalty, today's dollars, a dollar or less, retirement (part-way too, either
   partner), one-off costs, forced payouts, a LIF, the FHSA, a death; and on engine rows the rent-then-buy year and (US) an inherited IRA.
-- `tests/unit/shared/house-comparison.test.js` (Vitest, in `npm test`, both projects, counted: 45) — the housing goal: what counts as entered on a new and on an
-  old plan, the sale's proceeds and basis, buying unaffected by an old mortgage, every sentence of `houseAnswerText`.
+- `tests/unit/shared/house-comparison.test.js` (Vitest, in `npm test`, both projects, counted: 59) — the housing goal: what counts as entered on a new and on an
+  old plan, the sale's proceeds and basis, buying unaffected by an old mortgage, a purchase the savings do not cover, every sentence of `houseAnswerText`.
 - `tests/unit/shared/typed-hints.test.js` (Vitest, in `npm test`, both projects, counted: 19 US / 21 Canada) — the largest monthly benefits worked out by hand, and the
   hints under a benefit and a pay (`benefitText`, `payText`).
 - `tests/unit/shared/yearly-budget.test.js` (Vitest, in `npm test`, both projects, counted: 60 US / 58 Canada) — `yearlyBudget` on the engines' own rows (left over is what

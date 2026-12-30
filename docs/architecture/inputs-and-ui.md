@@ -1733,7 +1733,8 @@ typed-in check lowers that room; then `rankMoves`); then each chosen goal not ye
 (`roomChangeSteps` per `houseVariants` against the room base, the state or under guardrails the state with them off, its room
 measured once; `houseVariants(s)`, `core/inputs/house-comparison.js`, returns `{ variants, missing }`: only a side somebody entered is measured, an owner's
 renting sells the home into the taxable account, a renter's buying is `rentThenBuy`; the answer keeps `rests`, what was entered, because `impactKey` holds the
-numbers alone and an answer of $0 changes none), `survivor` (`projectionVerdictSteps` per `survivorVariants`), `legacy` (`legacyValue` of the base's dashboard run,
+numbers alone and an answer of $0 changes none; a purchase the savings do not cover, `purchaseProblem`, gets a sentence and no figure, since the engine then draws the rest
+from the home it has just bought), `survivor` (`projectionVerdictSteps` per `survivorVariants`), `legacy` (`legacyValue` of the base's dashboard run,
 no run), and the country units of `COUNTRY_ANSWERS` (`#country/ui/seam-COUNTRY_ANSWERS`: US `convert`, conversions toggled with
 their own plan against the dashboard run, `conversionAnswer`, the plan named by `planName()`; US `aca`, one run of the kept plan
 without its ACA intents through `contextWithPlan`; Canada `convert`, `meltdownAnswerSteps` over `#meltdownBracket`'s options). Only

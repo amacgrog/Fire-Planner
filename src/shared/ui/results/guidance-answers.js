@@ -9,7 +9,7 @@ import {
   NO_MOVES_TEXT, ageScale, houseAnswerText, legacyAnswerText, moveText, movesHeadText, retireAnswerText, spendAnswerText, survivorAnswerText,
 } from '../../core/format/answer-text.js';
 import { chosenGoals } from '../../core/inputs/guidance-scope.js';
-import { houseVariants } from '../../core/inputs/house-comparison.js';
+import { houseVariants, purchaseProblem } from '../../core/inputs/house-comparison.js';
 import { simulateWith } from '../../core/projection/runs.js';
 import { state } from '../../core/store.js';
 import { revealField } from '../inputs/reveal-field.js';
@@ -104,9 +104,15 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       if (variants.length > 0) {
         const roomBase = base.guardrails ? { ...s, guardrailsEnabled: false } : s;
         const baseRoom = base.guardrails ? yield* roomOffSteps(s, ctxFor) : base.room;
-        for (const v of variants) changes.push({ key: v.key, delta: yield* roomChangeSteps(roomBase, { ...roomBase, ...v.patch }, ctxFor, baseRoom) });
+        for (const v of variants) {
+          // The run that buys: the renter's variant, or the plan itself when it buys later.
+          const buyer = v.key === 'buy' ? { ...s, ...v.patch } : s.tenure === 'rentThenBuy' ? s : null,
+            problem = buyer && purchaseProblem(simulateWith(ctxFor(buyer)).rows, buyer);
+          if (buyer) yield 'run';
+          changes.push(problem ? { key: v.key, problem } : { key: v.key, delta: yield* roomChangeSteps(roomBase, { ...roomBase, ...v.patch }, ctxFor, baseRoom) });
+        }
       }
-      const link = missing === 'rent' ? LINKS.houseRent : s.tenure === 'rent' ? LINKS.houseBuy : LINKS.house;
+      const link = missing?.startsWith('rent') ? LINKS.houseRent : s.tenure === 'rent' ? LINKS.houseBuy : LINKS.house;
       return { text: houseAnswerText(s, changes, missing), link, rests: houseRests(s) };
     },
     survivor: function* (s, ctxFor) {
