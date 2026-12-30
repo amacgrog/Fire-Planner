@@ -56,7 +56,7 @@ async function landingExample() {
   const mod = { exports: {} };
   new Function('module', 'exports', 'require', out.outputFiles[0].text)(mod, mod.exports, require);
   const { inputs: s, ...result } = mod.exports.run(require('../landing-example.json'));
-  const pick = ['ageA', 'ageB', 'incomeA', 'incomeB', 'k401PayPctA', 'retireAgeA', 'retireAgeB', 'ssStartAgeA', 'ssStartAgeB', 'spending', 'homeValue', 'mortgage', 'returnRate', 'inflation', 'lifeExpectancyA', 'lifeExpectancyB'];
+  const pick = ['ageA', 'ageB', 'incomeA', 'incomeB', 'k401PayPctA', 'matchA', 'retireAgeA', 'retireAgeB', 'ssStartAgeA', 'ssStartAgeB', 'spending', 'homeValue', 'mortgage', 'returnRate', 'inflation', 'lifeExpectancyA', 'lifeExpectancyB'];
   const tier = s.spendingTiers[0];
   return { ...Object.fromEntries(pick.map((k) => [k, s[k]])), later: { age: tier.startAge, amount: tier.amount }, ...result };
 }

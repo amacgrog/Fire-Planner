@@ -192,12 +192,12 @@ describe('the example household', () => {
     const rmd = sim.rows.find((r) => r.rmd > 0),
       ss = sim.rows.filter((r) => r.ss > 0),
       today = (v, r) => Math.round(v / price(r.year));
-    expect([cycles.filter((c) => !c.depletedAge).length, cycles.length]).toStrictEqual([47, 59]);
-    expect([rmd.age, today(rmd.rmd, rmd)]).toStrictEqual([75, 10510]);
+    expect([cycles.filter((c) => !c.depletedAge).length, cycles.length]).toStrictEqual([49, 59]);
+    expect([rmd.age, today(rmd.rmd, rmd)]).toStrictEqual([75, 11861]);
     expect(today(both.housing + both.healthcare, both)).toBe(44075);
     expect([ss[0].age, today(ss[0].ss, ss[0])]).toStrictEqual([67, 32400]);
     expect(today(ss[2].ss, ss[2])).toBe(57600);
     const last = sim.rows.at(-1);
-    expect(Math.round(last.investable / price(last.year + 1))).toBe(89281);
+    expect(Math.round(last.investable / price(last.year + 1))).toBe(211650);
   });
 });
