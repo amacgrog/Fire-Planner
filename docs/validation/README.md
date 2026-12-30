@@ -120,6 +120,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 - `2026-12-29-canada-pensions-check.md`: CPP and QPP start ages, the survivor's pension, RRIF and LIF withdrawals against official pages.
 - `2026-12-29-canada-brute-force.md`: money conservation in random Canadian plans, and the planner's answers against trying every choice.
 - `2026-12-29-canada-whole-plans.md`: twelve Canadian plans against Open Retire CA, the cause of every gap, and three rules corrected in V191.
+- `2026-12-29-canada-official-pages.md`: the Canadian pages that had refused, read in the owner's browser: four rules to correct, ten settled.
 - `2026-12-29-rerun-2027.md`: every comparison again on the 2027 amounts, the older checks on V334, five findings, and what could not be opened.
 - `2026-12-28-official-examples.md`: the official examples that match, the ones that do not, and why others could not be used.
 - `outside-check/`: the scripts of the outside comparisons, kept runnable; its `README.md` says how.
