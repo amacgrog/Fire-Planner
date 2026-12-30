@@ -82,13 +82,13 @@ it('the spending answer leads with it, then the most the money lasts with', asyn
   const { spendAnswerText } = await w.load('shared/core/format/answer-text.js');
   const base = { spending: 60000, spendingTiers: [] },
     v = { shown: 20000 };
-  expect(spendAnswerText(base, v, null, 13000)).toBe('About $73K a year and stay Comfortable, $13K more than today. The most your money lasts with is about $80K.');
-  expect(spendAnswerText(base, v, null, 0)).toBe('About what you spend now, to stay Comfortable. The most your money lasts with is about $20K more a year.');
+  expect(spendAnswerText(base, v, null, 13000)).toBe('About $73K a year and stay Comfortable, $13K more than today. About $80K at most.');
+  expect(spendAnswerText(base, v, null, 0)).toBe('About what you spend now, to stay Comfortable. About $20K more a year at most.');
   // Stopped by the search's cap: more would do too, so the first figure says so; one that history lowered is a real limit.
   const capped = { ...v, room: 20000, shareBase: 50000, atCap: true };
-  expect(spendAnswerText(base, capped, null, 13000)).toBe('More than $73K a year and stay Comfortable, $13K more than today. The most your money lasts with is more than $80K.');
-  expect(spendAnswerText(base, capped, null, 12000)).toBe('About $72K a year and stay Comfortable, $12K more than today. The most your money lasts with is more than $80K.');
-  expect(spendAnswerText({ ...base, spendingTiers: [{}] }, v, null, 13000)).toBe('About $13K a year more than you plan, in every retired year, and stay Comfortable. The most your money lasts with is about $20K more.');
+  expect(spendAnswerText(base, capped, null, 13000)).toBe('More than $73K a year and stay Comfortable, $13K more than today.');
+  expect(spendAnswerText(base, capped, null, 12000)).toBe('About $72K a year and stay Comfortable, $12K more than today. More than $80K before your money runs out.');
+  expect(spendAnswerText({ ...base, spendingTiers: [{}] }, v, null, 13000)).toBe('About $13K a year more than you plan, in every retired year, and stay Comfortable. About $20K more at most.');
   // Tight, or not known: as before.
   expect(spendAnswerText(base, v, null)).toBe('About $80K a year, $20K more than today.');
 });

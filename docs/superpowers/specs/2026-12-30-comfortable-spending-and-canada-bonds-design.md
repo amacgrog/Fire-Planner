@@ -16,6 +16,9 @@ home, the 80% history line, and in the US the new plan chosen for that spending.
 background job then checks it and can lower it. Checked on 60 generated plans (30 per planner): typing the figure kept every one Comfortable; the
 job lowered 15 of the 30 US figures, by $1K to $7K in those listed, and no Canadian one.
 
+**Wording:** "You could spend about $28K more a year (today's dollars) and stay Comfortable, or $36K at most." A longer first version pushed the
+chart off a phone's first screen.
+
 **Two limits.** When the room search stops at its cap, the figure is told as "more than". With a survivor's spending cut it can be a step or two
 low (never high): the margin is taken on the full addition.
 

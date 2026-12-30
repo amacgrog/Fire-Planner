@@ -172,10 +172,13 @@ import { stateContextFor } from './state-context.js';
     } else if (onHome) {
       text = `${retiring}, ${lasts}. ${keepHome(v, room)}`;
     } else if (leadsComfortable(v)) {
-      const most = `${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more`;
+      // Kept short: with three goals answered the chart must still start on a phone's first screen (test_phone_first_screen.js 7.1).
+      const most = v.atCap ? `more than ${compact(v.shown)}` : `about ${compact(v.shown)}`,
+        open = comfortableOpen(v, v.comfortable),
+        limit = v.atCap ? `${most} before your money runs out` : `${compact(v.shown)} at most`;
       text = v.comfortable > 0
-        ? `${retiring}, ${lasts}. You could spend ${room(`${comfortableOpen(v, v.comfortable) ? 'more than' : 'about'} ${compact(v.comfortable)} more a year`)} (today's dollars) and stay Comfortable. The most your money lasts with is ${most}${homeCut(v, onHome)}.`
-        : `${retiring}, ${lasts}. Spending more would make it Tight. The most your money lasts with is ${room(`${most} a year`)} (today's dollars)${homeCut(v, onHome)}.`;
+        ? `${retiring}, ${lasts}. You could spend ${room(`${open ? 'more than' : 'about'} ${compact(v.comfortable)} more a year`)} (today's dollars) and stay Comfortable${open ? '' : `, or ${limit}`}${v.withoutHome > 0 && v.withoutHome !== v.shown ? ` (${compact(v.withoutHome)} keeps your home)` : ''}.`
+        : `${retiring}, ${lasts}. Spending more would make it Tight: ${room(`${most} more a year`)} (today's dollars) at most${homeCut(v, onHome)}.`;
     } else if (v.shown > 0) {
       text = `${retiring}, ${lasts}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars)${v.withoutHome > 0 && v.withoutHome !== v.shown ? '' : ' and still make it'}${homeCut(v, onHome)}.`;
     } else {

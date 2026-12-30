@@ -123,12 +123,13 @@ import { compact, money } from './numbers.js';
     }
     if (v.unfixable) return "Even spending nothing runs out: cutting spending alone can't fix this.";
     if (comfortable !== null && v.shown > 0) {
-      const most = (n) => `The most your money lasts with is ${v.atCap ? 'more than' : 'about'} ${n}.`;
-      if (comfortable === 0) return `About what you spend now, to stay Comfortable. ${most(`${compact(v.shown)} more a year`)}`;
-      const about = comfortableOpen(v, comfortable) ? 'More than' : 'About';
+      const open = comfortableOpen(v, comfortable),
+        most = (n) => (open ? '' : v.atCap ? ` More than ${n} before your money runs out.` : ` About ${n} at most.`),
+        about = open ? 'More than' : 'About';
+      if (comfortable === 0) return `About what you spend now, to stay Comfortable.${most(`${compact(v.shown)} more a year`)}`;
       return base.spendingTiers && base.spendingTiers.length
-        ? `${about} ${compact(comfortable)} a year more than you plan, in every retired year, and stay Comfortable. ${most(`${compact(v.shown)} more`)}`
-        : `${about} ${compact(base.spending + comfortable)} a year and stay Comfortable, ${compact(comfortable)} more than today. ${most(compact(base.spending + v.shown))}`;
+        ? `${about} ${compact(comfortable)} a year more than you plan, in every retired year, and stay Comfortable.${most(`${compact(v.shown)} more`)}`
+        : `${about} ${compact(base.spending + comfortable)} a year and stay Comfortable, ${compact(comfortable)} more than today.${most(compact(base.spending + v.shown))}`;
     }
     if (v.atCap) return `More than ${compact(base.spending + v.shown)} a year: the search stops at ${compact(v.shown)} more.`;
     if (base.spendingTiers && base.spendingTiers.length && v.shown !== 0) {

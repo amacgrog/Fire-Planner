@@ -458,7 +458,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The retirement tile says "you have 15% today", the one for today's lifestyle "You have 18% of it today".
   **What keeps a plan Comfortable** (US V340 / Canada V196; `core/analysis/comfortable-room.js`): a Comfortable, room-judged plan leads with `lastVerdict.comfortable`,
-  "You could spend about $6K more a year (today's dollars) and stay Comfortable. The most your money lasts with is about $15K more.", because spending the
+  "You could spend about $6K more a year (today's dollars) and stay Comfortable, or $15K at most.", because spending the
   whole room left the plan Tight. `comfortableGuess(v)` is arithmetic on the verdict's own room (no run, so the first paint has it): the largest shown
   amount that leaves `displayRoom` of the rest at 10% of the higher spending, the home unspent. The guidance job then checks it as typed in
   (`comfortableRoomSteps`: that spending's own plan in the US, its room as typed, and its history, stopping as soon as 80% is settled) and

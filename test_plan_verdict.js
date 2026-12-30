@@ -83,7 +83,7 @@ async function run(browser, file) {
     const v = await verdict();
     const [extra, most] = await page.evaluate((ns) => ns.map((n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(n)), [v.comfortable, v.shown]);
     assert(v.comfortable > 0 && v.comfortable < v.shown, file + ': a Comfortable amount under the most: ' + JSON.stringify([v.comfortable, v.shown]));
-    assert((await text()).includes(`You could spend about ${extra} more a year (today's dollars) and stay Comfortable. The most your money lasts with is about ${most} more`), file + ': leads with it: ' + (await text()));
+    assert((await text()).includes(`You could spend about ${extra} more a year (today's dollars) and stay Comfortable, or ${most} at most`), file + ': leads with it: ' + (await text()));
     for (const [d, word] of [[v.comfortable, 'comfortable'], [v.shown, 'tight']]) {
       await setField('spending', v0.spending + d);
       await page.evaluate(() => { window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
@@ -152,7 +152,7 @@ async function run(browser, file) {
   // The home takes over (trust review A2): a plan that lasts only by spending the home says when the savings run out, on the
   // verdict, the bar and the tile, and what keeps the home; the default one shows its room with and without the home.
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) {
-    assert(/The most your money lasts with is about \$[\d.]+K? more, or about \$[\d.]+K? and keep your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
+    assert(/ at most(, or about \$[\d.]+K? and keep your home| \(\$[\d.]+K? keeps your home\))\./.test(await text()), file + ': room with and without the home: ' + (await text()));
     assert.strictEqual(await page.locator('#lastsLabel').textContent(), 'Investments last through', file + ': tile label');
     // Just under the edge the plan still needs the home: the gauge's green ends at the most that keeps it, left of today's spending.
     await setField('spending', v0.spending + v0.room - 2000);

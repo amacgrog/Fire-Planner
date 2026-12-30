@@ -225,7 +225,7 @@ async function run(browser, file) {
   // answers' copy (default plan, every chip on)
   const text = (k) => dom.find((d) => d.key === k).text;
   dom = await shownAnswers(page);
-  assert(/^About \$[\d.]+K a year( and stay Comfortable)?, \$[\d.]+K more than today\.( The most your money lasts with is about \$[\d.]+K\.)?$/.test(text('spend')), file + ': spend copy: ' + text('spend'));
+  assert(/^About \$[\d.]+K a year( and stay Comfortable)?, \$[\d.]+K more than today\.( About \$[\d.]+K at most\.)?$/.test(text('spend')), file + ': spend copy: ' + text('spend'));
   assert(text('retire').startsWith('In the projection: '), file + ': retire copy: ' + text('retire'));
   assert(text('legacy').startsWith(`At ${endAge}, `), file + ': legacy copy: ' + text('legacy'));
   if (us) assert(/^(Yes: |No: |Conversions make little difference)/.test(text('convert')), file + ': convert copy: ' + text('convert'));
@@ -406,7 +406,7 @@ async function typedRoom(browser) {
   await page.goto('file://' + plannerPath('Planner_US.html'));
   await page.waitForFunction(() => typeof window.__test_guidanceAnswers === 'function' && window.__test_planVerdict() !== null);
   const seen = await page.evaluate((p) => {
-    const room = () => [...document.getElementById('planVerdict').textContent.matchAll(/\$\d+K more( a year)?/g)].map((m) => m[0]).join();
+    const room = () => [...document.getElementById('planVerdict').textContent.matchAll(/\$\d+K (more a year|at most)/g)].map((m) => m[0]).join();
     const redraw = () => { document.getElementById('themeToggleBtn').click(); window.__test_flushRender(); };
     window.__test_replaceState(p);
     window.__test_syncControls();
@@ -424,8 +424,8 @@ async function typedRoom(browser) {
     out.done = room();
     return out;
   }, { ...household(410020).p, guardrailsEnabled: false, guidanceGoals: ['spend'] });
-  const LOW = '$43K more a year,$55K more';
-  assert.deepStrictEqual(seen, { first: '$47K more a year,$56K more', checked: LOW, redrawn: LOW, jobWaiting: LOW, done: LOW }, 'the room as typed in');
+  const LOW = '$43K more a year,$55K at most';
+  assert.deepStrictEqual(seen, { first: '$47K more a year,$56K at most', checked: LOW, redrawn: LOW, jobWaiting: LOW, done: LOW }, 'the room as typed in');
   assert.deepStrictEqual(errors, [], 'typed room: page errors ' + errors);
   await page.close();
   console.log('OK the room as typed in');
