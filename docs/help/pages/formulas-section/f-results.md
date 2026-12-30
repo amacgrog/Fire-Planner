@@ -30,6 +30,8 @@ With guardrails on, the deepest cut takes the place of the room: more than 10% i
 room = the largest yearly amount that can be added for the whole plan and still lasts
 ```
 It is found by trying, in steps of $100, with steady returns. It is shown rounded down.
+
+A Comfortable plan shows a smaller figure first: about the largest amount you can add and still be Comfortable by the rule above. It counts the room left over, the home, and the past starting years at the higher spending. “More than” means the search stopped before it found a limit.
 :::
 
 ::: formula id="history" title="Past starting years" source="damodaran shiller cpi" row="Market history"

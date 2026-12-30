@@ -431,7 +431,7 @@ historical and Monte Carlo success rates:
     age showed no build note: it tests `< 1` now (`test_fractional_retirement.js`).
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
     bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
-- **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
+- **Done (V153, V196): the Canada bond reserve.** The rules were ported in V153 and the defaults measured and set in V196 (`docs/superpowers/specs/2026-12-30-comfortable-spending-and-canada-bonds-design.md`); still not ported: the retire-now day-one placement. As first written: **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
   held for life, Build / held, the bucket mode) but none of Steps 2-5 (the glide, the trigger, net sizing with CPP / OAS / pensions,
   the cap, the retire-now day-one placement in the RRSP / RRIF and TFSA) and no history search. The series ports those rules, builds
   a synthetic Canada measuring set, and sets Canada's defaults by Step 6's rule with the US default as the prior. What Step 6 found

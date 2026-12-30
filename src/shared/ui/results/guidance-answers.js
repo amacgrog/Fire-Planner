@@ -1,6 +1,7 @@
 // The moves card and the goal answers under the verdict, and the background job that measures them
 
 import { retireAnswerSteps, roomChangeSteps, survivorVariants } from '../../core/analysis/goal-answers.js';
+import { comfortableRoomSteps } from '../../core/analysis/comfortable-room.js';
 import { cutSpendingDelta, moveOutcome, rankMoves, retireLaterSteps, retireShift } from '../../core/analysis/moves.js';
 import { projectionVerdictSteps, withRoom } from '../../core/analysis/projection-verdict.js';
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
@@ -19,7 +20,7 @@ import { movePreview } from '../plans/move-preview-snapshot.js';
 import { tryMove } from '../plans/move-preview.js';
 import { guidanceHeld, impactKey, keptMemo } from './guidance.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
-import { lowerVerdictRoom, verdictRun } from './plan-verdict.js';
+import { lowerComfortableRoom, lowerVerdictRoom, verdictRun } from './plan-verdict.js';
 import { EXAMPLE_LOCK, exampleVisit } from '../plans/example-snapshot.js';
 import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
@@ -50,9 +51,9 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // load-time: an object literal holding an empty Map (global names only); reads nothing.
   // What is measured for one key (impactKey): base is the projection verdict of the inputs (undefined: not yet measured), moves
   // the ranked moves as shown ({ key, what, result, fixes, gain, patch, verdict }; [] on a Comfortable plan), answers maps a goal
-  // to { text, link }, typedRoom the shown room that lasts once typed in (undefined: not yet checked), roomOff the room with guardrails off (measured once, under guardrails only); baseFrom says who measured
+  // to { text, link }, typedRoom the shown room that lasts once typed in (undefined: not yet checked), comfortable what it can add and stay Comfortable (undefined: not yet checked; null: not Comfortable), roomOff the room with guardrails off (measured once, under guardrails only); baseFrom says who measured
   // the base ('verdict': the verdict card's own result, reused; 'job'). Assigned only in this module.
-  let memo = { key: null, scale: null, base: undefined, baseFrom: null, typedRoom: undefined, moves: undefined, answers: new Map(), roomOff: undefined };
+  let memo = { key: null, scale: null, base: undefined, baseFrom: null, typedRoom: undefined, comfortable: undefined, moves: undefined, answers: new Map(), roomOff: undefined };
   // The last few memos by key (keptMemo: at most four), the most recently used last, so a Try and its Revert keep each side's measures.
   // Assigned only in this module (its contents through keptMemo).
   const memos = [];
@@ -96,7 +97,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     },
     spend: function* (s, ctxFor, base) {
       const offRoom = base.guardrails ? yield* roomOffSteps(s, ctxFor) : null;
-      return { text: spendAnswerText(s, base, offRoom), link: LINKS.spend };
+      return { text: spendAnswerText(s, base, offRoom, memo.comfortable ?? null), link: LINKS.spend };
     },
     house: function* (s, ctxFor, base) {
       const { variants, missing } = houseVariants(s),
@@ -176,7 +177,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     return memo.typedRoom === undefined && !b.guardrails && !b.depletedAge && !b.atCap && b.homeDrawAge === null && b.shown > 0 && !!ctxFor(s).plan;
   }
 
-  // The next unmeasured unit for the job's inputs, or null: the base verdict, its room as typed in, the moves, then each chosen goal in GOALS order.
+  // The next unmeasured unit for the job's inputs, or null: the base verdict, its room as typed in, what keeps it Comfortable, the moves, then each chosen goal in GOALS order.
   function nextUnit(j) {
     const s = j.state,
       f = j.ctxFor;
@@ -196,6 +197,16 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
           memo.typedRoom = room;
           if (room < memo.base.shown) memo.base = withRoom(memo.base, room);
           lowerVerdictRoom(room);
+        },
+      };
+    }
+    // The held plan the projection calls Comfortable, room-judged: what it can add and still be so (history may say it is Tight already).
+    if (memo.comfortable === undefined && memo.base.word === 'comfortable' && !memo.base.guardrails && memo.base.shown > 0) {
+      return {
+        it: comfortableRoomSteps(memo.base, s, f, ownPlanContextFor),
+        commit: (room) => {
+          memo.comfortable = room;
+          if (room !== null) lowerComfortableRoom(room);
         },
       };
     }
@@ -231,10 +242,11 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     if (!planReady() || searchPending()) return;
     const key = impactKey(state);
     if (memo.key !== key) {
-      memo = keptMemo(memos, key, () => ({ key, scale: ageScale(state), base: undefined, baseFrom: null, typedRoom: undefined, moves: undefined, answers: new Map(), roomOff: undefined }));
+      memo = keptMemo(memos, key, () => ({ key, scale: ageScale(state), base: undefined, baseFrom: null, typedRoom: undefined, comfortable: undefined, moves: undefined, answers: new Map(), roomOff: undefined }));
     }
     // A card drawn again for inputs whose room is checked already (before the return: a job for them can still be running).
     if (memo.typedRoom !== undefined) lowerVerdictRoom(memo.typedRoom);
+    if (typeof memo.comfortable === 'number') lowerComfortableRoom(memo.comfortable);
     if (job !== null && job.state === state && job.key === key) return;
     const ctxFor = stateContextFor();
     if (memo.base === undefined) {

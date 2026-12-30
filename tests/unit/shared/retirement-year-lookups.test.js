@@ -7,6 +7,9 @@ import { it, expect, afterAll, inject } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const { OLD_BOND_CA } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 
@@ -27,7 +30,7 @@ function household(us, patch) {
 }
 async function run(patch) {
   const w = await world();
-  await w.setState(household(w.country === 'us', patch));
+  await w.setState({ ...(w.country === 'us' ? {} : OLD_BOND_CA), ...household(w.country === 'us', patch) });
   return { us: w.country === 'us', sim: (await engine(w)).simulateRaw() };
 }
 const bonds = (sim, from, to) => sim.rows.filter((r) => r.year >= from && r.year <= to).map((r) => r.bonds);

@@ -7,6 +7,7 @@ import { retiringText } from '../../core/format/retire-text.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
 import { budgetText, contributionsText } from '../../core/format/budget-text.js';
 import { yearlyBudget } from '../../core/analysis/yearly-budget.js';
+import { comfortableGuess, comfortableOpen } from '../../core/analysis/comfortable-room.js';
 import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
 import { displayRoom, historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
@@ -20,7 +21,7 @@ import { planReady } from '../plans/plan-ready.js';
 import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
-  // homeDrawAge, homeFillsGaps, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
+  // homeDrawAge, homeFillsGaps, whileWorking, locked, withoutHome, comfortable, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
   // contributions, budget, scenarioText, retiring }; budget = yearlyBudget of the run's rows; contributions = contributionDraws of the run's rows up to the first run-out age; whileWorking = somebody still works in the
   // year the savings (or the money) run out; returnRate is the
   // plan's own, for the history line; homeFillsGaps = homeOnlyFillsGaps of the run (the sentence and the bar also count pay still coming in and locked-in money: homeGaps); debtLeft (today's dollars, 0 with none) and
@@ -82,6 +83,9 @@ import { stateContextFor } from './state-context.js';
       locked: lockedThen(selected, state, v.homeDrawAge ?? (selected.depletedAge || null)),
       // The shown room that never spends the home: undefined without a home or under guardrails, null when no cut keeps it.
       withoutHome: v.roomWithoutHome == null ? v.roomWithoutHome : displayRoom(v.roomWithoutHome),
+      // What it can add and still read Comfortable (null under guardrails or when the projection itself is not Comfortable); the guidance
+      // job lowers it to what holds once typed in, history included. Shown only while the word is Comfortable.
+      comfortable: v.word === 'comfortable' && !guardrails ? comfortableGuess(v) : null,
       debtLeft: v.debtLeft,
       debtExceedsAssets: v.debtExceedsAssets,
       scale: ageScale(state),
@@ -108,6 +112,9 @@ import { stateContextFor } from './state-context.js';
     if (n === 0) return ', but nothing more without spending your home';
     return `, or about ${compact(-n)} less to keep your home`;
   }
+
+  // Whether the room is told as what keeps the plan Comfortable first, and the most it lasts with after it.
+  const leadsComfortable = (v) => v.word === 'comfortable' && v.comfortable !== null && v.shown > 0;
 
   // What a plan that lasts only on the home says instead of its room (owner, 2026-12-28): that room would come out of the home too.
   function keepHome(v, room) {
@@ -164,6 +171,14 @@ import { stateContextFor } from './state-context.js';
         : `${retiring}, ${spent} You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
     } else if (onHome) {
       text = `${retiring}, ${lasts}. ${keepHome(v, room)}`;
+    } else if (leadsComfortable(v)) {
+      // Kept short: with three goals answered the chart must still start on a phone's first screen (test_phone_first_screen.js 7.1).
+      const most = v.atCap ? `more than ${compact(v.shown)}` : `about ${compact(v.shown)}`,
+        open = comfortableOpen(v, v.comfortable),
+        limit = v.atCap ? `${most} before your money runs out` : `${compact(v.shown)} at most`;
+      text = v.comfortable > 0
+        ? `${retiring}, ${lasts}. You could spend ${room(`${open ? 'more than' : 'about'} ${compact(v.comfortable)} more a year`)} (today's dollars) and stay Comfortable${open ? '' : `, or ${limit}`}${v.withoutHome > 0 && v.withoutHome !== v.shown ? ` (${compact(v.withoutHome)} keeps your home)` : ''}.`
+        : `${retiring}, ${lasts}. Spending more would make it Tight: ${room(`${most} more a year`)} (today's dollars) at most${homeCut(v, onHome)}.`;
     } else if (v.shown > 0) {
       text = `${retiring}, ${lasts}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars)${v.withoutHome > 0 && v.withoutHome !== v.shown ? '' : ' and still make it'}${homeCut(v, onHome)}.`;
     } else {
@@ -200,7 +215,7 @@ import { stateContextFor } from './state-context.js';
     });
   }
 
-  // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it (or to the
+  // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to the spending that stays Comfortable, else to 90% of the most (or to the
   // most that never spends the home, when that is less: past it the word is Tight), amber to it, red beyond, with a marker at today's spending. It applies to a plan that lasts with room to spend, or one that runs out
   // with a cut that fixes it (the marker then sits in the red, past the most), with no guardrails and no spending tiers (a tier
   // replaces the base spending the marker shows). A plan that lasts only on the home names the most that keeps the home, the figure of its
@@ -215,7 +230,7 @@ import { stateContextFor } from './state-context.js';
       gaugeHover = false;
       return;
     }
-    const green = Math.max(0, v.withoutHome === undefined ? 0.9 * most : Math.min(0.9 * most, v.withoutHome === null ? 0 : v.spending + v.withoutHome));
+    const green = leadsComfortable(v) ? v.spending + v.comfortable : Math.max(0, v.withoutHome === undefined ? 0.9 * most : Math.min(0.9 * most, v.withoutHome === null ? 0 : v.spending + v.withoutHome));
     const axis = 1.15 * Math.max(most, v.spending);
     const at = (n) => `${((n / axis) * 100).toFixed(2)}%`;
     const gauge = document.createElement('div');
@@ -269,7 +284,8 @@ import { stateContextFor } from './state-context.js';
     else if (v.guardrails) parts.push(v.cutPct === 0 ? 'no guardrail cuts' : `cuts up to ${v.cutPct}%`);
     else if (onHome) {
       // The room comes out of the home too, so it is not offered.
-    } else if (v.shown > 0) parts.push(`+${compact(v.shown)}${v.atCap ? '+' : ''}/yr room`);
+    } else if (leadsComfortable(v)) parts.push(v.comfortable > 0 ? `+${compact(v.comfortable)}${comfortableOpen(v, v.comfortable) ? '+' : ''}/yr comfortably` : `+${compact(v.shown)}/yr at most`);
+    else if (v.shown > 0) parts.push(`+${compact(v.shown)}${v.atCap ? '+' : ''}/yr room`);
     else parts.push('no room to spare');
     if (v.debtLeft > 0) parts.push('debt left at end');
     if (verdictHistRate !== null && v.scenarioText === null && !shortButHeldUp(v.word, verdictHistRate)) parts.push(`${successPercent(verdictHistRate)}% historical`);
@@ -356,7 +372,15 @@ import { stateContextFor } from './state-context.js';
     if (lastVerdict === null || lastVerdict.shown <= room) return;
     const { withoutHome } = lastVerdict;
     lastVerdict = { ...lastVerdict, shown: room, withoutHome: withoutHome == null ? withoutHome : Math.min(withoutHome, room) };
+    if (lastVerdict.comfortable !== null) lastVerdict.comfortable = Math.min(lastVerdict.comfortable, comfortableGuess({ ...lastVerdict, roomWithoutHome: lastVerdict.withoutHome }));
     decideWord();
+    paintPlanVerdict();
+  }
+
+  // Lowers what keeps the plan Comfortable to the amount that does once typed in (the guidance job's, for the inputs on screen).
+  export function lowerComfortableRoom(room) {
+    if (lastVerdict === null || lastVerdict.comfortable === null || lastVerdict.comfortable <= room) return;
+    lastVerdict = { ...lastVerdict, comfortable: room };
     paintPlanVerdict();
   }
 

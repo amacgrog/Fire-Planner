@@ -1,5 +1,6 @@
 // normalizeState for Canada: merges a raw saved state over defaults with guards
 
+import { migrateSaveBondDefaults } from './bond-defaults-migration.js';
 import { clampBenefitCutPct } from './benefit-cut.js';
 import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
@@ -34,8 +35,10 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     }
   }
 
-  // opts.problems: an array that collects what repairNumbers changed (a load tells the person); opts.save and opts.plan are US only.
+  // opts.problems: an array that collects what repairNumbers changed (a load tells the person); opts.save: `raw` is a stored
+  // plan, so it reads the bond reserve keys it lacks at their old defaults (bond-defaults-migration.js); opts.plan is US only.
   export function normalizeState(raw, opts = {}) {
+    if (opts?.save === true) raw = migrateSaveBondDefaults(raw);
     const s = { ...defaults, ...(raw || {}) };
     splitPooledAccounts(s, raw, opts?.problems);
     const repaired = repairNumbers(s, raw, defaults, []);

@@ -62,13 +62,14 @@
     lockedLawB: 'federal',
     cash: 50000,
     cashReserve: 30000,
-    bondYears: 5,
+    // The bond reserve a new plan starts with, the US planner's shape (V196; tests/bond_defaults_scan_ca.mjs). A save without one of
+    // these keys keeps the older default (bond-defaults-migration.js).
+    bondYears: 4,
     bondStart: 'build',
-    // The reserve's settings, as in the US planner; each default is what the planner did before it had them (V153).
     bondSizing: 'gross',
-    bondCapPct: 0,
-    bondGlideYears: 0,
-    bondDrawdownPct: 0,
+    bondCapPct: 20,
+    bondGlideYears: 5,
+    bondDrawdownPct: 10,
     bondTradPct: 100, // the RRSP share of the reserve
     bondBuyStart: 'retire',
     bondBuyYears: 0,
