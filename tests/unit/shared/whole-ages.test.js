@@ -6,9 +6,9 @@ import { it, expect, afterAll, inject } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-// 43 checks plus three for each whole age field (20 in the US, 16 in Canada), the list-spec scan (one per list: 9 in the US, 8 in Canada) and, US, the
-// late-start check (2).
-const NEW_COUNT = inject('country') === 'us' ? 103 + 2 + 9 : 97 + 8;
+// 43 checks plus three for each whole age field (20 in the US, 16 in Canada), the list-spec scan (one per list: 10 in the US, 8 in Canada) and, US, the
+// late-start check (2) and the moves list's age (2).
+const NEW_COUNT = inject('country') === 'us' ? 103 + 2 + 10 + 2 : 97 + 8;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -30,6 +30,7 @@ const LIST_AGES = {
   spendingTiers: { startAge: 'up', endAge: 'down' },
   oneTimeIncome: { age: 'round' },
   lumpExpenses: { age: 'round', untilAge: 'down' },
+  ...(inject('country') === 'us' ? { stateMoves: { age: 'round' } } : {}),
 };
 const fieldsPath = (w) => (w.country === 'us' ? 'us/ui/inputs/fields.js' : 'canada/core/inputs/fields.js');
 

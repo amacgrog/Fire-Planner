@@ -9,6 +9,7 @@
   { "q": "What if the market crashes?", "to": "market-scenario" },
   { "q": "How do I pay for health insurance before 65?", "to": "health" },
   { "q": "Should I do Roth conversions?", "to": "roth-conversions" },
+  { "q": "What if we move to another state?", "to": "household/moving-to-another-state" },
   { "q": "What happens if one of us dies?", "to": "survivor" },
   { "q": "Why did my results change?", "to": "problems" },
   { "q": "How do I save or back up my plan?", "to": "save-print-undo" }

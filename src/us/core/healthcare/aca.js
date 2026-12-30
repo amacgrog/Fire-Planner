@@ -1,5 +1,6 @@
 // US ACA premium credit, eligibility, household size, healthcare cost, 162(l) deduction
 
+import { stateCodeAt } from '../tax/resident-state.js';
 import { qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { taxYearOf } from '../tax/federal-rules.js';
 import { figures } from '../tax/year-tables.js';
@@ -69,7 +70,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   }
   // The poverty guidelines the premium credit reads (year-tables.js): the 48 states and DC, Alaska, Hawaii.
   export function fplForHousehold(ctx, size, yearIndex) {
-    const st = ctx.inputs.stateTax,
+    const st = stateCodeAt(ctx.inputs, yearIndex),
       fpl = figures(ctx).fpl,
       row = st === 'ak' ? fpl.ak : st === 'hi' ? fpl.hi : fpl.states;
     return (row[0] + (Math.max(1, size) - 1) * row[1]) * taxIndexFactor(ctx, yearIndex);
@@ -81,7 +82,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   export function acaCoverageKind(ctx, magi, householdSize, grossPremium, yearIndex) {
     if (grossPremium <= 0) return 0;
     const ratio = magi > 0 ? magi / fplForHousehold(ctx, householdSize, yearIndex) : 0;
-    const mcdLimit = medicaidLimit(ctx.inputs.stateTax);
+    const mcdLimit = medicaidLimit(stateCodeAt(ctx.inputs, yearIndex));
     if (mcdLimit > 0 && ratio <= mcdLimit + 1e-9) return ctx.inputs.medicaidWhenEligible && medicaidWorkMet(ctx.inputs, taxYearOf(ctx, yearIndex), magi) ? 3 : 2;
     if (ratio < MEDICAID_RULES.ptcFloor - 1e-9) return 2;
     if (!ctx.inputs.acaEnhanced && ratio > 4 + 1e-9) return 2;
@@ -104,7 +105,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
       // is also the price of failing the work requirement from 2027: a MAGI under medicaidWorkIncome and no
       // child 13 or younger; that bars the credit as well). Below 100% there is no credit in any state.
       // The same 1e-9 tolerance as the 400% line below.
-      const mcdLimit = medicaidLimit(ctx.inputs.stateTax);
+      const mcdLimit = medicaidLimit(stateCodeAt(ctx.inputs, yearIndex));
       if (mcdLimit > 0 && ratio <= mcdLimit + 1e-9) {
         if (recon === 2) return grossPremium;
         return ctx.inputs.medicaidWhenEligible && medicaidWorkMet(ctx.inputs, taxYearOf(ctx, yearIndex), magi) ? 0 : grossPremium;

@@ -4,6 +4,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 import { LIST_NAME_MAX } from '../../../shared/core/inputs/list-titles.js';
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { state } from '../../../shared/core/store.js';
+import { STATE_RULES } from '../tax/state-rules.js';
 
   // E1b: income stream owner, kind and retirement-contribution panel (US; Canada carries none of these keys until E1-CA).
   // normalizeLists (shared) keeps only the common stream keys, so these are read from the raw save, aligned the way
@@ -63,6 +64,18 @@ import { state } from '../../../shared/core/store.js';
         startAge: wholeAge(num(x.startAge, 65, 120), 'up'),
         endAge: wholeAge(num(x.endAge, 120, 120), 'down'),
       }));
+  }
+  // The moves to another state (US, 2026-12-30), read from the raw save: a state the table doesn't know becomes '' (not a move yet).
+  export function normalizeStateMoves(s, raw) {
+    s.stateMoves = (Array.isArray(raw?.stateMoves) ? raw.stateMoves.filter((x) => x && typeof x === 'object') : [])
+      .slice(0, LIST_MAX)
+      .map((x) => {
+        const age = x.age === '' || x.age === null ? NaN : Number(x.age);
+        return {
+          state: typeof x.state === 'string' && Object.hasOwn(STATE_RULES, x.state) ? x.state : '',
+          age: Number.isFinite(age) ? wholeAge(Math.min(120, Math.max(18, age))) : 65,
+        };
+      });
   }
   export const clampLifeExpectancyA = (s) =>
     (s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1)));

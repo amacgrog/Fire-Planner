@@ -23,7 +23,17 @@ Open [[Children]] and add each one with a birth year. Children change your child
 
 ## Your state
 
-Choose where you live under [[Resident state]]. The note below it says what that state's estimate includes and leaves out. State tax is [simplified on purpose](state-tax). Moving to another state partway through the plan isn't possible. To compare two states, save each as a [scenario](scenarios).
+Choose where you live under [[Resident state]]. The note below it says what that state's estimate includes and leaves out. State tax is [simplified on purpose](state-tax). To compare two states, save each as a [scenario](scenarios).
+
+## Moving to another state
+
+If you plan to live somewhere else later, press [[+ Add a move to another state]] and choose the state and the age. You can add several; each lasts until the next.
+
+- The whole year of the move is taxed in the new state. In real life that year is split between the two.
+- State income tax, the income limit for Medicaid and the poverty line follow the move. Health insurance premiums, living costs, property tax and the cost of moving do **not**. Add those yourself, for example as a spending change or a one-time expense.
+- A state can't tax the pension, IRA or 401(k) money you draw after you leave.
+- The state you end in also sets the state tax the planner counts on the traditional accounts you leave behind, and it uses that to choose Roth conversions. So a move late in life can change conversions decades earlier. In real life your heirs pay tax where **they** live, so be careful with a move in the last few years.
+- If you convert to a Roth and are leaving a state with a high income tax, it often pays to convert after the move. The planner can do that only if your conversion ages run past the move, so check them under [Roth conversions](roth-conversions).
 
 ## What if tax rates rise?
 
@@ -35,7 +45,7 @@ Filing status and state change your tax every year. For a couple, marriage often
 
 ## Common mistakes
 
-- **Choosing the state you live in now** when you plan to retire elsewhere. Your retirement years count for more tax decisions than your last few working years.
+- **Leaving out a move** when you plan to retire in another state. Your retirement years count for more tax decisions than your last few working years.
 - **Planning alone as a couple.** A single-person plan leaves out a partner's income, savings and Social Security.
 
 ::: inputs group="Children" /

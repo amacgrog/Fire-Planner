@@ -265,6 +265,9 @@ keep separate data; use scenario export and import to move a plan between copies
   brackets' income ranges unchanged, with a box (ticked by default) that scales the 15% and 20% capital-gains and
   qualified-dividend rates too; a "Rates rise 20% from 2030" button applies a plain stress test, and with a change on reads
   "Remove the rate change". Payroll tax, the NIIT and state tax are not scaled.
+- Moves to another state (US V341): add a state and an age, as many as you plan. State income tax, the Medicaid income limit and the poverty
+  line follow from the year of the move, conversions can wait for a move to a state with no income tax, and the page says what doesn't follow
+  (premiums, living costs, property tax). The whole move year is taxed in the new state.
 - Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`). Pennsylvania, New Jersey and
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
   tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi

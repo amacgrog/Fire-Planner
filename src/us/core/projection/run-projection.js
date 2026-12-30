@@ -51,6 +51,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 import { iraDeductionLimit, iraRange, rothIraRange } from '../income/ira-deduction.js';
 import { iraBasisOpening, iraBasisRatios, conversionTaxable, conversionGross, backdoorMove } from '../accounts/ira-basis.js';
 import { stateRuleForYear } from '../tax/state-tax.js';
+import { stateCodeAt } from '../tax/resident-state.js';
 import { rothAccountsNew, rothAccountsSeason, rothAccountsClone, rothAccountsRestore, rothAccountsContribute } from '../accounts/roth-ledger.js';
 import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
 
@@ -1015,6 +1016,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         inheritedB: inhDrawB,
       });
       // Contributions the state taxes, and their basis (slot A on a one-person return holds both partners').
+      // A new state gives no credit for contributions an earlier one taxed. Before the passes, so no snapshot entry.
+      if (year > 0 && stateCodeAt(inputs, year) !== stateCodeAt(inputs, year - 1)) stateBasis[0] = stateBasis[1] = 0;
       const stateYearRule = stateRuleForYear(ctx, year),
         stateTaxed = stateYearRule ? stateYearRule.taxedContributions : null,
         onePerson = singlePerson || isSurvivorPeriod;

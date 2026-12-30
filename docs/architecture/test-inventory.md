@@ -694,6 +694,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   call under `src/` names a `taxable:` key (Canada's two calls known by count; the test hook's pass-through in
   `src/shared/ui/install-test-hooks.js` excluded), and the US bucket options literal (`const wopts = mode.bucketStrategy ? { ... }`)
   names `refillTaxable`; `--root DIR` checks another tree.
+- `tests/unit/us/state-moves.test.js` (Vitest, US) — moving to another state: the state of each year, a stored list cleaned, state tax and the state basis by hand, a move today equal
+  to living there and no move equal to a move past the end (standard and historical), Medicaid and the poverty line, `lambdaEstimate`, conversions waiting for the move, fingerprints and seed, the labels and notes.
+- `test_state_moves.js` (root Playwright, in `npm run test:ui`) — the moves list on the page: an unfinished row, the tax from the move on, summary, notes, CSV, report, an emptied age, undo, reload, one person, a phone.
+- `tests/state_reads.js` (plain Node, guards group) — no `inputs.stateTax` read in `src/us/core` outside `resident-state.js` and `inputs/`.
 - `tests/normalize_state_sites.js` (plain Node, in `npm test`'s guards group; bond reserve Step 6 PR 1, Task 2) — every
   `normalizeState(` call under `src/` (parsed with espree, so comments and strings are not calls) passes an options object literal
   with `save: true` (the save migration on a load path; 5 such calls, counted) or is on its exception list, keyed by file and the

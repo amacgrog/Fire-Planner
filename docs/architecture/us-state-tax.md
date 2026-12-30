@@ -90,6 +90,25 @@ How close each state is to an outside program, and which rules are left out or w
   takes `phaseOut.measure` ('stateAgi' | 'income'), `phaseOut.rate` (a straight line), `maxChildren` and `fixed` (unindexed whatever the row flags say), `phaseOut.share` ({ width, round }: a percentage of the whole credit, Oregon), `phaseOut.perChild` (the cut comes off each child, Vermont), and
   `childStepCredit` takes `maxAge` and `measure: 'income'` (7O O4: MN, VT, ME, NJ, OR, UT).
 
+## Moves to another state (E4, 2026-12-30)
+
+`inputs.stateTax` is where the household lives now; `inputs.stateMoves` is a list of `{ state, age }` (Partner A's age). **The state of a year is
+`stateCodeAt(inputs, yearIndex)`** (`src/us/core/tax/resident-state.js`), never `inputs.stateTax`: `tests/state_reads.js` scans `src/us/core`.
+
+- A move lasts until the next; of two at one age the later row counts; `''` is a row without a state yet and changes nothing. The move year is wholly in the new state.
+- `taxFor` takes the state from `profile.rateYear` where there is one (only `lambdaEstimate` sets it), else from `profile.year`; the indexing always follows
+  `year`. So a conversion before a move is weighed against the tax of the state the later draw is taxed in. It hands the year to `stateIncomeTax` as `codeYear`.
+- `acaCoverageKind`, `acaNetCost`, `fplForHousehold` and `magiThresholds` read their own year's state.
+- `stateBasis` (contributions PA, NJ and MA taxed) goes to 0 in a year whose state differs from the year before's: a new state gives no credit for it, and it does
+  not come back. Set at the year's top, before the passes, so it has no snapshot entry.
+- The stored plans' fingerprints hold the states lived in (`statesLivedIn`), so neither the key nor a row that changes nothing (unfinished, past the end, to the state already lived in) stales a plan.
+- The last state prices the state tax on the estate's traditional accounts (`endTaxUS`) and the last sample of `lambdaEstimate`, so a move in the final years changes conversions decades earlier. The row's tip and the help say so. The Monte Carlo seed leaves the list
+  out: the same paths run with and without a move.
+- The page: `DYN.stateMoves`, with `STATE_LABELS` (the selector's own options, held equal by a test), the row's note and the summary in `src/us/core/inputs/state-moves.js`.
+- Not modeled: a part-year return, a credit for tax paid to another state, income still earned in the old one.
+
+Tests: `tests/unit/us/state-moves.test.js`, `test_state_moves.js`.
+
 ## The 2027 rows (2026-12-23)
 
 - State figures are not in the federal year sets. A row's top level is its latest published year up to 2026, and what changes for 2027 is a

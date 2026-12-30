@@ -1,5 +1,6 @@
 // The one-line summaries on the collapsed sidebar groups (US fields)
 
+import { stateMovesText } from '../../core/inputs/state-moves.js';
 import { savingShort } from '../../../shared/core/format/saving-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
@@ -121,9 +122,10 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.ltcEnabled) riText += ' · LTC on';
     setGroupState('retireIncomeHealthGroupState', riText);
 
-    // State and federal income tax: the federal rate what-if (feedback C2), only while it is on.
-    const rateText = fedRateChangeText(state);
-    setGroupState('incomeTaxGroupState', rateText ? `Federal rates ${rateText}` : '', rateText !== null);
+    // State and federal income tax: the moves to another state and the federal rate what-if (feedback C2), only while in use.
+    const rateText = fedRateChangeText(state),
+      taxParts = [stateMovesText(state), rateText ? `Federal rates ${rateText}` : ''].filter((x) => x !== '');
+    setGroupState('incomeTaxGroupState', taxParts.join(' · '), taxParts.length > 0);
 
     // --- Hide-when-off groups: empty string when off, '✓ ...' when on. ---
 

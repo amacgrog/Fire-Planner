@@ -900,13 +900,14 @@ would confound that batch's movers). Statuses were checked against `Planner_US.h
   on their last salary years) and a spouse's death (the survivor charged on the old joint MAGI against the single
   tiers): the charge uses the current year's MAGI instead. No new input. These are the years the cliff plan steers
   around IRMAA lines.
-- **E4. State relocation (US).** `state.stateTax` is one value for the whole projection. A "+ Add a move" list: a state
+- **E4. State relocation (US).** **Built (US V341, 2026-12-30; spec `docs/superpowers/specs/2026-12-30-moving-state-and-home-design.md`; how it works: `docs/architecture/us-state-tax.md`, "Moves to another state").** The note as planned: `state.stateTax` is one value for the whole projection. A "+ Add a move" list: a state
   (same options as the selector) and "from Partner A age"; a move lasts until the next one; the current selector is
   the starting state; the move year is taxed wholly in the new state (part-year returns not modeled). Engine reads at
   `3ebee0e`: `stateIncomeTax`, `taxFor`'s no-tax fast path, `acaNetCost`'s Medicaid line, `magiThresholds`, plus
   `lambdaEstimate`'s sample years (each in its own year's state). The rule compiler and `medicaidLimit` are already
   cached per code, so a per-year code array costs nothing on the hot path. Biggest lever: converting after a move from
-  a high-tax state to a no-tax one.
+  a high-tax state to a no-tax one. Measured (2026-12-30; a California couple of 58 with $2M in IRAs, conversions allowed 58 to 72): a move to Nevada at 63
+  cut the share converted before 63 from 0.82 to 0.39, with the automatic plan and with Optimize alike.
 
 **Later, each with its own design:**
 - **E5. Real assets.** One tab: the primary-home sale or downsize (sale age, replacement value or renting, selling

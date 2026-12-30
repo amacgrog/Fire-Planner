@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { stateLabelOf, stateMovesText } from '../../core/inputs/state-moves.js';
 import { bareName } from '../../../shared/core/format/partner-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
@@ -71,8 +72,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       currentInvestable = state.taxable + retirementTotal(state) + state.cash + hsaToday(state),
       eggs = nestEggs(storeContext({ withPlan: false }), sim),
       tenureLabels = { own: 'Own', rent: 'Rent', rentThenBuy: 'Rent, then buy' },
-      stateSelect = document.getElementById('stateTax'),
-      stateLabel = stateSelect?.selectedOptions[0]?.textContent || state.stateTax,
+      stateLabel = stateMovesText(state) || stateLabelOf(state.stateTax),
       genDate = new Date().toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
