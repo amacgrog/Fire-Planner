@@ -288,6 +288,9 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       ],
     },
     homeMoves: homeMovesSpec({
+      term: 30,
+      sellHint: 'Agents, transfer tax and fees',
+      closingHint: 'Of the price',
       tip: "On the move, the home you live in is sold: its value in the plan then, or your price, less the selling costs, what you still owe and any of its value the plan already spent. The new home's down payment and closing costs come out of that, and what is left goes into your brokerage account; if it isn't enough, the rest is a one-time expense that year. The new home's costs replace the old ones and grow at the same rates as today's. A gain over what you paid and the selling costs is taxed above $250,000, or $500,000 for a couple filing jointly, by the state the old home is in. Not counted: moving costs and repairs (add a one-time expense), mortgage insurance under 20% down, and the smaller exclusion after a move for work or health. To keep the old home, add the new one under Other assets instead.",
     }),
     lumpExpenses: {

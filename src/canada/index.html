@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast · Canada</span> <span class="brand-ver">V197</span></h1></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast · Canada</span> <span class="brand-ver">V198</span></h1></div></div>
     <div class="topbar-actions" id="topbarActions"><span class="save-status" id="saveStatus">Changes save in this browser</span><button class="cta-btn" id="wizardBtn">Get started</button><a class="reset" id="helpBtn" href="Help.html" target="_blank" rel="noopener">Help</a><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <button class="reset" id="exampleBtn" type="button">See an example</button>
       <!-- @@include undoMenu -->
@@ -169,6 +169,9 @@
               <div class="field"><label for="buyTerm" data-search="Loan term (years)">Mortgage length <span class="info-nw">(years)<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="Uses the mortgage interest rate above. 25 years is a common Canadian amortization period (insured mortgages are capped at 25 years; up to 30 is common otherwise).">i</button></span><small>Uses the mortgage rate above; 25 is typical</small></label><input id="buyTerm" type="number" min="0" max="40" step="1"></div>
               <div class="range-field"><div class="range-head"><label for="buyExtraPrincipal">Extra monthly principal</label><span class="range-value" id="buyExtraPrincipalOut"></span></div><input id="buyExtraPrincipal" type="range" min="0" max="5000" step="100"><small class="range-note" id="buyPayoffHint"></small></div>
             </div>
+          </div>
+          <div class="tenure-fields" id="homeMoveGroup">
+            <div id="homeMoveFields"></div>
           </div>
         </details>
         <details class="group" id="otherAssetsGroup" data-cat="assets">
@@ -376,7 +379,8 @@
             <h3>Not modeled</h3>
             <ul>
               <li>New charges on a credit card or credit line (count them as spending), and a card rate that changes over time.</li>
-              <li>The territories.</li>
+              <li>The territories, and a move to another province.</li>
+              <li>On a planned home move: moving costs and repairs (add a one-time expense), mortgage insurance with less than 20% down, a penalty for ending a mortgage early, and the tax on a home sold less than a year after you bought it.</li>
               <li>A pension adjustment (each later year opens the full 18% again), a carried-forward RRSP deduction, and the tax on over-contributions.</li>
               <li>Self-employment: optional EI, Quebec's parental insurance premium and Quebec's worker deductions for it.</li>
               <li>The part of the CPP deductions the minimum tax adds back.</li>

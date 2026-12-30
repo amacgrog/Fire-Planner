@@ -33,12 +33,12 @@ buying: cash needed = price × (down payment % + closing cost %)
 Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
 :::
 
-::: formula id="home-move" title="A home move (US)" source="planner-rule" row="" gap="No check of home moves against another program is recorded." who="session"
+::: formula id="home-move" title="A home move" source="planner-rule" row="" gap="No check of home moves against another program is recorded." who="session"
 ```
 left over = sale price × (1 − selling costs %) − mortgage owed − value already spent
 into savings = left over − down payment − closing costs
-gain = sale price − selling costs − what you paid
-taxed = gain − $250,000 a person   (never below 0; $500,000 on a joint return)
+US only:  gain = sale price − selling costs − what you paid
+          taxed = gain − $250,000 a person   (never below 0; $500,000 on a joint return)
 ```
 If the second line is below zero, your savings pay the difference that year.
 :::

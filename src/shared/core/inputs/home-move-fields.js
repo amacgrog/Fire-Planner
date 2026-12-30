@@ -25,6 +25,11 @@ import { LIST_ROW_TITLES } from './list-titles.js';
       return did;
     }).join(', then ');
   }
+  // The age of the move that ends the mortgage of the home owned or bought first, or null when that loan ends by itself or there is none.
+  export function mortgageEndsAtSale(s, { payoffAge, payoffYearIdx, buyYearIdx }) {
+    const first = activeHomeMoves(s)[0];
+    return first !== undefined && (payoffYearIdx === null || payoffYearIdx >= first.year) && payoffAge !== s.ageA + (buyYearIdx ?? 0) ? first.row.age : null;
+  }
   // A row sells the home lived in before it, unless that one is rented.
   function sells(it) {
     const before = activeHomeMoves(state).filter((m) => m.row !== it && m.row.age < it.age);
@@ -77,11 +82,15 @@ import { LIST_ROW_TITLES } from './list-titles.js';
     const m = r.homeMove,
       short = Math.min(r.shortfall, Math.max(0, -m.net));
     if (short >= 1) return warn(`Your savings fall ${money(displayValue(short, r.year, r.cumFactor))} short of this ${m.buys ? 'home' : 'move'}.`);
-    if ('homePaid' in state && state.homePaid === null && sellsTodaysHome(state) && activeHomeMoves(state)[0].row === it) return warn('No tax on a gain is counted: enter what you paid for your home above.');
+    // Canada: a gain on a home held under 365 days is business income (the flipping rule). A move is at the start of its year, so only a
+    // purchase after January (Rent -> Buy, or a part first year) can be that close.
+    if (!('homePaid' in state)) return m.owned && m.bought >= 0 && r.year - m.bought < 1 ? warn('You sell this home less than a year after buying it. A gain would be taxed as income, and that tax is not counted.') : { text: '', warn: false };
+    if (state.homePaid === null && sellsTodaysHome(state) && activeHomeMoves(state)[0].row === it) return warn('No tax on a gain is counted: enter what you paid for your home above.');
     return { text: '', warn: false };
   }
 
-  export function homeMovesSpec({ tip }) {
+  // `tip`, the two cost hints and `term` (a mortgage's usual length) are the country's.
+  export function homeMovesSpec({ tip, sellHint, closingHint, term }) {
     const buys = (it) => it.then !== 'rent',
       borrows = (it) => buys(it) && !it.cash,
       yearly = "A year, in today's dollars";
@@ -96,20 +105,20 @@ import { LIST_ROW_TITLES } from './list-titles.js';
       tip,
       fresh: () => ({
         age: Math.max(65, state.ageA + 1), sellPrice: null, sellCostPct: 7, then: 'buy', price: null, priceBasis: 'market', cash: false, downPct: 20,
-        rate: state.mortgageRate, term: 30, closingPct: 3, propertyTax: null, insurance: null, maintenance: null, rent: null,
+        rate: state.mortgageRate, term, closingPct: 3, propertyTax: null, insurance: null, maintenance: null, rent: null,
       }),
       fields: [
         { key: 'age', kind: 'num', int: true, clamp: true, label: () => (state.singlePerson ? 'Moves at age' : 'Moves at Partner A age'), short: 'At the start of that year', min: 18, max: 120, step: 1, blankTo: () => state.ageA + 1 },
         { key: 'sellPrice', kind: 'money', label: 'Old home sells for', short: "Today's dollars; blank: its value in the plan then", step: 1000, blankTo: null, placeholder: 'Its value then', showIf: sells },
-        { key: 'sellCostPct', kind: 'num', clamp: true, label: 'Selling costs (%)', short: 'Agents, transfer tax and fees', min: 0, max: 100, step: 0.5, showIf: sells },
+        { key: 'sellCostPct', kind: 'num', clamp: true, label: 'Selling costs (%)', short: sellHint, min: 0, max: 100, step: 0.5, showIf: sells },
         { key: 'then', kind: 'select', label: 'Then', options: [['buy', 'Buy another home'], ['rent', 'Rent']] },
         { key: 'price', kind: 'money', label: 'New home price', short: "In today's dollars", step: 1000, blankTo: null, showIf: buys },
         { key: 'priceBasis', kind: 'select', label: 'Its price until then', options: [['market', 'Follows home prices'], ['budget', 'Stays in my budget']], short: 'Budget: rises with inflation only', showIf: buys },
         { key: 'cash', kind: 'check', label: 'Pay in cash', short: 'No mortgage on the new home', showIf: buys },
         { key: 'downPct', kind: 'num', clamp: true, label: 'Down payment (%)', min: 0, max: 100, step: 1, showIf: borrows },
         { key: 'rate', kind: 'num', clamp: true, label: 'Mortgage rate (%)', min: 0, max: 30, step: 0.01, showIf: borrows },
-        { key: 'term', kind: 'num', clamp: true, int: true, label: 'Mortgage length (years)', min: 1, max: 40, step: 1, blankTo: 30, showIf: borrows },
-        { key: 'closingPct', kind: 'num', clamp: true, label: 'Closing costs (%)', short: 'Of the price', min: 0, max: 100, step: 0.5, showIf: buys },
+        { key: 'term', kind: 'num', clamp: true, int: true, label: 'Mortgage length (years)', min: 1, max: 40, step: 1, blankTo: term, showIf: borrows },
+        { key: 'closingPct', kind: 'num', clamp: true, label: 'Closing costs (%)', short: closingHint, min: 0, max: 100, step: 0.5, showIf: buys },
         { key: 'propertyTax', kind: 'money', label: 'Property tax', short: yearly, step: 100, blankTo: null, showIf: buys },
         { key: 'insurance', kind: 'money', label: 'Home insurance', short: yearly, step: 100, blankTo: null, showIf: buys },
         { key: 'maintenance', kind: 'money', label: 'Upkeep', short: yearly, step: 100, blankTo: null, showIf: buys },

@@ -1,6 +1,6 @@
 // The render() function: redraws every result from the current state
 
-import { activeHomeMoves } from '../../../shared/core/income/home-moves.js';
+import { mortgageEndsAtSale } from '../../../shared/core/inputs/home-move-fields.js';
 import { renderHomeMoves } from '../../../shared/ui/inputs/home-move-notes.js';
 import { retireLine } from '../../../shared/core/format/retire-text.js';
 import { compact, money } from '../../../shared/core/format/numbers.js';
@@ -294,12 +294,11 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
     const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;
     // A home move that sells the home before its mortgage ends pays it off then.
-    const firstMove = activeHomeMoves(state)[0],
-      soldFirst = firstMove !== undefined && (selected.payoffYearIdx === null || selected.payoffYearIdx >= firstMove.year);
+    const soldAt = mortgageEndsAtSale(state, selected);
     document.getElementById('payoffHint').textContent =
       state.tenure === 'own'
-        ? soldFirst && selected.payoffAge !== state.ageA
-          ? `Paid off when you sell at ${firstMove.row.age}`
+        ? soldAt !== null
+          ? `Paid off when you sell at ${soldAt}`
           : selected.payoffYearIdx !== null
           ? `Paid off ${payoffAt()}`
           : selected.payoffAge === state.ageA
@@ -312,8 +311,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
         buyAt = `${monthYear(CURRENT_YEAR + buyYear, selected.buyCalMonth)} (age ${state.ageA + buyYear})`;
       if (state.buyCash)
         document.getElementById('buyPayoffHint').textContent = `Purchased for cash in ${buyAt}`;
-      else if (soldFirst && selected.payoffAge !== state.ageA + buyYear)
-        document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off when you sell at ${firstMove.row.age}`;
+      else if (soldAt !== null)
+        document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off when you sell at ${soldAt}`;
       else if (selected.payoffYearIdx !== null)
         document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off ${payoffAt()}`;
       else if (selected.payoffAge === state.ageA + buyYear)
@@ -360,7 +359,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       mode,
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
-      mortgagePayoffAge: soldFirst && selected.payoffAge !== state.ageA + (selected.buyYearIdx ?? 0) ? firstMove.row.age : selected.payoffAge,
+      mortgagePayoffAge: soldAt ?? selected.payoffAge,
       investableAtRetirement: balanceValue(retirement.investable, retirement),
       netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,

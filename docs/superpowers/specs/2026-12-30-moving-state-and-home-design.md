@@ -144,7 +144,7 @@ the sale and the purchase price both count growth from the plan's start, as the 
 - **State:** the state where the home stands taxes the gain, below.
 - A loss is not deductible and counts as 0.
 
-**Canada (PR 3):** no tax, as the principal residence exemption covers a home lived in throughout. No `homePaid`, no gain. A home sold the year after it was bought gets a warning (the flipping rule can tax a sale within 365 days). The first-time buyer credit and the FHSA payout belong to Rent → Buy only.
+**Canada (PR 3):** no tax, as the principal residence exemption covers a home lived in throughout. No `homePaid`, no gain. A home sold less than a year after it was bought gets a warning (the flipping rule taxes a sale within 365 days). The first-time buyer credit and the FHSA payout belong to Rent → Buy only.
 The province programs that read rent, property tax and the home's value read the new home's.
 
 ### Which state taxes the sale

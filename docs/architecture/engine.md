@@ -905,7 +905,7 @@ Canada's is) rewrites the summary and the five-cell rows.
 
 ## Home moves
 
-`src/shared/core/income/home-moves.js` (US runs only, for now). `activeHomeMoves(inputs)` is the finished rows that happen: from today's age to the plan's end, after a Rent → Buy
+`src/shared/core/income/home-moves.js`, run by both planners. `activeHomeMoves(inputs)` is the finished rows that happen: from today's age to the plan's end, after a Rent → Buy
 purchase, the first of a year, none while renting. With none, `planHomes` and `newHomeRun` return `null` and every old statement runs untouched.
 
 - **Two copies of the homes.** `planHomes(ctx)` is priced at the plan's own inflation and never written (`projectedExpense`, the reserve, the nest egg, the notes). The run's
@@ -916,6 +916,9 @@ purchase, the first of a year, none while renting. With none, `planHomes` and `n
 - **The gain** is only in `lumpGainA/B` (with `lumpYear`), never in `flowTotal`: the money is already in the brokerage account. `homeSaleTax` (`src/us/core/tax/home-sale.js`) works out the
   exclusion (a survivor's $500,000 needs the test passed before the death) and, for a home outside the year's state (its own is the one lived in the year after the purchase), that state's own tax; the profile carries `homeGainSkipA/B` and `homeStateTaxA/B`.
 - **`wd.homeHold`:** the home just bought can't pay for its own purchase. `takeHomeEquity` holds that much back, so the year is short.
+- **Canada** never taxes the gain (no `homePaid`; `move.gain` can be above 0 for a home bought in the plan, and nothing there reads it), so nothing reaches the return or the benefits. `housingForYear` takes the homes as its ninth argument (as `makeProjectedExpense` passes them) and returns the new home's
+  rent or property tax for the credits; `homeValue` and `fhsaToRoth` are null, so the home buyers' amount and the FHSA stay with Rent → Buy. `homeAssessed` (Manitoba) is `run.value` only from the first move on: in a Rent → Buy purchase year `run.value` is still 0.
+  The new home's costs grow at the plan's own rates on a historical path, as Canada's do for today's home. The draw plan's fingerprint has the active moves only. Not taxed: a home sold within 365 days of buying it (`homeMoveWarning` names it).
 - Not modeled: a move in a given month, mortgage insurance, the partial exclusion, keeping the old home (Other assets has second homes).
 
-Tests: `tests/unit/us/home-moves.test.js`, `test_home_moves.js`.
+Tests: `tests/unit/us/home-moves.test.js`, `tests/unit/canada/home-moves.test.js`, `test_home_moves.js`.

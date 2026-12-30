@@ -1,5 +1,6 @@
 // normalizeState for Canada: merges a raw saved state over defaults with guards
 
+import { normalizeHomeMoves } from '../../../shared/core/inputs/home-move-rows.js';
 import { migrateSaveBondDefaults } from './bond-defaults-migration.js';
 import { clampBenefitCutPct } from './benefit-cut.js';
 import { defaults } from './defaults.js';
@@ -75,6 +76,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     normalizeCaChildren(s, raw);
     normalizeIncomeChanges(s, raw, 45);
     normalizeOtherAssets(s, raw);
+    normalizeHomeMoves(s, raw, { paid: false, term: 25 });
     prunePlanStartKeys(s, CANADA_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);
