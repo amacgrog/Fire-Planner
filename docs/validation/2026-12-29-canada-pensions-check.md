@@ -1,6 +1,6 @@
 # Canada validation, step 4: CPP and QPP, the survivor's pension, RRIF and LIF (2026-12-29, Canada V188)
 
-**Numbers 2 and 3 below were corrected afterwards in V189;** number 1 waits until the law has been read (`blocked-pages.md`). This report describes V188 (on V189 `qpp-survivor.mjs` gives, for 2027 under 65, $2,163 too little to $2,556 too much). Everything here was done by an AI session; no person with pension training has read it.
+**Numbers 2 and 3 below were corrected afterwards in V189;** number 1 in V192, after the law was read (`2026-12-29-canada-official-pages.md`). This report describes V188 (on V189 `qpp-survivor.mjs` gives, for 2027 under 65, $2,163 too little to $2,556 too much). Everything here was done by an AI session; no person with pension training has read it.
 
 **Result: the CPP, the OAS start ages, the RRIF minimum and the LIF tables that could be opened are right. The Quebec survivor's pension is not:** the planner combines it with the
 survivor's own pension by the CPP's rule, and Quebec's is different. That is worth up to about $4,000 a year either way for a widowed person in Quebec with a QPP pension of their own.

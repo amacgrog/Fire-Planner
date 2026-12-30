@@ -16,8 +16,7 @@ Kept at the owner's request (2026-12-29), to be looked up later in a browser. Ad
 | BC Financial Services Authority: https://www.bcfsa.ca/public-resources/pensions/unlocking-pension-funds | its page on the yearly maximum opened in Chrome; this one was not tried | BC's rules for a LIF other than the yearly maximum (now from search results) |
 | FCNB, New Brunswick: https://fcnb.ca/en/personal-finances/pensions-and-retirement/pension-transfers-and-withdrawals | refuses Chrome too; the regulation opens (https://laws.gnb.ca/en/document/cr/91-195) but was not read through | One-time unlocking and small balances of locked-in accounts; the LIF maximum at 65 and 75, by the age reached in the year |
 
-**Read on 2026-12-29 in the owner's browser, waiting for the code** (`2026-12-29-canada-official-pages.md`): the QPP survivor's pension with one's own (about $4,000 a year), Quebec's credits passed to the
-spouse (about $2,650 a year), Ontario's health premium (fixed in dollars), Prince Edward Island's threshold (23,000). The other rows that were here are settled in the same report.
+The other Canadian rows were read on 2026-12-29 in the owner's browser: `2026-12-29-canada-official-pages.md`.
 
 Not found, rather than blocked: an official worked example of a QPP survivor's pension combined with one's own; an official page on LIFs in Prince Edward Island; the rates of three provincial benefits (rows 14, 15 and 20 of `../canada-figures-to-check.md`).
 

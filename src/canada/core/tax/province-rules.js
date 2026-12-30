@@ -286,7 +286,7 @@ import { tableYearFor } from './year-tables.js';
       homeBuyer: null,
       medical: { threshold: 1678, familyIncome: false },
       careAtHome: null,
-      lowIncomeReduction: { kind: "family", basic: 350, spouse: 350, dependant: 350, child: 300, age: 250, multiplier: 1, rate: 0.05, base: 22650, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "family", basic: 350, spouse: 350, dependant: 350, child: 300, age: 250, multiplier: 1, rate: 0.05, base: 23000, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
       familyBenefit: null,
       healthContributions: null,
       probate: { steps: [[10000, 50], [25000, 100], [50000, 200], [100000, 400]], base: 400, bands: [[100000, 4]] },
@@ -294,7 +294,7 @@ import { tableYearFor } from './year-tables.js';
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false, pausedTo: null, capsFixedFrom: Infinity },
-      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 (CRA T4032-PE, July 2026, read 2026-12-26; it withholds a prorated 21% from July). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part.',
+      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 (CRA T4032-PE, July 2026, read 2026-12-26; it withholds a prorated 21% from July). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part. Low-income reduction: $23,000 for 2026 (princeedwardisland.ca, Provincial Personal Income Tax, dated 2026-06-22, read 2026-12-29).',
     },
     nl: {
       name: 'Newfoundland and Labrador',

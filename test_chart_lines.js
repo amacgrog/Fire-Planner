@@ -55,7 +55,7 @@ const tileAndMark = async (page) => {
 // The CAGR view draws the current return rounded to a tenth of a percent, whose savings can end a year away from the plan's: the mark
 // stays at the plan's own age, the tile's.
 async function cagrMark(page, tag, file) {
-  await set(page, { returnRate: 6.95, spending: file === 'Planner_US.html' ? 92000 : 89000 });
+  await set(page, { returnRate: 6.95, spending: file === 'Planner_US.html' ? 92000 : 86850 });
   await page.evaluate(() => document.getElementById('chartViewCagrBtn').click());
   await page.waitForFunction(() => window.__test_chartMarks().projection.view === 'cagr');
   const r = await tileAndMark(page), line = r.m.lines.find((l) => l.highlight);

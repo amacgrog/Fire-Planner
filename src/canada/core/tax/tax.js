@@ -21,19 +21,20 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     }
     return tax;
   }
-  export function ontarioHealthPremium(taxableIncome, factor) {
+  // Its steps and amounts are fixed in dollars: Taxation Act, 2007, s. 24, which s. 23 (what is indexed) leaves out (ontario.ca, read 2026-12-29).
+  export function ontarioHealthPremium(taxableIncome) {
     const i = Math.max(0, taxableIncome);
-    if (i <= 20000 * factor) return 0;
-    if (i <= 25000 * factor) return (i - 20000 * factor) * 0.06;
-    if (i <= 36000 * factor) return 300 * factor;
-    if (i <= 38500 * factor) return 300 * factor + (i - 36000 * factor) * 0.06;
-    if (i <= 48000 * factor) return 450 * factor;
-    if (i <= 48600 * factor) return 450 * factor + (i - 48000 * factor) * 0.25;
-    if (i <= 72000 * factor) return 600 * factor;
-    if (i <= 72600 * factor) return 600 * factor + (i - 72000 * factor) * 0.25;
-    if (i <= 200000 * factor) return 750 * factor;
-    if (i <= 200600 * factor) return 750 * factor + (i - 200000 * factor) * 0.25;
-    return 900 * factor;
+    if (i <= 20000) return 0;
+    if (i <= 25000) return (i - 20000) * 0.06;
+    if (i <= 36000) return 300;
+    if (i <= 38500) return 300 + (i - 36000) * 0.06;
+    if (i <= 48000) return 450;
+    if (i <= 48600) return 450 + (i - 48000) * 0.25;
+    if (i <= 72000) return 600;
+    if (i <= 72600) return 600 + (i - 72000) * 0.25;
+    if (i <= 200000) return 750;
+    if (i <= 200600) return 750 + (i - 200000) * 0.25;
+    return 900;
   }
   // RRSP meltdown ladder — withdraws from RRSP each year in the chosen
   // window, solving for the gross withdrawal that fills that person's
@@ -111,7 +112,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // The credit amounts a spouse has no income left to use, which the other spouse claims (federal Schedule 2 and each province's
   // Schedule S2, 2025, read 2026-12-29): the age and pension amounts (Saskatchewan: also the senior supplement and the child amounts), less what
   // is left of the person's income after their basic amount and their contribution and employment credits (`fedOwn` / `provOwn`).
-  // The spouse amount and medical expenses do not count in it. `UNUSED.age`: the province's age amount alone is more than what is left (MB428-A, line 5). Quebec's own transfer (line 431) is not built: docs/validation/blocked-pages.md.
+  // The spouse amount and medical expenses do not count in it. `UNUSED.age`: the province's age amount alone is more than what is left (MB428-A, line 5). Quebec has its own transfer, of credits instead of amounts: quebecTax.
   // Leaves the result in UNUSED: read it right after the call.
   export const UNUSED = { fed: 0, prov: 0, age: false };
   function unusedAmounts(ctx, net, age, pension, yearIndex, fedOwn, provOwn, childKids) {
@@ -207,6 +208,13 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     let creditTax = rule.creditRate * credits;
     if (rule.creditTopUp !== null) creditTax += rule.creditTopUp.rate * Math.max(0, credits - rule.creditTopUp.over * (ix.bracketsIndexed ? f : 1));
     PROV_TAX.credits = creditTax; // Quebec's minimum tax allows half of them (personTaxCA)
+    if (pool) {
+      // A negative line 430: what is left of the credits and the dividend credit, for the spouse (quebecTax). Of it, `overCredits` is
+      // credits: the dividend credit is used first (form TP-776.42-V, work chart 8).
+      const dtc = dtcBase * rule.dividend.eligible;
+      PROV_TAX.over = Math.max(0, creditTax + dtc - base);
+      PROV_TAX.overCredits = Math.max(0, creditTax - Math.max(0, base - dtc));
+    }
     let tax = Math.max(0, base - creditTax);
     // The province's credit for a minimum tax carryover: up to the tax less the dividend credit, before the surtax and the reductions
     // (every form 428 of 2025 in this order, read 2026-12-29).
@@ -229,9 +237,22 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (ac && age >= ac.age && ni < ac.incomeBelow * fb) tax = Math.max(0, tax - ac.amount * fb);
     }
     PROV_TAX.pre = tax;
-    if (rule.healthPremium) tax += ontarioHealthPremium(ni, f);
+    if (rule.healthPremium) tax += ontarioHealthPremium(ni);
     PROV_TAX.last = tax;
     return tax;
+  }
+  // Quebec tax of one return after what the spouse passes on: `moved`, their negative line 430 (Revenu Quebec, line 431), and with Quebec's
+  // minimum tax (amt.js), which allows half of the credits in it (`movedCredits`; form TP-776.42-V, work chart 8; both read 2026-12-29).
+  // `regular`: the return's own tax; `gross`: the minimum before credits; `credits`: its own; `carry`: its carryover (-1: a final
+  // return, no minimum tax). Fills AMT_OUT.addQ and usedQ.
+  function quebecTax(regular, gross, credits, carry, moved, movedCredits) {
+    AMT_OUT.addQ = AMT_OUT.usedQ = 0;
+    const own = Math.max(0, regular - moved);
+    if (carry < 0) return own;
+    const minimum = Math.max(0, gross - AMT_CREDIT_SHARE * (credits + movedCredits));
+    if (minimum > own) AMT_OUT.addQ = minimum - own;
+    else if (carry > 0) AMT_OUT.usedQ = Math.min(carry, own - minimum);
+    return own + AMT_OUT.addQ - AMT_OUT.usedQ;
   }
   export function oasClawback(ctx, netIncomeInclOas, oasReceived, yearIndex) {
     if (oasReceived <= 0) return 0;
@@ -306,17 +327,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       provTax += share;
     }
     // Quebec's own minimum tax, on the same returns (amt.js).
+    PROV_TAX.gross = 0;
     if (ctx.inputs.province === 'qc' && amtCarry >= 0 && (amtCarryQ > 0 || gains > 0 || gainHalf > 0 || dtcBase > 0)) {
-      const over = provIncome + Math.max(0, gains) * 0.5 + gainHalf - dtcBase * DIVIDEND_GROSS_UP_SHARE - figures(ctx).qcAmtExemption * taxIndexFactor(ctx, yearIndex),
-        minimum = over > 0 ? Math.max(0, over * QC_AMT_RATE - AMT_CREDIT_SHARE * PROV_TAX.credits) : 0,
-        regular = PROV_TAX.last;
-      if (minimum > regular) {
-        AMT_OUT.addQ = minimum - regular;
-        provTax += AMT_OUT.addQ;
-      } else if (amtCarryQ > 0) {
-        AMT_OUT.usedQ = Math.min(amtCarryQ, regular - minimum);
-        provTax -= AMT_OUT.usedQ;
-      }
+      const over = provIncome + Math.max(0, gains) * 0.5 + gainHalf - dtcBase * DIVIDEND_GROSS_UP_SHARE - figures(ctx).qcAmtExemption * taxIndexFactor(ctx, yearIndex);
+      if (over > 0) PROV_TAX.gross = over * QC_AMT_RATE;
+      quebecTax(PROV_TAX.last, PROV_TAX.gross, PROV_TAX.credits, amtCarryQ, 0, 0);
+      provTax += AMT_OUT.addQ - AMT_OUT.usedQ;
     }
     PROV_TAX.fed = fedTax; // with PROV_TAX.pre: a zero means the return had no tax left for a credit (the medical claim chooser)
     return fedTax + provTax;
@@ -459,20 +475,40 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       bestCost = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
       const toB = attempt === 0 ? medPrefB : !medPrefB;
-      const tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB - shift, profile.year), oasA, spouseA, 0, kidsA, fedCreditA + movedFedB, provCreditA + movedProvB, profile.provDedA || 0, toB ? 0 : med, highA ? kids18 : 0, profile.amtCarryA, profile.gainHalfA, shift, profile.amtCarryQA, movedAgeB);
+      let tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB - shift, profile.year), oasA, spouseA, 0, kidsA, fedCreditA + movedFedB, provCreditA + movedProvB, profile.provDedA || 0, toB ? 0 : med, highA ? kids18 : 0, profile.amtCarryA, profile.gainHalfA, shift, profile.amtCarryQA, movedAgeB);
       const qA = PROV_TAX.last,
         fedA = PROV_TAX.fed,
         preA = PROV_TAX.pre,
+        overA = PROV_TAX.over,
+        overCreditsA = PROV_TAX.overCredits,
+        grossA = PROV_TAX.gross,
+        creditsA = PROV_TAX.credits,
         addA = AMT_OUT.add,
-        usedA = AMT_OUT.used,
-        addQA = AMT_OUT.addQ,
+        usedA = AMT_OUT.used;
+      let addQA = AMT_OUT.addQ,
         usedQA = AMT_OUT.usedQ;
       if (oasA > 0) OAS_RECOVERY.a = OAS_RECOVERY.last;
-      const tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA + shift, profile.year), oasB, spouseB, 0, kidsB, fedCreditB + movedFedA, provCreditB + movedProvA, profile.provDedB || 0, toB ? med : 0, highA ? 0 : kids18, profile.amtCarryB, profile.gainHalfB, -shift, profile.amtCarryQB, movedAgeA);
+      let tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA + shift, profile.year), oasB, spouseB, 0, kidsB, fedCreditB + movedFedA, provCreditB + movedProvA, profile.provDedB || 0, toB ? med : 0, highA ? 0 : kids18, profile.amtCarryB, profile.gainHalfB, -shift, profile.amtCarryQB, movedAgeA);
       const qB = PROV_TAX.last,
         fedB = PROV_TAX.fed,
         preB = PROV_TAX.pre;
       if (oasB > 0) OAS_RECOVERY.b = OAS_RECOVERY.last;
+      let addQB = AMT_OUT.addQ,
+        usedQB = AMT_OUT.usedQ;
+      if (hc) {
+        // Quebec: the credits one spouse has no tax for go to the other's return. A final return (-1) owes no minimum tax.
+        if (PROV_TAX.over > 0 && qA > 0) {
+          const before = qA + addQA - usedQA;
+          tA += quebecTax(qA, grossA, creditsA, profile.amtCarryA < 0 ? -1 : profile.amtCarryQA || 0, PROV_TAX.over, PROV_TAX.overCredits) - before;
+          addQA = AMT_OUT.addQ;
+          usedQA = AMT_OUT.usedQ;
+        } else if (overA > 0 && qB > 0) {
+          const before = qB + addQB - usedQB;
+          tB += quebecTax(qB, PROV_TAX.gross, PROV_TAX.credits, profile.amtCarryB < 0 ? -1 : profile.amtCarryQB || 0, overA, overCreditsA) - before;
+          addQB = AMT_OUT.addQ;
+          usedQB = AMT_OUT.usedQ;
+        }
+      }
       const cost = careSwap ? tA + tB - careAtHomeCredit(ctx, med, toB ? netB : netA, family, profile.year, ageA, ageB) : tA + tB;
       if (attempt === 0 || cost < bestCost) {
         taxA = tA;
@@ -485,8 +521,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         AMT_OUT.usedB = AMT_OUT.used;
         AMT_OUT.addQA = addQA;
         AMT_OUT.usedQA = usedQA;
-        AMT_OUT.addQB = AMT_OUT.addQ;
-        AMT_OUT.usedQB = AMT_OUT.usedQ;
+        AMT_OUT.addQB = addQB;
+        AMT_OUT.usedQB = usedQB;
         medToB = toB;
         bestCost = cost;
       }
@@ -523,7 +559,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (lo >= hi) return 0;
     // The transferred amount counts as pension income for the receiver, so the
     // pension credit and the age-amount clawback both move with it.
-    const family = Math.max(0, otherA) + Math.max(0, otherB); // unchanged by the transfer
+    const family = Math.max(0, otherA) + Math.max(0, otherB), // unchanged by the transfer
+      quebec = ctx.inputs.province === 'qc';
     // Same claims as incomeTaxCA: the higher-income partner claims the spouse amount, the lower-income parent the children.
     const combinedTax = (x) => {
       const nA = otherA - x,
@@ -553,15 +590,23 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       provB += fromAProv;
       const priceA = (med) => personTaxCA(ctx, nA, 0, yearIndex, 0, ageA, penA, family, quebecPoolAmount(ctx, ageB, penB - kept, yearIndex), oasA, spA, 0, kA, fedA, provA, pay ? pay.dedA : 0, med, pay && nA >= nB ? pay.rk : 0, 0, 0, kept, 0, agedB),
         priceB = (med) => personTaxCA(ctx, nB, 0, yearIndex, 0, ageB, penB, family, quebecPoolAmount(ctx, ageA, penA + kept, yearIndex), oasB, spB, 0, kB, fedB, provB, pay ? pay.dedB : 0, med, pay && nB > nA ? pay.rk : 0, 0, 0, -kept, 0, agedA);
-      const a1 = priceA(withMed && !prefB ? pay.med : 0),
-        leftFedA = PROV_TAX.fed,
-        leftA = PROV_TAX.pre,
-        t1 = a1 + priceB(withMed && prefB ? pay.med : 0),
+      // Both returns, less what Quebec lets one spouse pass to the other (line 431; there is no gain or dividend here, so no minimum tax).
+      const both = (medA, medB) => {
+        const a1 = priceA(medA);
+        leftFedA = PROV_TAX.fed;
+        leftA = PROV_TAX.pre;
+        const overA = PROV_TAX.over,
+          b1 = priceB(medB);
+        return quebec ? a1 + b1 - Math.min(overA, PROV_TAX.pre) - Math.min(PROV_TAX.over, leftA) : a1 + b1;
+      };
+      let leftFedA = 0,
+        leftA = 0;
+      const t1 = both(withMed && !prefB ? pay.med : 0, withMed && prefB ? pay.med : 0),
         leftFedB = PROV_TAX.fed,
         leftB = PROV_TAX.pre;
       // a claimant with no tax left wastes the credit: price the other return too and keep the cheaper
       if (!withMed || !(prefB ? (leftFedB === 0 && leftFedA > 0) || (leftB === 0 && leftA > 0) : (leftFedA === 0 && leftFedB > 0) || (leftA === 0 && leftB > 0))) return t1;
-      const t2 = priceA(prefB ? pay.med : 0) + priceB(prefB ? 0 : pay.med);
+      const t2 = both(prefB ? pay.med : 0, prefB ? 0 : pay.med);
       return t2 < t1 ? t2 : t1;
     };
     // Combined tax is not convex in the transfer: the age-amount clawback, the low-income reductions and the amounts a spouse passes on

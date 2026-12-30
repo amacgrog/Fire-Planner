@@ -277,33 +277,33 @@
     "other"
    ]
   },
-  "executeProjectionHash": "2a8f647d63806f1f",
+  "executeProjectionHash": "4b636f21e7c85aad",
   "executeStateHash": "784f04870b0a95b6",
   "readMatchesExecute": true
  },
  "surfaces": {
   "std default": {
-   "textHash": "7bd7527d73eccdaa",
-   "textLength": 34124,
-   "projectionHash": "88d1b5703cde5892",
-   "rowsHash": "1cffaf2bbb0c492d",
+   "textHash": "fc7691ec87e5fce6",
+   "textLength": 34143,
+   "projectionHash": "7873ef8bfec52b7e",
+   "rowsHash": "a85113fb3c9b510c",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "5f411648c8082b47",
-   "textLength": 33802,
-   "projectionHash": "187f2dbad9de7723",
-   "rowsHash": "eba883bd6d8bd6ee",
+   "textHash": "0fc063e4263fe722",
+   "textLength": 33811,
+   "projectionHash": "b18b68b5bfc8885a",
+   "rowsHash": "0c2932f6080cf854",
    "histSuccess": "94%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "88d1edf4b7e893f4",
-   "textLength": 35455,
+   "textHash": "c36e43e8ebf3eebd",
+   "textLength": 35481,
    "projectionHash": "db6dbb3dd0c05537",
-   "rowsHash": "db04848d54f99343",
-   "histSuccess": "64%",
+   "rowsHash": "d9a6cba87748d484",
+   "histSuccess": "66%",
    "errors": []
   }
  },
@@ -1198,12 +1198,10 @@
    "domChanged": [
     "homeGrowth"
    ],
-   "hiddenNowVisible": [
-    "movesCard"
-   ],
+   "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "ab30768d16ee",
-   "reloadDomHash": "ab30768d16ee",
+   "domHash": "953ffc31f9c9",
+   "reloadDomHash": "953ffc31f9c9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
