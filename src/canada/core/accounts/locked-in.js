@@ -14,32 +14,33 @@ import { shareAfter } from './partner-accounts.js';
     LIF_LAST_START = 71; // as the RRIF: the year the minimum starts
   // load-time: a literal data table (uses the global Infinity); reads nothing
   // One row per pension law. `max`: the yearly maximum, 'bond' (the federal table), 'six' (the same formula at 6% throughout, by the age on
-  // January 1 plus `late`), 'factors' (Manitoba and Nova Scotia's printed table) or 'none'; `earned`: last year's investment return when it is
+  // January 1), 'factors' (Manitoba and Nova Scotia's printed table) or 'none'; `earned`: last year's investment return when it is
   // more; `free`: from this age all of it can be drawn. `unlock`: [first age, most %] of the one-time unlocking, null for none; `threeMax`: and no
   // more than three yearly maximums. `small`: [from age, share of the year's maximum pensionable earnings] rows, the last reached one counts;
   // `grown`: the balance is first grown at 6% a year to 65. Ages are those on January 1; 54 is the year of the 55th birthday.
   export const LIF_LAWS = {
     // s. 20.3(1)(n) and 20.1(1)(l): from the calendar year they reach 55
-    federal: { max: 'bond', late: 0, earned: false, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.5]], grown: false },
+    federal: { max: 'bond', earned: false, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.5]], grown: false },
     // O. Reg. 909, Schedule 1.1
-    on: { max: 'six', late: 0, earned: true, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.4]], grown: false },
+    on: { max: 'six', earned: true, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.4]], grown: false },
     // Retraite Quebec, "Characteristics of a LIF": no maximum from 55; before it the year's rate (`qcLifRate` in year-tables.js; the temporary income is not modeled)
-    qc: { max: 'quebec', late: 0, earned: false, free: 55, unlock: null, threeMax: false, small: [[65, 0.4]], grown: false },
+    qc: { max: 'quebec', earned: false, free: 55, unlock: null, threeMax: false, small: [[65, 0.4]], grown: false },
     // BC Financial Services Authority, read 2026-12-26
-    bc: { max: 'six', late: 0, earned: true, free: Infinity, unlock: null, threeMax: false, small: [[0, 0.2], [65, 0.4]], grown: false },
+    bc: { max: 'six', earned: true, free: Infinity, unlock: null, threeMax: false, small: [[0, 0.2], [65, 0.4]], grown: false },
     // Alberta Interpretive Guideline 18; "Accessing Pension Funds" (January 2026)
-    ab: { max: 'six', late: 0, earned: true, free: Infinity, unlock: [50, 50], threeMax: false, small: [[0, 0.2], [65, 0.4]], grown: false },
+    ab: { max: 'six', earned: true, free: Infinity, unlock: [50, 50], threeMax: false, small: [[0, 0.2], [65, 0.4]], grown: false },
     // Saskatchewan FCAA, "Unlocking Pension Money" (December 2025): a prescribed RRIF, no maximum
-    sk: { max: 'none', late: 0, earned: false, free: 0, unlock: null, threeMax: false, small: [[0, 0.2]], grown: false },
+    sk: { max: 'none', earned: false, free: 0, unlock: null, threeMax: false, small: [[0, 0.2]], grown: false },
     // Manitoba's LIF table and pension pages: all of it from 65
-    mb: { max: 'factors', late: 0, earned: true, free: 65, unlock: [54, 50], threeMax: false, small: [[0, 0.4]], grown: true },
+    mb: { max: 'factors', earned: true, free: 65, unlock: [54, 50], threeMax: false, small: [[0, 0.4]], grown: true },
     // Nova Scotia Pension Benefits Regulations
-    ns: { max: 'factors', late: 0, earned: false, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.5]], grown: false },
-    // FCNB, read 2026-12-26: by the age reached in the year; the lesser of 25% and three yearly maximums, on application. The small balance
-    // is worked out: 40% of 2024's 68,500 discounted at 6% from 65 to 60 is the 20,475 the page prints for age 60
-    nb: { max: 'six', late: 1, earned: false, free: Infinity, unlock: [0, 25], threeMax: true, small: [[0, 0.4]], grown: true },
+    ns: { max: 'factors', earned: false, free: Infinity, unlock: [54, 50], threeMax: false, small: [[54, 0.5]], grown: false },
+    // New Brunswick Regulation 91-195, read 2026-12-29: s. 22(2) and (5), Ontario's formula (FCNB's table prints it by the age reached in the
+    // year); s. 22(6.1), once, the lesser of 25% and three yearly maximums; s. 21(16) and the Pension Benefits Act s. 34, under 40% of the
+    // year's maximum pensionable earnings, the balance grown at 6% to 65 (the law's age is December 31's; January 1's here)
+    nb: { max: 'six', earned: false, free: Infinity, unlock: [0, 25], threeMax: true, small: [[0, 0.4]], grown: true },
     // Newfoundland and Labrador pension Directives 4 and 5 (the 10% limit is a LIRA's, at any age)
-    nl: { max: 'six', late: 0, earned: true, free: Infinity, unlock: null, threeMax: false, small: [[0, 0.1], [54, 0.4]], grown: false },
+    nl: { max: 'six', earned: true, free: Infinity, unlock: null, threeMax: false, small: [[0, 0.1], [54, 0.4]], grown: false },
   };
   // Manitoba's and Nova Scotia's factors from 55 to 87 (.061 under 55, .2 from 88).
   // load-time: a literal data table; reads nothing
@@ -67,8 +68,7 @@ import { shareAfter } from './partner-accounts.js';
     if (age >= law.free) return 1;
     if (law.max === 'quebec') return qcRate;
     if (law.max === 'factors') return factorShare(age);
-    const at = age + law.late;
-    return at >= 89 ? 1 : (law.max === 'bond' ? bondMax(rate) : SIX_MAX)[at];
+    return age >= 89 ? 1 : (law.max === 'bond' ? bondMax(rate) : SIX_MAX)[age];
   }
   // The balance at or under which the whole account can be unlocked at `age`, for a year's maximum pensionable earnings; 0 before any age.
   export function smallBalance(law, age, ympe) {

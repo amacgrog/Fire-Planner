@@ -83,13 +83,13 @@ async function visit(page, P, label) {
     const [file] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('exportCsvBtn').click())]);
     ok(`${at}: so does the CSV`, fs.readFileSync(await file.path(), 'utf8').startsWith('"Example household, not your plan"'));
     if (P.name === 'US') {
-      // The landing page's figures (index.html says 49 of 59 and $1,150,225).
+      // The landing page's figures (index.html says 47 of 59).
       const f = await page.evaluate(() => {
         window.__test_flushVerdictHist();
         const cycles = window.__test_runHistoricalCycles().cycles;
         return { held: cycles.filter((c) => !c.depletedAge).length, of: cycles.length, hist: document.getElementById('planVerdictHist').textContent };
       });
-      ok(`${at}: 49 of 59 past starting years, as on the landing page`, f.held === 49 && f.of === 59 && /83% of 59/.test(f.hist), f);
+      ok(`${at}: 47 of 59 past starting years, as on the landing page`, f.held === 47 && f.of === 59 && /79% of 59/.test(f.hist), f);
     }
     await page.context().close();
   }))).catch((e) => ok('the script ran to its end', false, e.stack));

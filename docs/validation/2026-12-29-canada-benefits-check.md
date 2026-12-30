@@ -32,6 +32,6 @@ what the planner does; after a large RRSP withdrawal the real loss of GIS comes 
 
 ## Still to compare
 
-- **The government's own calculators:** the OAS estimator could not be opened (its security certificate ended on 2026-12-28), and the CRA's child and family benefits calculator needs a browser.
+- **The government's own calculators:** the OAS estimator could not be opened (its security certificate ended on 2026-12-28), and the CRA's child and family benefits calculator needs a browser (tried later that day: two families, equal; `2026-12-29-remaining-official-pages.md`).
 - PolicyEngine has no GIS, so it was used only for the rates above.
 - Step 4 of the plan (CPP and QPP start ages, the survivor's pension, RRIF and LIF minimums) and steps 6 and 7 (brute force, whole plans).
