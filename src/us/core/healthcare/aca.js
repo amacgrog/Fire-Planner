@@ -172,6 +172,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     ageB,
     magiProxy,
     irmaaHistory,
+    irmaaOneTime = null, // year 0's one-time gains per return, when its MAGI stands in for the returns before the plan
     filing,
     twoReturns = false,
     magiA = 0,
@@ -257,8 +258,8 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     // it, this year's MAGI (this pass's estimate: usesMagiEstimate) and, when the event's E was last year, last year's realized
     // MAGI; a candidate is used only when strictly lower. Year 0 without entered prior MAGIs is skipped: its stand-in already
     // reads this year's MAGI.
-    const split = twoReturnHistory ? irmaaLookbackSplit(ctx, irmaaHistoryA, irmaaHistoryB, twoReturnHistory, year) : null,
-      lookbackMagi = split ? 0 : irmaaLookbackMagi(ctx, irmaaHistory, year),
+    const split = twoReturnHistory ? irmaaLookbackSplit(ctx, irmaaHistoryA, irmaaHistoryB, twoReturnHistory, year, irmaaOneTime) : null,
+      lookbackMagi = split ? 0 : irmaaLookbackMagi(ctx, irmaaHistory, year, irmaaOneTime),
       lbFiling = split ? 'single' : irmaaLookbackFiling(ctx, irmaaFilingHistory, year, filing, deathYear, marriedAtDeath),
       canAppeal = appeal !== null && (year > 0 || ctx.inputs.irmaaPriorKnown);
     let appealA = -1,

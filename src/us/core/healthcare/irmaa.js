@@ -64,11 +64,14 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
   // MAGI that IRMAA is assessed on for a given plan year: the return filed two
   // years earlier. For the first two plan years that return predates the plan,
   // so use the household's own entries when provided (irmaaPriorKnown), else
-  // fall back to the simulation's own earliest MAGI as a stand-in.
-  export function irmaaLookbackMagi(ctx, magiHistory, year) {
+  // fall back to the simulation's own earliest MAGI as a stand-in, without year 0's one-time gains (`oneTime`: a home or an asset sold, or
+  // null): those are on that one return only. Taking them off the Medicare MAGI is exact wherever Social Security is taxed at 85% with
+  // and without them; below that it reads a little high, far under the first tier.
+  export function irmaaLookbackMagi(ctx, magiHistory, year, oneTime = null) {
     if (year < 2 && ctx.inputs.irmaaPriorKnown)
       return Math.max(0, Number(year === 0 ? ctx.inputs.irmaaMagiPrior2 : ctx.inputs.irmaaMagiPrior1) || 0);
-    return magiHistory[Math.max(0, year - 2)] || 0;
+    const magi = magiHistory[Math.max(0, year - 2)] || 0;
+    return year < 2 && oneTime !== null ? Math.max(0, magi - oneTime.a - oneTime.b) : magi;
   }
   // Two returns (an unmarried couple, or before a marry-later wedding): each partner's own MAGI. `trad` is
   // the year's discretionary traditional draw plus the conversion (split by the traditional-pool share, as
@@ -91,13 +94,14 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
   // IRMAA for a year whose lookback year (two years earlier) had two returns: each person's own MAGI from
   // that year, against the single tiers. Null when the lookback year was one return (household rule).
   // The household's own entries for the first two years are split evenly (approximation).
-  export function irmaaLookbackSplit(ctx, magiHistoryA, magiHistoryB, twoReturnHistory, year) {
+  export function irmaaLookbackSplit(ctx, magiHistoryA, magiHistoryB, twoReturnHistory, year, oneTime = null) {
     const y = Math.max(0, year - 2);
     if (!twoReturnHistory[y]) return null;
     if (year < 2 && ctx.inputs.irmaaPriorKnown) {
       const v = Math.max(0, Number(year === 0 ? ctx.inputs.irmaaMagiPrior2 : ctx.inputs.irmaaMagiPrior1) || 0) / 2;
       return [v, v];
     }
+    if (year < 2 && oneTime !== null) return [Math.max(0, (magiHistoryA[0] || 0) - oneTime.a), Math.max(0, (magiHistoryB[0] || 0) - oneTime.b)];
     return [magiHistoryA[y] || 0, magiHistoryB[y] || 0];
   }
   // E3 (spec 5.1, decision 1): the filing status of the return IRMAA's lookback reads, whose tiers SSA uses (20 CFR

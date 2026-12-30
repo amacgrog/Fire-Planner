@@ -5,7 +5,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 116;
+const NEW_COUNT = 132;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -228,4 +228,34 @@ it('a row says what it needs, why it does nothing, and what the run did', async 
   c.expect(f.homeMovesText(store.state)).toBe('sell and buy at 66');
   // 1,200,000 and 1,550,000 of savings against 2,900,000, with the year's spending and any tax first.
   c.expect(/^Your savings fall \$\d{2,3},\d{3} short of this home\.$/.test((await say({ homePaid: 1200000, homeMoves: [{ ...MOVE, price: 2900000 }] }))[0][2])).toBe(true);
+});
+
+it("a gain in the plan's first year is charged IRMAA once, two years later, not also as the two returns before the plan", async () => {
+  const { run } = await setup();
+  const irmaa = async (patch) => {
+    const got = (await run({ ...FLAT, ...patch })).rows, none = (await run({ ...FLAT })).rows;
+    return [0, 1, 2, 3].map((y) => got[y].healthcare - none[y].healthcare);
+  };
+  const land = { name: 'Land', age: 66, amount: 1200000, flat: true, kind: 'gain', gainPct: 90, owner: 'A' };
+  const cases = { move: { homePaid: 300000, homeMoves: [RENT] }, 'one-time gain': { oneTimeIncome: [land] }, 'two single filers': { filingStatus: 'single', homePaid: 200000, homeMoves: [RENT] } };
+  for (const [k, patch] of Object.entries(cases)) {
+    const own = patch.filingStatus ? { ...patch, homePaid: null, homeMoves: [] } : {};
+    const got = await irmaa(patch), base = patch.filingStatus ? await irmaa(own) : [0, 0, 0, 0];
+    near(got[0] - base[0], 0, `${k}, today`);
+    near(got[1] - base[1], 0, `${k}, next year`);
+    c.expect(got[2] - base[2] > 1000, `${k}, two years later`).toBe(true);
+    near(got[3] - base[3], 0, `${k}, after that`);
+  }
+});
+
+it('a nudged age keeps the home moves in the plan', async () => {
+  const { w } = await setup();
+  const { nudgedInputs } = await w.load('shared/core/analysis/field-impact.js'),
+    { activeHomeMoves } = await w.load('shared/core/income/home-moves.js'),
+    store = await w.load('shared/core/store.js');
+  const ages = async (patch, id, dir) => { await w.setState({ ...FLAT, ...patch }); return activeHomeMoves(nudgedInputs(store.state, id, 'age', dir)).map((m) => m.row.age); };
+  c.expect(await ages({ homeMoves: [{ ...RENT, age: 67 }] }, 'ageA', 1)).toStrictEqual([68]);
+  c.expect(await ages({ homeMoves: [{ ...RENT, age: 70 }] }, 'ageA', 1)).toStrictEqual([70]);
+  c.expect(await ages({ tenure: 'rentThenBuy', buyAge: 68, homeMoves: [{ ...RENT, age: 69 }] }, 'buyAge', 1)).toStrictEqual([71]);
+  c.expect(await ages({ tenure: 'rentThenBuy', buyAge: 68, homeMoves: [{ ...RENT, age: 69 }] }, 'buyAge', -1)).toStrictEqual([69]);
 });

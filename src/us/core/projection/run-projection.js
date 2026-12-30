@@ -316,6 +316,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       twoReturnHistory = [],
       // E3: each year's filing status, the IRMAA lookback's tier table (spec 5.1).
       irmaaFilingHistory = [];
+    // Year 0's one-time gains, left out where year 0's MAGI stands in for the two returns before the plan (irmaaLookbackMagi). Written once, at
+    // the top of year 0, before the passes.
+    let irmaaOneTime = null;
     // Per-account Roth contribution/conversion ledgers (see rothAccountsNew).
     const rothAccts = rothAccountsNew(ctx.inputs);
     // Per-account shares of the traditional and Roth pools (see accountsNew).
@@ -737,6 +740,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         lumpGainA += homeSale.gainA;
         lumpGainB += homeSale.gainB;
       }
+      if (year === 0 && lumpYear && lumpGainA + lumpGainB > 0 && !inputs.irmaaPriorKnown) irmaaOneTime = { a: lumpGainA, b: lumpGainB };
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
       // Months PR 1 (Task 4): a stub year's self streams carry their months before the start on the return (whole-year SE tax).
@@ -1621,6 +1625,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           ageB,
           magiProxy,
           irmaaHistory: irmaaMagiHistory,
+          irmaaOneTime,
           filing,
           twoReturns,
           magiA,
