@@ -17,8 +17,8 @@
 ## Review focus
 
 1. The renter comparison really buys the home: an entered `mortgage` left over from an earlier "Own" must not count (Task 1).
-2. An older plan without a setup record: `neededItems` is `[]`, so only the $0 test applies, and the sentence names the price or rent (Task 1).
-3. No correct benefit entry sets the hint off: the largest amount at each start age, in either basis (Task 2).
+2. An older plan without a setup record: `neededItems` is `[]`, so $0 and the old example's values are what counts as missing (Task 1). The answer's memo follows the record.
+3. No correct benefit entry sets the hint off, a young saver's projected amount included (Task 2).
 4. `mortgageRate` is shown in the box as an assumption but stays an open key, so choosing Own still asks (Task 6).
 5. Every reader of the example's figures (`test_landing.js`, unit suites, help, README) follows the new example (Task 3).
 
@@ -26,33 +26,31 @@
 
 ### Task 1: The housing goal
 
-**Files:** `src/shared/core/analysis/goal-answers.js`, `src/shared/core/format/answer-text.js`, `src/shared/ui/results/guidance-answers.js`, both `sync-controls.js`, both `index.html`, `docs/help/pages/using/housing.md`, `docs/architecture/inputs-and-ui.md`. **Tests:** `tests/unit/shared/goal-answers.test.js`, `test_guidance_answers.js`.
+**Files:** `src/shared/core/analysis/goal-answers.js`, `src/shared/core/format/answer-text.js`, `src/shared/ui/results/guidance-answers.js`, `src/shared/ui/results/example-note.js`, both `sync-controls.js`, both `index.html`, `docs/help/pages/using/housing.md`, `docs/architecture/inputs-and-ui.md`. Create `src/shared/ui/inputs/rent-box.js`. **Tests:** `tests/unit/shared/goal-answers.test.js`, `test_guidance_answers.js`, `test_fresh_budget.js`.
 
 **Interfaces:**
-- `houseVariants(base)` → `{ variants: [{ key: 'rent' | 'buy' | 'payoff', patch }], missing: null | 'rent' | 'buy' }`.
-  - own: `rent` when `answered({ tenure: 'rent' }) && base.rent > 0`, else `missing: 'rent'`; `payoff` as today.
-  - rent: `{ key: 'buy', patch: { tenure: 'rentThenBuy', buyAge: Math.max(base.ageA, base.buyAge) } }` when answered and `homeValue > 0`, else `missing: 'buy'`.
-  - rentThenBuy: `rent`, never missing.
-  - `answered(patch)` is `neededItems({ ...base, ...patch }).length === 0`.
+- `houseVariants(base)` → `{ variants: [{ key: 'rent' | 'buy' | 'payoff', patch }], missing: null | 'rent' | 'buy' }`. `known(keys, patch)`: no needed item with the patch, no 0 for the first key, and without a record no `isExampleValue`.
+  - own: `{ key: 'rent', patch: { tenure: 'rent', taxable, basisRatio } }`: proceeds `max(0, homeValue - mortgage)` added to `taxable`, the basis share re-weighted so that they carry no gain.
+  - rent: `{ key: 'buy', patch: { tenure: 'rentThenBuy', buyAge: max(ageA, buyAge) } }`.
+  - rentThenBuy: `{ key: 'rent', patch: { tenure: 'rent' } }`, never missing. own with a mortgage: `payoff`, as today.
 - `houseAnswerText(base, changes, missing = null)`: the sentences, then the missing one.
+- `syncRentBox()` (`rent-box.js`): the container's `hidden`, its label and its hint, from the tenure and `chosenGoals(state)`. Both `syncControls` and `guidance-change` call it. `guidance-change` never runs `syncControls`: that would rewrite a box being typed in.
 
-- [ ] Unit tests (both countries): a fresh plan answered as a renter gives `{ variants: [], missing: 'buy' }`; with the five Rent → Buy answers, the `buy` variant; with all but the property tax, `missing: 'buy'`; as an owner with a mortgage, `payoff` only and `missing: 'rent'`; with the rent answered, both; a record-free plan with `homeValue: 0` or `rent: 0` is missing; a buy age already past is lifted to the age now. An engine case: the `buy` variant's result is the same whatever `mortgage` holds.
-- [ ] Text tests: every sentence of the spec, "at 40" and "now", the small-difference forms, payoff then missing.
-- [ ] Implement. With no variant the unit runs no projection. Links: missing rent → `field:rent`, "Enter a rent →"; otherwise the present one, for a renter on `field:buyLaterBtn`.
-- [ ] `#renterFieldsShared` shows for an owner while the `house` goal is chosen, with `#rentCompareNote` inside it. Both `syncControls` read `chosenGoals(state)`; a goal's chip runs `syncControls` as well, on `guidance-change`, so the box appears at once.
-- [ ] UI test, both planners, blank start: the reported renter shows the missing sentence and no "$"; its link lands on a visible control; an owner with no rent follows "Enter a rent →" to a visible, empty box, types 2000, and the answer becomes "Renting at $2,000 a month …" while the verdict's room is unchanged.
+- [ ] Unit tests (both countries): a fresh plan answered as a renter is `missing: 'buy'`; with the five answers, the `buy` variant; without the property tax, missing; as an owner with a mortgage, `payoff` and `missing: 'rent'`; an old plan at `defaults` is missing on either side, until its value changes or is confirmed; a buy age already past is lifted. Engine cases: `buy` is the same whatever `mortgage` holds; after `rent`, the first row's opening money is the old savings plus the home less the loan, with no gain taxed on it.
+- [ ] Text tests: every sentence of the spec, "now", "in cash", the small-difference forms, payoff then missing.
+- [ ] Implement. The house answer is kept with the JSON of its `houseVariants`, and counts as measured only while that matches; `impactKey` stays as it is. With no variant the unit runs no projection.
+- [ ] UI tests, both planners, blank start: the reported renter shows the missing sentence and no "$"; its link lands on a visible control; "None" for the last open cost changes the answer; an owner follows "Enter a rent →" to a visible, empty box, types 2000, and gets "renting at $2,000 a month" with the verdict's room unchanged; a half-typed value survives a goal's click and the end of the measuring job; the example line of an old plan doesn't name the rent. `test_guidance_answers.js` starts on `defaults`: give it a real rent.
 - [ ] Commit.
 
 ### Task 2: Hints for mistyped figures
 
-**Files:** create `src/us/core/inputs/benefit-limits.js`, `src/canada/core/inputs/benefit-limits.js` and `seam-benefitLimits.js` in both; modify both `year-tables.js`, `docs/help/figure-sources.js`, `docs/help/sources.json`, `src/shared/core/format/budget-text.js`, `src/shared/ui/inputs/match-note.js`, the pay and benefit help pages. **Tests:** create `tests/unit/shared/typed-hints.test.js`; `test_fresh_budget.js`.
+**Files:** create `src/us/core/inputs/benefit-limits.js`, `src/canada/core/inputs/benefit-limits.js` and `seam-benefitLimits.js` in both; modify `src/shared/core/format/budget-text.js`, `src/shared/ui/inputs/match-note.js`, a help page. **Tests:** create `tests/unit/shared/typed-hints.test.js`; `test_fresh_budget.js`.
 
 **Interfaces:**
-- Year tables: US `ssMost: 5181` / `5358`; Canada `cpp.retirement: 1507.65` / `1578.42`.
-- `benefitLimits(s, p)` → `[{ key, name, most, when }]`, `most` in whole dollars rounded up, `when` such as "2027, starting at 70".
-- `benefitText(monthly, limit)` and `payText(yearly, { spending, allPay })` → `{ text, warn }`, as `spendingText`'s. `spending` is null while unanswered.
+- `benefitLimits(s)` → `[{ key, most, lead }]`: `key` without the partner, `most` in whole dollars rounded up, `lead` the first sentence. No new table key.
+- `benefitText(monthly, limit)` and `payText(yearly)` → `{ text, warn }`, as `spendingText`'s.
 
-- [ ] Unit tests: 32,000 in the US gives the spec's sentence; 5,358 gives `''` and 5,359 the first sentence and, since 447 is possible, the second; 100,000 gives the first sentence alone. For every start age in both bases the largest correct entry gives `''`. Quebec names the QPP and 72. OAS: 765.55, 842.11 and 765.55 × 1.36 × 1.1 give `''`, 9,186 the hint. Pay: 7,000 gives the month and the second sentence, amber only with spending above all pay; 15,000 gives the month alone; 0 gives `''`; a part-time partner beside a $100,000 pay is not amber.
+- [ ] Unit tests, amounts worked out by hand from the tables: US 2027 $5,647, 2026 $5,418; CPP `yampe / 36 × 1.42`; QPP `× 1.588`; OAS. The published maxima at every start age give `''`, and so does each line itself; a dollar more gives the hint. 32,000 gives both sentences, 100,000 the first alone. Pay: 7,000 gives both sentences and 15,000 the month alone; 12,000 beside $40,000 of spending is never amber; 0 gives `''`.
 - [ ] Implement; `renderMonthlyNotes` paints them in the sidebar and the setup. Nothing for an unanswered box, for Partner B in a one-person plan, or for the pay of somebody already retired.
 - [ ] UI test, both planners: typing 32000 (Canada: CPP 18000) in the setup shows the amber line there and in the sidebar; 2,000 clears it; no overflow at 390 px.
 - [ ] Commit.
@@ -62,14 +60,14 @@
 **Files:** `scripts/landing-example.json`, `scripts/lib/landing-example.js` (its pick list), `index.html`, `src/shared/core/analysis/yearly-budget.js`, `src/shared/core/format/budget-text.js`, `docs/help/pages/using/reading-results.md`. **Tests:** `test_landing.js`, `tests/unit/shared/yearly-budget.test.js`, and any suite that reads the example (`grep -rn landing-example tests test_*.js`).
 
 - [ ] Add `k401ModeA/B: "pay"`, `k401PayPctA/B: 9`, `iraPctA/B: 0`.
-- [ ] `yearlyBudget` returns `saving` (the row's contributions in today's dollars). `budgetText` uses the second ending when `saving >= -amount / 2`.
+- [ ] `yearlyBudget` returns `saving`: the cash-flow part `contributions` it already subtracts (a US HSA is in it), in today's dollars. `budgetText` uses the second ending when `saving >= -amount / 2`.
 - [ ] Tests: the example shows no "more than your pay" line and no contributions line, and its contributions are 9% of pay; the page has the new sentence. `budgetText`: a gap of 10,000 with a saving of 5,000 names both, with 4,999 only the spending; a real row for each.
-- [ ] Read the landing page at 390 and 1280 px. Compare its figures with the spec's 9% column.
+- [ ] Read the landing page at 390 and 1280 px. Its figures are those of the year it is built in.
 - [ ] Commit.
 
 ### Task 4: "This plan assumes"
 
-**Files:** `history-text.js`, `lower-returns.js`, `docs/help/pages/using/charts.md`, `searches.md`, `canada.md`. **Tests:** `history-text.test.js`, `test_lower_returns.js`, `test_plan_verdict.js`.
+**Files:** `history-text.js`, `lower-returns.js`, `docs/help/pages/using/charts.md`, `searches.md`, `canada.md`, `README.md`. **Tests:** `history-text.test.js`, `test_lower_returns.js`, `test_plan_verdict.js`.
 
 - [ ] Change the expected strings, see them fail, change the copy. Commit.
 
@@ -82,16 +80,16 @@
 
 ### Task 6: The later home's mortgage rate
 
-**Files:** `assumption-keys.js`, `setup-marks.js`. **Tests:** `tests/unit/shared/fresh-start-pr2.test.js` or the suite that covers `assumptionKeys`, `test_fresh_setup.js` or `test_fresh_first_visit.js`.
+**Files:** `assumption-keys.js`, `setup-marks.js`. **Tests:** `tests/unit/shared/fresh-start-pr2.test.js` (its "names no item the person was asked for" allows exactly this key), `test_fresh_setup.js` or `test_fresh_first_visit.js`.
 
-- [ ] `['mortgageRate', financed]` before `buyTerm`. `syncSetup` treats a key in `assumptionKeys(state)` as not open. Its note that no key there is a must-answer key is corrected.
+- [ ] `['mortgageRate', …]` before `buyTerm`, for a financed purchase while the key is open. `syncSetup` treats a key in `assumptionKeys(state)` as not open. Its note that no key there is a must-answer key is corrected.
 - [ ] Tests, both planners: a fresh Rent → Buy plan lists "Mortgage interest rate: 5.5%", and the box shows 5.5; with cash it doesn't; the key is still open, and choosing Own with a mortgage asks for it with an empty box. Commit.
 
 ### Task 7: The Canadian trust links
 
 **Files:** `src/canada/index.html`, `docs/help/pages/validation/trust.md`. **Tests:** `test_help.js`.
 
-- [ ] Test: click each link from a cold open at 390 and 1280 px: the "The Canadian planner" heading is within the viewport, and "no tax professional has reviewed it" is visible below it. The US links still open the page's top. Commit.
+- [ ] Test: click each link from a cold open at 390 and 1280 px: the "The Canadian planner" heading is within the viewport, and "no tax professional has reviewed it" is visible below it. The US links still open the page's top. (`test_help.js` checks only the article today.) Commit.
 
 ### Task 8: Closing
 
