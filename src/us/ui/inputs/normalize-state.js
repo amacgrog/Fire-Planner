@@ -10,7 +10,7 @@ import { normalizeSetupRecord, reopenUnread } from '../../../shared/core/inputs/
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
-import { normalizeMedicalChanges, normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
+import { normalizeMedicalChanges, normalizeStateMoves, normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
@@ -91,6 +91,7 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     normalizeIncomeChanges(s, raw);
     normalizeOtherAssets(s, raw);
     normalizeMedicalChanges(s, raw);
+    normalizeStateMoves(s, raw);
     prunePlanStartKeys(s, US_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);

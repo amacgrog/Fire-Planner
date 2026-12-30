@@ -2,7 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: draft, 2026-12-30. Not to be built before the independent review and the owner's answers (spec section 7).
+Status: reviewed 2026-12-30 (an independent review that built Tasks 1 to 4 in a copy) and approved by the owner. Corrections from the review, which replace what the tasks below say:
+
+- **Task 1:** `whole-ages.test.js` waits for Task 5 (it reads the list's spec). `tests/legacy_state.js`'s baseline is updated with this task, after checking that `stateMoves` is the only difference.
+- **Task 2:** the $3,070 case needs renting, no interest and no payroll premium; "cliff plan off" is `cliffGuardEnabled: false`; the guard also catches a destructured `stateTax`.
+- **Task 3:** the basis case is 250 / 0.83, because the draw that pays the extra tax is itself taxed. The automatic plan moves conversions too, not only Optimize; the test covers both, with the conversion window running past the move.
+- **Task 5:** state labels come from one table equal to the selector's own labels ("New York (state only)"); the group summary shows the state only with an active move; an emptied age box must not become age 0.
+- **Task 6:** the help says the conversion window must run past the move's age.
 
 **Goal:** A US plan can change its state of residence at chosen ages, and state tax, the Medicaid line and the poverty line follow.
 

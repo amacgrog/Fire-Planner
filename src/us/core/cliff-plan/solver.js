@@ -1,5 +1,6 @@
 // Per-year cliff solver: MAGI thresholds, lambda estimate, candidates, after-tax value
 
+import { stateCodeAt } from '../tax/resident-state.js';
 import { spendRank } from '../../../shared/core/analysis/spend-floor.js';
 import { NO_DEPENDENTS, dependentsInYear, qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth, taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
@@ -391,7 +392,7 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       toHousehold = (line, m, frac) => (frac > 0 ? c.preMagi + (line - m) / frac : NaN),
       shareA = c.profile.ownerShareA === undefined ? 0.5 : c.profile.ownerShareA,
       acaLines = (fpl, put) => {
-        const mcd = medicaidLimit(inputs.stateTax);
+        const mcd = medicaidLimit(stateCodeAt(inputs, y));
         if (mcd > 0) {
           const work = inputs.medicaidWhenEligible ? medicaidWorkIncome(inputs, taxYear) : 0;
           if (work > 0 && work < fpl * mcd) put(work, 'Medicaid work-rule income', 'medicaidWork');

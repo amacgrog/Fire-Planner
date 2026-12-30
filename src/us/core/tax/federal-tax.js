@@ -5,6 +5,7 @@ import { figures } from './year-tables.js';
 import { clamp, pct } from '../../../shared/core/format/numbers.js';
 import { dependentsInYear, NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
+import { stateCodeAt } from './resident-state.js';
 import { SOURCES_A, SOURCES_B, SOURCES_JOINT, SOURCES_SINGLE, stateRuleFor, stateIncomeTax } from './state-tax.js';
 import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
 
@@ -254,7 +255,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       gs = ratePct ? fedGainRateScale(ctx, rateYear) : 1,
       // One lookup: a state with no income tax (or an unknown code) skips building the inputs; only a row that
       // deducts federal income tax pays for the extra (lagged) federal pass.
-      stateRule = stateRuleFor(ctx.inputs.stateTax),
+      // The state lived in: a future sample (rateYear) is taxed by its own year's state, at this year's indexing.
+      codeYear = profile.rateYear !== undefined ? profile.rateYear : profile.year,
+      stateRule = stateRuleFor(stateCodeAt(ctx.inputs, codeYear)),
       stateOn = !!stateRule && !stateRule.noTax,
       lagged = stateOn && stateRule.lagged !== null,
       // Nebraska's tax is capped at the federal tax before credits: the same extra pass, without the child credits.
@@ -365,7 +368,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.wagesB += profile.stateHsaB;
         }
       }
-      const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year),
+      const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year, codeYear),
         deduction = federalDeduction(
           ctx,
           'mfj',
@@ -461,7 +464,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       }
       if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA, profile.stateBasisA, 0);
       if (stateOn && profile.stateHsaA > 0) sources.wages += profile.stateHsaA;
-      const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year),
+      const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year, codeYear),
         deduction = federalDeduction(
           ctx,
           status,
@@ -633,8 +636,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.wages += profile.stateHsaA;
       sourcesB.wages += profile.stateHsaB;
     }
-    const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year),
-      stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year),
+    const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year, codeYear),
+      stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year, codeYear),
       halfInterest = (profile.mortgageInterest || 0) / 2,
       halfMedical = (profile.medicalExpense || 0) / 2,
       deductionA0 = federalDeduction(ctx, statusA, profile.year, [profile.ageA], ordinaryA + gainA, stateTaxA, halfProperty, halfInterest, halfMedical),

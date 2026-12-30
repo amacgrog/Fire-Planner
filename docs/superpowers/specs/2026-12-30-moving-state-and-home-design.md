@@ -1,6 +1,6 @@
 # Moving to another state, and moving house
 
-Status: draft, 2026-12-30, revised the same day after an independent review; waiting for the owner's answers (section 7). Nothing is built. Written against `main` at `75c59cd`.
+Status: draft, 2026-12-30, revised the same day after an independent review. The owner approved it, with both recommended answers of section 7. Nothing is built. Written against `main` at `75c59cd`.
 Batch items E4 (state move) and the home part of E5 (`docs/next-batches-plan.md`, "Batch E: life events"). E5's investment
 property and 1031 parts were not asked for. Divorce stays excluded.
 
@@ -55,8 +55,8 @@ this year and says "You've reached this age: if you live there now, choose it as
 yourself; a home move, section 3, brings the home's), moving costs (a one-time expense), local tax, and an old state's claim on income earned there after you leave.
 Federal law bars states from taxing a former resident's retirement income (4 U.S.C. 114), so leaving that out is right for pensions, IRAs and 401(k)s.
 
-**Results.** The optimizer needs no change: Optimize already sizes conversions year by year, so it can hold them until after a move. The automatic plan uses one bracket for the whole
-window and can't; the help says to press Optimize. A test measures that Optimize does shift them.
+**Results.** The optimizer needs no change: the automatic plan and Optimize both hold conversions until after a move out of an income-tax state (measured in the plan's review and in a test: a California couple moving to Nevada at 63).
+The conversion window must run past the move's age, and the help says so.
 
 **Display.** The group's summary reads "Massachusetts, then Florida at 62". The treatment note under the results has a paragraph per state in the plan. The printed report's
 "Resident state" lists the moves. The CSV has a "State" column in a plan with a move. No new chart mark.

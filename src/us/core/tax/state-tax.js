@@ -2,6 +2,7 @@
 
 import { INH_DECEDENT, INH_EXEMPT, NO_AGES, SS_AGI_TESTED, SS_EXEMPT, SS_PHASE, SS_SHARE, SS_SUBTRACTION, SS_TIERED, STATE_RULES, SCHEDULE_FAMILIES, NO_BASE_YEARS, SS_TAXED, INH_CODE, INH_ORDINARY, INH_HEIR, INH_HEIR_ANY } from './state-rules.js';
 import { taxYearOf, seniorDeduction, standardDeduction, ageAdditionalDeduction } from './federal-rules.js';
+import { stateCodeAt } from './resident-state.js';
 import { NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
@@ -14,14 +15,15 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // This and the variant loop at the top of stateIncomeTax must select the same variant: change both together. (stateIncomeTax
   // keeps its own copy because it is the hot path; do not route it through this helper.)
   export function stateRuleForYear(ctx, yearIndex) {
-    const rule = stateRuleFor(ctx.inputs.stateTax);
+    const rule = stateRuleFor(stateCodeAt(ctx.inputs, yearIndex));
     if (!rule || !rule.variants) return rule;
     const taxYear = taxYearOf(ctx, yearIndex);
     for (let v = rule.variants.length - 1; v >= 0; v--) if (taxYear >= rule.variants[v].fromYear) return rule.variants[v];
     return rule;
   }
-  export function stateIncomeTax(ctx, sources, filing, yearIndex) {
-    let rule = stateRuleFor(ctx.inputs.stateTax);
+  // codeYear: the year whose state of residence taxes the profile, when it is not the year priced (lambdaEstimate's samples: taxFor).
+  export function stateIncomeTax(ctx, sources, filing, yearIndex, codeYear = yearIndex) {
+    let rule = stateRuleFor(stateCodeAt(ctx.inputs, codeYear));
     if (!rule || rule.noTax) return 0;
     // A scheduled change: the latest variant whose tax year has arrived replaces the base row.
     if (rule.variants) {

@@ -229,6 +229,8 @@
     incomeChanges: [],
     otherAssets: [],
     medicalChanges: [],
+    // Moves to another state, { state, age } (resident-state.js); stateTax above is where the household lives now.
+    stateMoves: [],
     incomeSources: [],
     oneTimeIncome: [],
     extraExpenses: [],
