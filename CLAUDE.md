@@ -189,8 +189,8 @@ constant in the function; page text writes it as `[[name]]` (`wireYearText`), ne
   but the retirement ages is whole, rounded on load, typing and the MCP tool; a part-year is a month picker
   (`tests/unit/shared/whole-ages.test.js` holds the list). A new personal input is also an item in `SETUP_ITEMS` (with a placeholder in
   `freshPlan`), or a stated assumption, or a new plan counts its default as the person's answer ([inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The setup record").
-- A load path (a stored state becoming the plan or being simulated) calls `normalizeState(raw, { save: true })` (US: the save
-  migration, `bond-defaults-migration.js`); every other call is on the exception list in `tests/normalize_state_sites.js`.
+- A load path (a stored state becoming the plan or being simulated) calls `normalizeState(raw, { save: true })` (the save
+  migration, each country's `bond-defaults-migration.js`); every other call is on the exception list in `tests/normalize_state_sites.js`.
 - Loan payments come from the original principal and term (`mortgagePayment`), never the current balance; downstream code reads
   `schedule.payments[year]` / `schedule.balances[year]`, never `state.mortgage*` / `loan.term`.
 - A typed field's `input` listener (number fields, list-row boxes) writes through `applyEdit` with merge key `field:<key>` (number

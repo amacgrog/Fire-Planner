@@ -106,7 +106,7 @@ Not counted: the extra grant for lower incomes, the Canada Learning Bond, Quebec
 
 ## Bonds
 
-The [bond reserve](bond-reserve) works as it does in the US planner, with the RRSP and TFSA in place of the traditional and Roth accounts. A new Canadian plan starts plainer: five years of expenses, held for life, with no cap. To [move the bonds to stocks](bond-glide) after you retire, set [[Move the bonds to stocks over (years)]].
+The [bond reserve](bond-reserve) works as it does in the US planner, with the RRSP and TFSA in place of the traditional and Roth accounts. A new plan starts with the same one: four years of expenses, [moved to stocks over five years](bond-glide) after you retire, spent first when stocks are 10% below their peak, and never more than 20% of your savings. [What that rests on](starting-bonds). Until V196 a new Canadian plan held five years of expenses for life; a plan you already have keeps its own settings.
 
 - [[Expenses less CPP, OAS and pensions]] sizes the reserve on what your savings must pay. GIS and provincial benefits don't count.
 - [[Bond reserve split]] sets how much sits in the RRSP and how much in the TFSA. Bonds in the RRSP leave the TFSA in stocks, whose growth is never taxed.

@@ -8,7 +8,7 @@ import { engine } from './engine.js';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
-const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
+const { PRE_STEP6_BOND, OLD_BOND_CA } = require('../../helpers/pre-step6-bond.js');
 
 export function bondRefillCases(isUS, c) {
   const name = isUS ? 'US' : 'Canada';
@@ -25,7 +25,7 @@ export function bondRefillCases(isUS, c) {
   async function setup() {
     const w = await world();
     // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
-    const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
+    const st = await w.setState(isUS ? PRE_STEP6_BOND : OLD_BOND_CA);
     if (isUS) w.setTaxYear(2026);
     const bl = await w.load('shared/core/withdrawals/bond-ladder.js');
     const tax = await w.load(isUS ? 'us/core/tax/federal-tax.js' : 'canada/core/tax/tax.js');

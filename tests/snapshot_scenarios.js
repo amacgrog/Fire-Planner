@@ -11,8 +11,9 @@
 //
 // Every US source object (US_R, usStd's D, GUARD_CONV, SPLIT_H1, and so every std, shift, history and Monte Carlo entry built
 // from them) spreads PRE_STEP6_BOND first: the grid was recorded at the bond settings before Step 6. 'R bondYears0' keeps the
-// pinned trigger too (it also decides when cash goes first). Canada's grid is unchanged.
-const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond.js');
+// pinned trigger too (it also decides when cash goes first). Canada's grid spreads its own old
+// four (OLD_BOND_CA) in CA_R and caStd's D for the same reason (V196).
+const { PRE_STEP6_BOND, OLD_BOND_CA } = require('./helpers/pre-step6-bond.js');
 
 const US_R = {
   // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
@@ -27,6 +28,7 @@ const US_R = {
   spending: 90000, stateTax: 'tx',
 };
 const CA_R = {
+  ...OLD_BOND_CA,
   ageA: 52, ageB: 50, retireAgeA: 52, retireAgeB: 50,
   lifeExpectancyA: 95, lifeExpectancyB: 95,
   taxable: 700000, traditional: 900000, roth: 200000, cash: 60000,
@@ -165,10 +167,12 @@ function usStd() {
 }
 
 function caStd() {
-  const D = {};
+  const D = { ...OLD_BOND_CA };
   const R = CA_R;
   return [
     ['default', D],
+    // no pins: the household at the new bond defaults (V196: 4 years, glide 5, trigger 10, cap 20)
+    ['default bond reserve (V196)', {}],
     ['default single', { ...D, singlePerson: true }],
     ['default rent', { ...D, tenure: 'rent' }],
     ['default rentThenBuy', { ...D, tenure: 'rentThenBuy' }],
@@ -391,7 +395,7 @@ function scenarios(isUS) {
     ? ['default', 'default bond reserve (Step 6)', 'R', 'R single', 'R smooth', 'R mixLive', 'R rothConv+aca', 'R aca', 'R guardrails',
        'R survivor A', 'R bondYears0', 'R bondYears8', 'R bondYears3 working', 'R held', 'R work past 65', 'R work past 65 survivor', 'R loans', 'R lumpExpenses', 'R rentThenBuy',
        'R ruleOf55', 'R sepp72t both + ruleOf55', 'R all lists', 'R everything']
-    : ['default', 'R', 'R single', 'R smooth', 'R meltdown+split', 'R guardrails', 'R survivor A',
+    : ['default', 'default bond reserve (V196)', 'R', 'R single', 'R smooth', 'R meltdown+split', 'R guardrails', 'R survivor A',
        'R bondYears0', 'R bondYears8', 'R bondYears3 working', 'R held', 'R loans', 'R lumpExpenses', 'R rentThenBuy', 'R fhsa', 'R all lists', 'R everything'];
   const all = [...std, ...shifts(std), ...histGrid(std, histNames), ...(isUS ? [...usGuard(), ...usSplit()] : [])];
   // Canada's grid was recorded with withdrawals at the year's end, the default before V160, so it pins it.

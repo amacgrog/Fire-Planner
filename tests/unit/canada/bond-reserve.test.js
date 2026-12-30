@@ -4,12 +4,16 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const { OLD_BOND_CA } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 // Every rate 0 and no income, tax or housing: a year spends 40,000 out of the non-registered account (basis 100%, so no gain), and the
 // 3-year reserve is 120,000. The one benefit is the federal credit, 445 a year (Alberta adds none), so a year uses 39,555 of the savings.
 // Ages 60 to 90; retirement at 65 (year 5) unless a case retires now.
 const HH = {
+  ...OLD_BOND_CA, // the reserve's rules, not what a new plan starts with
   singlePerson: true, ageA: 60, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 0, incomeB: 0, incomeGrowth: 0, spending: 40000, spendingChanges: [], tenure: 'rent', rent: 0, rentGrowth: 0,
   rrspA: 1000000, tfsaA: 500000, taxable: 500000, basisRatio: 100, cash: 0, cashReserve: 0, fhsa: 0, bondYears: 3, province: 'ab',
   returnRate: 0, bondReturn: 0, hysaRate: 0, dividendYield: 0, inflation: 0, medicalInflation: 0, healthcare: 0, healthPremiumA: 0, ltcEnabled: false,
@@ -32,7 +36,7 @@ afterAll(({}, suite) => {
 it('the settings are read back whole and in range, and a save without them changes nothing', async () => {
   const w = await world();
   const { normalizeState } = await w.load('canada/core/inputs/normalize-state.js');
-  const s = normalizeState({});
+  const s = normalizeState({}, { save: true });
   for (const [k, v] of [['bondSizing', 'gross'], ['bondCapPct', 0], ['bondGlideYears', 0], ['bondDrawdownPct', 0], ['bondTradPct', 100], ['bondBuyStart', 'retire'], ['bondBuyYears', 0], ['bondNowTradPct', 0], ['bondNowRothPct', 0], ['bondNowTaxablePct', 0]])
     c.expect(s[k]).toBe(v);
   const odd = normalizeState({ bondSizing: 'x', bondCapPct: 80, bondGlideYears: 99, bondDrawdownPct: '12.4', bondTradPct: 'x', bondBuyStart: 1, bondNowRothPct: -3 });
@@ -47,7 +51,7 @@ it('the settings leave the Monte Carlo paths alone', async () => {
   c.expect(monteCarloSeed(2026, 500, { ...s, bondSizing: 'net', bondCapPct: 9, bondGlideYears: 4, bondDrawdownPct: 9, bondTradPct: 1, bondBuyStart: 'now', bondBuyYears: 2, bondNowTradPct: 5 })).toBe(monteCarloSeed(2026, 500, s));
 });
 
-it('the defaults build over the last three working years and hold the reserve', async () => {
+it('a reserve kept for life builds over the last three working years and hold the reserve', async () => {
   const r = await run();
   c.expect(r.ladderTarget).toBe(120000);
   c.expect(bonds(r, 0, 7)).toStrictEqual([0, 0, 40000, 80000, 120000, 120000, 120000, 120000]);

@@ -900,7 +900,7 @@ would confound that batch's movers). Statuses were checked against `Planner_US.h
   on their last salary years) and a spouse's death (the survivor charged on the old joint MAGI against the single
   tiers): the charge uses the current year's MAGI instead. No new input. These are the years the cliff plan steers
   around IRMAA lines.
-- **E4. State relocation (US).** **Built (US V340, 2026-12-30; spec `docs/superpowers/specs/2026-12-30-moving-state-and-home-design.md`; how it works: `docs/architecture/us-state-tax.md`, "Moves to another state").** The note as planned: `state.stateTax` is one value for the whole projection. A "+ Add a move" list: a state
+- **E4. State relocation (US).** **Built (US V341, 2026-12-30; spec `docs/superpowers/specs/2026-12-30-moving-state-and-home-design.md`; how it works: `docs/architecture/us-state-tax.md`, "Moves to another state").** The note as planned: `state.stateTax` is one value for the whole projection. A "+ Add a move" list: a state
   (same options as the selector) and "from Partner A age"; a move lasts until the next one; the current selector is
   the starting state; the move year is taxed wholly in the new state (part-year returns not modeled). Engine reads at
   `3ebee0e`: `stateIncomeTax`, `taxFor`'s no-tax fast path, `acaNetCost`'s Medicaid line, `magiThresholds`, plus

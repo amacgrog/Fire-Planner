@@ -8,6 +8,9 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const { OLD_BOND_CA } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 8721;
 const c = makeCounter();
@@ -27,7 +30,7 @@ const feature = (name, ok) => c.expect(ok, name).toBe(true);
 
 async function setup(patch) {
   const w = await world();
-  await w.setState(patch);
+  await w.setState({ ...OLD_BOND_CA, ...patch });
   const e = await engine(w);
   const { sankeyColumns } = await w.load('canada/core/income/sankey-columns.js');
   return { w, e, sankeyColumns };

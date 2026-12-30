@@ -9114,3 +9114,9 @@ From `docs/validation/2026-12-29-canada-benefits-check.md`, five gaps:
 - CPP and EI contributions no longer count as income for the GIS (up to about $740 a year for a worker with $25,000 of pay), and the work exemption is taken from the pay before RRSP contributions.
 - The GIS tables of January 2027 (within $18 a year of every row) and the OAS of $765.55, also the field's new default. Ontario's sales tax credit: the limit of $37,273 for a couple with a partner of 64 or older.
 Detail: `docs/architecture/canada-benefits.md`.
+
+## What stays Comfortable, and Canada's bond reserve defaults (US V340 / Canada V196, 2026-12-30)
+
+- The verdict of a Comfortable plan leads with the spending that keeps it Comfortable once typed in (margin, home, history and, in the US, that spending's own plan), then the most the money lasts with.
+- A new Canadian plan starts with 4 years in bonds moved to stocks over 5, a 10% trigger and a 20% cap; it was 5 years for life. Over 6,128 past-market runs of 96 made-up households: 721 failures before, 231 now, 280 with no bonds.
+- Measurement and rule: `docs/superpowers/specs/2026-12-30-comfortable-spending-and-canada-bonds-design.md`.

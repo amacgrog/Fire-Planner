@@ -13,15 +13,16 @@ const { PRE_STEP6_BOND } = require('./tests/helpers/pre-step6-bond.js');
 const RENT = 20000;
 // Invented early retirees (tests/unit/us|canada/bond-working-years.test.js). At the default 7% each is Short while history holds up
 // in every starting year; `atRetirement` is a spending at which the money runs out in the first retired year, 60.
+// `hist`: Canada's share is 92% for a plan that starts in 2026 and 95% for one in 2027.
 const PLANNERS = {
   'Planner_US.html': {
-    key: 'fireCouplePlanner.massachusettsOffline.v1', hist: 'Held up in all 41 past starting years (1928–1968) · see them on the chart', share: 15, atRetirement: 38500,
+    key: 'fireCouplePlanner.massachusettsOffline.v1', hist: /^Held up in all 41 past starting years \(1928–1968\) · see them on the chart$/, share: 15, atRetirement: 38500,
     early: { singlePerson: true, ageA: 34, retireAgeA: 60, stateTax: 'tx', incomeA: 62000, spending: 28000, tenure: 'rent', rent: 1300, trad401kA: 40000, rothIraA: 15000,
       taxable: 10000, cash: 10000, healthcare: 9000, medicareYearly: 5000, ssMonthlyA: 2000, ssStartAgeA: 67, iraPctA: 0, catchupPctA: 0 },
   },
   'Planner_Canada.html': {
-    key: 'fireCouplePlanner.canadaOffline.v1', hist: 'Held up in 87% of 41 past starting years (1928–1968) · see the bad ones', share: 19, atRetirement: 37000,
-    early: { singlePerson: true, ageA: 34, retireAgeA: 60, province: 'on', incomeA: 62000, spending: 26000, tenure: 'rent', rent: 1300, rrspA: 40000, tfsaA: 15000,
+    key: 'fireCouplePlanner.canadaOffline.v1', hist: /^Held up in 9[25]% of 41 past starting years \(1928–1968\) · see the bad ones$/, share: 19, atRetirement: 37000,
+    early: { singlePerson: true, ageA: 34, retireAgeA: 60, province: 'on', incomeA: 62000, spending: 27000, tenure: 'rent', rent: 1300, rrspA: 40000, tfsaA: 15000,
       taxable: 10000, cash: 10000, healthcare: 1000, cppMonthlyA: 1000 },
   },
 };
@@ -49,7 +50,7 @@ async function run(browser, file) {
   };
   // W1 and W4 on the untouched example: the history line, and the nest egg's share of today's savings.
   await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
-  assert.strictEqual(await page.locator('#planVerdictHist').textContent(), PLANNERS[file].hist, file + ': the example\'s history line');
+  assert.match(await page.locator('#planVerdictHist').textContent(), PLANNERS[file].hist, file + ': the example\'s history line');
   assert.strictEqual(await page.locator('#fireNumberFunded').textContent(), `you have ${PLANNERS[file].share}% today`, file + ': the nest egg\'s share');
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the other three are the pre-Step-6 settings
   if (file === 'Planner_US.html') {
@@ -75,9 +76,26 @@ async function run(browser, file) {
     await setField('spending', v0.spending);
   }
 
+  // A Comfortable plan leads with the spending that keeps it so: typed in, with history and (US) its own plan counted, the word stays;
+  // the most the money lasts with, told second, does not keep it.
+  if (v0.word === 'comfortable' && !v0.guardrails) {
+    await page.evaluate(() => { window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
+    const v = await verdict();
+    const [extra, most] = await page.evaluate((ns) => ns.map((n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(n)), [v.comfortable, v.shown]);
+    assert(v.comfortable > 0 && v.comfortable < v.shown, file + ': a Comfortable amount under the most: ' + JSON.stringify([v.comfortable, v.shown]));
+    assert((await text()).includes(`You could spend about ${extra} more a year (today's dollars) and stay Comfortable, or ${most} at most`), file + ': leads with it: ' + (await text()));
+    for (const [d, word] of [[v.comfortable, 'comfortable'], [v.shown, 'tight']]) {
+      await setField('spending', v0.spending + d);
+      await page.evaluate(() => { window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
+      assert.strictEqual((await verdict()).word, word, `${file}: ${d} more a year reads ${word}`);
+    }
+    await setField('spending', v0.spending);
+    await page.evaluate(() => { window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
+  }
+
   // historical line (arrives after the 500 ms debounce), then the status bar
   const HIST_RE = /Held up in (\d+% of|all) \d+ past starting years \(1928–\d{4}\)/;
-  const BAR_RE = /^(Comfortable|Tight) · \+\$[\d.]+K\+?\/yr room · \d+% historical$/;
+  const BAR_RE = /^(Comfortable · \+\$[\d.]+K?\/yr comfortably|Tight · \+\$[\d.]+K\+?\/yr room) · \d+% historical$/;
   const histArrived = () => page.waitForFunction((src) => new RegExp(src).test(document.getElementById('planVerdictHist').textContent), HIST_RE.source);
   const bar = () => page.locator('#planStatusText').textContent();
   await histArrived();
@@ -128,12 +146,13 @@ async function run(browser, file) {
   assert(!/\$0 less/.test(shortText), file + ': never $0 less');
   assert(/^Short · runs out at (A's |B's )?age \d+/.test(await bar()), file + ': short bar: ' + (await bar()));
   await setField('spending', v0.spending);
+  await page.evaluate(() => window.__test_flushVerdictHist()); // or the last spending's history sets the word
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) assert.strictEqual(await page.locator('#planVerdictGauge').isHidden(), true, file + ': the gauge is not pinned open after a Short plan');
 
   // The home takes over (trust review A2): a plan that lasts only by spending the home says when the savings run out, on the
   // verdict, the bar and the tile, and what keeps the home; the default one shows its room with and without the home.
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) {
-    assert(/more a year \(today's dollars\), or about \$[\d.]+K? and keep your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
+    assert(/ at most(, or about \$[\d.]+K? and keep your home| \(\$[\d.]+K? keeps your home\))\./.test(await text()), file + ': room with and without the home: ' + (await text()));
     assert.strictEqual(await page.locator('#lastsLabel').textContent(), 'Investments last through', file + ': tile label');
     // Just under the edge the plan still needs the home: the gauge's green ends at the most that keeps it, left of today's spending.
     await setField('spending', v0.spending + v0.room - 2000);
@@ -151,11 +170,13 @@ async function run(browser, file) {
     assert.strictEqual(await attr(), 'tight', file + ': a plan that spends the home is Tight');
     await page.evaluate(() => window.__test_flushGuidance());
     assert((await page.locator('#movesHead').textContent()).startsWith(`Tight in the projection: your savings run out at ${at} and your home pays the rest.`), file + ': the moves head: ' + (await page.locator('#movesHead').textContent()));
+    // Which of the two sentences depends on the year the plan starts in.
+    const gaps = await page.evaluate(() => window.__test_planVerdict().homeFillsGaps);
     const retiring = await page.evaluate(() => window.__test_planVerdict().retiring);
-    assert((await text()).startsWith(`${retiring}, your savings run out at ${at}. From then on you live off your home's value, through B's age 100. To keep your home, spend about $`), file + ': the home takes over: ' + (await text()));
+    assert((await text()).startsWith(`${retiring}, your savings run out at ${at}. ${gaps ? "Your home's value then fills the gaps, and your plan lasts" : "From then on you live off your home's value,"} through B's age 100. To keep your home, spend about $`), file + ': the home takes over: ' + (await text()));
     assert(/ less a year \(today's dollars\)\.$/.test(await text()) && !/more a year|room to spend/.test(await text()), file + ': the cut that keeps the home, and no room offered: ' + (await text()));
     assert.deepStrictEqual(await page.locator('#lastsLabel, #lastsTo, #lastsSub').allTextContents(), ['Investments run out at', at, 'Then your home pays the rest'], file + ': the tile');
-    assert((await bar()).startsWith(`Tight · savings run out at ${at}, then the home`) && !/room/.test(await bar()), file + ': the bar: ' + (await bar()));
+    assert((await bar()).startsWith(`Tight · savings run out at ${at}, ${gaps ? 'home fills the gaps' : 'then the home'}`) && !/room/.test(await bar()), file + ': the bar: ' + (await bar()));
     await histArrived();
     assert(/\), counting your home · /.test(await page.locator('#planVerdictHist').textContent()), file + ': the history line counts the home: ' + (await page.locator('#planVerdictHist').textContent()));
     await setField('spending', v0.spending);
@@ -229,11 +250,12 @@ async function run(browser, file) {
 
   // history sets the word (feedback B4): the backtest ignores the fixed return, so more spending drops it under 80% while a
   // higher return keeps the average-market room over 10%. Then a lower return makes the room small too: Tight on both.
+  const histSpending = file.includes('Canada') ? 70000 : 66000;
   const returnRate0 = await page.evaluate(() => window.__test_getState().returnRate);
   const settle = () => page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
   const HIST_SET_RE = /in an average market\. .*But it runs out in (\d+ of the|every one of the) \d+ historical starting years with a full record\.$/;
   await setField('returnRate', 10);
-  await setField('spending', 66000);
+  await setField('spending', histSpending);
   await settle();
   const vh = await verdict();
   assert(vh.shown / vh.shareBase >= 0.10 && !vh.depletedAge && !vh.guardrails, file + ': the history case has 10% room: ' + JSON.stringify(vh));
@@ -244,7 +266,7 @@ async function run(browser, file) {
   const histPct = heldUp(await page.locator('#planVerdictHist').textContent());
   assert(histPct < 80, file + ': the line shows the rate under the line: ' + histPct);
   // While a newer backtest is pending, the history sentence dims with the line; it is undimmed when the backtest lands.
-  await setField('spending', 66000);
+  await setField('spending', histSpending);
   assert.strictEqual(await page.locator('#planVerdictText .verdict-hist-reason.stale').count(), 1, file + ': the history sentence dims while the backtest is pending');
   await settle();
   assert.strictEqual(await page.locator('#planVerdictText .verdict-hist-reason.stale').count(), 0, file + ': the history sentence is undimmed after it lands');
@@ -371,9 +393,9 @@ async function runEarly(browser, file) {
     const lif = await open({ ...retired, lockedA: 400000, lockedStartAgeA: 66 }, 'tight');
     assert(/your available savings run out at age 6\d\. Your home's value then fills the gaps/.test(lif.text) && /^Tight · available savings run out at age 6\d, home fills the gaps/.test(lif.bar), file + ': locked-in money: ' + lif.text + ' / ' + lif.bar);
   }
-  // The near miss: the money runs out in the first retired year. And the same household already retired, at 67.
+  // The near miss: the money runs out in the first retired year (the second for a plan that starts in 2027). And the same household already retired, at 67.
   const near = await open({ spending: atRetirement });
-  assert(near.text.startsWith('Retiring at 60, your money runs out at age 60. You would need'), file + ': retired when it runs out: ' + near.text);
+  assert(/^Retiring at 60, your money runs out at age 6[01]\. You would need/.test(near.text), file + ': retired when it runs out: ' + near.text);
   const gone = await open({ spending: 45000, ageA: 67, retireAgeA: 67 });
   assert(/runs out at age \d+\. You would need/.test(gone.text), file + ': already retired: ' + gone.text);
   console.log('OK ' + file + ' (early retirees)');

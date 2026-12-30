@@ -1,5 +1,6 @@
 // The goal answers' and moves' sentences, from their results (no engine)
 
+import { comfortableOpen } from '../analysis/comfortable-room.js';
 import { MOVE_RULES, shiftAge, workingPartners } from '../analysis/moves.js';
 import { displayRoom } from '../analysis/spending-room.js';
 import { balanceValueOf } from './display-value.js';
@@ -112,14 +113,24 @@ import { compact, money } from './numbers.js';
     return text;
   }
 
-  // The spending answer from the base verdict v; offRoom is the guardrails-off room (used under guardrails only).
-  export function spendAnswerText(base, v, offRoom) {
+  // The spending answer from the base verdict v; offRoom is the guardrails-off room (used under guardrails only);
+  // comfortable what the plan can add and stay Comfortable (null: it is not Comfortable), told first, then the most it lasts with.
+  export function spendAnswerText(base, v, offRoom, comfortable = null) {
     if (v.guardrails) {
       const d = displayRoom(offRoom),
         signed = d >= 0 ? `${compact(d)} more than today` : `${compact(-d)} less than today`;
       return `Without guardrails, about ${compact(base.spending + d)} a year (${signed}). With them on, the worst year's spending is cut by up to ${v.cutPct}%.`;
     }
     if (v.unfixable) return "Even spending nothing runs out: cutting spending alone can't fix this.";
+    if (comfortable !== null && v.shown > 0) {
+      const open = comfortableOpen(v, comfortable),
+        most = (n) => (open ? '' : v.atCap ? ` More than ${n} before your money runs out.` : ` About ${n} at most.`),
+        about = open ? 'More than' : 'About';
+      if (comfortable === 0) return `About what you spend now, to stay Comfortable.${most(`${compact(v.shown)} more a year`)}`;
+      return base.spendingTiers && base.spendingTiers.length
+        ? `${about} ${compact(comfortable)} a year more than you plan, in every retired year, and stay Comfortable.${most(`${compact(v.shown)} more`)}`
+        : `${about} ${compact(base.spending + comfortable)} a year and stay Comfortable, ${compact(comfortable)} more than today.${most(compact(base.spending + v.shown))}`;
+    }
     if (v.atCap) return `More than ${compact(base.spending + v.shown)} a year: the search stops at ${compact(v.shown)} more.`;
     if (base.spendingTiers && base.spendingTiers.length && v.shown !== 0) {
       return `About ${compact(Math.abs(v.shown))} a year ${v.shown > 0 ? 'more' : 'less'} than you plan, in every retired year.`;

@@ -19,7 +19,7 @@ against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24.
 3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
    order (2026-11-16) that are not built.
 4. **The historical view, M8** (about 2 days): a band and a median, with the failed runs labelled by starting year.
-5. **State relocation, E4** (US V340, 2026-12-30): built. Next: moving house (US, then Canada),
+5. **State relocation, E4** (US V341, 2026-12-30): built. Next: moving house (US, then Canada),
    [the design](superpowers/specs/2026-12-30-moving-state-and-home-design.md); a province move stays later.
 
 ### The 2027 tax-year refresh
@@ -193,7 +193,7 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   which matter and how to word the choice). **Done (2026-10-30; the last piece, step 5, is US V149):** the old per-year search and its
   30-year cap (`ROTH_PER_YEAR_MAX_WINDOW`) were deleted in Batch 5 step 5, so the cap is moot; the follow-ups are listed in the Batch 5 status line of
   `docs/next-batches-plan.md`. First because the optimizer is the US planner's headline value and where the Roth-conversion question lives.
-- **E4. State relocation (US)**: built (US V340; `docs/next-batches-plan.md`, "Batch E: life events", E4).
+- **E4. State relocation (US)**: built (US V341; `docs/next-batches-plan.md`, "Batch E: life events", E4).
 - **6. Social Security and others** (**the US Social Security items are built, V181-V197, and so is the HSA, 2026-12-26;
   the CPP/OAS basis is open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
   rules, spousal and survivor benefits, trust-fund benefit-cut what-if; HSA; CPP/OAS claim-age basis; loose
@@ -432,7 +432,7 @@ historical and Monte Carlo success rates:
     age showed no build note: it tests `< 1` now (`test_fractional_retirement.js`).
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
     bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
-- **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
+- **Done (V153, V196): the Canada bond reserve.** The rules were ported in V153 and the defaults measured and set in V196 (`docs/superpowers/specs/2026-12-30-comfortable-spending-and-canada-bonds-design.md`); still not ported: the retire-now day-one placement. As first written: **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
   held for life, Build / held, the bucket mode) but none of Steps 2-5 (the glide, the trigger, net sizing with CPP / OAS / pensions,
   the cap, the retire-now day-one placement in the RRSP / RRIF and TFSA) and no history search. The series ports those rules, builds
   a synthetic Canada measuring set, and sets Canada's defaults by Step 6's rule with the US default as the prior. What Step 6 found
