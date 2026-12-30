@@ -67,11 +67,12 @@ it('the higher income can be the one that passes them on, and the receiver canno
   near(couple({ otherA: 60000, otherB: 40000, ageA: 70, ageB: 70 }), apart({ net: 60000, age: 70 }, { net: 40000, age: 70 }), 'both use theirs');
 });
 
-it('Quebec: the federal amounts only, after the abatement', async () => {
+it('Quebec: the federal amounts after the abatement, and its own credits (line 431)', async () => {
   const { tx, ctx, couple } = await setup('qc');
-  // Both working (no health contribution): 9,208 at 14% x 83.5%.
+  // Both working (no health contribution): 9,208 at 14% x 83.5%. Quebec: the two age amounts, 7,972, less 18.75% of 72,000 - 42,955, leave
+  // 2,526.0625, half each; the lower income has 14% of 18,952 + 1,263.03125 = 2,830.104375 of credits and 1,680 of tax.
   const apart = tx.personTaxCA(ctx, 60000, 0, 0, 0, 66, 0, 72000, tx.quebecPoolAmount(ctx, 66, 0, 0), 0, 12000) + tx.personTaxCA(ctx, 12000, 0, 0, 0, 66, 0, 72000, tx.quebecPoolAmount(ctx, 66, 0, 0));
-  near(apart - couple({ otherA: 60000, otherB: 12000, ageA: 66, ageB: 66, penA: 0, penB: 0, earnedA: 60000, earnedB: 12000 }), 0.14 * 9208 * 0.835, 'Quebec');
+  near(apart - couple({ otherA: 60000, otherB: 12000, ageA: 66, ageB: 66, penA: 0, penB: 0, earnedA: 60000, earnedB: 12000 }), 0.14 * 9208 * 0.835 + 2830.104375 - 1680, 'Quebec');
 });
 
 it("Manitoba's family tax benefit", async () => {

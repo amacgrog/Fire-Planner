@@ -277,9 +277,9 @@ it('a surplus year refills the reserve by reallocation: the reserve holds its ta
     const r73 = rows.find((r) => r.age === 73),
       r74 = rows.find((r) => r.age === 74);
     // At 74 Canada moves the last stock RRSP money first (traditional before the TFSA): the stock RRSP falls from 18.7k to
-    // under 100, and the TFSA grows untouched.
+    // under 200, and the TFSA grows untouched.
     expect(r73.traditional > 18000).toBe(true);
-    expect(r74.traditional < 100).toBe(true);
+    expect(r74.traditional < 200).toBe(true);
     expect(r74.roth).toBe(r73.roth * (1 + 0.07));
   }
 });

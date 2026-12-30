@@ -134,7 +134,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. How the QPP's survivor's pension combines with your own pension was not read, so the CPP's rule stands in."
+::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples."
 :::
 
 ## Every input that only Canada has

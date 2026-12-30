@@ -1,16 +1,16 @@
 # Canada: the blocked pages, read in the owner's browser (2026-12-29, Canada V191)
 
-The Canadian rows of `blocked-pages.md`, opened in the owner's Chrome. No code was changed: the corrections below wait. Read by an AI session; no tax or pension professional has checked it.
+The Canadian rows of `blocked-pages.md`, opened in the owner's Chrome. **The four corrections were made in V192**; the column "The planner" describes V191. Read by an AI session; no tax or pension professional has checked it.
 Several addresses on the list were wrong or out of date, not refused: the ones below are those that opened.
 
-**Result: four rules need a correction, ten questions are settled as the planner has them, and the rest stay on the list.**
+**Result: four rules needed a correction, ten questions are settled as the planner has them, and the rest stay on the list.**
 
-## To correct in the code
+## Corrected in V192
 
 | # | What | What the source says | The planner (V191) | Source |
 |---|---|---|---|---|
 | 1 | QPP survivor's pension with one's own QPP pension | See "The Quebec rule" below | the CPP's rule (`cppWithSurvivor`); up to about $4,000 a year either way (`2026-12-29-canada-pensions-check.md`, finding 1) | Act respecting the Québec Pension Plan, sections 116.6, 120, 120.1, 133 to 137.2, up to date to 2026-10-15: https://www.legisquebec.gouv.qc.ca/en/document/cs/r-9 |
-| 2 | Quebec credits passed to the spouse | A negative line 430 can be passed on whole to the spouse of December 31. Both must file a return. With a split income deduction (line 295), form TP-766.3.4-V decides. If the year's tuition is passed to a parent, the negative amount is reduced by 14% of it. The page does not name the basic amount; it excludes no credit | not built; worth up to about $2,650 a year | [Line 431](https://www.revenuquebec.ca/en/citizens/income-tax-return/completing-your-income-tax-return/how-to-complete-your-income-tax-return/line-by-line-help/400-to-447-income-tax-and-contributions/line-431/) (2025 return) |
+| 2 | Quebec credits passed to the spouse | A negative line 430 can be passed on whole to the spouse of December 31. Both must file a return. With a split income deduction (line 295), form TP-766.3.4-V decides. If the year's tuition is passed to a parent, the negative amount is reduced by 14% of it. The page does not name the basic amount; it excludes no credit. The minimum tax form's work chart 8 shows that line 425, with the dividend credit (line 415), is part of the negative amount | not built; worth up to about $2,650 a year | [Line 431](https://www.revenuquebec.ca/en/citizens/income-tax-return/completing-your-income-tax-return/how-to-complete-your-income-tax-return/line-by-line-help/400-to-447-income-tax-and-contributions/line-431/) (2025 return) |
 | 3 | Ontario health premium | Section 24 fixes every step and amount in dollars, and section 23 (1), the list of what is indexed, does not name it | `ontarioHealthPremium` multiplies each of them by the price factor | [Taxation Act, 2007](https://www.ontario.ca/laws/statute/07t11), sections 23 and 24 |
 | 4 | Prince Edward Island, low-income reduction | Threshold 23,000 for 2026 | 22,650. The amount for age 65 (250) is not on the page | [Provincial Personal Income Tax](https://www.princeedwardisland.ca/en/information/finance-and-affordability/provincial-personal-income-tax) (2026-06-22) |
 
@@ -38,7 +38,7 @@ Several addresses on the list were wrong or out of date, not refused: the ones b
 | Nova Scotia LIF factors | [Pension Benefits Regulations](https://novascotia.ca/just/regulations/regs/pbpensionregs.htm), Schedule 5, by age at the end of the previous year, 6% column: 0.072 at 65, 0.091 at 75. "Under 55" is one row, 0.061 | equal at 65 and 75 |
 | Quebec minimum tax: rate and exemption for 2026 | Form TP-776.42-V (2026-10), lines 23 and 25: 183,680 and 19% | equal |
 | Quebec minimum tax: gains, dividends, credits, carryover | Gains in full, dividends at the amount received, non-refundable credits at 50% (gifts at 80%), seven years | the same, gifts apart |
-| Quebec minimum tax: credits a spouse passes on | Work chart 8: at 50% (gifts at 80%) | halved, now confirmed |
+| Quebec minimum tax: credits a spouse passes on | Work chart 8: at 50% (gifts at 80%) | not passed on in V191; at 50% since V192 |
 
 The Old Age Security Act was read in two places: section 12 on laws-lois.justice.gc.ca (current to 2026-12-07, last amended 2025-10-01), section 2 in Justice Canada's own copy,
 `eng/acts/O-9.xml` of github.com/justicecanada/laws-lois-xml (dated 2025-10-14, so after that last amendment).

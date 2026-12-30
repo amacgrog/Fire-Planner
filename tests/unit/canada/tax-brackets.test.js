@@ -136,14 +136,14 @@ it("federal brackets, age and pension amounts, and indexing", async () => {
   near(t.personTaxCA(40000, 0, 0, 0, 70, 5000) - t.provincialTaxCA(40000, 0, 0, 70, 5000), 1727.6, 0.005, 'age amount plus pension credit');
   // Tax floors at zero
   near(t.personTaxCA(5000, 0, 0, 0, 70, 5000) - t.provincialTaxCA(5000, 0, 0, 70, 5000), 0, 1e-9, 'federal tax floored at zero with credits');
-  // Indexing: the age amount and its threshold scale with the plan's index; the pension amount does not.
+  // Indexing: the age amount and its threshold scale with the plan's index; the pension amount and Ontario's health premium do not.
   st.inflation = 3;
   {
     const yi = 7,
       f = Math.pow(1.03, yi);
     st.province = 'on';
     for (const inc of [30000, 60000, 90000])
-      near(t.personTaxCA(inc * f, 0, yi, 0, 66, 0), f * t.personTaxCA(inc, 0, 0, 0, 66, 0), 1e-6 * f * inc, `age amount indexing at ${inc}`);
+      near(t.personTaxCA(inc * f, 0, yi, 0, 66, 0) - t.ontarioHealthPremium(inc * f), f * (t.personTaxCA(inc, 0, 0, 0, 66, 0) - t.ontarioHealthPremium(inc)), 1e-6 * f * inc, `age amount indexing at ${inc}`);
     near(t.federalTaxCA(60000 * f, yi, 2000), refTax(60000 * f, FED.map(([c, r]) => [c * f, r])) - 0.14 * (16452 * f + 2000), 1e-6 * f * 60000, 'pension amount is not indexed');
   }
   st.inflation = 0;
@@ -180,7 +180,7 @@ it("Ontario and the provincial credits (7K)", async () => {
   }
   // Health premium steps (continuous piecewise schedule).
   for (const [taxable, premium] of [[15000, 0], [22500, 150], [30000, 300], [37000, 360], [45000, 450], [48300, 525], [60000, 600], [72300, 675], [150000, 750], [200300, 825], [500000, 900]])
-    near(t.ontarioHealthPremium(taxable, 1), premium, 0.005, `Ontario health premium at ${taxable}`);
+    near(t.ontarioHealthPremium(taxable), premium, 0.005, `Ontario health premium at ${taxable}`);
 
   // --- Provincial credits (7K): basic personal, age and pension amounts, phase-down, indexing ----
   {
@@ -217,7 +217,7 @@ it("Ontario and the provincial credits (7K)", async () => {
       // British Columbia holds its amounts still to 2030, so year 7 (2033) has three years of indexing.
       const g = Math.pow(1.03, 3);
       near(prov('bc', 40000 * g, yi, 0, 60, 5000), g * prov('bc', 40000, 0, 0, 0, 0) - 0.056 * 1000, 1e-6 * f * 40000, 'BC pension amount is not indexed');
-      near(prov('on', 60000 * f, yi, 0, 66, 0), f * prov('on', 60000, 0, 0, 66, 0), 1e-6 * f * 60000, 'ON age amount and threshold are indexed');
+      near(prov('on', 60000 * f, yi, 0, 66, 0) - t.ontarioHealthPremium(60000 * f), f * (prov('on', 60000, 0, 0, 66, 0) - t.ontarioHealthPremium(60000)), 1e-6 * f * 60000, 'ON age amount and threshold are indexed');
     }
     st.inflation = 0;
     st.province = 'on';
@@ -264,7 +264,7 @@ it("every province against its own table", async () => {
     // (Manitoba is frozen; British Columbia is until 2030: quebec-lif-and-freeze.test.js)
     if (code !== 'mb' && code !== 'bc')
       for (const inc of [30000, 90000, 250000])
-        if (code !== 'on' || inc < 150000) near(t.personTaxCA(inc * f, 0, yi), f * t.personTaxCA(inc, 0, 0), 1e-6 * f * inc, `${code} indexing at ${inc}`);
+        if (code !== 'on' || inc < 150000) near(t.personTaxCA(inc * f, 0, yi) - (code === 'on' ? t.ontarioHealthPremium(inc * f) : 0), f * (t.personTaxCA(inc, 0, 0) - (code === 'on' ? t.ontarioHealthPremium(inc) : 0)), 1e-6 * f * inc, `${code} indexing at ${inc}`);
     st.inflation = 0;
   }
 });
@@ -763,11 +763,11 @@ it("low-income provincial tax reductions (7N N6)", async () => {
       near(tax - t.provincialTaxCA(20000, 0, 0, 66, 0, null, 0), Math.min(tax, 1000), 1e-6, 'NS age tax credit under 24,000 (limited to the tax)');
       near(effect('ns', () => t.incomeTax(pr6({ singlePerson: true, otherA: 28000, ageA: 40 }), 0, 0)), 0, 1e-9, 'NS single at 28,000: reduction 300 - 650 is nil');
     }
-    // Prince Edward Island couple, both 67, 23,000 each: AFI 46,000: 350 + 350 + 250 + 250 = 1,200 less 5% x 23,350 = 32.5.
+    // Prince Edward Island couple, both 67, 23,000 each: AFI 46,000: 350 + 350 + 250 + 250 = 1,200 less 5% x 23,000 = 50.
     st.province = 'pe';
     {
       const e = effect('pe', () => t.incomeTax(pr6({ singlePerson: false, otherA: 23000, otherB: 23000, ageA: 67, ageB: 67 }), 0, 0));
-      near(e, 1200 - 0.05 * (46000 - 22650), 1e-6, 'PEI family reduction with both age amounts');
+      near(e, 1200 - 0.05 * (46000 - 23000), 1e-6, 'PEI family reduction with both age amounts');
     }
     // Quebec, Alberta, Saskatchewan and Manitoba have none.
     for (const c of ['qc', 'ab', 'sk', 'mb']) guard(!(R[c].lowIncomeReduction !== null), c + ': should have no low-income reduction');
