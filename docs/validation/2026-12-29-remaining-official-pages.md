@@ -1,4 +1,4 @@
-# The remaining blocked pages, read in the owner's browser (2026-12-29, US V336, Canada V192)
+# The remaining blocked pages, read in the owner's browser (2026-12-29, US V337, Canada V193)
 
 The rest of `blocked-pages.md`, opened in the owner's Chrome after `2026-12-29-canada-official-pages.md`. Read by an AI session; no tax or pension professional has checked it.
 **No planner code was changed.** Where a figure comes from a search excerpt or was worked out, the row says so.
@@ -7,7 +7,7 @@ The rest of `blocked-pages.md`, opened in the owner's Chrome after `2026-12-29-c
 
 ## To correct (Canada), largest first
 
-| # | What | What the source says | The planner (V192) | Size | Source |
+| # | What | What the source says | The planner (V193) | Size | Source |
 |---|---|---|---|---|---|
 | 1 | New Brunswick, highest LIF withdrawal | The balance divided by the value of $1 a year paid at the start of each year through the year the owner turns 90, at up to 6% (or the November long-bond rate for the first 15 years, if higher). That is Ontario's table | the same table read one year of age too far (`LIF_LAWS.nb`, `late: 1`) | Too much is allowed. By age on January 1: 7.52% instead of 7.38% at 65, 10.15% instead of 9.71% at 75, 27.2% instead of 22.4% at 85, all of it at 88 instead of 51%. On $300,000: about $410 a year at 65, $1,310 at 75 | [Regulation 91-195](https://laws.gnb.ca/en/document/cr/91-195), section 22 (2) and (5). The 6.23197% at age 50 in FCNB's table (search excerpt) equals the formula |
 | 2 | Newfoundland and Labrador, Income Supplement and Child Benefit in later years | Only the Seniors' Benefit part of the supplement is indexed. For the Child Benefit, the $20,397 limit and the $150 nutrition amount are not | all amounts and limits rise with prices (`nlis`, `nlcb`) | This year is right. Later years are too high: at 2.5% inflation, about $200 of a single person's $520 (today's dollars) after 20 years | [Regulation 32/16](https://www.assembly.nl.ca/Legislation/sr/Regulations/rc160032.htm), section 3.1; [Regulation 43/09](https://assembly.nl.ca/Legislation/sr/Regulations/rc090043.htm), section 8 (1) |
