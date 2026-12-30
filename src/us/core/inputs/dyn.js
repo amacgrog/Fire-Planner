@@ -282,7 +282,7 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       fresh: () => ({ state: '', age: Math.max(65, state.ageA + 1) }),
       fields: [
         { key: 'state', kind: 'select', label: 'New state', options: [['', 'Choose a state'], ...STATE_LABELS] },
-        { key: 'age', kind: 'num', int: true, clamp: true, label: 'Moves at Partner A age', min: 18, max: 120, step: 1, blankTo: () => state.ageA + 1 },
+        { key: 'age', kind: 'num', int: true, clamp: true, label: () => (state.singlePerson ? 'Moves at age' : 'Moves at Partner A age'), min: 18, max: 120, step: 1, blankTo: () => state.ageA + 1 },
         { key: 'moveNote', kind: 'note', text: (it) => stateMoveNote(it) },
       ],
     },

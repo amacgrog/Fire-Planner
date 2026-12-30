@@ -70,7 +70,7 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // heirsEnabled and heirsTaxPct (US, Plan for heirs) are left out by name too: they price the end value and never change a market path.
   // A child's RESP boxes (Canada) are left out of the children's rows too.
   // Medical care and the HSA (US, 2026-12-26) count only when in use: the cost above 0, its changes with a row, the hsa keys while the box is on.
-  // stateMoves (US) counts only once a row names a state.
+  // stateMoves (US) is left out by name too: the same paths run with and without a move, so the difference is the state's alone.
   // How a contribution is set (k401Mode, k401PayPct, iraMode, iraYearly; Canada's rrspMode, rrspPayPct) is left out by name too: the new keys
   // would change every seed, and the same seed runs the same market paths, so the difference is the contribution's alone.
   // setupRecord (fresh start PR 1) is left out by name too: it says which inputs were answered, and no run reads it.
@@ -88,8 +88,6 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
     const hashed = otherAssets !== undefined && otherAssets.length > 0 ? { ...withChanges, otherAssets } : { ...withChanges };
     if (medicalCare > 0) hashed.medicalCare = medicalCare;
     if (medicalChanges !== undefined && medicalChanges.length > 0) hashed.medicalChanges = medicalChanges;
-    const moves = (stateMoves ?? []).filter((m) => m.state !== '');
-    if (moves.length > 0) hashed.stateMoves = moves;
     if (hsaEnabled) Object.assign(hashed, { hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse });
     const canonical = JSON.stringify(hashed, (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v

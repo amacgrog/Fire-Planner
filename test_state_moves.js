@@ -106,6 +106,7 @@ async function desktop(browser) {
   await page.evaluate(() => document.getElementById('singlePerson').click());
   await flush(page);
   check(/whole year you turn 62/.test(await note(page)), 'one person reads "you"', await note(page));
+  check(/Moves at age/.test(await text(page, '#stateMoveFields')), '... and an age without a partner');
   check(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 }

@@ -7,7 +7,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorOptions } from '../helpers/markup.js';
 
-const NEW_COUNT = 87;
+const NEW_COUNT = 95;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -94,8 +94,12 @@ it('a state read per person (Delaware) is not disturbed by a year in Florida', a
   c.expect(taxFor(ctx, profile(0), 0, 30000)).toBe(fl);
   c.expect(taxFor(ctx, profile(1), 0, 30000)).toBe(want);
   c.expect(want > fl).toBe(true);
-  // rateYear (lambdaEstimate's samples): the state is that year's, the indexing the profile's own year's.
-  c.expect(taxFor(ctx, { ...profile(0), rateYear: 1 }, 0, 30000)).toBe(taxFor(de, profile(0), 0, 30000));
+  // rateYear (lambdaEstimate's samples): the state is that year's, the indexing the profile's own year's. One return, two, and one person.
+  for (const p of [{}, { filing: 'single' }, { filing: 'single', singlePerson: true, otherB: 0, pensionB: 0, ssB: 0, ageB: null, ownerShareA: 1 }]) {
+    const later = taxFor(ctx, { ...profile(0), ...p, rateYear: 1 }, 0, 30000);
+    c.expect(later).toBe(taxFor(de, { ...profile(0), ...p }, 0, 30000));
+    c.expect(later > taxFor(ctx, { ...profile(0), ...p }, 0, 30000)).toBe(true);
+  }
 });
 
 it('Medicaid and the poverty line follow the state', async () => {
@@ -173,13 +177,13 @@ it('conversions wait for a move out of an income-tax state, with the automatic p
   c.expect(shares[1][1] < shares[0][1]).toBe(true);
 });
 
-it('only a finished move changes a stored plan\'s fingerprint and the Monte Carlo seed', async () => {
+it('only a finished move changes a stored plan\'s fingerprint, and none the Monte Carlo seed', async () => {
   const w = await world();
   const { planFingerprintJson, historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
   const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
   const s = await w.setState({}),
     { stateMoves, ...old } = s;
-  for (const hash of [planFingerprintJson, historyPlanFingerprint, (x) => monteCarloSeed(2026, 1000, x)]) {
+  for (const hash of [planFingerprintJson, historyPlanFingerprint]) {
     const was = hash(old),
       moved = hash({ ...s, stateMoves: [move('fl', 60)] });
     c.expect(hash(s)).toBe(was);
@@ -188,6 +192,8 @@ it('only a finished move changes a stored plan\'s fingerprint and the Monte Carl
     c.expect(hash({ ...s, stateMoves: [move('fl', 60), move('', 70)] })).toBe(moved);
     c.expect(hash({ ...s, stateMoves: [move('fl', 61)] })).not.toBe(moved);
   }
+  // The same market paths with and without a move.
+  for (const x of [s, { ...s, stateMoves: [move('', 60)] }, { ...s, stateMoves: [move('fl', 60)] }]) c.expect(monteCarloSeed(2026, 1000, x)).toBe(monteCarloSeed(2026, 1000, old));
 });
 
 it('the list offers the selector\'s own states, and the plan\'s states read in one line', async () => {
@@ -196,16 +202,21 @@ it('the list offers the selector\'s own states, and the plan\'s states read in o
   const { DYN } = await w.load('us/core/inputs/dyn.js');
   c.expect(STATE_LABELS).toStrictEqual(stateSelectorOptions());
   c.expect(DYN.stateMoves.fields[0].options).toStrictEqual([['', 'Choose a state'], ...STATE_LABELS]);
-  const text = (stateMoves, more) => stateMovesText({ stateTax: 'ma', ageA: 50, stateMoves, ...more });
+  const text = (stateMoves, more) => stateMovesText({ stateTax: 'ma', singlePerson: true, ageA: 50, lifeExpectancyA: 90, stateMoves, ...more });
   c.expect(text([])).toBe('');
   c.expect(text([move('', 60)])).toBe('');
   c.expect(text([move('ny', 70), move('fl', 62)])).toBe('Massachusetts, then Florida at 62, then New York at 70');
   c.expect(text([move('fl', 50)])).toBe('Florida');
-  c.expect(statesLivedIn({ stateTax: 'ma', ageA: 50, stateMoves: [move('ma', 55), move('fl', 60)] })).toStrictEqual([{ code: 'ma', age: null }, { code: 'fl', age: 60 }]);
+  c.expect(text([move('fl', 90)])).toBe('Massachusetts, then Florida at 90');
+  c.expect(text([move('fl', 91)])).toBe('');
+  c.expect(text([move('fl', 91)], { singlePerson: false, ageB: 45, lifeExpectancyB: 90 })).toBe('Massachusetts, then Florida at 91');
+  c.expect(statesLivedIn({ stateTax: 'ma', singlePerson: true, ageA: 50, lifeExpectancyA: 90, stateMoves: [move('ma', 55), move('fl', 60)] })).toStrictEqual([{ code: 'ma', age: null }, { code: 'fl', age: 60 }]);
   const note = async (rows, i = 0) => stateMoveNote((await w.setState({ ...ONE, ageA: 50, stateTax: 'ma', stateMoves: rows })).stateMoves[i]);
   c.expect((await note([move('', 60)])).warn).toBe(true);
   c.expect((await note([move('fl', 60), move('tx', 60)])).text).toMatch(/later row/);
   c.expect((await note([move('fl', 50)])).text).toMatch(/already reached/);
+  c.expect((await note([move('fl', 45), move('ca', 47)])).text).toMatch(/later move is already reached/);
+  c.expect((await note([move('fl', 45), move('ca', 47)], 1)).text).toMatch(/This age is already reached/);
   c.expect((await note([move('fl', 91)])).text).toMatch(/after the end of the plan/);
   c.expect(await note([move('fl', 60), move('tx', 60)], 1)).toStrictEqual({ text: 'Taxed as a resident of Texas for the whole year you turn 60, and after.', warn: false });
 });

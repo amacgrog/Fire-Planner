@@ -4,7 +4,8 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { simulateWithAccountLog } from '../../../shared/core/projection/runs.js';
 import { bareName } from '../../../shared/core/format/partner-text.js';
 import { state } from '../../../shared/core/store.js';
-import { activeStateMoves, stateCodeAt } from '../../core/tax/resident-state.js';
+import { stateMovesText } from '../../core/inputs/state-moves.js';
+import { stateCodeAt } from '../../core/tax/resident-state.js';
 import { STATE_RULES } from '../../core/tax/state-rules.js';
 import { storeContext } from '../../core/projection/store-context.js';
 
@@ -33,8 +34,8 @@ import { storeContext } from '../../core/projection/store-context.js';
       ...couple({ label: 'Partner B age', value: (r) => r.ageB }, { label: 'Any partner working', value: (r) => r.working }),
       { label: 'Partner A working', value: (r) => r.workingA },
       ...couple({ label: 'Partner B working', value: (r) => r.workingB }),
-      // The state the year is taxed in: only in a plan with a move.
-      ...(activeStateMoves(state).length > 0 ? [{ label: 'State', value: (r) => STATE_RULES[stateCodeAt(state, r.year)].name }] : []),
+      // The state the year is taxed in: only in a plan a move changes.
+      ...(stateMovesText(state) !== '' ? [{ label: 'State', value: (r) => STATE_RULES[stateCodeAt(state, r.year)].name }] : []),
       // Income
       f('Wages', 'wages'),
       f('Social Security', 'ss'),
