@@ -20,7 +20,7 @@ const PLANNERS = {
       taxable: 10000, cash: 10000, healthcare: 9000, medicareYearly: 5000, ssMonthlyA: 2000, ssStartAgeA: 67, iraPctA: 0, catchupPctA: 0 },
   },
   'Planner_Canada.html': {
-    key: 'fireCouplePlanner.canadaOffline.v1', hist: 'Held up in 85% of 41 past starting years (1928–1968) · see the bad ones', share: 19, atRetirement: 37000,
+    key: 'fireCouplePlanner.canadaOffline.v1', hist: 'Held up in 87% of 41 past starting years (1928–1968) · see the bad ones', share: 19, atRetirement: 37000,
     early: { singlePerson: true, ageA: 34, retireAgeA: 60, province: 'on', incomeA: 62000, spending: 26000, tenure: 'rent', rent: 1300, rrspA: 40000, tfsaA: 15000,
       taxable: 10000, cash: 10000, healthcare: 1000, cppMonthlyA: 1000 },
   },
