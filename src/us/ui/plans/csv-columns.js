@@ -74,9 +74,10 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Other recurring expenses', 'extraExpense'),
       f('One-time expenses', 'lumpExpense'),
       ...assetCols(
-        f('Asset purchases (in one-time expenses)', 'assetBuy'),
+        f('Asset purchases (with buying costs, in one-time expenses)', 'assetBuy'),
         f('Asset carrying costs (in other recurring expenses)', 'assetCarry'),
-        f('Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)', 'assetSale'),
+        f('Asset sales (gross; the untaxed part, less selling costs and a loan paid off, in one-time income, the gain in wages)', 'assetSale'),
+        f('Asset buying and selling costs', 'assetCosts'),
         f('Asset sale gains (in wages)', 'assetGain'),
         f('Loan paid off from a sale', 'loanPayoff'),
       ),

@@ -250,10 +250,13 @@ import { rowMonthKeys } from '../income/year-share.js';
     // month is re-emitted last, buyMonth then sellMonth (a live edit can add them in either order, and the fingerprint is unsorted).
     if (Array.isArray(out.otherAssets))
       out.otherAssets = out.otherAssets.map((r) => {
-        if (!r || typeof r !== 'object' || !('buyMonth' in r || 'sellMonth' in r)) return r;
-        const { buyMonth, sellMonth, ...rest } = r;
+        if (!r || typeof r !== 'object' || !('buyMonth' in r || 'sellMonth' in r || 'buyCostPct' in r || 'sellCostPct' in r)) return r;
+        const { buyMonth, sellMonth, buyCostPct, sellCostPct, ...rest } = r;
         return {
           ...rest,
+          // The costs the engine reads: a property's, on a purchase to come and on a sale at an age.
+          ...(buyCostPct > 0 && r.type === 'property' && !r.owned ? { buyCostPct } : {}),
+          ...(sellCostPct > 0 && r.type === 'property' && typeof r.sell === 'number' ? { sellCostPct } : {}),
           ...(buyMonth !== undefined && !r.owned ? { buyMonth } : {}),
           ...(sellMonth !== undefined && typeof r.sell === 'number' ? { sellMonth } : {}),
         };

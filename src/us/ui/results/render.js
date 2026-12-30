@@ -360,7 +360,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       mode,
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
-      mortgagePayoffAge: selected.payoffAge,
+      mortgagePayoffAge: soldFirst && selected.payoffAge !== state.ageA + (selected.buyYearIdx ?? 0) ? firstMove.row.age : selected.payoffAge,
       investableAtRetirement: balanceValue(retirement.investable, retirement),
       netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,

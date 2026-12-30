@@ -150,6 +150,15 @@ one that started latest wins (`medicalCareAt`, `src/shared/core/income/medical-c
 (a new row, or a code the table doesn't know) is no move yet. An emptied age box reads as next year (`blankTo`), never 0. What reads it:
 [us-state-tax.md](us-state-tax.md), "Moves to another state".
 
+## Home moves (US)
+
+`state.homeMoves` (US) is a DYN list (ids `homeMove<i>…`; container `#homeMoveFields` in `#homeMoveGroup`, Housing, hidden while renting). The spec and the
+three notes (`moveProblem`, `moveResult`, `moveWarning`) are in `src/shared/core/inputs/home-move-fields.js`; the row's shape is in
+`home-move-rows.js`. An amount not entered is `null` (`blankTo: null` on a money box), and 0 is an answer for a rent or a yearly cost. The result note
+reads the run on the page (`row.homeMove`), handed over by `renderHomeMoves(rows)` (`src/shared/ui/inputs/home-move-notes.js`) at each render, so it can
+trail a typed figure by the render's pause. `homePaid` (`FIELDS`, `blankNull: true`) is what today's home cost: `null` when empty, never 0. What the run does:
+[engine.md](engine.md), "Home moves".
+
 ## Income changes
 
 `state.incomeChanges` is a DYN list (ids `incChg<i>…`; container `#incomeChangeFields`, `DYN.incomeChanges` in `src/us/core/inputs/dyn.js`;
@@ -217,6 +226,9 @@ always listed. The loans list is `linked`: an add or remove of a loan row redraw
 refreshes it in place (`dynApplyVisibility` rebuilds the option lists, leaving a focused select alone). Removing a loan row calls
 `onRemove(i, s)` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
 revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link); both run inside the row's `applyEdit`, so one Undo restores the retype and the link together.
+The button `loanAction` (kind `action`, `ASSET_LOAN_ACTION`) adds a fixed-term loan for the asset, linked, in one undo step, or goes to the one it has.
+`buyCostPct` and `sellCostPct` (property only, stored only above 0, a new row's 3 and 7) raise the purchase and its basis, and come off the sale before the
+loan and the gain; `row.assetCosts` has the year's.
 The asset's note (`assetNote`) says what the loan does (bought: starts when bought and borrows its original principal; owned: its
 balance is paid from the sale; kept: runs its term), warns "Sold the year after it is bought (age N)." for a sale at or before the buy
 age ("Sold next year (age N)." for an owned row, and no warning when the sale is past the plan's end), or points to Other loans when

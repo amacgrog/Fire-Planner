@@ -5,7 +5,7 @@ import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
-import { assetBuyYear, assetCarry, assetValue } from '../../../shared/core/income/other-assets.js';
+import { assetBuyCost, assetBuyYear, assetCarry, assetValue } from '../../../shared/core/income/other-assets.js';
 import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/core/income/income-changes.js';
 import { planStartMonthOf, planYearShare, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
@@ -224,7 +224,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
           carry = assetCarry(a, inputs.ageA, year, factor, year === 0 && share !== 1 ? planStartMonthOf(inputs) : 1) * share;
         if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
-          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));
+          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0)) * (1 + assetBuyCost(a));
           if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
         }
       }

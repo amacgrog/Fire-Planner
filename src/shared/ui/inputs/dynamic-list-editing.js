@@ -10,6 +10,7 @@ import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
 import { closeEdit } from '../../core/edits.js';
 import { answerInput } from './answer-input.js';
+import { revealField } from './reveal-field.js';
 import { listEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dynApplyVisibility, renderDynList } from './dynamic-lists.js';
@@ -122,7 +123,7 @@ import { render } from '#country/ui/seam-render';
               if (item) e.target.value = item[f.key];
             }
             // `clampTyped` or `int`: a number box shows the value held (what was typed, clamped or made whole).
-            else if (f && (spec.clampTyped || f.int) && f.kind === 'num') {
+            else if (f && (spec.clampTyped || f.clamp || f.int) && f.kind === 'num') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item && typeof item[f.key] === 'number' && String(e.target.value).trim() !== '' && Number(e.target.value) !== item[f.key]) e.target.value = item[f.key];
             }
@@ -137,7 +138,8 @@ import { render } from '#country/ui/seam-render';
       });
       container.addEventListener('click', (e) => {
         const add = e.target.closest('[data-dyn-add]'),
-          remove = e.target.closest('[data-dyn-remove]');
+          remove = e.target.closest('[data-dyn-remove]'),
+          action = e.target.closest('[data-dyn-action]');
         if (add) {
           if (state[spec.key].length >= LIST_MAX) return;
           answerInput('Added ' + spec.rowTitle(state[spec.key].length, null).toLowerCase(), [spec.key], (s) => {
@@ -150,6 +152,18 @@ import { render } from '#country/ui/seam-render';
           const rows = container.querySelectorAll('.dyn-row'),
             first = rows.length && rows[rows.length - 1].querySelector('input:not([type=checkbox])');
           if (first) first.focus();
+        } else if (action) {
+          const i = Number(action.dataset.dynI),
+            f = spec.fields.find((x) => x.key === action.dataset.dynK),
+            edit = f.edit(state[spec.key][i]);
+          if (edit !== null) {
+            answerInput(`Added a loan for ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, f.keys, (s) => edit(s[spec.key][i], s));
+            renderDynList(name, true);
+            redrawLinked();
+            render();
+            saveInputs();
+          }
+          revealField(f.target(state[spec.key][i]));
         } else if (remove) {
           const i = Number(remove.dataset.dynRemove);
           if (!state[spec.key][i]) return;

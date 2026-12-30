@@ -53,7 +53,7 @@ import { planStartMonthOf, planYearShare } from './year-share.js';
   }
   // The run's homes (null with no move): `homes` starts as the plan's and each entry is re-priced in its move year. `value` is the home's
   // value without any last-resort draw, `index` the growth of home prices since the start, `cost` what the home cost (null: not entered)
-  // and `bought` the year it was bought (-1 for today's home). Written only at the year top, before the MAGI passes: no snapshot entry.
+  // and `bought` when it was bought, in years from the start of year 0 (-1 for today's home). Written only at the year top, before the MAGI passes: no snapshot entry.
   export function newHomeRun(ctx, plan) {
     if (plan === null) return null;
     const { inputs } = ctx;
@@ -65,8 +65,8 @@ import { planStartMonthOf, planYearShare } from './year-share.js';
   export function homeYearTop(ctx, run, { year, bal, factor, growth, futureBuy, death }) {
     if (futureBuy !== null && year === futureBuy.buyYear + 1) {
       run.value = futureBuy.homeValueAtPurchase;
-      run.cost = futureBuy.homeValueAtPurchase;
-      run.bought = futureBuy.buyYear;
+      run.cost = futureBuy.homeValueAtPurchase * (1 + (ctx.inputs.buyCash ? 0 : pct(ctx.inputs.buyClosingPct)));
+      run.bought = futureBuy.buyYear + (futureBuy.buyMonth > 1 ? futureBuy.buyMonth - 1 : 0) / 12;
     }
     if (year > 0) {
       run.value *= 1 + run.growth;
@@ -90,8 +90,8 @@ import { planStartMonthOf, planYearShare } from './year-share.js';
     run.move = { owned, sold, costs, owed, drawn, left, buys: home.buys, price: home.price, down: home.down, closing: home.closing, loan: home.loan, net, gain: owned && run.cost !== null ? Math.max(0, sold - costs - run.cost) : 0, bought: run.bought, taxable: 0 };
     run.homes[i] = home;
     run.value = home.price;
-    run.cost = home.buys ? home.price : null;
-    run.bought = year;
+    run.cost = home.buys ? home.price + home.closing : null;
+    run.bought = year === 0 ? Math.max(0, planStartMonthOf(ctx.inputs) - 1) / 12 : year;
     bal.home = home.price;
     bal.mortgage = home.loan;
     if (net > 0) {

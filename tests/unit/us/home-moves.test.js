@@ -5,7 +5,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 111;
+const NEW_COUNT = 116;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -90,6 +90,10 @@ it('the exclusion: by filing, for a survivor, and none for a home sold the year 
   c.expect([0, 1, 2, 3].map(widowed)).toStrictEqual([[0, 100000], [0, 100000], [0, 100000], [0, 350000]]);
   c.expect(gains({}, { bought: 4 })).toStrictEqual([300000, 300000]);
   c.expect(gains({}, { bought: 3 })).toStrictEqual([50000, 50000]);
+  // Bought in December of year 3 and sold at the start of year 5: 13 months.
+  c.expect(gains({}, { bought: 3 + 11 / 12 })).toStrictEqual([300000, 300000]);
+  // A death in year 4 of a couple that bought in year 3: they had not passed the test, so the survivor has only their own $250,000.
+  c.expect(gains({ filing: 'single', joint: false, onePerson: true, wasMarried: true, yearsSinceDeath: 1 }, { bought: 3 })).toStrictEqual([350000, 0]);
 });
 
 it('the state where the home stands taxes it, wherever the sellers live that year', async () => {
@@ -102,6 +106,10 @@ it('the state where the home stands taxes it, wherever the sellers live that yea
   near((await toFl('ma')) - none, (580000 - 8800 - 1400) * 0.05, 'Massachusetts, sold in the year of the move', 1);
   near(await tax({ stateTax: 'fl', stateMoves: [{ state: 'ma', age: 66 }] }), none, 'a Florida home of new Massachusetts residents', 1);
   for (const s of ['pa', 'wa']) for (const go of [tax({ stateTax: s }), toFl(s)]) near(await go, none, s, 1);
+  // A home bought at 67, a move to Florida listed at 68: the home sold at 78 is a Florida home, as with both at 68.
+  const late = async (home, st) => (await run({ ...base, stateTax: 'ma', homeMoves: [{ ...MOVE, age: home, price: 1500000 }, { ...RENT, age: 78, sellPrice: 2800000 }], stateMoves: [{ state: 'fl', age: st }] })).rows[12];
+  near((await late(67, 68)).tax, (await late(68, 68)).tax, 'a house move the year before the state move', 1);
+  near((await late(67, 68)).homeMove.gain, 1300000, 'its gain');
   for (const s of ['ne', 'al', 'ca', 'ny']) c.expect((await toFl(s)) > none + 15000, s).toBe(true);
 });
 
@@ -214,6 +222,9 @@ it('a row says what it needs, why it does nothing, and what the run did', async 
   c.expect((await say({ homeMoves: [{ ...MOVE, age: 65 }, { ...MOVE, age: 95 }, MOVE, MOVE] })).map((x) => x[0].slice(0, 20))).toStrictEqual(['This age has passed.', 'This is after the en', '', 'Another move above h']);
   c.expect(await say({ homePaid: 300000, homeMoves: [{ ...MOVE, sellCostPct: 8, closingPct: 3 }] })).toStrictEqual([['', 'Sells for about $1,200,000. After $96,000 selling costs, $1,104,000 is left. $304,000 of the gain is taxed that year. The new home takes $1,030,000 (its price and closing costs). $74,000 goes into savings.', '']]);
   c.expect((await say({ homeMoves: [{ ...MOVE, cash: false }] }))[0][2]).toBe('No tax on a gain is counted: enter what you paid for your home above.');
+  // A July start: ten years of payments end in the eleventh calendar year.
+  c.expect(/paid off at 76\.$/.test((await say({ planStartMonth: 7, homeMoves: [{ ...MOVE, cash: false, term: 10 }] }))[0][1])).toBe(true);
+  await say({ homeMoves: [MOVE] });
   c.expect(f.homeMovesText(store.state)).toBe('sell and buy at 66');
   // 1,200,000 and 1,550,000 of savings against 2,900,000, with the year's spending and any tax first.
   c.expect(/^Your savings fall \$\d{2,3},\d{3} short of this home\.$/.test((await say({ homePaid: 1200000, homeMoves: [{ ...MOVE, price: 2900000 }] }))[0][2])).toBe(true);

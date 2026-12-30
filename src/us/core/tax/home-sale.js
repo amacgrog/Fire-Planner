@@ -30,20 +30,21 @@ import { NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
   }
   // `move` is the year's sale (homeYearTop). `onePerson`: a single person or a survivor. `joint`: a joint return. `wasMarried`: a survivor
   // who was on a joint return before the death keeps the couple's exclusion for two years after it (121(b)(4)); a move is at the start of its
-  // year, so the second year still counts. A home bought in the plan and sold the year after fails the two-year test: no exclusion.
+  // year, so the second year still counts, but only when the home passed the test before the death. A home bought in the plan and sold the year after fails the two-year test: no exclusion.
   export function homeSaleTax(ctx, move, { year, filing, onePerson, joint, wasMarried, yearsSinceDeath, survivorIsB, ageA, ageB }) {
     const out = HOME_SALE_OUT;
     out.gainA = out.gainB = out.skipA = out.skipB = out.taxA = out.taxB = 0;
     if (!(move.gain > 0)) return out;
     const tested = move.bought < 0 || year - move.bought >= 2,
-      both = joint || !onePerson || (wasMarried && yearsSinceDeath <= 2),
+      both = joint || !onePerson || (wasMarried && yearsSinceDeath <= 2 && (move.bought < 0 || year - yearsSinceDeath - move.bought >= 2)),
       taxable = Math.max(0, move.gain - (!tested ? 0 : both ? EXCLUSION.joint : EXCLUSION.one));
     move.taxable = taxable;
     if (taxable === 0) return out;
     if (onePerson) out[survivorIsB ? 'gainB' : 'gainA'] = taxable;
     else out.gainA = out.gainB = taxable / 2;
-    // Today's home is in the starting state (a state move at today's age already counts in year 0), a later one in its purchase year's.
-    const codeYear = move.bought < 0 ? -Infinity : move.bought,
+    // Today's home is in the starting state (a state move at today's age already counts in year 0), a later one in the state lived in the year
+    // after its purchase: a household that lists its move to another state a year after the house move bought there.
+    const codeYear = move.bought < 0 ? -Infinity : Math.min(Math.floor(move.bought) + 1, year - 1),
       code = stateCodeAt(ctx.inputs, codeYear),
       exempt = EXEMPT[code] === 'always' || (EXEMPT[code] === 'tested' && tested);
     if (!exempt && code === stateCodeAt(ctx.inputs, year)) return out;

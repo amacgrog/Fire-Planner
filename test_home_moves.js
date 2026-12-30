@@ -72,6 +72,10 @@ async function desktop(browser) {
   await type(page, 'homeMove0SellPrice', '');
   check((await plan(page)).homeMoves[0].sellPrice === null, 'an emptied sale price is blank');
 
+  await type(page, 'homeMove0DownPct', 150);
+  check((await page.inputValue('#homeMove0DownPct')) === '100', 'a percentage past its limit shows the one in use');
+  await type(page, 'homeMove0DownPct', 20);
+
   // 4. CSV and report.
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#exportCsvBtn')]);
   const csv = fs.readFileSync(await download.path(), 'utf8');

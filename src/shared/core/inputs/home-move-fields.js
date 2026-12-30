@@ -4,6 +4,7 @@ import { displayValue } from '../format/charts.js';
 import { money } from '../format/numbers.js';
 import { activeHomeMoves } from '../income/home-moves.js';
 import { projectionLastYear } from '../income/spending-and-loans.js';
+import { planStartMonthOf } from '../income/year-share.js';
 import { state } from '../store.js';
 import { LIST_ROW_TITLES } from './list-titles.js';
 
@@ -62,7 +63,7 @@ import { LIST_ROW_TITLES } from './list-titles.js';
     if (m.buys) out.push(`The new home takes ${$(m.down + m.closing)} (${it.cash ? 'its price' : `${it.downPct}% down`} and closing costs).`);
     if (Math.abs(m.net) >= 1) out.push(m.net > 0 ? `${$(m.net)} goes into savings.` : `${$(-m.net)} comes out of savings.`);
     if (m.loan >= 1) {
-      const last = it.age + it.term - 1,
+      const last = it.age + it.term - 1 + (it.age === state.ageA && planStartMonthOf(state) > 1 ? 1 : 0), // a part first year pushes the last payments into one more
         next = activeHomeMoves(state).find((x) => x.row.age > it.age);
       if (next !== undefined && next.row.age <= last) out.push(`Its mortgage is paid off when you sell at ${next.row.age}.`);
       else out.push(last > state.ageA + projectionLastYear(state) ? 'Its mortgage is not paid off by the end of the plan.' : `Its mortgage is paid off at ${last}.`);
@@ -91,7 +92,7 @@ import { LIST_ROW_TITLES } from './list-titles.js';
       noun: 'home move',
       rowTitle: LIST_ROW_TITLES.homeMoves,
       addLabel: '+ Add a home move',
-      note: 'Sell your home later, then buy another or rent.',
+      note: 'Sell your home later, then buy another or rent. Keeping it and buying a second one? Add that under Assets, Other assets.',
       tip,
       fresh: () => ({
         age: Math.max(65, state.ageA + 1), sellPrice: null, sellCostPct: 7, then: 'buy', price: null, priceBasis: 'market', cash: false, downPct: 20,

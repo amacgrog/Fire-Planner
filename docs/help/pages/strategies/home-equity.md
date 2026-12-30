@@ -30,15 +30,17 @@ For many people the home is their largest asset. You can't spend it a little at 
 - The “Held up in …” line counts a past starting year that lasted by spending the home. For a plan like that it says “counting your home”.
 - “Investable” savings never include the home.
 
-**It leaves out** the cost of selling, tax on the home's gain, and what a reverse mortgage or home equity loan would cost. You also go on living there without rent. So treat a plan that spends the home as **too hopeful**.
+A **planned** move is different: add it under [[Housing]] and the planner counts the selling costs, the loan, the tax and the new home (US planner).
+
+**Spending the home this way leaves out** the cost of selling, tax on the home's gain, and what a reverse mortgage or home equity loan would cost. You also go on living there without rent. So treat a plan that spends the home as **too hopeful**.
 
 ## Risks and trade-offs
 
 - Selling in a bad housing market, or in a hurry, costs money.
-- Moving has costs of its own. 6% to 10% of the price isn't unusual once you count agents, moving and repairs.
+- Moving has costs of its own. 6% to 10% of the price isn't unusual once you count agents, moving and repairs. The planner starts at 7% for the sale; you can change it, and add the movers as a one-time expense.
 
 ## Try it
 
 1. Save your plan as a [scenario](scenarios).
-2. Under [[Housing]], enter the price and costs of the smaller home. Under [[Assets]], add what you'd have left to your brokerage account, less about 8%.
+2. In the US planner, under [[Housing]], press [[Add a home move]] and enter the smaller home. In the Canadian one, enter the smaller home as yours and add what you'd have left to your account, less about 8%.
 3. Save that too, and compare the two.

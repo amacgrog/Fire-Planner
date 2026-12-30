@@ -3,7 +3,7 @@
 // and depreciation, a typed growth clamped to 20, "I own it now", the link to a loan row (the loan's start box, started note and
 // balance box follow the asset, the asset's note, the principal-0 warning, the buy year's loan cash), a loan renamed (the option
 // follows, the link survives a reload), retyped to a card (the link goes), a removed loan (the link follows; Undo restores both
-// lists), the CSV (73 columns with an asset, 67 without), the print report, the chart subtitle and the net-worth caption, the
+// lists), the CSV (74 columns with an asset, 67 without), the print report, the chart subtitle and the net-worth caption, the
 // Sankey of the sale year, the buy and sell month selects (carry by month, the report line, Undo, the row header, hidden for an owned row),
 // a 390x844 layout with two rows open and both month selects shown; Canada has the same list: an owned cottage reaches the rows, the table column and the caption.
 //   npm run build && node test_other_assets.js
@@ -137,11 +137,11 @@ async function us(browser) {
 
   // ---- CSV and report with the asset.
   csv = await exportCsv(page);
-  check(csv.header.length === 73, 'with an asset: the CSV has 73 columns: ' + csv.header.length);
-  const six = ['Other assets', 'Asset purchases (in one-time expenses)', 'Asset carrying costs (in other recurring expenses)', 'Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)', 'Asset sale gains (in wages)', 'Loan paid off from a sale'];
-  check(six.every((h) => csv.col(h) >= 0), 'the six asset columns are named: ' + csv.header.filter((h) => /asset|Loan paid/i.test(h)).join(' | '));
-  check(csv.rows.every((x) => x.length === 73), 'every CSV row has 73 cells');
-  check(Number(csv.rows[10][csv.col('Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)')]) > 0, 'the sale year has a CSV asset sale');
+  check(csv.header.length === 74, 'with an asset: the CSV has 74 columns: ' + csv.header.length);
+  const seven = ['Other assets', 'Asset buying and selling costs', 'Asset purchases (with buying costs, in one-time expenses)', 'Asset carrying costs (in other recurring expenses)', 'Asset sales (gross; the untaxed part, less selling costs and a loan paid off, in one-time income, the gain in wages)', 'Asset sale gains (in wages)', 'Loan paid off from a sale'];
+  check(seven.every((h) => csv.col(h) >= 0), 'the seven asset columns are named: ' + csv.header.filter((h) => /asset|Loan paid/i.test(h)).join(' | '));
+  check(csv.rows.every((x) => x.length === 74), 'every CSV row has 74 cells');
+  check(Number(csv.rows[10][csv.col('Asset sales (gross; the untaxed part, less selling costs and a loan paid off, in one-time income, the gain in wages)')]) > 0, 'the sale year has a CSV asset sale');
   rep = await report(page);
   check(rep.heads.includes('Other assets'), 'the report table has the Other assets column');
   const line = rep.kv.find((t) => t.startsWith('Other asset: Lake house'));
@@ -226,7 +226,16 @@ async function us(browser) {
   await set(page, 'asset0Name', 'Boat');
   await set(page, 'asset0Price', '50000');
   await set(page, 'asset0BuyAge', ageA + 3);
-  check((await noteOf(page, '#otherAssetsFields [data-dyn-k="assetNote"]'))?.text === 'To borrow for it, add a fixed-term loan under Other loans first.', 'no loan yet: the note says to add one');
+  // The button adds a linked loan and shows it; undone, the rest starts from no loan.
+  const loanBtn = '#otherAssetsFields [data-dyn-action]';
+  await page.click(loanBtn);
+  await page.evaluate(() => window.__test_flushRender());
+  check((await st(page)).otherAssets[0].loan === 0 && (await st(page)).loans[0]?.principal === 40000, 'the button adds a linked loan of 80% of the price', (await st(page)).loans);
+  check((await page.evaluate(() => document.activeElement.id)) === 'loan0Principal', 'and shows it');
+  check((await page.textContent(loanBtn)) === 'Go to its loan', 'the button then goes to it');
+  await page.click('#undoBtn');
+  await page.evaluate(() => window.__test_flushRender());
+  check((await st(page)).loans.length === 0 && (await st(page)).otherAssets[0].loan === -1, 'one Undo takes both back');
   await addLoan(page);
   check((await optionTexts(page, 'asset0Loan')).join() === '-1=Cash from savings,0=Loan: Loan 1', 'the loan row is an option: ' + (await optionTexts(page, 'asset0Loan')).join());
   await set(page, 'loan0Principal', '30000');
