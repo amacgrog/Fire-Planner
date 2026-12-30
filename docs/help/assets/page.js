@@ -75,38 +75,78 @@
       };
       walk(a);
     }
+    // The popular questions: each leads to its page, under that page's summary.
+    for (const a of document.querySelectorAll('.ask a')) {
+      const to = a.getAttribute('href').slice(1), page = byId.get(to.split('/')[0]);
+      index.push({ page: page.querySelector('h1').textContent, head: a.textContent, to, text: page.querySelector('.lead')?.textContent ?? '' });
+    }
     for (const e of index) { e.h = plain(e.head); e.t = plain(e.text); e.p = plain(e.page); }
   }
-  const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').replace(/[^a-z0-9%$.]+/g, ' ').trim();
-  function score(e, words, phrase) {
-    let s = 0;
-    for (const w of words) {
-      const at = new RegExp(`(^| )${w.replace(/[.$%]/g, '\\$&')}`);
-      if (at.test(e.h)) s += 12;
-      else if (at.test(e.p)) s += 4;
-      else if (at.test(e.t)) s += 2;
-      else return 0;
-    }
-    if (e.h === phrase || e.h.startsWith(`${phrase} `)) s += 25;
-    if (e.t.includes(phrase)) s += 3;
-    return s + (e.main ? 6 : 0) + (e.term ? 5 : 0);
+  // 401(k), 72(t) and the like are one word, typed with or without the brackets, a space or a plural s; so is “back up”. Losing a job is a layoff.
+  const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').replace(/\b(401|403|457|72) ?\(?([kbt])(?:\)?s)?(?![a-z0-9])\)?/g, '$1$2').replace(/\bback up\b/g, 'backup').replace(/\b(?:lost|lose|losing) (?:my|your|a) job\b/g, 'layoff').replace(/[^a-z0-9%$.]+/g, ' ').replace(/\.(?= |$)/g, '').trim();
+
+  // Words that say nothing about the subject of a question.
+  const FILLER = new Set('a about add am an and are arent as at back be been by can cant could couldnt did didnt do does doesnt dont enter for from get go going had has have how hows i id if ill im in into is isnt it its ive many me much my of on or our should so that the their them there this to up want was we what whats when wheres where which who whos why will with wont would you your'.split(' '));
+  // What people type, and the words these pages use for it.
+  const SAME = {
+    spouse: 'partner', wife: 'partner|spouse', husband: 'partner|spouse', married: 'couple', partner: 'spouse',
+    kid: 'child|children', child: 'children', children: 'child', baby: 'child|children', college: '529|resp', tuition: 'college', university: 'college', school: 'college',
+    quit: 'retire|stop working|layoff', resign: 'retire|stop working', fired: 'layoff', job: 'work', sabbatical: 'career break', salary: 'pay|wages', wage: 'pay',
+    house: 'home', crash: 'bad market', recession: 'crash|bad market', die: 'dies|death', dead: 'death', widow: 'survivor|widowed', inheritance: 'inherited',
+    relocate: 'moving', rental: 'rent', landlord: 'rent', vehicle: 'car', car: 'vehicle', ss: 'social security', obamacare: 'aca|marketplace',
+    backup: 'save|export', download: 'export|save', money: 'savings', disappeared: 'gone', bug: 'error', bequest: 'heirs', rmds: 'rmd', reset: 'start over',
+  };
+  const safe = (w) => w.replace(/[.$%]/g, '\\$&');
+  // A word as typed also finds longer words that start with it, and its other forms: move finds moving, penalties finds penalty.
+  function forms(w) {
+    if (!/^[a-z]{4,}$/.test(w)) return safe(w);
+    if (/(ies|y)$/.test(w)) return `${w}|${w.replace(/(ies|y)$/, '')}(?:y|ies|ied|ying)\\b`;
+    const stem = w.replace(/(ing|ed|es|e|s)$/, '');
+    return stem.length < 3 ? w : `${w}|${stem}(?:|e|s|es|ed|ing)\\b`;
+  }
+  const singular = (w) => (SAME[w] ? w : w.replace(/s$/, ''));
+  // One matcher per word: the word itself, the words that mean the same, and how much it says (a rare word more than a common one).
+  function matcher(w) {
+    const same = SAME[singular(w)];
+    const m = { w, own: new RegExp(`(?:^| )(?:${forms(w)})`), same: same && new RegExp(`(?:^| )(?:${same})\\b`), mark: same ? `${forms(w)}|(?:${same})\\b` : forms(w) };
+    m.at = index.map((e) => (m.own.test(e.h) ? 12 : m.same?.test(e.h) ? 9 : m.own.test(e.p) ? 4 : m.own.test(e.t) ? 2 : m.same?.test(e.p) ? 3 : m.same?.test(e.t) ? 1.5 : 0));
+    const n = m.at.filter(Boolean).length;
+    m.weight = n && Math.log(1 + index.length / n) / 2;
+    return m;
   }
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  function snippet(e, words) {
-    const text = e.text.replace(/\s+/g, ' ').trim(), low = text.toLowerCase();
-    const at = Math.max(0, Math.min(...words.map((w) => low.indexOf(w)).filter((i) => i >= 0).concat(low.length)) - 50);
-    const from = at >= low.length - 50 ? 0 : at, cut = text.slice(from, from + 170);
-    return `${from ? '… ' : ''}${esc(cut)}${from + 170 < text.length ? ' …' : ''}`.replace(new RegExp(`\\b(${words.map((w) => w.replace(/[.$%]/g, '\\$&')).join('|')})`, 'gi'), '<mark>$1</mark>');
+  function snippet(e, known) {
+    const text = e.text.replace(/\s+/g, ' ').trim();
+    const mark = known.map((m) => m.mark.replace(/^(\d+)([a-z])$/, '$1\\(?$2\\)?')).join('|');
+    const at = Math.max(0, (text.match(new RegExp(`\\b(?:${mark})`, 'i'))?.index ?? 0) - 50);
+    const cut = text.slice(at, at + 170);
+    return `${at ? '… ' : ''}${esc(cut)}${at + 170 < text.length ? ' …' : ''}`.replace(new RegExp(`\\b(?:${mark})`, 'gi'), '<mark>$&</mark>');
   }
   function search() {
     const phrase = plain(box.value);
     if (phrase.length < 2) { if (!results.hidden) show(); return; }
     if (!index) build();
-    const words = phrase.split(' ');
-    const found = index.map((e) => [score(e, words, phrase), e]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, 25);
+    const typed = [...new Set(phrase.split(' '))], telling = typed.filter((w) => !FILLER.has(w));
+    const words = (telling.length ? telling : typed).map(matcher), known = words.filter((m) => m.weight), unknown = words.filter((m) => !m.weight);
+    const all = known.reduce((s, m) => s + m.weight, 0);
+    // A page without some of the words may still be the answer: it counts by the share it has, and needs at least half.
+    let full = false;
+    const ranked = known.length ? index.map((e, i) => {
+      const has = known.filter((m) => m.at[i]), share = has.reduce((s, m) => s + m.weight, 0) / all;
+      if (share < 0.5) return [0, e];
+      if (has.length === known.length) full = true;
+      let s = has.reduce((t, m) => t + m.at[i] * m.weight, 0);
+      if (`${e.h} `.startsWith(`${phrase} `) || `${e.h} `.startsWith(`${phrase}s `)) s += 25;
+      if (e.t.includes(phrase)) s += 3;
+      return [(s + (e.main ? 6 : 0) + (e.term ? 5 : 0)) * share * share, e];
+    }).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]) : [];
+    const seen = new Set(), found = ranked.filter(([, e]) => !seen.has(e.to) && seen.add(e.to)).slice(0, 25);
+    const note = !found.length ? 'Try other words, or look in the <a href="#glossary">glossary</a> or the <a href="#index">contents</a>.'
+      : unknown.length ? `These pages don't mention ${unknown.map((m) => `“${esc(m.w)}”`).join(' or ')}. This is what matches the rest.`
+        : full ? '' : 'No page has all of these words. These come closest.';
     for (const a of articles) a.classList.remove('on');
     results.hidden = false;
-    results.innerHTML = `<h1>${found.length ? 'Search results' : 'Nothing found'}</h1>${found.length ? `<ol>${found.map(([, e]) => `<li><a href="#${e.to}">${esc(e.head)}</a>${e.main ? '' : ` <span class="where">in ${esc(e.page)}</span>`}<br>${snippet(e, words)}</li>`).join('')}</ol>` : `<p>No page has all of these words. Try fewer words, or look in the <a href="#glossary">glossary</a> or the <a href="#index">contents</a>.</p>`}`;
+    results.innerHTML = `<h1>${found.length ? 'Search results' : 'Nothing found'}</h1>${note && `<p>${note}</p>`}${found.length ? `<ol>${found.map(([, e]) => `<li><a href="#${e.to}">${esc(e.head)}</a>${e.main ? '' : ` <span class="where">in ${esc(e.page)}</span>`}<br>${snippet(e, known)}</li>`).join('')}</ol>` : ''}`;
     scrollTo(0, 0);
   }
   box.addEventListener('input', search);

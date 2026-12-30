@@ -64,7 +64,7 @@ async function buildHelp({ check = false } = {}) {
   const pageUs = markup.readPage(root, 'us'), pageCa = markup.readPage(root, 'canada');
   const groups = { us: markup.inputGroups(pageUs, us.DYN), canada: markup.inputGroups(pageCa, canada.DYN) };
   const info = brand();
-  const contents = readJson('contents.json');
+  const contents = readJson('contents.json'), questions = readJson('questions.json');
   const sources = readJson('sources.json');
   const reg = register.read(read(path.join(root, 'docs', 'validation', 'README.md')), readJson('register.json'));
   const examples = readExamples(path.join(HELP, 'examples'));
@@ -288,23 +288,25 @@ async function buildHelp({ check = false } = {}) {
   for (const p of order) for (const m of p.html.matchAll(/ id="([^"]+)"/g)) { if (anchors.has(m[1])) problems.push(`two places are called #${m[1]}`); anchors.add(m[1]); }
   for (const p of order) for (const r of p.related) if (!pages.has(r)) problems.push(`${p.id}: related page ${r} does not exist`);
   for (const l of links) if (l.to !== undefined && !anchors.has(l.to)) problems.push(`${l.page}: the link #${l.to} leads nowhere`);
+  for (const { q, to } of questions) if (!anchors.has(to)) problems.push(`questions.json: "${q}" leads to #${to}, which does not exist`);
   for (const p of order) if (/\{\{/.test(p.html)) problems.push(`${p.id}: an unfilled {{...}} is left in the text`);
   for (const id of examples.keys()) if (!used.examples.has(id)) problems.push(`the worked example ${id} is on no page`);
   for (const id of plans.byId.keys()) if (!used.plans.has(id)) problems.push(`the example plan ${id} is on no page`);
   for (const f of formulas) if (formulas.filter((x) => x.page === f.page && x.id === f.id).length > 1) problems.push(`${f.page}: two formulas are called ${f.id}`);
 
-  const model = { pages: order, contents, gaps, formulas, covers, links, glossary, sources, reg, groups, problems: [...new Set(problems)], controls: { us: markup.controls(pageUs), canada: markup.controls(pageCa) }, dyn: { us: us.DYN, canada: canada.DYN }, info };
+  const model = { pages: order, contents, questions, gaps, formulas, covers, links, glossary, sources, reg, groups, problems: [...new Set(problems)], controls: { us: markup.controls(pageUs), canada: markup.controls(pageCa) }, dyn: { us: us.DYN, canada: canada.DYN }, info };
   return { model, html: assemble(model) };
 }
 
-function assemble({ pages, contents, info }) {
+function assemble({ pages, contents, questions, info }) {
   const byId = new Map(pages.map((p) => [p.id, p]));
   const nav = contents.map((s) => `<li><details data-section="${s.id}"><summary>${escapeHtml(s.title)}</summary><ul>${s.pages.filter((id) => byId.has(id)).map((id) => `<li><a href="#${id}">${escapeHtml(byId.get(id).title)}</a></li>`).join('')}</ul></details></li>`).join('');
   const index = contents.map((s) => `<h2 id="index/${s.id}">${escapeHtml(s.title)}</h2><p>${escapeHtml(s.intro)}</p><ul class="toc">${s.pages.filter((id) => byId.has(id)).map((id) => `<li><a href="#${id}">${escapeHtml(byId.get(id).title)}</a>${byId.get(id).summary ? ` <span>${escapeHtml(byId.get(id).summary)}</span>` : ''}</li>`).join('')}</ul>`).join('');
+  const ask = questions.map(({ q, to }) => `<li><a href="#${to}">${escapeHtml(q)}</a></li>`).join('');
   const sectionTitle = Object.fromEntries(contents.map((s) => [s.id, s.title]));
   const articles = pages.map((p) => `<article id="${p.id}" data-section="${p.section}"><p class="crumb"><a href="#index/${p.section}">${escapeHtml(sectionTitle[p.section])}</a></p><h1 tabindex="-1">${escapeHtml(p.title)}</h1>${p.summary ? `<p class="lead">${escapeHtml(p.summary)}</p>` : ''}
 ${p.html}${p.related.length ? `<p class="related"><strong>Related:</strong> ${p.related.map((r) => (byId.has(r) ? `<a href="#${r}">${escapeHtml(byId.get(r).title)}</a>` : r)).join(', ')}</p>` : ''}</article>`).join('\n');
-  const fill = { style: sharedStyle(), css: read(path.join(HELP, 'assets', 'help.css')), js: read(path.join(HELP, 'assets', 'page.js')), icon: info.icon, brand: escapeHtml(info.name), mark: info.mark, nav, index, articles, us: info.us, canada: info.canada, year: String(RULE_YEAR) };
+  const fill = { style: sharedStyle(), css: read(path.join(HELP, 'assets', 'help.css')), js: read(path.join(HELP, 'assets', 'page.js')), icon: info.icon, brand: escapeHtml(info.name), mark: info.mark, nav, ask, index, articles, us: info.us, canada: info.canada, year: String(RULE_YEAR) };
   return read(path.join(HELP, 'assets', 'shell.html')).replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (!(k in fill)) throw new Error(`shell.html: nothing fills {{${k}}}`);
     return fill[k];
