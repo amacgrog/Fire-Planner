@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
 const isUS = inject('country') === 'us';
-const NEW_COUNT = isUS ? 53 : 51;
+const NEW_COUNT = isUS ? 60 : 58;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -42,6 +42,20 @@ it('what is missing is what the savings pay', async () => {
   const r = rows[0];
   c.expect([b.amount < -5000, b.unpaid]).toStrictEqual([true, false]);
   c.expect(near(-b.amount, r.taxableWithdrawn + r.taxableSaleForTax + r.cashWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn - saved(r))).toBe(true);
+});
+
+it('says how much of it is saving', async () => {
+  const { b, rows, s, yearlyBudget } = await budget({});
+  // 10% of 85,000
+  c.expect(near(b.saving, 8500)).toBe(true);
+  c.expect(near(yearlyBudget([{ ...rows[0], year: 1, cumFactor: 2 }], s).saving * 2, 8500)).toBe(true);
+  const { budgetText } = await (await world()).load('shared/core/format/budget-text.js');
+  // half the pay saved: the saving is the larger cause; 10% beside spending far above the pay: it is not
+  const kinds = isUS ? { taxable: 0, k401PayPctA: 28 } : { rrspPayPctA: 18 };
+  const saves = await budget({ ...kinds, spending: 46000 }), spends = await budget({ spending: 90000 });
+  c.expect(saves.b.amount < 0).toBe(true);
+  c.expect(budgetText(saves.b)).toMatch(/check your yearly saving and the spending figure\.$/);
+  c.expect(budgetText(spends.b)).toMatch(/check the spending figure\.$/);
 });
 
 it('says when no savings are there to pay it', async () => {
@@ -114,12 +128,15 @@ it('a couple of whom one is paid, and income besides the pay', async () => {
 it('the sentences', async () => {
   const w = await world();
   const { budgetText, monthlyText, spendingText } = await w.load('shared/core/format/budget-text.js');
-  const b = { amount: 12355, otherIncome: false, unpaid: false, age: 34 };
+  const b = { amount: 12355, saving: 0, otherIncome: false, unpaid: false, age: 34 };
   c.expect(budgetText(null)).toBe('');
   c.expect(budgetText(b)).toBe('About $12,000 a year is left over, and the plan invests it.');
   c.expect(budgetText({ ...b, amount: 9347 })).toMatch(/^About \$9,300 a year/);
   c.expect(budgetText({ ...b, amount: -26600 })).toBe('Your tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. If that is not what you planned, check the spending figure.');
   c.expect(budgetText({ ...b, amount: -26600, otherIncome: true, unpaid: true })).toBe('Your tax, costs and saving come to about $27,000 a year more than your income, and your savings do not cover all of it. If that is not what you planned, check the spending figure.');
+  const saver = 'Your tax, costs and saving come to about $10,000 a year more than your pay, and the plan takes it from your savings. If that is not what you planned, check your yearly saving and the spending figure.';
+  c.expect(budgetText({ ...b, amount: -10000, saving: 5000 })).toBe(saver);
+  c.expect(budgetText({ ...b, amount: -10000, saving: 4999 })).toBe(saver.replace('your yearly saving and ', ''));
   c.expect(monthlyText(0)).toStrictEqual({ text: '', warn: false });
   c.expect(monthlyText(11)).toStrictEqual({ text: '', warn: false });
   c.expect(monthlyText(200)).toStrictEqual({ text: 'About $17 a month.', warn: false });

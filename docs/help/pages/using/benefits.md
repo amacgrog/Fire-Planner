@@ -39,7 +39,7 @@ Benefits rise with inflation and last for life, so they lower what your savings 
 
 ## Common mistakes
 
-- **Entering a yearly amount** in the monthly box.
+- **Entering a yearly amount** in the monthly box. The planner warns you when the amount is more than the program can pay anyone in a month.
 - **Changing the start age with “paid as entered” chosen.** The amount won't move, so waiting looks worse than it is.
 - **Using the statement's figure for an early retirement.**
 

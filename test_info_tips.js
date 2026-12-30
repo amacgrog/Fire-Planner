@@ -202,7 +202,7 @@ async function run(browser, file, viewport, label) {
   // Who wrote the planner: the callout and the printed report say it, and the callout links to the help's trust page.
   const wrote = "This tool was written by an AI (Claude) at one person's direction and may contain mistakes; verify";
   const callout = await page.evaluate(() => {
-    const lim = document.getElementById('limitationsCallout'), link = lim.querySelector('a[href="Help.html#trust"]');
+    const lim = document.getElementById('limitationsCallout'), link = lim.querySelector('a[href="Help.html#trust"], a[href="Help.html#trust/canada"]');
     return { text: lim.textContent, link: link && link.textContent };
   });
   check(callout.text.includes(wrote), 'limitations callout says an AI wrote the planner');

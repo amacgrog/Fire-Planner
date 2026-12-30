@@ -233,6 +233,18 @@ async function run(browser, file) {
   assert.strictEqual(dom.find((d) => d.key === 'spend').link, 'field:spending', file + ': spend links to its field');
   assert.strictEqual(dom.find((d) => d.key === 'legacy').link, 'card:mainChartCard', file + ': legacy links to the chart');
 
+  // the housing answer rests on an entered rent; without one it asks for it, and still answers for the mortgage
+  assert(/^(Paying an extra \$500 a month|An extra mortgage payment) .* To compare with renting, change the rent, which is still the old example's, or press ✓ beside it if it is right\.$/.test(text('house')), file + ': house copy without a rent: ' + text('house'));
+  assert.strictEqual(dom.find((d) => d.key === 'house').link, 'field:rent', file + ': its link goes to the rent');
+  // Pressing the check beside the box settles it, at the same amount.
+  await page.locator('#rent').locator('xpath=ancestor::div[contains(@class,"field")][1]').locator('.estimate-dismiss').click();
+  await settle(page);
+  assert(/\brenting at \$2,500 a month\b/.test((await shownAnswers(page)).find((d) => d.key === 'house').text), file + ': a confirmed example rent is compared with');
+  await setField(page, 'rent', 2300);
+  dom = await shownAnswers(page);
+  assert(/\brenting at \$2,300 a month\b/.test(text('house')) && !/To compare/.test(text('house')), file + ': house copy with a rent: ' + text('house'));
+  assert.strictEqual(dom.find((d) => d.key === 'house').link, 'field:ownBtn', file + ': house links to Housing');
+
   // links
   await page.locator('[data-goal-answer="spend"] .goal-answer-link').click();
   assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'spending', file + ': the spend link focuses the field');

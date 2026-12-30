@@ -20,7 +20,7 @@ Its answer depends heavily on how long you plan to live. [Read about claiming ag
 
 It looks for a better plan of withdrawals and conversions, year by year. First choose what “better” means:
 
-- [[After-tax end value]]: the most money left with the returns you entered. It takes a few seconds.
+- [[After-tax end value]]: the most money left with the returns your plan assumes. It takes a few seconds.
 - [[Survive the most market histories]]: the most past starting years that last.
 - [[Best worst case]]: the best result in the worst past markets.
 

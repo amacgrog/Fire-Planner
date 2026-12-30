@@ -34,14 +34,16 @@ import { displayValueOf } from '../format/display-value.js';
 
   // The years in which nobody has retired, money goes into retirement accounts and money is drawn from them in the same year: null
   // without any, else { from, to (Partner A's ages in the first and the last of them), penalty (the early-withdrawal penalties of those
-  // years, in today's dollars; 0 in Canada) }. Only draws the household chose to live on count: `rmd` holds every forced payout (RMDs and
+  // years, in today's dollars; 0 in Canada), penaltyFrom, penaltyTo (the first and the last of them with a penalty; null without one) }. Only draws the household chose to live on count: `rmd` holds every forced payout (RMDs and
   // 72(t) payments; RRIF and LIF minimums) and `inheritedDraw` an inherited account's, and both are inside traditionalWithdrawn. A LIF's
   // payments beyond its minimum count, and so does an inherited account drawn as the last resort. Roth conversions and the RRSP meltdown
   // are on row keys of their own. An FHSA (inside `contributions`) saves for a home, not for retirement.
   export function contributionDraws(rows, inputs) {
     let from = null,
       to = null,
-      penalty = 0;
+      penalty = 0,
+      penaltyFrom = null,
+      penaltyTo = null;
     for (const row of rows) {
       const paidIn = row.contributions - (row.contribFhsa ?? 0),
         traditional = row.traditionalWithdrawn - row.rmd - (row.inheritedDraw ?? 0) - (row.meltdownSpent ?? 0);
@@ -49,7 +51,11 @@ import { displayValueOf } from '../format/display-value.js';
       if (someoneRetired(row, inputs) || oneOffYear(row, inputs)) continue;
       if (from === null) from = row.age;
       to = row.age;
+      if (row.earlyPenalty > DUST) {
+        penaltyFrom ??= row.age;
+        penaltyTo = row.age;
+      }
       penalty += displayValueOf('real', inputs.inflation, row.earlyPenalty ?? 0, row.year, row.cumFactor);
     }
-    return from === null ? null : { from, to, penalty };
+    return from === null ? null : { from, to, penalty, penaltyFrom, penaltyTo };
   }

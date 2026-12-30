@@ -40,7 +40,7 @@ import { guidanceHeld } from '../results/guidance.js';
       cell = (label, rate) => `<li><b${rate === undefined ? '' : ` class="${successTone(rate)}"`}>${rateText(rate)}</b>${label}</li>`;
     boxOf(kind).innerHTML = `If stocks return less than they did:<ul>${cell('as in the past', base.successRate)}${LOWER_RETURN_POINTS.map((points, i) =>
       cell(`${points} ${points === 1 ? 'point' : 'points'} less a year`, rates[i])
-    ).join('')}</ul>The same ${kind === 'mc' ? 'paths' : 'starting years'}, with that much taken off every year’s stock return. Bonds and inflation stay as they were. All four rates use past markets, not the return you entered.`;
+    ).join('')}</ul>The same ${kind === 'mc' ? 'paths' : 'starting years'}, with that much taken off every year’s stock return. Bonds and inflation stay as they were. All four rates use past markets, not the return this plan assumes.`;
   }
   function schedule(j) {
     if (!guidanceHeld()) setTimeout(() => step(j), 0);

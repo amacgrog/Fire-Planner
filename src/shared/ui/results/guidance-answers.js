@@ -1,6 +1,6 @@
 // The moves card and the goal answers under the verdict, and the background job that measures them
 
-import { houseVariants, retireAnswerSteps, roomChangeSteps, survivorVariants } from '../../core/analysis/goal-answers.js';
+import { retireAnswerSteps, roomChangeSteps, survivorVariants } from '../../core/analysis/goal-answers.js';
 import { cutSpendingDelta, moveOutcome, rankMoves, retireLaterSteps, retireShift } from '../../core/analysis/moves.js';
 import { projectionVerdictSteps, withRoom } from '../../core/analysis/projection-verdict.js';
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
@@ -9,6 +9,7 @@ import {
   NO_MOVES_TEXT, ageScale, houseAnswerText, legacyAnswerText, moveText, movesHeadText, retireAnswerText, spendAnswerText, survivorAnswerText,
 } from '../../core/format/answer-text.js';
 import { chosenGoals } from '../../core/inputs/guidance-scope.js';
+import { houseVariants, purchaseProblem } from '../../core/inputs/house-comparison.js';
 import { simulateWith } from '../../core/projection/runs.js';
 import { state } from '../../core/store.js';
 import { revealField } from '../inputs/reveal-field.js';
@@ -41,6 +42,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     retire: { target: 'field:retireAgeA', label: 'Change your retirement age →' },
     spend: { target: 'field:spending', label: 'Change your spending →' },
     house: { target: 'field:ownBtn', label: 'Housing settings →' },
+    houseRent: { target: 'field:rent', label: 'Enter a rent →' },
+    houseBuy: { target: 'field:buyLaterBtn', label: 'Housing settings →' },
     survivor: { target: 'field:survivorEnabled', label: 'Model a death in the plan →' },
     legacy: { target: 'card:mainChartCard', label: 'See the chart →' },
   };
@@ -78,6 +81,14 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     return memo.roomOff;
   }
 
+  // What the housing answer rests on besides the numbers in impactKey: which of them were entered.
+  const houseRests = (s) => JSON.stringify([houseVariants(s), s.dismissedEstimates]);
+  // Whether a goal's answer in the memo still holds for the inputs.
+  function isAnswered(s, key) {
+    const a = memo.answers.get(key);
+    return a !== undefined && (a.rests === undefined || a.rests === houseRests(s));
+  }
+
   // The shared goals' units: function* (state, ctxFor, base) -> { text, link }, base being the base unit's verdict.
   const SHARED_UNITS = {
     retire: function* (s, ctxFor, base) {
@@ -88,15 +99,21 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       return { text: spendAnswerText(s, base, offRoom), link: LINKS.spend };
     },
     house: function* (s, ctxFor, base) {
-      const variants = houseVariants(s);
-      if (!variants.length) return { text: 'No housing change is tested for this plan.', link: LINKS.house };
-      const roomBase = base.guardrails ? { ...s, guardrailsEnabled: false } : s;
-      const baseRoom = base.guardrails ? yield* roomOffSteps(s, ctxFor) : base.room;
-      const changes = [];
-      for (const v of variants) {
-        changes.push({ key: v.key, delta: yield* roomChangeSteps(roomBase, { ...roomBase, ...v.patch }, ctxFor, baseRoom) });
+      const { variants, missing } = houseVariants(s),
+        changes = [];
+      if (variants.length > 0) {
+        const roomBase = base.guardrails ? { ...s, guardrailsEnabled: false } : s;
+        const baseRoom = base.guardrails ? yield* roomOffSteps(s, ctxFor) : base.room;
+        for (const v of variants) {
+          // The run that buys: the renter's variant, or the plan itself when it buys later.
+          const buyer = v.key === 'buy' ? { ...s, ...v.patch } : s.tenure === 'rentThenBuy' ? s : null,
+            problem = buyer && purchaseProblem(simulateWith(ctxFor(buyer)).rows, buyer);
+          if (buyer) yield 'run';
+          changes.push(problem ? { key: v.key, problem } : { key: v.key, delta: yield* roomChangeSteps(roomBase, { ...roomBase, ...v.patch }, ctxFor, baseRoom) });
+        }
       }
-      return { text: houseAnswerText(s, changes), link: LINKS.house };
+      const link = missing?.startsWith('rent') ? LINKS.houseRent : s.tenure === 'rent' ? LINKS.houseBuy : LINKS.house;
+      return { text: houseAnswerText(s, changes, missing), link, rests: houseRests(s) };
     },
     survivor: function* (s, ctxFor) {
       const rows = [];
@@ -184,7 +201,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     }
     if (memo.moves === undefined) return { it: movesSteps(s, f, memo.base), commit: (v) => (memo.moves = v) };
     for (const g of chosenGoals(s)) {
-      if (memo.answers.has(g.key)) continue;
+      if (isAnswered(s, g.key)) continue;
       const unit = COUNTRY_ANSWERS[g.key] || SHARED_UNITS[g.key];
       return { it: unit(s, f, memo.base), commit: (v) => memo.answers.set(g.key, v) };
     }
@@ -200,7 +217,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   }
 
   function unmeasured(s) {
-    return memo.base === undefined || memo.moves === undefined || chosenGoals(s).some((g) => !memo.answers.has(g.key));
+    return memo.base === undefined || memo.moves === undefined || chosenGoals(s).some((g) => !isAnswered(s, g.key));
   }
 
   function commitShown() {

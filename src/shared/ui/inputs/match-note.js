@@ -5,8 +5,9 @@ import { isOpenKey } from '../../core/inputs/setup-record.js';
 import { matchText } from '../../core/format/match-text.js';
 import { state } from '../../core/store.js';
 import { savings, setTheirWay } from '../../core/inputs/saving-kind.js';
-import { monthlyText, spendingText } from '../../core/format/budget-text.js';
+import { benefitText, monthlyText, payText, spendingText } from '../../core/format/budget-text.js';
 import { savingText } from '../../core/format/saving-text.js';
+import { benefitLimits } from '#country/core/seam-benefitLimits';
 import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
 
   const boxesOf = (key) => [document.getElementById(key), document.querySelector(`[data-wizard-mirror="${key}"]`)];
@@ -30,19 +31,28 @@ import { savingNow, yearlyMatch } from '#country/core/seam-yearlySaving';
   export function renderSavingNotes() {
     for (const saving of savings()) writeNote(document.getElementById(saving.key), saving.partner === 'B' && state.singlePerson ? '' : savingLine(saving), false);
   }
+  const NOTHING = { text: '', warn: false };
+  const stillWorks = (p) => isOpenKey(state, 'retireAge' + p) || state['retireAge' + p] > state['age' + p];
   // The household's yearly pay while it is still earned; 0 while no pay is known.
   function payNow() {
     return ['A', 'B'].reduce((sum, p) => {
       if ((p === 'B' && state.singlePerson) || isOpenKey(state, 'income' + p)) return sum;
-      const working = isOpenKey(state, 'retireAge' + p) || state['retireAge' + p] > state['age' + p];
-      return working ? sum + state['income' + p] : sum;
+      return stillWorks(p) ? sum + state['income' + p] : sum;
     }, 0);
   }
-  // Part of render(), after them: a yearly cost per month, so that a month's figure in a yearly box shows itself.
+  // Part of render(), after them: a yearly cost or pay per month, so that a month's figure in a yearly box shows itself, and a hint for a
+  // monthly benefit no program pays.
   export function renderMonthlyNotes() {
     for (const key of ['spending', 'homeInsurance', 'maintenance']) {
-      const { text, warn } = isOpenKey(state, key) ? { text: '', warn: false } : key === 'spending' ? spendingText(state[key], payNow()) : monthlyText(state[key]);
+      const { text, warn } = isOpenKey(state, key) ? NOTHING : key === 'spending' ? spendingText(state[key], payNow()) : monthlyText(state[key]);
       for (const box of boxesOf(key)) writeNote(box, text, warn);
+    }
+    const limits = benefitLimits(state);
+    for (const p of ['A', 'B']) {
+      const asked = (key) => !(p === 'B' && state.singlePerson) && !isOpenKey(state, key),
+        write = (key, { text, warn }) => { for (const box of boxesOf(key)) writeNote(box, text, warn); };
+      write('income' + p, asked('income' + p) && stillWorks(p) ? payText(state['income' + p]) : NOTHING);
+      for (const limit of limits) write(limit.key + p, asked(limit.key + p) ? benefitText(state[limit.key + p], limit) : NOTHING);
     }
   }
   function writeNote(box, text, warn) {

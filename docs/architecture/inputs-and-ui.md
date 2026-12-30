@@ -219,6 +219,15 @@ ones). **An unfinished plan shows no result anywhere.**
 - **A yearly cost per month** (`renderMonthlyNotes`, same file; `core/format/budget-text.js`): under yearly spending, home insurance and home upkeep, in
   the sidebar and the setup. Spending under a tenth of the pay still earned and under $15,000 also gets a warning, "This box is for a whole
   year: …". Both lines are the planner's own, not sourced figures. No pay, no warning.
+  Pay still earned gets the month's figure too, and under $15,000 the same offer without the amber (`payText`: it may be part-time work). A monthly
+  benefit above what its program can pay (`benefitLimits(s)`, `#country/core/seam-benefitLimits`, worked out from the year tables: a whole career at
+  the top pay at the last start age, above the published maxima) gets "This box is for one month: …" (`benefitText`).
+- **The rent an owner compares with** (`inputs/rent-box.js`). While the housing goal is chosen, an owner's Housing section shows `#rent`, relabelled "Monthly
+  rent … Only compared". `syncRentBox()` runs in `syncControls()` and on `guidance-change`, and touches only that box: that event also comes when a measuring
+  job ends, and a whole `syncControls()` would rewrite a box being typed in. The engine reads no rent for an owner, but `rent` is a plan input, so changing it
+  makes a kept plan's fingerprint stale ("computed for different inputs").
+- **A later home's mortgage rate** is a must-answer key only for an owner who owes. While it is open, a financed Rent → Buy plan lists it under "Assumptions we
+  chose" (`assumptionKeys`) and `syncSetup` shows its value in the box; choosing Own still asks for it.
 - **A press that moves its own button** (`inputs/press-then-leave.js`, wired to `#wizardModal`). Leaving a box runs its `change`, which can show a row
   or a note and push the button below it away between press and release, so the click fell on nothing. The press now keeps the box, and the click
   leaves it before the button's own listener runs. Test such a button with a tap at fixed coordinates: Playwright's `tap()` waits for it to rest.
@@ -449,7 +458,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   out." right after the sentence that says when the savings run out. The retirement tile says "you have 15% today", the one for today's lifestyle "You have 18% of it today".
   **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
   `#planVerdictBudget` above the next one, "About $12,000 a year is left over, and the plan invests it." or "Your
-  tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …". It is money in less
+  tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …"; it names the yearly saving beside the spending when
+  the saving is at least half the gap. It is money in less
   money out of the first full working year, read from the run's own row (what goes into cash and the taxable account, or comes out of the
   savings), in today's dollars, under $500 not said. The tax is the row's own, with what a short year's draws cost. A stub year, a year with a one-off, the year
   a partner's pay stops, and a year whose tax is not only the pay's (an RMD, an inherited account's payout, a Roth conversion, an RRSP meltdown, stock sold to build bonds: `taxedBesidesPay`) are passed over; past
@@ -1721,7 +1731,10 @@ keep, so after Try the verdict shows exactly the move's word and room, unless th
 typed-in check lowers that room; then `rankMoves`); then each chosen goal not yet measured:
 `retire` (`retireAnswerSteps`), `spend` (the base verdict; under guardrails one room search with them off), `house`
 (`roomChangeSteps` per `houseVariants` against the room base, the state or under guardrails the state with them off, its room
-measured once), `survivor` (`projectionVerdictSteps` per `survivorVariants`), `legacy` (`legacyValue` of the base's dashboard run,
+measured once; `houseVariants(s)`, `core/inputs/house-comparison.js`, returns `{ variants, missing }`: only a side somebody entered is measured, an owner's
+renting sells the home into the taxable account, a renter's buying is `rentThenBuy`; the answer keeps `rests`, what was entered, because `impactKey` holds the
+numbers alone and an answer of $0 changes none; a purchase the savings do not cover, `purchaseProblem`, gets a sentence and no figure, since the engine then draws the rest
+from the home it has just bought), `survivor` (`projectionVerdictSteps` per `survivorVariants`), `legacy` (`legacyValue` of the base's dashboard run,
 no run), and the country units of `COUNTRY_ANSWERS` (`#country/ui/seam-COUNTRY_ANSWERS`: US `convert`, conversions toggled with
 their own plan against the dashboard run, `conversionAnswer`, the plan named by `planName()`; US `aca`, one run of the kept plan
 without its ACA intents through `contextWithPlan`; Canada `convert`, `meltdownAnswerSteps` over `#meltdownBracket`'s options). Only
@@ -1836,4 +1849,4 @@ it is never taken for the green "later" line. Text is 4.5:1 or more on its card,
   `scripts/build.js` puts the result at the page's `{{example}}`, so the figures follow every engine change. Never type a figure into the
   page, and keep its text at 16 px or more (many readers are 55-75). `test_landing.js` loads the same inputs into the built planner and compares every year. To change the example, edit the JSON (a plain patch of planner inputs).
   The household owns its home, so the patch has a property tax and a home insurance bill beside its spending. `spending` leaves out housing and healthcare, so the sheet names the home and its
-  mortgage and gives what the plan pays besides in the first retired year (`besides`, from the engine). The page, the limitations callout (`#limitationsCallout`, which links to `Help.html#trust`) and the printed reports all say that an AI wrote the planner: change one, change all.
+  mortgage, says that each puts 9% of pay into a 401(k) (its pay covers that, and `test_landing.js` checks it) and gives what the plan pays besides in the first retired year (`besides`, from the engine). The page, the limitations callout (`#limitationsCallout`, which links to `Help.html#trust`) and the printed reports all say that an AI wrote the planner: change one, change all.

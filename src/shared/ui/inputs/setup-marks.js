@@ -1,5 +1,6 @@
 // What the sidebar shows of a plan still being filled in: empty boxes, "Not set" sliders, and the "Needed" and "Not included" marks
 
+import { assumptionKeys } from '../../core/inputs/assumption-keys.js';
 import { answerNone, isOpenKey, isTracked, keysToGive, leftOutItems, neededItems } from '../../core/inputs/setup-record.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { LEFT_OUT_ITEMS } from '../../core/inputs/setup-common-items.js';
@@ -125,8 +126,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
     dropOldAgeNotes();
     syncSavingKinds();
     if (!isTracked(state) && !drawn) return;
+    // An unanswered value the plan uses all the same (the rate of a later mortgage) is shown: it is listed as an assumption.
+    const assumed = assumptionKeys(state);
     for (const key of setupKeys()) {
-      const open = isOpenKey(state, key),
+      const open = isOpenKey(state, key) && !assumed.includes(key),
         el = document.getElementById(key);
       if (key === 'singlePerson') syncHousehold(open);
       else if (key === 'loans') syncLoans();

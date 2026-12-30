@@ -69,6 +69,17 @@ const example = require('./scripts/landing-example.json');
   const costs = example.propertyTax + example.homeInsurance;
   const charged = (await firstHousing(example)) - (await firstHousing({ ...example, propertyTax: 0, homeInsurance: 0 }));
   ok('the example pays property tax and home insurance', costs > 0 && Math.abs(charged - costs) < 0.01, { costs, charged });
+  // They save a normal share of their pay, which the page names, and the pay covers it (the example once paid in more than it had).
+  const saves = await page.evaluate((patch) => {
+    window.__test_replaceState(patch);
+    document.getElementById('themeToggleBtn').click();
+    window.__test_flushRender();
+    const line = (id) => document.getElementById(id).textContent;
+    return { paidIn: window.fireProjectionRows[0].contributions, budget: line('planVerdictBudget'), contrib: line('planVerdictContrib') };
+  }, example);
+  ok('the example saves 9% of its pay', Math.abs(saves.paidIn - 0.09 * (example.incomeA + example.incomeB)) < 0.01, saves);
+  ok('the example lives within its pay', /^About \$[\d,]+ a year is left over/.test(saves.budget) && saves.contrib === '', saves);
+  ok('the page says what they save', body.includes(`They each put ${example.k401PayPctA}% of their pay into a 401(k).`) && example.k401PayPctB === example.k401PayPctA, body);
   // What the stated spending leaves out is on the sheet.
   const usd = (n) => '$' + n.toLocaleString('en-US');
   ok('the page names the home and its mortgage', text.includes(`They own a ${usd(example.homeValue)} home with ${usd(example.mortgage)} left on the mortgage.`), text);

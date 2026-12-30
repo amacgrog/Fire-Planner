@@ -128,7 +128,7 @@ keep separate data; use scenario export and import to move a plan between copies
   still owed at age 100"); the moves card then says to raise its payment, since no move tested there clears a debt. A card
   with a 0% minimum, a $0 floor and no payment is read as a 1% minimum. When the money runs out while somebody still works, the sentence
   says so. When the word is Short but most past starting years lasted, the history line says those runs use real market returns, not
-  the one you entered. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
+  the one the plan assumes. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
   gives the ages and, in the US, the early-withdrawal penalties it costs. While you work, a line gives what a year leaves over, which the plan
   invests, or how much more than your pay it costs (said instead of the line before, which then keeps only the penalties).
 - Headline tiles: assets at retirement, the FIRE number (the rule-of-thumb nest egg, which says that it leaves out Social Security or CPP and OAS) at an adjustable withdrawal rate, and how long the
@@ -163,7 +163,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Goal answers under the verdict: one short answer per goal you pick (the retirement ages the plan lasts from and is
   Comfortable from, how much you can spend, whether Roth conversions or the RRSP meltdown pay, the ACA years the cliff plan
   steers in the US, owning against renting, a death in the couple, what you leave behind), each with a link to the setting or
-  card behind it.
+  card behind it. Owning is compared only with a rent you entered, and renting only with a home you entered; otherwise the answer asks for it.
 - On a Tight or Short projection, up to four tested moves (retire later, for a partner still working; spend less; turn on a
   feature such as conversions, the withdrawal order, the meltdown, pension splitting or guardrails), fixing moves first, each
   with its measured result and a Try button that previews the change with Keep and Revert.
@@ -204,6 +204,8 @@ keep separate data; use scenario export and import to move a plan between copies
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
   answers and "Fill these in next" have no corner arrow (each answer is one line, and the "Fill in next" line opens on a tap).
+- Hints under the boxes where a month and a year are easily mixed up: yearly pay and spending shown per month, and a warning when a monthly
+  Social Security, CPP, QPP or OAS amount is more than the program can pay.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of

@@ -5,7 +5,7 @@ import { failedYearsText, historyLine, shortButHeldUp, stillWorkingAt, successPe
 import { compact } from '../../core/format/numbers.js';
 import { retiringText } from '../../core/format/retire-text.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
-import { budgetText } from '../../core/format/budget-text.js';
+import { budgetText, contributionsText } from '../../core/format/budget-text.js';
 import { yearlyBudget } from '../../core/analysis/yearly-budget.js';
 import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
@@ -112,18 +112,6 @@ import { stateContextFor } from './state-context.js';
   // What a plan that lasts only on the home says instead of its room (owner, 2026-12-28): that room would come out of the home too.
   function keepHome(v, room) {
     return v.withoutHome == null ? 'No spending cut alone keeps your home out of it.' : `To keep your home, spend ${room(`about ${compact(-v.withoutHome)} less a year`)} (today's dollars).`;
-  }
-
-  // The line for contributions paid for by withdrawals (first-time user fixes, W6): `d` is contributionDraws' { from, to, penalty }.
-  // Only a penalty (the US) makes lower contributions worth advising. For a couple the ages are on the verdict's scale, whose partner is named once: "From B's age 36 to 59".
-  // `told`: the budget line above it says already that the pay does not cover it all, so only the penalty is left to say ('' without one).
-  function contributionsText(scale, d, told) {
-    const one = d.from === d.to,
-      ages = `${scaledAgeText(scale, d.from)}${one ? '' : ` to ${d.to + scale.shift}`}`,
-      cost = `come to about ${compact(d.penalty)}. Try lower contributions.`,
-      costly = d.penalty > 500;
-    if (told) return costly ? `Early-withdrawal penalties ${one ? 'at' : 'from'} ${ages} ${cost}` : '';
-    return `${one ? 'At' : 'From'} ${ages} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${costly ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} ${cost}` : ''}`;
   }
 
   // The same lines for the setup, from one projection of the plan: '' without anything to say. The yearly budget is a result, so it waits for

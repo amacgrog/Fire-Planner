@@ -100,6 +100,20 @@ describe('the assumptions list', () => {
     for (const tenure of ['own', 'rent', 'rentThenBuy'])
       expect(assumptionKeys(answered({ tenure, ltcEnabled: true, survivorEnabled: true })).filter((k) => asked.includes(k))).toStrictEqual([]);
   });
+  it('but for the rate of a later mortgage, until it is given', async () => {
+    const { answered, assumptionKeys, neededItems, isOpenKey } = await setup();
+    const buyer = (values) => {
+      const s = answered({ tenure: 'rentThenBuy', ...values });
+      s.setupRecord.open = ['mortgageRate'];
+      return s;
+    };
+    const listed = (s) => assumptionKeys(s).includes('mortgageRate');
+    expect([listed(buyer({})), listed(buyer({ buyCash: true })), listed(answered({ tenure: 'rentThenBuy' })), listed(buyer({ tenure: 'rent' }))]).toStrictEqual([true, false, false, false]);
+    // still to be asked of an owner who owes
+    const owner = buyer({ tenure: 'own' });
+    expect([isOpenKey(owner, 'mortgageRate'), listed(owner), neededItems(owner).length]).toStrictEqual([true, false, 1]);
+    expect(neededItems(buyer({}))).toStrictEqual([]);
+  });
 });
 
 describe('the contribution in dollars', () => {
@@ -178,12 +192,12 @@ describe('the example household', () => {
     const rmd = sim.rows.find((r) => r.rmd > 0),
       ss = sim.rows.filter((r) => r.ss > 0),
       today = (v, r) => Math.round(v / price(r.year));
-    expect([cycles.filter((c) => !c.depletedAge).length, cycles.length]).toStrictEqual([49, 59]);
-    expect([rmd.age, today(rmd.rmd, rmd)]).toStrictEqual([75, 9925]);
+    expect([cycles.filter((c) => !c.depletedAge).length, cycles.length]).toStrictEqual([47, 59]);
+    expect([rmd.age, today(rmd.rmd, rmd)]).toStrictEqual([75, 10510]);
     expect(today(both.housing + both.healthcare, both)).toBe(44075);
     expect([ss[0].age, today(ss[0].ss, ss[0])]).toStrictEqual([67, 32400]);
     expect(today(ss[2].ss, ss[2])).toBe(57600);
     const last = sim.rows.at(-1);
-    expect(Math.round(last.investable / price(last.year + 1))).toBe(189873);
+    expect(Math.round(last.investable / price(last.year + 1))).toBe(89281);
   });
 });
