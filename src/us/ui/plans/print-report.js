@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { homeMovesText } from '../../../shared/core/inputs/home-move-fields.js';
 import { stateLabelOf, stateMovesText } from '../../core/inputs/state-moves.js';
 import { bareName } from '../../../shared/core/format/partner-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
@@ -126,6 +127,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...hsaReportRows(state, figuresFor(CURRENT_YEAR)),
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
+      ...(homeMovesText(state) !== '' ? [['Home moves', homeMovesText(state)]] : []),
       ...otherAssetReportRows(),
       ['Filing status', state.filingStatus === 'mfj' ? 'Married filing jointly' : 'Single'],
       ['Resident state', stateLabel],

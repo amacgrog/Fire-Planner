@@ -189,7 +189,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   // The federal income tax liability a state may deduct: ordinary plus long-term-gain tax minus the nonrefundable child
   // credits, floored at zero, computed with a state tax of zero (the lagged pass: the federal itemizing test is the only
   // thing the real state tax could change). Not NIIT, payroll tax, Additional Medicare Tax or the refundable ACTC.
-  function federalLiabilityForState(ctx, status, year, ages, ordinary, gains, propertyTax, mortgageInterest, dependents, earned, medical, qbiBase, rs, gs) {
+  export function federalLiabilityForState(ctx, status, year, ages, ordinary, gains, propertyTax, mortgageInterest, dependents, earned, medical, qbiBase, rs, gs) {
     const deduction = federalDeduction(ctx, status, year, ages, ordinary + gains, 0, propertyTax, mortgageInterest, medical),
       // E1c: the qualified business income deduction, below AGI (0 for everyone without self-employment).
       qbi = qbiBase > 0 ? qbiDeduction(ctx, qbiBase, Math.max(0, ordinary + gains - deduction), gains, filingRow(status).joint, year) : 0,
@@ -246,6 +246,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       // lump gain is added inside each branch, never here beside invQual (the two-filer branch splits `gains` 50/50).
       lumpOn = profile.lumpOn === true,
       // E1e: the profile carries an inherited account (always set in an inherited run; spec 6.3).
+      // Moving house: this year's sale has a gain the year's state must not tax (homeGainSkipA/B) and the home state's own tax on it.
+      homeOn = profile.homeOn === true,
       inhOn = profile.inhOn === true,
       // Feedback C2: the year's federal rate what-if, read once per call (1 while the percent is 0, reading nothing else).
       // A profile may price its rates at another year than it indexes at (rateYear: lambdaEstimate's future samples).
@@ -301,7 +303,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         if (seOn) sources.wages += seNetA - seHA + (seNetB - seHB);
         sources.pension = profile.pensionA + profile.pensionB;
         sources.retirement = profile.rmdA + profile.rmdB + traditionalExtra;
-        sources.gains = gains;
+        sources.gains = homeOn ? gains - (profile.homeGainSkipA + profile.homeGainSkipB) : gains;
         sources.qualifiedDividends = invQual;
         sources.interest = invOrd;
         sources.notPay = extraA + extraB - (seHA + seHB) + (profile.stateHsaDivA || 0) + (profile.stateHsaDivB || 0);
@@ -368,7 +370,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.wagesB += profile.stateHsaB;
         }
       }
-      const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year, codeYear),
+      const yearStateTax = stateIncomeTax(ctx, sources, 'mfj', profile.year, codeYear),
+        stateTaxPaid = homeOn ? yearStateTax + (profile.homeStateTaxA + profile.homeStateTaxB) : yearStateTax,
         deduction = federalDeduction(
           ctx,
           'mfj',
@@ -419,7 +422,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         if (seOn) sources.wages += seNetA - seHA;
         sources.pension = profile.pensionA;
         sources.retirement = profile.rmdA + traditionalExtra;
-        sources.gains = gains;
+        sources.gains = homeOn ? gains - (profile.homeGainSkipA + profile.homeGainSkipB) : gains;
         sources.qualifiedDividends = invQual;
         sources.interest = invOrd;
         sources.notPay = extraA - seHA + (profile.stateHsaDivA || 0);
@@ -464,7 +467,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       }
       if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA, profile.stateBasisA, 0);
       if (stateOn && profile.stateHsaA > 0) sources.wages += profile.stateHsaA;
-      const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year, codeYear),
+      const yearStateTax = stateIncomeTax(ctx, sources, status, profile.year, codeYear),
+        stateTaxPaid = homeOn ? yearStateTax + (profile.homeStateTaxA + profile.homeStateTaxB) : yearStateTax,
         deduction = federalDeduction(
           ctx,
           status,
@@ -538,7 +542,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       if (seOn) sourcesA.wages += seNetA - seHA;
       sourcesA.pension = profile.pensionA;
       sourcesA.retirement = profile.rmdA + tradA;
-      sourcesA.gains = gainA;
+      sourcesA.gains = homeOn ? gainA - profile.homeGainSkipA : gainA;
       sourcesA.qualifiedDividends = invQual / 2;
       sourcesA.interest = invA;
       sourcesA.notPay = extraA - seHA + (profile.stateHsaDivA || 0);
@@ -584,7 +588,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       if (seOn) sourcesB.wages += seNetB - seHB;
       sourcesB.pension = profile.pensionB;
       sourcesB.retirement = profile.rmdB + tradB;
-      sourcesB.gains = gainB;
+      sourcesB.gains = homeOn ? gainB - profile.homeGainSkipB : gainB;
       sourcesB.qualifiedDividends = invQual / 2;
       sourcesB.interest = invB;
       sourcesB.notPay = extraB - seHB + (profile.stateHsaDivB || 0);
@@ -636,8 +640,10 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.wages += profile.stateHsaA;
       sourcesB.wages += profile.stateHsaB;
     }
-    const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year, codeYear),
-      stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year, codeYear),
+    const yearStateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year, codeYear),
+      yearStateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year, codeYear),
+      stateTaxA = homeOn ? yearStateTaxA + profile.homeStateTaxA : yearStateTaxA,
+      stateTaxB = homeOn ? yearStateTaxB + profile.homeStateTaxB : yearStateTaxB,
       halfInterest = (profile.mortgageInterest || 0) / 2,
       halfMedical = (profile.medicalExpense || 0) / 2,
       deductionA0 = federalDeduction(ctx, statusA, profile.year, [profile.ageA], ordinaryA + gainA, stateTaxA, halfProperty, halfInterest, halfMedical),

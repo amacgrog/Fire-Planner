@@ -61,6 +61,9 @@ import { planYearShare } from './year-share.js';
     }
     return a.carry * factor;
   }
+  // A property's buying costs and selling costs as a share of its price (0 for a vehicle, an owned row's purchase and a row without them).
+  export const assetBuyCost = (a) => (a.type === 'property' && !a.owned ? pct(a.buyCostPct) : 0);
+  export const assetSellCost = (a) => (a.type === 'property' ? pct(a.sellCostPct) : 0);
   // The share of the row that was the dead partner's: all of it for their own, half of a joint one, none of the other's.
   export function assetDeadShare(a, deceasedIsA, deceasedIsB) {
     if (a.owner === 'joint') return deceasedIsA || deceasedIsB ? 0.5 : 0;
@@ -82,6 +85,7 @@ import { planYearShare } from './year-share.js';
         rows, n, buy: new Array(n), sale: new Array(n), value: new Array(n).fill(0), basis: new Array(n), payoff: new Array(n).fill(0), held: 0, lastYear: 0,
         // this year's totals, written by listAmountsForYear (assetAmountsForYear) once a year before the passes
         yearBuy: 0, yearCarry: 0, yearSale: 0, yearGain: 0, yearPayoff: 0, yearRest: 0, yearSales: null,
+        yearCosts: 0, // the buying and selling costs: inside yearBuy, and off the sale's proceeds
         // Months PR 3: the whole year's carry (from month 1, before a stub share): a stub year 0's whole-year carry from month 1, before the share; else equal to yearCarry
         yearCarryFull: 0,
       };
@@ -94,7 +98,7 @@ import { planYearShare } from './year-share.js';
     return run;
   }
   // The year-top step: each row's value this year (with `factor` the run's price level), a bought row's basis set to its
-  // purchase price in its buy year, the dead partner's share of a held row's basis reset to that share of the value in the
+  // purchase price and buying costs in its buy year, the dead partner's share of a held row's basis reset to that share of the value in the
   // death year, and the payoff of the row's named loan when the loan ends this year (its sale year; `loans` are the run's
   // schedules). After the death year nothing is paid at the sale: the death year paid the balance (loanYearPayment).
   export function assetYearTop(ctx, run, year, factor, loans, deathYear, deceasedIsA, deceasedIsB) {
@@ -105,7 +109,7 @@ import { planYearShare } from './year-share.js';
       const a = run.rows[i],
         v = assetValue(a, ageA, year, factor, share0);
       run.value[i] = v;
-      if (!a.owned && year === run.buy[i]) run.basis[i] = v;
+      if (!a.owned && year === run.buy[i]) run.basis[i] = v * (1 + assetBuyCost(a));
       if (year === deathYear && year >= run.buy[i] && year <= run.sale[i]) {
         const s = assetDeadShare(a, deceasedIsA, deceasedIsB);
         if (s > 0) run.basis[i] = (1 - s) * run.basis[i] + s * v;

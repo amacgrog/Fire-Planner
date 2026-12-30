@@ -994,6 +994,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         row.assetCarry = assetRun.yearCarry;
         row.assetSale = assetRun.yearSale;
         row.assetGain = assetRun.yearGain;
+        if (assetRun.yearCosts > 0) row.assetCosts = assetRun.yearCosts;
         if (assetRun.yearPayoff > 0) row.loanPayoff = assetRun.yearPayoff;
         if (assetRun.yearSales !== null) row.assetSales = assetRun.yearSales;
       }

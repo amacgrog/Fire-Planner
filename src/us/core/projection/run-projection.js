@@ -4,6 +4,8 @@ import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
 import { planBondLadder, reserveReadoutYear, placeHeldReserve, placeOwnedReserve, ownedBonds, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
+import { homeYearTop, newHomeRun, planHomes } from '../../../shared/core/income/home-moves.js';
+import { homeSaleTax } from '../tax/home-sale.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome, pensionPaidBefore } from '../../../shared/core/income/pension-income.js';
@@ -314,6 +316,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       twoReturnHistory = [],
       // E3: each year's filing status, the IRMAA lookback's tier table (spec 5.1).
       irmaaFilingHistory = [];
+    // Year 0's one-time gains, left out where year 0's MAGI stands in for the two returns before the plan (irmaaLookbackMagi). Written once, at
+    // the top of year 0, before the passes.
+    let irmaaOneTime = null;
     // Per-account Roth contribution/conversion ledgers (see rothAccountsNew).
     const rothAccts = rothAccountsNew(ctx.inputs);
     // Per-account shares of the traditional and Roth pools (see accountsNew).
@@ -420,7 +425,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // PR 7: the run's other assets (null with no rows): this year's values, the basis and the named loans' payoffs, filled at the
     // year top (after the loan re-pricing, before the passes: written only there, so no snapshot entry).
     const assetRun = newAssetRun(inputs);
-    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
+    // Moving house: the plan-priced homes (never changed) and this run's (null without a move).
+    const homesPlanned = planHomes(ctx),
+      homeRun = newHomeRun(ctx, homesPlanned);
+    const projectedExpense = makeProjectedExpense(ctx, { homes: homesPlanned, infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window before retirement (a plan retiring now: Step 4, below).
@@ -597,6 +605,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
           }
       }
+      if (homeRun !== null) homeYearTop(ctx, homeRun, { year, bal, factor, growth: homeGrowthYear, futureBuy, death: year === deathYear });
       if (assetRun !== null) assetYearTop(ctx, assetRun, year, factor, loans, deathYear, deceasedIsA, deceasedIsB);
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
@@ -643,7 +652,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // before the plan start (unemploymentBenefitAt; Months PR 1's uiWeeksAfterStart for a row without months).
       const uiA = workingA ? unemploymentBenefitAt(inputs, 'A', age, stub ? startMonth : 0) * factor : 0,
         uiB = workingB ? unemploymentBenefitAt(inputs, 'B', ageB, stub ? startMonth : 0) * factor : 0;
-      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense, extraExpenseFull } = listAmountsForYear(ctx, {
+      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense: listExpense, extraExpenseFull } = listAmountsForYear(ctx, {
         age, ageB, year, factor, incomeFactor, single: singlePerson,
         deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear, assets: assetRun, share,
         startMonth: stub ? startMonth : 0, timingF,
@@ -656,11 +665,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         stContribCashA = streams.contribCashA, stContribCashB = streams.contribCashB;
       // E1d: this year's taxable one-time income (LUMP_OUT is a scratch object; the guardrail skip and row.income read
       // these late in the year body).
+      // Moving house: what a purchase costs beyond the sale is a one-time expense; the taxable gain joins the lump gains below, once the
+      // filing status is known (it is no cash: homeYearTop placed the money).
+      const lumpExpense = homeRun === null ? listExpense : listExpense + homeRun.expense;
+      let lumpYear = lumps.flowTotal > 0,
+        lumpGainA = lumps.gainA, lumpGainB = lumps.gainB;
       const lumpFlow = lumps.flowTotal,
-        lumpYear = lumpFlow > 0,
         lumpWagesA = lumps.wagesA, lumpWagesB = lumps.wagesB,
         lumpOtherA = lumps.otherA, lumpOtherB = lumps.otherB,
-        lumpGainA = lumps.gainA, lumpGainB = lumps.gainB,
         lumpNoNiitA = lumps.gainNoNiitA, lumpNoNiitB = lumps.gainNoNiitB;
       // The not-earned stream income on each slot before the unemployment benefit (PR 5 appends the benefit to it).
       // Months PR 1 (Task 4): in a stub year 0 the return carries the whole year's income: the streams' whole-year amounts
@@ -716,6 +728,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
       const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
       const jointYear = filingRow(filing).joint && !singlePerson && !isSurvivorPeriod;
+      const homeSale =
+        homeRun === null || homeRun.move === null
+          ? null
+          : homeSaleTax(ctx, homeRun.move, {
+              year, filing, ageA: age, ageB, onePerson: singlePerson || isSurvivorPeriod, joint: jointYear, yearsSinceDeath: year - deathYear, survivorIsB: isSurvivorPeriod && deceasedIsA,
+              wasMarried: isSurvivorPeriod && filingRow(filingStatusFor(ctx, { age: inputs.ageA + deathYear - 1, singlePerson, isSurvivorPeriod: false, year: deathYear - 1, deathYear }).filing).joint,
+            });
+      if (homeSale !== null && homeSale.gainA + homeSale.gainB > 0) {
+        lumpYear = true;
+        lumpGainA += homeSale.gainA;
+        lumpGainB += homeSale.gainB;
+      }
+      if (year === 0 && lumpYear && lumpGainA + lumpGainB > 0 && !inputs.irmaaPriorKnown) irmaaOneTime = { a: lumpGainA, b: lumpGainB };
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
       // Months PR 1 (Task 4): a stub year's self streams carry their months before the start on the return (whole-year SE tax).
@@ -859,9 +884,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       });
       // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
       // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share, false, priceRatio);
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share, false, priceRatio, homeRun === null ? null : homeRun.homes);
       const housing = housingYear.housing,
-        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true, priceRatio).housing : housing;
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true, priceRatio, homeRun === null ? null : homeRun.homes).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });
@@ -1015,6 +1040,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         inheritedA: inhDrawA,
         inheritedB: inhDrawB,
       });
+      if (homeSale !== null && homeSale.skipA + homeSale.skipB > 0) {
+        profile.homeOn = true;
+        profile.homeGainSkipA = homeSale.skipA;
+        profile.homeGainSkipB = homeSale.skipB;
+        profile.homeStateTaxA = homeSale.taxA;
+        profile.homeStateTaxB = homeSale.taxB;
+      }
       // Contributions the state taxes, and their basis (slot A on a one-person return holds both partners').
       // A new state gives no credit for contributions an earlier one taxed. Before the passes, so no snapshot entry.
       if (year > 0 && stateCodeAt(inputs, year) !== stateCodeAt(inputs, year - 1)) stateBasis[0] = stateBasis[1] = 0;
@@ -1593,6 +1625,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           ageB,
           magiProxy,
           irmaaHistory: irmaaMagiHistory,
+          irmaaOneTime,
           filing,
           twoReturns,
           magiA,
@@ -2113,6 +2146,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // E1e: the portfolio the rate is measured on includes the open inherited accounts and the year's draw (the portfolio before it).
         const guardrailPortfolioNow = inh === null ? gpBase : gpBase + bal.inheritedTrad + bal.inheritedRoth + inhDraw;
         const wd = newWithdrawal(ctx, { bal, rothAccts, accts, seppActive, profile, conversionAmount, rmd, inh, inhRule: inh === null ? null : stateRuleForYear(ctx, year), iraRatio: basisOn ? iraRatio : null });
+        if (homeRun !== null) wd.homeHold = homeRun.expense;
         // The phase's draw order (the order phase, a trial or replay from it: 'traditional'; otherwise null).
         wd.taxAwareOrder = yearOrder;
         // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
@@ -3848,12 +3882,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         }
         // PR 7: a run with assets carries their fields (the held values, the purchase, the carrying cost, the sale and its gain);
         // a year whose sale pays a named loan off carries the payoff, and a sale year the list of its sales (the Sankey's split).
+        if (homeRun !== null && homeRun.move !== null) row.homeMove = homeRun.move;
         if (assetRun !== null) {
           row.otherAssets = assetRun.held;
           row.assetBuy = assetRun.yearBuy;
           row.assetCarry = assetRun.yearCarry;
           row.assetSale = assetRun.yearSale;
           row.assetGain = assetRun.yearGain;
+          if (assetRun.yearCosts > 0) row.assetCosts = assetRun.yearCosts;
           if (assetRun.yearPayoff > 0) row.loanPayoff = assetRun.yearPayoff;
           if (assetRun.yearSales !== null) row.assetSales = assetRun.yearSales;
         }
@@ -3959,6 +3995,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         rows.push(row);
         // 4d (Fable review I1): the estate's end tax splits the traditional estate by the start-of-year ownership share, never a
         // split year's realized share (outside a split year the two are the same double).
+        // (a home's gain in the last year is not what the traditional money left is priced on)
+        if (year === projectionYears && homeSale !== null) Object.assign(profile, { homeOn: false, lumpGainA: profile.lumpGainA - (isSurvivorPeriod ? homeSale.gainA + homeSale.gainB : homeSale.gainA), lumpGainB: isSurvivorPeriod ? 0 : profile.lumpGainB - homeSale.gainB });
         if (year === projectionYears) endTax = { profile: { ...profile, ownerShareA: ownerShareA0 }, lastGain: wd.taxableGainGross, lastTrad: wd.traditionalGross };
         // The CSV export's per-account balances (opt-in, null on every other run): each slot's year-end dollars, bonds included.
         if (accountLog) accountLog.push({ trad: accountBalances(accts.trad, bal.traditional + bal.bondTraditional), roth: accountBalances(accts.roth, bal.roth + bal.bondRoth) });

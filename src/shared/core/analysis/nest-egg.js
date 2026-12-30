@@ -4,6 +4,7 @@ import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { pct } from '../format/numbers.js';
 import { firstRetiredYear } from '../projection/retirement-row.js';
 import { futureHomePurchase, loanSchedules, mortgageSchedule } from '../income/spending-and-loans.js';
+import { homeInYear, planHomes } from '../income/home-moves.js';
 import { fiMultiple } from './decisions.js';
 
   // The debt payments in `year`'s whole-year expense (projectedExpense) and the balances owed as that year opens, in nominal
@@ -16,7 +17,15 @@ import { fiMultiple } from './decisions.js';
       mortgageOwed = 0,
       loansPaid = 0,
       loansOwed = 0;
-    if (inputs.tenure === 'own') {
+    const homes = planHomes(ctx),
+      moved = homes === null ? null : homeInYear(homes, year);
+    if (moved !== null) {
+      if (moved.buys) {
+        const s = moved.schedule;
+        mortgagePaid = (year === 0 ? s.fullYear0 : s.payments[year]) || 0;
+        mortgageOwed = (year === moved.year ? moved.loan : s.balances[year - 1]) || 0;
+      }
+    } else if (inputs.tenure === 'own') {
       const s = mortgageSchedule(ctx);
       mortgagePaid = (year === 0 ? s.fullYear0 : s.payments[year]) || 0;
       mortgageOwed = (year === 0 ? Number(inputs.mortgage) : s.balances[year - 1]) || 0;

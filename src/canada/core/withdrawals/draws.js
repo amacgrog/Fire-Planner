@@ -64,6 +64,7 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       // home-equity draws (takeHomeEquity's returns) and the tax part of a bond-reserve refill's taxable sale.
       cashWithdrawn: 0,
       rothWithdrawn: 0,
+      homeHold: 0, // the part of this year's need the home may not pay (takeHomeEquity)
       homeDrawn: 0,
       saleForTax: 0,
       taxableGainGross: 0,

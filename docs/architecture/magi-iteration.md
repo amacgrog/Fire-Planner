@@ -24,7 +24,8 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   loop. `prevDiscTraditional`/`prevTaxableGainGross` only seed pass 0.
   `row.magiProxy` is the realized MAGI and `irmaaMagiHistory[year]` is
   overwritten with its Medicare MAGI after convergence; the in-body assignment is
-  provisional and only read by the plan's first-year IRMAA stand-in.
+  provisional and only read by the plan's first-year IRMAA stand-in. That stand-in leaves out year 0's one-time gains (`irmaaOneTime`, set once at
+  the year top: a home sale, a one-time gain): they are on year 0's return alone, which IRMAA reads in year 2.
   The engine's MAGI is the ACA definition (all of Social Security); IRMAA amounts convert with
   `irmaaMagiOf(magi, ss, filing)` (Medicare's MAGI: only the taxable part of Social Security, this year's
   return's benefit and filing status, `irmaaSsOf` / `returnStatusA`), and IRMAA lines and caps translate

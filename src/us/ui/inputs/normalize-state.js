@@ -10,6 +10,7 @@ import { normalizeSetupRecord, reopenUnread } from '../../../shared/core/inputs/
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
+import { normalizeHomeMoves } from '../../../shared/core/inputs/home-move-rows.js';
 import { normalizeMedicalChanges, normalizeStateMoves, normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
@@ -92,6 +93,7 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     normalizeOtherAssets(s, raw);
     normalizeMedicalChanges(s, raw);
     normalizeStateMoves(s, raw);
+    normalizeHomeMoves(s, raw);
     prunePlanStartKeys(s, US_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);

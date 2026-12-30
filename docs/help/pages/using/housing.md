@@ -24,6 +24,31 @@ Enter your rent and how fast it rises. Rent never ends, so in a long plan its gr
 
 Then choose a mortgage or cash, the down payment and closing costs.
 
+## Moving to another home
+
+In the US planner, press [[Add a home move]]. (In the Canadian one, save a [scenario](scenarios) with the new home's value and a larger account instead.) Enter Partner A's age and what comes next: buying another home, or renting. Add one row for each move you plan, such as a smaller home at 65 and a rental at 82.
+
+At the start of that year the planner:
+
+1. sells the home, for its value in the plan then or for the price you enter;
+2. takes off the selling costs and what you still owe on the mortgage;
+3. pays the new home's down payment and closing costs;
+4. puts what is left into your brokerage account. If the sale doesn't cover the new home, your savings pay the rest.
+
+From then on the new home's property tax, insurance and upkeep, or the rent, replace the old ones. The line under the row gives the amounts, and says so if your savings fall short.
+
+**Tax on the gain.** Enter [[What you paid for your home]] once a move sells it. The gain above $250,000, or $500,000 for a couple filing jointly, is taxed as a long-term gain. The state the old home is in taxes it, even if you move to another state that year. If you change homes and states together, use the same age for both. A widowed person keeps the $500,000 for two years. A home bought in the plan and sold a year later gets no exclusion. If you leave the box blank, no tax on the gain is counted.
+
+**Left out:** tax your new state adds on a home you left in another one (California, for example, taxes its residents on it), the movers and repairs (add a [one-time expense](spending)), mortgage insurance with less than 20% down, other income pushing the gain into a higher bracket in a state you have left, and some states' own rules for the taxed part of a home's gain. Oklahoma and Idaho give extra tax breaks for a home there, so their tax reads too high. Maryland and Minnesota add a tax at high incomes, and Arizona taxes a home bought before 2012 a little more, so theirs can read too low.
+
+The savings target in the results doesn't count on a sale after you retire; the projection and the verdict do.
+
+A move to another state is a [separate entry](household/moving-to-another-state). Enter both if you change both.
+
+## Buying a second home and keeping the first
+
+That isn't a move. Add it under [Other assets](other-assets), where you choose the age you buy it and the age you sell it.
+
 ## Compare owning and renting
 
 Pick the goal [[Buy, rent or pay off the house]] and the planner compares your plan with the other choice, from amounts you entered:
@@ -35,7 +60,6 @@ Pick the goal [[Buy, rent or pay off the house]] and the planner compares your p
 
 Housing is often the biggest cost after everyday spending. Your home counts in net worth, but not in “investable” savings. If your savings run out, the planner sells the home's value last, and tells you so. See [Using home equity](home-equity).
 
-You can't model selling your home at a given age here. To test a move, save a [scenario](scenarios) with the new home's value and a larger brokerage balance.
 
 ## Common mistakes
 

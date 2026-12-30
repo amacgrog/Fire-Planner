@@ -2,12 +2,13 @@
 
 import { defaults } from '#country/core/seam-defaults';
 import { ESTIMATE_GATED_GROUPS } from '#country/core/seam-ESTIMATE_GATED_GROUPS';
+import { movesToRent } from './home-move-fields.js';
 import { shownKey } from './saving-kind.js';
 import { allOpenKeys, isOpenKey, isTracked } from './setup-record.js';
 
 const couple = (s) => !s.singlePerson;
 const homeowner = (s) => s.tenure !== 'rent';
-const renter = (s) => s.tenure !== 'own';
+const renter = (s) => s.tenure !== 'own' || movesToRent(s);
 const buying = (s) => s.tenure === 'rentThenBuy';
 const under65 = (s) => s.ageA < 65 || (couple(s) && s.ageB < 65);
 const always = () => true;

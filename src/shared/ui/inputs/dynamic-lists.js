@@ -63,7 +63,10 @@ import { DYN } from '#country/core/seam-DYN';
           wrap.textContent = note.text;
           wrap.classList.toggle('warn', note.warn);
           wrap.hidden = (f.showIf && !f.showIf(item)) || !note.text;
-        } else wrap.hidden = !f.showIf(item);
+        } else {
+          if (f.kind === 'action') input.textContent = f.label(item);
+          wrap.hidden = !f.showIf(item);
+        }
       });
     });
   }

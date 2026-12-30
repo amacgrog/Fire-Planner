@@ -231,6 +231,9 @@
     medicalChanges: [],
     // Moves to another state, { state, age } (resident-state.js); stateTax above is where the household lives now.
     stateMoves: [],
+    // Planned home moves (home-moves.js) and what today's home cost, with improvements (null: not entered, no tax on its sale).
+    homeMoves: [],
+    homePaid: null,
     incomeSources: [],
     oneTimeIncome: [],
     extraExpenses: [],

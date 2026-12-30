@@ -251,6 +251,10 @@ import { storeContext } from '#country/core/seam-storeContext';
       const note = f.text(item);
       return `<p class="dyn-note${note.warn ? ' warn' : ''}" data-dyn-wrap="${f.key}" data-dyn-i="${i}" data-dyn-k="${f.key}"${(f.showIf && !f.showIf(item)) || !note.text ? ' hidden' : ''}>${escapeHtml(note.text)}</p>`;
     }
+    if (f.kind === 'action') {
+      // A button that changes a linked list and shows it (its click: dynamic-list-editing.js); not a .field, as a note.
+      return `<p class="dyn-action" data-dyn-wrap="${f.key}"${f.showIf && !f.showIf(item) ? ' hidden' : ''}><button type="button" class="btn-card" data-dyn-action data-dyn-i="${i}" data-dyn-k="${f.key}">${escapeHtml(labelText)}</button></p>`;
+    }
     if (f.kind === 'text') {
       const ph = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
       return `<div ${wrapAttrs}><label for="${id}">${dynLabel(labelText, f.tip)}${small}</label><input id="${id}" type="text" maxlength="${LIST_NAME_MAX}" autocomplete="off"${ph} value="${escapeHtml(item[f.key] || '')}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;

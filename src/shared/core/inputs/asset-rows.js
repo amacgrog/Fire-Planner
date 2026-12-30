@@ -3,7 +3,8 @@
 import { assetBuyMonth, assetBuyYear, assetSaleYear, assetSellMonth } from '../income/other-assets.js';
 import { assetNamingLoan } from '../income/spending-and-loans.js';
 import { DYN_ROW_MONTHS_NOTE, dynRowMonthField, dynMonthField, monthName } from './dyn-fields.js';
-import { LIST_ROW_TITLES, itemLabel } from './list-titles.js';
+import { LIST_NAME_MAX, LIST_ROW_TITLES, itemLabel } from './list-titles.js';
+import { LIST_MAX } from './lists.js';
 import { planLastAge } from './plan-last-age.js';
 import { money } from '../format/numbers.js';
 import { state } from '../store.js';
@@ -48,8 +49,8 @@ import { state } from '../store.js';
     });
     return out;
   }
-  // PR 8: the asset row's note, the first that applies: a sale age that sells the year after the purchase (a warning), what a linked
-  // loan does, or where to add a loan when there is none to pick.
+  // PR 8: the asset row's note, the first that applies: a sale age that sells the year after the purchase (a warning), or what a
+  // linked loan does.
   export function assetNote(item, inputs = state) {
     const ageA = inputs.ageA,
       saleAge = assetSaleAge(item, inputs);
@@ -63,8 +64,6 @@ import { state } from '../store.js';
         warn: false,
       };
     }
-    if (Number(item.price) > 0 && assetLoanOptions(item, inputs.otherAssets.indexOf(item), inputs).length === 1)
-      return { text: 'To borrow for it, add a fixed-term loan under Other loans first.', warn: false };
     return { text: '', warn: false };
   }
   // PR 8: a loan row's note when an asset names it: what starts and ends it, or a warning while a bought asset's loan has no amount
@@ -100,6 +99,24 @@ import { state } from '../store.js';
       ];
     });
   }
+  // The button under "Paid with": adds a fixed-term loan for the asset, linked to it, or shows the one it has. A bought asset's loan starts at
+  // 80% of the price; an owned one's amounts are the owner's to enter.
+  const ASSET_LOAN_ACTION = {
+    key: 'loanAction',
+    kind: 'action',
+    label: (it) => (it.loan >= 0 ? 'Go to its loan' : it.type === 'vehicle' ? '+ Add a loan for it' : '+ Add a mortgage for it'),
+    showIf: (it) => it.loan >= 0 || state.loans.length < LIST_MAX,
+    // The edit it makes first, or null when the loan is there already.
+    edit: (it) => (it.loan >= 0 ? null : (row, s) => {
+      s.loans.push({
+        name: row.name === '' ? '' : `${row.name} loan`.slice(0, LIST_NAME_MAX), principal: row.owned ? 0 : Math.round(row.price * 0.8), balance: 0, rate: s.mortgageRate, term: row.type === 'vehicle' ? 5 : 30,
+        extra: 0, type: 'amortized', minPct: 2, minFloor: 25, payment: 0,
+      });
+      row.loan = s.loans.length - 1;
+    }),
+    keys: ['otherAssets', 'loans'],
+    target: (it) => `loan${it.loan}Principal`,
+  };
   // The other assets' list spec. `tip` and `ownerTip` are the country's copy (how a gain is taxed, what a death does to the basis).
   export function otherAssetsSpec({ tip, ownerTip }) {
     return {
@@ -115,8 +132,8 @@ import { state } from '../store.js';
       // A loan row's notes and boxes read the asset that names it.
       linked: ['loans'],
       rowStatus: (it) => assetRowStatus(it),
-      // The normalizer's defaults, except the buy age: next year.
-      fresh: () => ({ name: '', type: 'property', owned: false, buyAge: state.ageA + 1, price: 0, paid: 0, growth: 0.5, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market' }),
+      // The normalizer's defaults, except the buy age (next year) and the costs of a sale and a purchase (the home moves' own; a saved row without them has none).
+      fresh: () => ({ name: '', type: 'property', owned: false, buyAge: state.ageA + 1, price: 0, paid: 0, growth: 0.5, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market', buyCostPct: 3, sellCostPct: 7 }),
       fields: [
         { key: 'name', kind: 'text', label: 'Asset name', placeholder: 'e.g. Lake house' },
         {
@@ -143,8 +160,9 @@ import { state } from '../store.js';
         {
           key: 'price', kind: 'money', step: 1000,
           label: (it) => (it.owned ? 'Value today' : 'Price'),
-          short: (it) => (it.owned ? "In today's dollars" : "In today's dollars, including buying costs"),
+          short: (it) => (it.owned || it.type === 'property' ? "In today's dollars" : "In today's dollars, including buying costs"),
         },
+        { key: 'buyCostPct', kind: 'num', label: 'Buying costs (%)', short: 'Closing costs, on top of the price', min: 0, max: 100, step: 0.5, showIf: (it) => !it.owned && it.type === 'property' },
         { key: 'paid', kind: 'money', label: 'What you paid', short: "Plus improvements: the gain's basis", step: 1000, showIf: (it) => it.owned && it.type === 'property' },
         {
           key: 'priceBasis', kind: 'select', label: 'Price when I buy', options: [['market', 'Follows prices'], ['budget', 'Stays in my budget']],
@@ -161,12 +179,14 @@ import { state } from '../store.js';
           tip: "The month of the sale in the sale age's year. The carrying cost and a linked loan's payments run until then; the loan's balance is paid from the sale. The sale's value and tax are the year's.",
           showIf: (it) => typeof it.sell === 'number',
         },
+        { key: 'sellCostPct', kind: 'num', label: 'Selling costs (%)', short: 'Agents, transfer tax and fees', min: 0, max: 100, step: 0.5, showIf: (it) => typeof it.sell === 'number' && it.type === 'property' },
         {
           key: 'owner', kind: 'select', label: 'Owner', options: [['joint', 'Joint'], ['A', 'Partner A'], ['B', 'Partner B']],
           tip: ownerTip,
           showIf: (it) => !state.singlePerson && it.type === 'property',
         },
         { key: 'loan', kind: 'select', numeric: true, label: 'Paid with', options: (it, i) => assetLoanOptions(it, i) },
+        ASSET_LOAN_ACTION,
         { key: 'assetNote', kind: 'note', text: (it) => assetNote(it) },
       ],
     };

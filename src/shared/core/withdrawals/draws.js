@@ -71,6 +71,12 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from './net-solver.js';
     const { bal } = wd,
       tenure = wd.ctx.inputs.tenure;
     if (tenure !== 'own' && tenure !== 'rentThenBuy') return 0;
+    // A home bought this year (a home move) never pays for its own purchase: that much of the need stays unpaid.
+    if (wd.homeHold > 0) {
+      const held = Math.min(wd.homeHold, amount);
+      wd.homeHold -= held;
+      amount -= held;
+    }
     const from = Math.min(Math.max(0, bal.home - bal.mortgage), amount);
     bal.home -= from;
     return from;

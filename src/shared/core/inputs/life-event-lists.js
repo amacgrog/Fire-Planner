@@ -82,6 +82,9 @@ import { rowMonthKeys } from '../income/year-share.js';
           loan,
           owner: x.owner === 'A' || x.owner === 'B' ? x.owner : 'joint',
           priceBasis: x.priceBasis === 'budget' ? 'budget' : 'market',
+          // A property's buying and selling costs, only above 0: a row saved before them reads (and hashes) as it did.
+          ...(type === 'property' && num(x.buyCostPct, 0, 0, 100) > 0 ? { buyCostPct: num(x.buyCostPct, 0, 0, 100) } : {}),
+          ...(type === 'property' && num(x.sellCostPct, 0, 0, 100) > 0 ? { sellCostPct: num(x.sellCostPct, 0, 0, 100) } : {}),
           ...(!owned && Number.isInteger(bm) && bm >= 2 && bm <= 12 ? { buyMonth: bm } : {}),
           ...(typeof sell === 'number' && Number.isInteger(sm) && sm >= 2 && sm <= 12 ? { sellMonth: sm } : {}),
         };

@@ -32,14 +32,15 @@ import { syncControls } from '#country/ui/seam-syncControls';
     FIELDS.filter((field) => field.type === 'number').forEach((field) => {
       const id = field.key;
       const limit = FIELD_LIMITS[id];
-      const shownValue = () => (isOpenKey(state, id) || shownKey(state, id) !== id ? null : // null too for a saving's box not in use
+      const shownValue = () => (isOpenKey(state, id) || shownKey(state, id) !== id || state[id] === null ? null : // null too for a saving's box not in use
          document.getElementById(id).classList.contains('money') ? moneyText(state[id]) : String(state[id]));
       document.getElementById(id).addEventListener('input', (e) => {
         // Text that cannot be used (empty, out of range) leaves the plan at the value before this edit; leaving the box says so.
         const refused = held(e.target, limit, state[id], answersNow());
         const reopens = refused && refused.more !== null && JSON.stringify(answersNow()) !== JSON.stringify(refused.more);
         if (refused && state[id] === refused.before && !reopens) return;
-        const value = refused ? refused.before : Number(
+        // `blankNull`: an empty box is an amount not entered.
+        const value = refused ? refused.before : field.blankNull && String(e.target.value).trim() === '' ? null : Number(
           e.target.classList.contains('money') ? parseMoney(e.target.value) : e.target.value,
         ) || 0;
         answerInput(fieldEditLabel(field), refused ? [] : [id], (s) => {
@@ -69,7 +70,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       document.getElementById(id).addEventListener('change', (e) => {
         settle(e.target, shownValue);
         // An emptied box counts as 0, and shows it; one never answered stays empty.
-        if (!isOpenKey(state, id) && e.target.type !== 'range' && String(e.target.value).trim() === '') e.target.value = e.target.classList.contains('money') ? moneyText(state[id]) : String(state[id]);
+        if (!isOpenKey(state, id) && state[id] !== null && e.target.type !== 'range' && String(e.target.value).trim() === '') e.target.value = e.target.classList.contains('money') ? moneyText(state[id]) : String(state[id]);
         // A whole age field's box shows the value held (54.5 typed reads 55).
         if (field.int && !isOpenKey(state, id) && String(e.target.value).trim() !== '' && Number(e.target.value) !== state[id]) e.target.value = String(state[id]);
         closeEdit('field:' + id);

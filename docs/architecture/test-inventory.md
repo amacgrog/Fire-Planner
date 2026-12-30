@@ -697,6 +697,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/us/state-moves.test.js` (Vitest, US) — moving to another state: the state of each year, a stored list cleaned, state tax and the state basis by hand, a move today equal
   to living there and no move equal to a move past the end (standard and historical), Medicaid and the poverty line, `lambdaEstimate`, conversions waiting for the move, fingerprints and seed, the labels and notes.
 - `test_state_moves.js` (root Playwright, in `npm run test:ui`) — the moves list on the page: an unfinished row, the tax from the move on, summary, notes, CSV, report, an emptied age, undo, reload, one person, a phone.
+- `tests/unit/us/home-moves.test.js` (Vitest, US) — moving house: the sale, purchase and money left over by hand, a like-for-like move equal to none, the exclusion by filing and for a survivor, the state that
+  taxes it, a purchase savings can't cover, a part first year, the last year, fingerprints and seed, the diagram's balance, the notes.
+- `test_home_moves.js` (root Playwright, in `npm run test:ui`) — the list on the page: an unfinished row, the notes, the cost box that stays blank, CSV, report, renting, undo, reload, a phone.
+- `tests/unit/shared/asset-costs.test.js` (Vitest, both) — the buying and selling costs of a property under Other assets by hand, and rows without them unchanged.
 - `tests/state_reads.js` (plain Node, guards group) — no `inputs.stateTax` read in `src/us/core` outside `resident-state.js` and `inputs/`.
 - `tests/normalize_state_sites.js` (plain Node, in `npm test`'s guards group; bond reserve Step 6 PR 1, Task 2) — every
   `normalizeState(` call under `src/` (parsed with espree, so comments and strings are not calls) passes an options object literal

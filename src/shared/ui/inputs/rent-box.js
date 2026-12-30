@@ -1,5 +1,6 @@
 // The rent box: a renter's rent, or, while the housing goal is chosen, the rent an owner compares with
 
+import { movesToRent } from '../../core/inputs/home-move-fields.js';
 import { chosenGoals } from '../../core/inputs/guidance-scope.js';
 import { state } from '../../core/store.js';
 
@@ -10,7 +11,9 @@ import { state } from '../../core/store.js';
     const compared = rentOnlyCompared(state),
       label = document.querySelector('label[for="rent"]'),
       hint = label.querySelector('small');
-    document.getElementById('renterFieldsShared').hidden = state.tenure === 'own' && !compared;
+    document.getElementById('renterFieldsShared').hidden = state.tenure === 'own' && !compared && !movesToRent(state);
+    // An owner who will rent after a move needs only the rent's growth: the move has its own rent.
+    label.closest('.field').hidden = state.tenure === 'own' && !compared;
     hint.dataset.renter ??= hint.textContent;
     label.firstChild.data = compared ? 'Monthly ' : 'Current monthly ';
     hint.textContent = compared ? "What you'd pay if you rented. Only compared: your plan doesn't pay it" : hint.dataset.renter;
