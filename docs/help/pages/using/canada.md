@@ -1,6 +1,6 @@
 ---
 title: The Canadian planner
-summary: What works the same, what is different, and what this help doesn't cover yet.
+summary: What works the same, what is different, and what these help pages don't cover yet.
 related: start finding-your-way ca-rrsp-meltdown f-ca-tax trust
 covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 ---
@@ -115,7 +115,7 @@ The [bond reserve](bond-reserve) works as it does in the US planner, with the RR
 
 ## Which account pays first
 
-What this help calls the brokerage account is the [[Non-registered account]] here. Spending in retirement comes from it first, then the RRSP, then the TFSA. Two settings under Strategy change that:
+What these help pages call the brokerage account is the [[Non-registered account]] here. Spending in retirement comes from it first, then the RRSP, then the TFSA. Two settings under Strategy change that:
 
 - [[Draw first]] can put the RRSP ahead of the non-registered account.
 - [[Stop RRSP draws at this income]] keeps each partner's income under a line, such as the income where [OAS](term:oas) recovery starts. Other savings pay the rest. If they run out, the RRSP pays anyway, so your spending never goes short because of the line. RRIF minimums and gains can still take you past it.

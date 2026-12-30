@@ -5,7 +5,7 @@
     "pages": ["choosing", "retirement-date", "spending-changes", "guardrails", "withdrawal-order", "smooth-withdrawals", "tax-aware-order", "bond-reserve", "bridge-bonds", "bond-glide", "roth-conversions", "conversion-ladder", "cliff-plan", "rule-of-55", "sepp-72t", "traditional-or-roth", "backdoor-roth", "mega-backdoor-roth", "claiming-age", "home-equity", "plan-for-heirs"] },
   { "id": "canada-section", "title": "Canada: strategies and formulas", "intro": "The Canadian planner's own choices, each with a worked example, and how it works out Canadian tax and benefits.",
     "pages": ["ca-rrsp-meltdown", "ca-pension-splitting", "ca-cpp-oas", "ca-draw-order", "ca-locked-in", "f-ca-tax", "f-ca-benefits", "f-ca-accounts"] },
-  { "id": "glossary-section", "title": "Glossary", "intro": "Every term and abbreviation the planner or this help uses.",
+  { "id": "glossary-section", "title": "Glossary", "intro": "Every term and abbreviation the planner or these help pages use.",
     "pages": ["glossary"] },
   { "id": "formulas-section", "title": "Formulas and worked examples", "intro": "How each number is worked out, with examples done by hand beside the planner's own answer.",
     "pages": ["formulas", "f-year", "f-income-tax", "f-gains", "f-other-federal", "f-payroll", "f-social-security-tax", "f-social-security", "f-health-insurance", "f-medicare", "f-contributions", "f-withdrawals", "f-roth", "f-loans-home", "f-state-tax", "f-strategies", "f-results"] },

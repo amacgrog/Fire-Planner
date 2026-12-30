@@ -219,7 +219,7 @@ async function buildHelp({ check = false } = {}) {
       const p = plans.byId.get(a.id);
       if (!p) { problems.push(`${page.id}: no example plan is called ${a.id}`); return ''; }
       used.plans.add(a.id);
-      return `<section class="plan" id="${page.id}/plan-${a.id}"><p>${text(p.who, ctx)}</p>${table(p.head, p.rows)}${p.claims.length ? `<ul>${p.claims.map((c) => `<li>${text(c, ctx)}</li>`).join('')}</ul>` : ''}<p class="made">These figures come from the planner itself, ${p.canada ? `Canada ${info.canada}` : info.us}, run when this help was built. ${escapeHtml(p.basis)}</p></section>`;
+      return `<section class="plan" id="${page.id}/plan-${a.id}"><p>${text(p.who, ctx)}</p>${table(p.head, p.rows)}${p.claims.length ? `<ul>${p.claims.map((c) => `<li>${text(c, ctx)}</li>`).join('')}</ul>` : ''}<p class="made">These figures come from the planner itself, ${p.canada ? `Canada ${info.canada}` : info.us}, run when these help pages were built. ${escapeHtml(p.basis)}</p></section>`;
     },
     table(a, _b, _md, _ctx, page) {
       if (!tab[a.name]) { problems.push(`${page.id}: no table is called ${a.name}`); return ''; }
@@ -253,7 +253,7 @@ async function buildHelp({ check = false } = {}) {
       for (const f of formulas) by.set(f.page, [...(by.get(f.page) ?? []), f]);
       return [...by].map(([id, list]) => `<h3><a href="#${id}">${escapeHtml(pages.get(id).title)}</a></h3><ul>${list.map((f) => `<li><a href="#${f.page}/${f.id}">${escapeHtml(f.title)}</a>${f.gap ? ' <span class="tag">not checked yet</span>' : ''}</li>`).join('')}</ul>`).join('');
     },
-    'gap-list': () => `<p>There are ${gaps.length} of these marks in this help.</p>${['person', 'session', 'either'].map((w) => {
+    'gap-list': () => `<p>There are ${gaps.length} of these marks in these help pages.</p>${['person', 'session', 'either'].map((w) => {
       const list = gaps.filter((g) => g.who === w);
       return list.length ? `<h3>For ${who[w]}</h3><ul>${list.map((g) => `<li><a href="#${g.page}/${g.id}">${escapeHtml(g.title)}</a>: ${text(g.what, makeCtx(pages.get('not-checked')))}</li>`).join('')}</ul>` : '';
     }).join('')}`,

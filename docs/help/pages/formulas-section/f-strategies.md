@@ -4,7 +4,7 @@ summary: The rules behind guardrails, the bond reserve, the cliff plan and the s
 related: guardrails bond-reserve cliff-plan searches
 ---
 
-::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="" gap="No check of guardrails is recorded, and the paper by Guyton and Klinger has not been read for this help. The planner's rule is a simplified version." who="session"
+::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="" gap="No check of guardrails is recorded, and the paper by Guyton and Klinger has not been read for these help pages. The planner's rule is a simplified version." who="session"
 ```
 rate = last year's withdrawal ÷ savings before it
 rate above 1.2 × the first rate → everyday spending × 0.9
