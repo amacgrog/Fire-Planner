@@ -3,7 +3,7 @@ title: How far can you trust the numbers?
 summary: What is solid, what is an estimate, and what nobody has checked.
 related: checks figure-sources not-checked not-modeled markets
 ---
-**In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. The [Canadian planner](trust/canada) has been checked too, but less, and Quebec is its weakest part. And no planner can know what markets, laws or your health will do.
+**In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. The [Canadian planner](trust/canada) has been checked too, but less, and Quebec least of all. And no planner can know what markets, laws or your health will do.
 
 ## Who did the checking
 
@@ -41,10 +41,10 @@ These are open. They were left because they are small or rare.
 
 ## The Canadian planner {#canada}
 
-- **Income tax.** Against one outside calculator, 844 of 960 test returns came within $5, for 2026 and 2027 together. At first 762 did; that comparison found errors in the planner, and 844 is the count after they were corrected. In five provinces every one did. Of the other 116, 58 are in Quebec, and 40 are in British Columbia, where the calculator has a wrong amount.
+- **Income tax.** Against one outside calculator, 849 of 960 test returns came within $5, for 2026 and 2027 together. At first 762 did; that comparison found errors in the planner, and 849 is the count after they were corrected. In five provinces every one did. Of the other 111, 55 are in Quebec, all but one of them within $100, and 40 are in British Columbia, where the calculator has a wrong amount.
 - **Pensions and benefits.** The start ages of CPP, QPP and OAS, the RRIF minimum, the CPP survivor's pension and GIS match the governments' own tables.
 - **Whole plans.** Twelve plans were compared with one other planner. As they stand, seven ended within 5%, two were 7% and 13% apart, and three ran out of money 3 to 5 years later here. The three last longer here mostly because of benefits the other planner leaves out. The 13% is the CPP survivor's pension, which it doesn't have, and part of the 7% is Quebec's drug insurance premium, which it doesn't charge. With the known differences in rules lined up, all twelve stayed within about 1% in every year.
-- **Quebec, known errors.** A survivor's pension combined with your own can be up to about $4,000 a year too high, or $2,400 too low. A couple is probably charged up to about $2,700 a year too much tax if one of them has no income.
+- **Quebec.** How a survivor's pension combines with your own follows Quebec's Act, read in full, but no official example was found to test it with. The planner with the whole plans had no Quebec tax, so that part was written for the check.
 - **The first RRIF payment.** The planner takes the first minimum in the plan year when you are 71. If your birthday has already passed when the plan starts, that is a year early. On an RRSP of $500,000 it is $26,400 taken and taxed a year too soon.
 - **A very large gain in British Columbia or Newfoundland and Labrador.** The provincial part of the minimum tax uses last year's rates. On a gain of $900,000 the outside calculator was about $1,200 and $500 a year away.
 - **Not compared:** tax with children, pension splitting or self-employment; and whole plans with working years, a home, bonds, children, changing markets, or money leaving through the year, which is the normal setting.

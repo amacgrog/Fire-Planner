@@ -10,12 +10,6 @@ benefits (14, 15 and 20) are marked in the table itself instead: `'secondary'` i
 **Most rows were read on 2026-12-26** and corrected in the code the same day: [canada-2027-figures.md](canada-2027-figures.md) has the figures and the sources.
 The rows below are what is left.
 
-## Quebec
-
-| # | What to read | The stand-in now | Where in the code | Page |
-|---|---|---|---|---|
-| 1 | How the QPP surviving spouse's pension combines with the survivor's own pension, and the combined maximum | The CPP's rule and maximum on the QPP's amounts (`cppWithSurvivor`) | `src/canada/core/income/cpp-oas.js` | Act respecting the Québec Pension Plan (CQLR c. R-9), sections 136 and 136.1, on LégisQuébec. Search excerpts give a different rule from the CPP's: [the check of 2026-12-29](validation/2026-12-29-canada-pensions-check.md), finding 1 |
-
 ## Other provinces: income tax
 
 | # | What to read | The stand-in now | Where in the code | Page |

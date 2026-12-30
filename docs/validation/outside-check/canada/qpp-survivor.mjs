@@ -1,5 +1,5 @@
-// The QPP's combined pension (own retirement pension and surviving spouse's pension): the planner, which uses the CPP's rule, against sections 136 and
-// 136.1 of the Act respecting the Québec Pension Plan as search engines quote them (excerpts, not the page). Usage: node --conditions=canada qpp-survivor.mjs
+// The QPP's combined pension (own retirement pension and surviving spouse's pension): the planner against sections 136 and 136.1 of the Act respecting
+// the Québec Pension Plan (excerpts at first; the law read on 2026-12-29 agrees, with the lowered cap). The planner used the CPP's rule until V192. Usage: node --conditions=canada qpp-survivor.mjs
 const R = new URL('../../../../src/', import.meta.url).href, L = (r) => import(R + r);
 const C = await L('canada/core/income/cpp-oas.js'), Y = await L('canada/core/tax/year-tables.js');
 // The fixed part under 65: 2022's amounts (actuarial valuation of the QPP at 31 December 2021, appendix I) x the indexation since: the orphan's

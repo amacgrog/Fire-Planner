@@ -24,8 +24,8 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   `qppStartFactor` replaces the first: 0.5% to 0.6% less a month by the size of the pension, and 0.7% more to 72 (R-9, s. 120.1), so `cppStartAgeMax` is 72 there and
   `clampCppStartAges` holds it to 70 elsewhere. Read an amount through `cppYearly(inputs, p, taxYear)` / `oasYearly`, never the input times 12.
 - **The QPP survivor's pension (V165).** `qppFlat` and `QPP_ENHANCED_SHARE`: the CPP's shares of the base part, half of the enhancement, a fixed part by age and children
-  (V189: `fixedYoung`, `fixedParent`, `fixed45`, 2022's printed parts raised by the plan's indexation; before, worked out from the maxima and too low), and the published maximum of each age as a cap (`qpp` in the year tables). How it combines with the survivor's own pension is still the
-  CPP's rule (PLACEHOLDER 1; `docs/validation/2026-12-29-canada-pensions-check.md` has the likely Quebec rule and the size of the gap). QPP contributions stop at `QPP_END_AGE` (72 on January 1).
+  (V189: `fixedYoung`, `fixedParent`, `fixed45`, 2022's printed parts raised by the plan's indexation; before, worked out from the maxima and too low), and the published maximum of each age as a cap (`qpp` in the year tables). How it combines with the survivor's own pension is
+  Quebec's rule since V192 (`qppBesideOwn`, s. 136 and 136.1): the survivor's own counts as paid, the largest base pension moves with their start age, the enhancement has no offset, and the CPP's s. 46(5) restoration does not apply. QPP contributions stop at `QPP_END_AGE` (72 on January 1).
 - **The two what-ifs (V155), off at 0.** `benefitCutPct` / `benefitCutYear` scale CPP and OAS inside `cppAndOasIncome`, so every caller passes the projection
   `year`. `fedRateChangePct` / `fedRateChangeYear` (the US planner's rules, `src/shared/core/inputs/fed-rate-change.js`) multiply the federal brackets and the
   credit rate in `federalTaxCA`; gains follow, being half income. The minimum tax's rate is scaled too, or a cut would raise the tax on a large gain. Not scaled: provincial tax, the dividend credit, the OAS recovery.
@@ -70,15 +70,17 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
 - **Amounts a spouse cannot use (V187, `unusedAmounts`).** Federal Schedule 2 and the provinces' Schedules S2 (2025, all read 2026-12-29; one rule): the age and
   pension amounts (Saskatchewan: also the senior supplement and the child amounts) less the person's income over their basic amount and their
   contribution and employment credits (the forms leave the spouse amount and medical expenses out). `incomeTaxCA` and `solvePensionSplit` work it out for both returns first, then add it to the other's
-  `fedCredit` / `provCredit`; the scratch is `UNUSED`. It can go either way. Not built: Quebec's own transfer (line 431; the page refuses automated readers,
-  `docs/validation/blocked-pages.md`), worth up to about $2,700 a year. The minimum tax halves the moved amounts like any credit; the form was not read on that.
+  `fedCredit` / `provCredit`; the scratch is `UNUSED`. It can go either way. The minimum tax halves the moved amounts like any credit; the federal form was not read on that.
+- **Quebec's transfer (V192, line 431).** A negative line 430 (credits and dividend credit over the tax: `PROV_TAX.over`; `overCredits` is the part that is credits) goes to the spouse. `quebecTax`
+  works out a return's Quebec tax after it, with the minimum tax, which allows half of `overCredits` (TP-776.42-V, work chart 8), and then the carryover. `incomeTaxCA` applies it after both returns are priced, `solvePensionSplit` too
+  (without it the search missed by up to $285 a year beside a medical claim). `personTaxCA` alone never has it.
 - **Manitoba's family tax benefit (V187, `familyBenefit`).** Schedule MB428-A: a credit amount less 9% of net income, on each return, inside `provincialTaxCA`.
   `spouseAgeMoved` (last argument) says the spouse's age amount came to this return (`UNUSED.age`: it alone is more than the spouse's income left), which adds 2,065. The refundable personal tax credit (MB479) is a benefit, `mbptc`.
 - **The pension split search (V187)** scans a 96-cell grid at every age, then refines the best cell: the reductions and the moved amounts make the tax bend back, and
   the old plain ternary search under 65 could cost up to about $360 a year.
 - **Quebec's minimum tax (V165).** The same formula inside `personTaxCA` for `province === 'qc'`: 19%, its own exemption (`qcAmtExemption`), half of Quebec's credits
   (`PROV_TAX.credits`), against Quebec's tax. Its carryover is separate: `amtLotsQA/B`, `profile.amtCarryQA/B`, the `Q` fields of `AMT_OUT`. `row.amt` and
-  `row.amtCredit` hold both. The rate, the exemption and the halved credits are from Information Bulletin 2024-8; the seven years and the whole gain are taken from the federal rule.
+  `row.amtCredit` hold both. The rate, the exemption, the halved credits, the whole gain and the seven years are on form TP-776.42-V (2026-10). Left out: gifts at 80%, and the deductions the form adds back (half of the deduction for workers among them).
 - **Pension splitting in Quebec before 65 (V165).** Quebec allows the transfer only from a spouse of 65 or older. `quebecKeeps(ctx, x, ageA, ageB)` is what stays on
   the transferor's Quebec return; `personTaxCA`'s `provShift` and `profile.provShift` carry it, and `solvePensionSplit` prices it.
 - **A pause in indexing (V165).** `indexing.pausedTo` (British Columbia: 2030; null elsewhere): the province's factor is 1 through that year and grows from it after.

@@ -177,7 +177,7 @@ async function run(browser, file, viewport, label) {
   check(['Guyton-Klinger', '20%', '10%', 'between half and 1.5 times', 'HYSA rate', 'No rebalancing'].every((w) => copy.assumptions.includes(w)), 'Assumptions list states the fixed rules');
   // Review F6: "How this was checked" sits right before "Not modeled" and states its limits and the outside comparisons.
   check(copy.checked && copy.checked.beforeNotModeled && ['not an independent audit', 'no tax professional has reviewed it', 'another free planner'].every((w) => copy.checked.text.includes(w)), 'method card: How this was checked, before Not modeled, with its limits');
-  check(copy.checked && (file === 'Planner_US.html' ? /1,224/.test(copy.checked.text) && /State income tax is an estimate/.test(copy.checked.text) && !/TaxTips/.test(copy.checked.text) : /844 of 960/.test(copy.checked.text) && /Quebec/.test(copy.checked.text) && !/IRS/.test(copy.checked.text)), 'method card: each planner names its own checks');
+  check(copy.checked && (file === 'Planner_US.html' ? /1,224/.test(copy.checked.text) && /State income tax is an estimate/.test(copy.checked.text) && !/TaxTips/.test(copy.checked.text) : /849 of 960/.test(copy.checked.text) && /Quebec/.test(copy.checked.text) && !/IRS/.test(copy.checked.text)), 'method card: each planner names its own checks');
   check(copy.notModeled.includes('New charges on a credit card or credit line') && !copy.notModeled.includes('revolving balances') && copy.guardrailBullet, 'method card: new card charges under Not modeled (B3), the guardrail bullet points to Assumptions');
   // Feedback B1 (US): the start-age switch's bubble says no credits accrue after 70, and the start-age bubbles name the switch.
   if (file === 'Planner_US.html') {

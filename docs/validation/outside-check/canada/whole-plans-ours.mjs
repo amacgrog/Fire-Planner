@@ -31,8 +31,8 @@ const LEVERS = {
     [RUN, 'spentShare = rmd > 0 ? (rmd - Math.min(rmd, Math.max(0, flow))) / rmd : 0;', 'spentShare = rmd > 0 ? 1 : 0;']],
   // no Quebec drug-plan premium
   drug: [[TAX, 'const g = couple ? r.couple : r.single,', 'return 0;\n    const g = couple ? r.couple : r.single,']],
-  // the Ontario health premium's bands and amounts stay at today's dollars
-  premium: [[TAX, 'export function ontarioHealthPremium(taxableIncome, factor) {', 'export function ontarioHealthPremium(taxableIncome, factor) {\n    factor = 1;']],
+  // the Ontario health premium's bands and amounts stay at today's dollars: the planner's own rule since V192, nothing to change
+  premium: [],
   // the OAS paid back is not taken off the income that is taxed
   payback: [[TAX, 'taxableIncome -= recovery;', '']],
   // Ontario's brackets at 150,000 and 220,000 rise with prices like the others

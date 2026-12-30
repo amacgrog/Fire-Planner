@@ -7,7 +7,7 @@ covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe. It opens blank too, and shows results once it has its answers.
 
 ::: note
-**It has been checked, but less than the US planner.** On 844 of 960 test returns in all ten provinces, income tax came within $5 of one outside calculator. CPP, OAS, GIS and the RRIF minimum match the governments' own tables. Twelve whole plans were compared with one other planner. Quebec is the weakest part, with two known errors. [How far you can trust it](trust/canada) has the details. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)).
+**It has been checked, but less than the US planner.** On 849 of 960 test returns in all ten provinces, income tax came within $5 of one outside calculator. CPP, OAS, GIS and the RRIF minimum match the governments' own tables. Twelve whole plans were compared with one other planner. Quebec has been checked less than the other provinces. [How far you can trust it](trust/canada) has the details. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)).
 :::
 
 ## What is different
@@ -134,7 +134,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and the governments' own calculators have not been tried. How the QPP's survivor's pension combines with your own pension was seen only in excerpts of the law, so the CPP's rule stands in, and is known to be wrong for Quebec."
+::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and the governments' own calculators have not been tried. No official example was found for how the QPP's survivor's pension combines with your own."
 :::
 
 ## Every input that only Canada has

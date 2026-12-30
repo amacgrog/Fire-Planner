@@ -19,7 +19,7 @@ taken = top of the bracket − your other income that year
 ```
 ::: example id="ca-meltdown" /
 :::
-::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr ca-osfi-lif ca-lif-laws" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The tables of Ontario, British Columbia, Alberta, New Brunswick and Nova Scotia could not be opened." who="person"
+::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr ca-osfi-lif ca-lif-laws" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="New Brunswick's table could not be opened, and for Ontario, British Columbia, Alberta and Nova Scotia only a few ages were compared." who="person"
 ```
 federal maximum = balance on January 1 ÷ the cost of $1 a year until 90
 ```

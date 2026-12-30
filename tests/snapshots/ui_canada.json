@@ -277,33 +277,33 @@
     "other"
    ]
   },
-  "executeProjectionHash": "2a8f647d63806f1f",
+  "executeProjectionHash": "4b636f21e7c85aad",
   "executeStateHash": "784f04870b0a95b6",
   "readMatchesExecute": true
  },
  "surfaces": {
   "std default": {
-   "textHash": "cc788a3b2a74d88a",
-   "textLength": 35622,
-   "projectionHash": "88d1b5703cde5892",
-   "rowsHash": "1cffaf2bbb0c492d",
+   "textHash": "568aeb1426a82b51",
+   "textLength": 35547,
+   "projectionHash": "7873ef8bfec52b7e",
+   "rowsHash": "a85113fb3c9b510c",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "7f03855fbea70d45",
-   "textLength": 35300,
-   "projectionHash": "187f2dbad9de7723",
-   "rowsHash": "eba883bd6d8bd6ee",
+   "textHash": "9f960f26bb376506",
+   "textLength": 35215,
+   "projectionHash": "b18b68b5bfc8885a",
+   "rowsHash": "0c2932f6080cf854",
    "histSuccess": "94%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "ffea1937d0fc227f",
-   "textLength": 36953,
+   "textHash": "245c685c5d33b6de",
+   "textLength": 36885,
    "projectionHash": "db6dbb3dd0c05537",
-   "rowsHash": "db04848d54f99343",
-   "histSuccess": "64%",
+   "rowsHash": "d9a6cba87748d484",
+   "histSuccess": "66%",
    "errors": []
   }
  },
@@ -1198,12 +1198,10 @@
    "domChanged": [
     "homeGrowth"
    ],
-   "hiddenNowVisible": [
-    "movesCard"
-   ],
+   "hiddenNowVisible": [],
    "hiddenNowHidden": [],
-   "domHash": "ab30768d16ee",
-   "reloadDomHash": "ab30768d16ee",
+   "domHash": "953ffc31f9c9",
+   "reloadDomHash": "953ffc31f9c9",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []

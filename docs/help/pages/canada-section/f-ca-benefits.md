@@ -14,14 +14,14 @@ Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount pu
 
 ::: example id="ca-cpp-start" /
 :::
-::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="For the QPP, how this pension combines with your own was seen only in excerpts of the law, so the CPP's rule stands in." who="person"
+::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="person"
 ```
 from 65:   60% × their amount at 65 − 40% × the smaller of that share and your own at 65
 before 65: 37.5% × their amount at 65 + a flat amount, less the same 40% once your own has started
 ```
 The flat amount is {{ca.cpp.flat}} a month. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top. Both amounts are [estimates for {{year}}](estimates) until the official ones are out.
 
-For the QPP the flat amount depends on the survivor's age and children, and from 65 the total is held to Quebec's own maximum.
+The QPP combines the two pensions its own way. The flat amount depends on the survivor's age and children. Before 65 you get 37.5% of their amount with nothing taken off for your own pension. From 65 you get 60% less 40% of your own pension as paid, or 37.5% if that is more. Your pension and this part together stop at the QPP maximum for the age you started at, and the flat amount comes on top.
 
 ::: example id="ca-survivor" /
 :::

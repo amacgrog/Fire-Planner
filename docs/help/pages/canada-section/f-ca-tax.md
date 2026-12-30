@@ -15,17 +15,17 @@ Everyone has the basic personal amount, {{ca.bpa}}. Between {{ca.bpa.from}} and 
 
 ::: example id="ca-federal" /
 :::
-::: formula id="provincial" title="Provincial income tax" source="ca-t4127 ca-qc-2027" row="Canada: income tax" gap="Quebec couples differ most: the planner does not pass one partner's unused Quebec credits to the other. Quebec's own page about it has not been read." who="person"
+::: formula id="provincial" title="Provincial income tax" source="ca-t4127 ca-qc-2027" row="Canada: income tax"
 ```
 tax = tax on the province's brackets − its credit rate × its credit amounts
 ```
 ::: table name="ca-provinces" /
 
-Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. Ontario's brackets at $150,000 and $220,000 don't rise with prices. British Columbia holds its brackets and amounts still through 2030, and the planner does too. In Quebec the federal tax is 16.5% lower.
+Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. Ontario's brackets at $150,000 and $220,000 and its health premium don't rise with prices. In Quebec, credits one partner has no tax for go to the other. British Columbia holds its brackets and amounts still through 2030, and the planner does too. In Quebec the federal tax is 16.5% lower.
 
 ::: example id="ca-province" /
 :::
-::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form, tested by hand and compared with one outside calculator on a few very large gains. The rates of British Columbia and Newfoundland and Labrador are from the 2025 forms: on a gain of $900,000 that calculator was $1,191 and $491 away. For Quebec's own minimum tax, how a gain counts and how long the credit lasts are taken from the federal rule." who="session"
+::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form, tested by hand and compared with one outside calculator on a few very large gains. The rates of British Columbia and Newfoundland and Labrador are from the 2025 forms: on a gain of $900,000 that calculator was $1,191 and $491 away. Quebec's own minimum tax was read on its 2026 form; the planner leaves out the deductions that form adds back." who="session"
 ```
 minimum = 20.5% × (income with the whole gain − exemption) − half of your credits
 added = minimum − your regular federal tax   (if that is more than 0)

@@ -1597,8 +1597,8 @@ tip (US V182, Canada V86). The review copy fixes (US V185, Canada V89) added the
 a Market scenario sets its own"). Still to come: C1 (the cash rate), C5 (the
 guardrail rule, also the `#guardrailsEnabled` bubble), D2 (allocation, rebalancing, the bond reserve) and D4 (responses
 to markets); see `docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`. **How this was checked** (review F6,
-US V190, Canada V92; rewritten US V337, Canada V192): an `<h3>` section of each methodology card, right before "Not modeled", written in each shell because
-the checks differ. **The line in the verdict** (`#planVerdictChecked`, US V337, Canada V192) is static markup too, last in `#planVerdict`: what was
+US V190, Canada V92; rewritten US V337, Canada V193): an `<h3>` section of each methodology card, right before "Not modeled", written in each shell because
+the checks differ. **The line in the verdict** (`#planVerdictChecked`, US V337, Canada V193) is static markup too, last in `#planVerdict`: what was
 checked, what is an estimate, and a link to `Help.html#trust`; a collapsed verdict hides it, and the phone shows a one-line version (`.checked-short`), so the chart stays on the first screen. Every figure in both comes from a row of
 `docs/validation/README.md`: change them together (`tests/help_content.js` checks the line's figures against the register). `test_info_tips.js` 6d checks its place and its limits.
 
