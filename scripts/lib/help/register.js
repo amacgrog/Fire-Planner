@@ -23,12 +23,15 @@ function tableAfter(text, heading) {
 
 function read(text, plain) {
   const problems = [];
-  const table = tableAfter(text, 'What has been checked (US)');
-  if (!table) throw new Error('docs/validation/README.md: the table "What has been checked (US)" is missing');
-  const rows = table.map(([area, against, level, version, result, weak]) => {
+  const rowsOf = (country, name) => {
+    const table = tableAfter(text, `What has been checked (${name})`);
+    if (!table) throw new Error(`docs/validation/README.md: the table "What has been checked (${name})" is missing`);
+    return table.map((cells) => [country, ...cells]);
+  };
+  const rows = [...rowsOf('us', 'US'), ...rowsOf('canada', 'Canada')].map(([country, area, against, level, version, result, weak]) => {
     const key = clean(area);
     if (!plain.rows[key]) problems.push(`docs/help/register.json has no plain text for the register's row "${key}"`);
-    return { key, id: slug(key).slice(0, 60), against: clean(against), level, version, result: clean(result), weak: clean(weak ?? ''), plain: plain.rows[key] ?? { title: key, what: '', result: clean(result), weak: clean(weak ?? '') } };
+    return { key, country, id: slug(key).slice(0, 60), against: clean(against), level, version, result: clean(result), weak: clean(weak ?? ''), plain: plain.rows[key] ?? { title: key, what: '', result: clean(result), weak: clean(weak ?? '') } };
   });
   for (const key of Object.keys(plain.rows)) if (!rows.some((r) => r.key === key)) problems.push(`docs/help/register.json describes "${key}", which is not in the register`);
   for (const r of rows) if (!LEVELS[r.level]) problems.push(`the register's row "${r.key}" has the unknown level "${r.level}"`);
@@ -36,11 +39,12 @@ function read(text, plain) {
   const todo = (tableAfter(text, 'Still to do, in order') ?? []).map(([n, check, why, who]) => ({ n, check: clean(check), why: clean(why), who: clean(who) }));
   for (const t of todo) if (!plain.todo[t.n]) problems.push(`docs/help/register.json has no plain text for the register's to-do ${t.n} ("${t.check.slice(0, 50)}")`);
   const date = /\((\d{4}-\d\d-\d\d), US V\d+\)/.exec(text)?.[1] ?? '';
-  return { rows, official, todo, problems, date, plain };
+  const dates = { us: date, canada: /## What has been checked \(Canada\)\s+Run on ([^.]+)\./.exec(text)?.[1] ?? '' };
+  return { rows, official, todo, problems, dates, plain };
 }
 
-const html = (reg, { escapeHtml: h }) => reg.rows.map((r) => `<section class="check" id="checks/${r.id}"><h3>${h(r.plain.title)}</h3><p>${h(r.plain.what)}</p><dl class="facts"><dt>Compared with</dt><dd>${h(r.against)}</dd><dt>Kind of check</dt><dd>${h(LEVELS[r.level]?.long ?? r.level)}</dd><dt>When</dt><dd>US planner ${h(r.version)}, ${h(reg.date)}</dd><dt>Result</dt><dd>${h(r.plain.result)}</dd><dt>Weak point</dt><dd>${h(r.plain.weak)}</dd></dl></section>`).join('')
-  + (reg.official.length ? `<h2 id="checks/official">Rules read on the official page</h2>${reg.official.map((o) => `<p><strong>${h(o.rule)}.</strong> <a href="${h(o.url)}" target="_blank" rel="noopener">${h(o.page.split(',')[0])}</a>. ${h(o.result)}.</p>`).join('')}` : '');
+const html = (reg, { escapeHtml: h, country = 'us' }) => reg.rows.filter((r) => r.country === country).map((r) => `<section class="check" id="checks/${r.id}"><h3>${h(r.plain.title)}</h3><p>${h(r.plain.what)}</p><dl class="facts"><dt>Compared with</dt><dd>${h(r.against)}</dd><dt>Kind of check</dt><dd>${h(LEVELS[r.level]?.long ?? r.level)}</dd><dt>When</dt><dd>${country === 'us' ? 'US' : 'Canadian'} planner ${h(r.version)}, ${h(reg.dates[country])}</dd><dt>Result</dt><dd>${h(r.plain.result)}</dd><dt>Weak point</dt><dd>${h(r.plain.weak)}</dd></dl></section>`).join('')
+  + (country === 'us' && reg.official.length ? `<h2 id="checks/official">Rules read on the official page</h2>${reg.official.map((o) => `<p><strong>${h(o.rule)}.</strong> <a href="${h(o.url)}" target="_blank" rel="noopener">${h(o.page.split(',')[0])}</a>. ${h(o.result)}.</p>`).join('')}` : '');
 const todoHtml = (reg, { escapeHtml: h }) => `<ol>${reg.todo.map((t) => `<li>${h(reg.plain.todo[t.n] ?? t.check)} <span class="who">Who could do it: ${h(t.who.replace(/, or allow the host$/, ''))}.</span></li>`).join('')}</ol>`;
 
 module.exports = { read, html, todoHtml, LEVELS };

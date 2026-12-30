@@ -34,6 +34,15 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
   for (const m of read('src/shared/ui/layout/help-links.js').matchAll(/: '([a-z0-9-]+)'/g)) if (!model.pages.some((p) => p.id === m[1])) errors.push(`help-links.js names the page ${m[1]}, which does not exist`);
   for (const f of ['src/us/index.html', 'src/canada/index.html']) for (const m of read(f).matchAll(/Help\.html#([\w/-]+)/g)) if (!html.includes(` id="${m[1]}"`)) errors.push(`${f} links to Help.html#${m[1]}, which does not exist`);
 
+  // The verdict's "Checked" line claims nothing the register of checks does not say: each of its figures is in the plain text of a row.
+  const plain = JSON.parse(read('docs/help/register.json')).rows;
+  for (const [f, keys] of [['src/us/index.html', ['Federal income tax, 2026 and 2027']], ['src/canada/index.html', ['Canada: income tax']]]) {
+    const line = /id="planVerdictChecked">(.*?)<a /.exec(read(f))?.[1] ?? '', said = keys.map((k) => `${plain[k]?.what} ${plain[k]?.result}`).join(' ');
+    const figures = line.match(/\$?\d[\d,]*/g) ?? [];
+    if (!figures.length) errors.push(`${f}: the verdict's "Checked" line was not found or has no figure`);
+    for (const n of figures) if (!new RegExp(`(?<![\\d,])${n.replace('$', '\\$')}(?![\\d]|,\\d)`).test(said)) errors.push(`${f}: the verdict's "Checked" line says ${n}, which is not in the register's row`);
+  }
+
   // A page about a top bar button uses the button's own name.
   const topbar = ['src/us/index.html', ...fs.readdirSync(path.join(ROOT, 'src/shared/partials')).map((f) => `src/shared/partials/${f}`)].map(read).join('\n');
   for (const id of ['wizardBtn', 'exampleBtn', 'resetBtn', 'printReportBtn', 'exportCsvBtn', 'undoBtn']) {

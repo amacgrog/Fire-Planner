@@ -240,7 +240,7 @@ async function buildHelp({ check = false } = {}) {
       return `<p class="letters">${letters.map((l) => `<a href="#glossary/letter-${slug(l)}">${l}</a>`).join(' ')}</p>${items}</dl>`;
     },
     'state-list': () => `<ul class="columns">${[...pages.values()].filter((p) => p.hidden).map((p) => `<li><a href="#${p.id}">${escapeHtml(p.title.replace(/ income tax$/, ''))}</a></li>`).join('')}</ul>`,
-    register: (_a, _b, _md, ctx) => register.html(reg, { escapeHtml }),
+    register: (a) => register.html(reg, { escapeHtml, country: a.country }),
     'register-todo': () => register.todoHtml(reg, { escapeHtml }),
     'planner-list': (a, _b, _md, _ctx, page) => {
       // A list of the planner's own method text, word for word, so the help can't tell another story.

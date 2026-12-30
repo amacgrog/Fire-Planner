@@ -370,7 +370,7 @@ async function themeChecks(browser, file) {
         return { text: el.textContent.trim().slice(0, 40), color, bg, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 };
       });
   }, root);
-  const cardLinks = file === 'Planner_US.html' ? 3 : 1; // the trust link in both, two more in the US: a new link changes this count
+  const cardLinks = file === 'Planner_US.html' ? 3 : 2; // the trust link and the checks link in both, the formulas link in the US: a new link changes this count
   // --blue as a computed color, to compare a link's with.
   const blue = () => page.evaluate(() => {
     const el = document.body.appendChild(document.createElement('i'));

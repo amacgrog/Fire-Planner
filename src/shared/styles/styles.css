@@ -61,9 +61,12 @@
     .banner-toggle{position:absolute;top:9px;right:16px;border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:3px;width:30px;height:30px;font-size:1.3rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
     .banner-toggle:hover{background:var(--surface-hover)}
     #goalAnswers>.banner-toggle{top:4px;right:16px}
-    #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge,#planVerdict.banner-collapsed .verdict-contrib,#planVerdict.banner-collapsed .verdict-examples,#planVerdict.banner-collapsed .verdict-left,#planVerdict.banner-collapsed .verdict-assumptions,.example-mode .verdict-examples{display:none}
-    .verdict-contrib,.verdict-examples,.verdict-left,.verdict-assumptions{margin-top:6px}
+    #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge,#planVerdict.banner-collapsed .verdict-contrib,#planVerdict.banner-collapsed .verdict-examples,#planVerdict.banner-collapsed .verdict-left,#planVerdict.banner-collapsed .verdict-assumptions,#planVerdict.banner-collapsed .verdict-checked,.example-mode .verdict-examples{display:none}
+    .verdict-contrib,.verdict-examples,.verdict-left,.verdict-assumptions,.verdict-checked{margin-top:6px}
     @media(max-width:820px){.verdict-examples .example-list{display:none}}
+    /* What was checked: a sentence, and on the phone one line, so the chart stays on the first screen (test_phone_first_screen.js 7.1). */
+    .checked-short{display:none}
+    @media(max-width:820px){.verdict-checked{margin-top:2px;font-size:.78rem}.checked-full{display:none}.checked-short{display:inline}}
     #movesCard.banner-collapsed .moves-list{display:none}
     #movesCard.banner-collapsed .moves-head,#guidanceCard.banner-collapsed .guidance-head{margin:0}
     #unusualAssumptionsBanner.banner-collapsed ul{display:none}

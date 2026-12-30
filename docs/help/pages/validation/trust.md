@@ -3,13 +3,15 @@ title: How far can you trust the numbers?
 summary: What is solid, what is an estimate, and what nobody has checked.
 related: checks figure-sources not-checked not-modeled markets
 ---
-**In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. Nobody has checked the Canadian planner against outside software. And no planner can know what markets, laws or your health will do.
+**In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. The [Canadian planner](trust/canada) has been checked too, but less, and Quebec is its weakest part. And no planner can know what markets, laws or your health will do.
 
 ## Who did the checking
 
 The planner was written by an AI. AI sessions also did the checks. Some of them compared the planner with programs that other people wrote. Others were a second calculation made by the same kind of AI, which can share the first one's misunderstandings. **This is not an independent audit, and no tax professional has reviewed it.**
 
 ## What you can rely on more
+
+This part and the next two are about the US planner.
 
 - **Money adds up.** In about 348,000 years of random households, no dollar appeared or vanished.
 - **Federal income tax.** With the amounts of 2026 and again with those of 2027, in 1,224 ordinary households all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 or 15 came within $1 of at least one of them. The amounts themselves were read from the official documents. [Where each figure comes from](figure-sources).
@@ -36,6 +38,18 @@ These are open. They were left because they are small or rare.
 - **Health premiums:** the yearly cost after the credit can be about $30 higher than on the tax form, which rounds.
 - **Social Security for people born before 1943:** if they claimed after full retirement age and you enter the amount at that age, the planner adds too much for waiting. In the official example it is $19.60 a month too much. Enter the amount actually paid instead.
 - **Unusual child credit cases:** four of 3,480 households were off by up to $344. The two outside programs disagree with each other there too.
+
+## The Canadian planner {#canada}
+
+- **Income tax.** Against one outside calculator, 844 of 960 test returns came within $5, for 2026 and 2027 together. At first 762 did; that comparison found errors in the planner, and 844 is the count after they were corrected. In five provinces every one did. Of the other 116, 58 are in Quebec, and 40 are in British Columbia, where the calculator has a wrong amount.
+- **Pensions and benefits.** The start ages of CPP, QPP and OAS, the RRIF minimum, the CPP survivor's pension and GIS match the governments' own tables.
+- **Whole plans.** Twelve plans were compared with one other planner. As they stand, seven ended within 5%, two were 7% and 13% apart, and three ran out of money 3 to 5 years later here. The three last longer here mostly because of benefits the other planner leaves out. The 13% is the CPP survivor's pension, which it doesn't have, and part of the 7% is Quebec's drug insurance premium, which it doesn't charge. With the known differences in rules lined up, all twelve stayed within about 1% in every year.
+- **Quebec, known errors.** A survivor's pension combined with your own can be up to about $4,000 a year too high, or $2,400 too low. A couple is probably charged up to about $2,700 a year too much tax if one of them has no income.
+- **The first RRIF payment.** The planner takes the first minimum in the plan year when you are 71. If your birthday has already passed when the plan starts, that is a year early. On an RRSP of $500,000 it is $26,400 taken and taxed a year too soon.
+- **A very large gain in British Columbia or Newfoundland and Labrador.** The provincial part of the minimum tax uses last year's rates. On a gain of $900,000 the outside calculator was about $1,200 and $500 a year away.
+- **Not compared:** tax with children, pension splitting or self-employment; and whole plans with working years, a home, bonds, children, changing markets, or money leaving through the year, which is the normal setting.
+
+What the list above says about later years, success rates and your inputs is true for Canada too. [Every check](checks), and [how the planner differs](canada).
 
 ## How to check it yourself
 

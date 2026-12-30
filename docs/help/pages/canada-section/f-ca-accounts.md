@@ -3,23 +3,23 @@ title: RRSP, RRIF, LIF and RESP
 summary: Yearly minimums and maximums, the meltdown, and the education grant.
 related: ca-rrsp-meltdown ca-locked-in f-ca-tax canada
 ---
-::: formula id="rrif" title="The RRIF minimum" source="ca-itr-7308" row="" gap="The shares were compared with the regulation, but the yearly payments have not been compared with another calculator." who="session"
+::: formula id="rrif" title="The RRIF minimum" source="ca-itr-7308" row="Canada: CPP, QPP, OAS, RRIF and LIF"
 ```
 minimum = balance on January 1 × the share for your age that day
 ```
 ::: table name="ca-rrif" /
 
-The planner turns the RRSP into a RRIF in the year you turn 71 and takes the first minimum the year after.
+The planner turns the RRSP into a RRIF in the year you turn 71 and takes the first minimum in that same plan year. That fits if your birthday is still to come when the plan starts. If it has passed, the law asks for the first payment a year later than the planner takes it.
 
 ::: example id="ca-rrif" /
 :::
-::: formula id="meltdown" title="The RRSP meltdown" source="planner-rule" row="" gap="The planner's own method. It has been tested by hand, not compared with another planner." who="session"
+::: formula id="meltdown" title="The RRSP meltdown" source="planner-rule" row="Canada: whole plans" gap="Only one plan with a meltdown was compared, at fixed yearly amounts. How much to take out was not." who="session"
 ```
 taken = top of the bracket − your other income that year
 ```
 ::: example id="ca-meltdown" /
 :::
-::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr ca-osfi-lif ca-lif-laws" row="" gap="The federal share was compared with every line of the government's 2026 and 2027 tables, and two provinces' printed tables were compared too. The yearly payments have not been compared with another calculator." who="session"
+::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr ca-osfi-lif ca-lif-laws" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The tables of Ontario, British Columbia, Alberta, New Brunswick and Nova Scotia could not be opened." who="person"
 ```
 federal maximum = balance on January 1 ÷ the cost of $1 a year until 90
 ```

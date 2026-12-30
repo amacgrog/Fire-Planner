@@ -7,7 +7,7 @@ covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe. It opens blank too, and shows results once it has its answers.
 
 ::: note
-**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. Against one outside calculator (TaxTips), 844 of 960 test returns in all ten provinces came within $5; the largest known gap is Quebec couples where one has little or no income. Benefits such as GIS have not been compared. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)), but not compared again. Treat its answers with more caution.
+**It has been checked, but less than the US planner.** On 844 of 960 test returns in all ten provinces, income tax came within $5 of one outside calculator. CPP, OAS, GIS and the RRIF minimum match the governments' own tables. Twelve whole plans were compared with one other planner. Quebec is the weakest part, with two known errors. [How far you can trust it](trust/canada) has the details. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)).
 :::
 
 ## What is different
@@ -134,7 +134,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. How the QPP's survivor's pension combines with your own pension was not read, so the CPP's rule stands in."
+::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and the governments' own calculators have not been tried. How the QPP's survivor's pension combines with your own pension was seen only in excerpts of the law, so the CPP's rule stands in, and is known to be wrong for Quebec."
 :::
 
 ## Every input that only Canada has
