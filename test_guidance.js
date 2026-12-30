@@ -278,9 +278,12 @@ async function run(browser, file) {
 
   // the walk survives a chip
   // Canada: at the default timing no retire field is worth the $500 a year a figure needs (Partner A's CPP is just under it), so the
-  // walk runs with withdrawals at the end of the year, where it is $500.
+  // walk runs with withdrawals at the end of the year and the bond reserve from before V196, where it is $500.
   if (!us) {
-    await page.evaluate(() => document.getElementById('wtEndBtn').click());
+    await page.evaluate(() => {
+      window.__test_editState((s) => Object.assign(s, { bondYears: 5, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 }));
+      document.getElementById('wtEndBtn').click();
+    });
     await settle(page);
   }
   await clickChip(page, 'retire');
