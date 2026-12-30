@@ -50,7 +50,7 @@
 - `benefitLimits(s)` → `[{ key, most, lead }]`: `key` without the partner, `most` in whole dollars rounded up, `lead` the first sentence. No new table key.
 - `benefitText(monthly, limit)` and `payText(yearly)` → `{ text, warn }`, as `spendingText`'s.
 
-- [ ] Unit tests, amounts worked out by hand from the tables: US 2027 $5,647, 2026 $5,418; CPP `yampe / 36 × 1.42`; QPP `× 1.588`; OAS. The published maxima at every start age give `''`, and so does each line itself; a dollar more gives the hint. 32,000 gives both sentences, 100,000 the first alone. Pay: 7,000 gives both sentences and 15,000 the month alone; 12,000 beside $40,000 of spending is never amber; 0 gives `''`.
+- [ ] Unit tests, amounts worked out by hand from the tables: US 2027 $5,647, 2026 $5,419; CPP `yampe / 36 × 1.42`; QPP `× 1.588`; OAS. The published maxima at every start age give `''`, and so does each line itself; a dollar more gives the hint. 32,000 gives both sentences, 100,000 the first alone. Pay: 7,000 gives both sentences and 15,000 the month alone; 12,000 beside $40,000 of spending is never amber; 0 gives `''`.
 - [ ] Implement; `renderMonthlyNotes` paints them in the sidebar and the setup. Nothing for an unanswered box, for Partner B in a one-person plan, or for the pay of somebody already retired.
 - [ ] UI test, both planners: typing 32000 (Canada: CPP 18000) in the setup shows the amber line there and in the sidebar; 2,000 clears it; no overflow at 390 px.
 - [ ] Commit.

@@ -14,6 +14,27 @@ const opened = async (page, act) => {
   return at.join('#');
 };
 
+// Every trust link of a planner from a cold open at both widths: Canada's land on the Canadian part, which says itself who did the checks.
+async function trustLinks(browser, page, file) {
+  const canada = file === 'Planner_Canada.html';
+  const hrefs = await page.$$eval('a[href^="Help.html#trust"]', (as) => as.map((a) => a.getAttribute('href')));
+  ok(`${file}: its trust links go to ${canada ? 'the Canadian part' : 'the page'}`, hrefs.length >= 3 && hrefs.every((h) => h === (canada ? 'Help.html#trust/canada' : 'Help.html#trust')), hrefs.join(' '));
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    const help = await browser.newPage({ viewport });
+    await help.goto(dist(hrefs[0].split('#')[0]) + '#' + hrefs[0].split('#')[1]);
+    const seen = await help.evaluate(() => {
+      const inView = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
+      const on = document.querySelector('article.on');
+      const h = [...on.querySelectorAll('h2, h3')].find((e) => /^The Canadian planner/.test(e.textContent));
+      const said = [...on.querySelectorAll('p')].filter((p) => /no tax professional has reviewed it/i.test(p.textContent) && inView(p));
+      return { heading: !!h && inView(h), top: scrollY < 5, below: said.some((p) => h && p.getBoundingClientRect().top > h.getBoundingClientRect().top) };
+    });
+    if (canada) ok(`${file}: at ${viewport.width} the Canadian part is on screen, and says no tax professional has reviewed it`, seen.heading && seen.below, JSON.stringify(seen));
+    else ok(`${file}: at ${viewport.width} the page opens at its top`, seen.top && !seen.heading, JSON.stringify(seen));
+    await help.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   for (const file of ['Planner_US.html', 'Planner_Canada.html']) {
@@ -30,6 +51,7 @@ const opened = async (page, act) => {
     const checked = await page.innerText('#planVerdictChecked');
     ok(`${file}: the verdict says what was checked`, (file === 'Planner_US.html' ? /1,224 test households\. State tax is an estimate/ : /849 of 960 test returns\. Quebec has been checked less/).test(checked), checked);
     ok(`${file}: its link opens the trust page`, (await opened(page, () => page.click('#planVerdictChecked a'))) === 'Help.html#trust');
+    await trustLinks(browser, page, file);
     await page.click('#planVerdict > .banner-toggle');
     ok(`${file}: a collapsed verdict hides the line`, await page.isHidden('#planVerdictChecked'));
     await page.click('#planVerdict > .banner-toggle');

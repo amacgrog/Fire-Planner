@@ -16,6 +16,7 @@ import { heirsOptimizerNote, heirsValueNote } from '../../core/inputs/heirs.js';
 import { ssStartAgeMax } from '../../core/inputs/ss-start-age.js';
 import { FIELDS } from './fields.js';
 import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
+import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
 
   export function syncControls() {
     FIELDS.forEach((field) => {
@@ -132,7 +133,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     });
     document.getElementById('homeValueFields').hidden = state.tenure === 'rent';
     document.getElementById('ownerFields').hidden = state.tenure !== 'own';
-    document.getElementById('renterFieldsShared').hidden = state.tenure === 'own';
+    syncRentBox();
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
       state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';

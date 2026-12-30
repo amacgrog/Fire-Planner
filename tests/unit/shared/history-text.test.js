@@ -37,13 +37,13 @@ it('historyLine: a Short plan that held up in half or more says why the two diff
   const w = await world();
   const { historyLine, shortButHeldUp } = await w.load(TEXT);
   expect(historyLine({ failed: 0, total: 32, span: '1928–1959', word: 'short', returnRate: 6.5 }).text)
-    .toBe('Held up in all 32 past starting years (1928–1959). These runs use what markets actually returned, not the 6.5% you entered.');
+    .toBe('Held up in all 32 past starting years (1928–1959). These runs use what markets actually returned, not the 6.5% this plan assumes.');
   expect(historyLine({ failed: 7, total: 32, span: '1928–1959', word: 'short', returnRate: 7 }).text)
-    .toBe('Held up in 78% of 32 past starting years (1928–1959). These runs use what markets actually returned, not the 7% you entered.');
+    .toBe('Held up in 78% of 32 past starting years (1928–1959). These runs use what markets actually returned, not the 7% this plan assumes.');
   expect(historyLine({ failed: 21, total: 40, span: '1928–1967', word: 'short', returnRate: 7 }).text)
     .toBe('Held up in 47% of 40 past starting years (1928–1967)');
   expect(historyLine({ failed: 8, total: 40, span: '1928–1967', word: 'short', returnRate: 7 }))
-    .toStrictEqual({ text: 'Held up in 80% of 40 past starting years (1928–1967). These runs use what markets actually returned, not the 7% you entered.', link: 'see the bad ones' });
+    .toStrictEqual({ text: 'Held up in 80% of 40 past starting years (1928–1967). These runs use what markets actually returned, not the 7% this plan assumes.', link: 'see the bad ones' });
   expect(historyLine({ failed: 8, total: 40, span: '1928–1967', word: 'tight', returnRate: 7 }).text)
     .toBe('Held up in 80% of 40 past starting years (1928–1967)');
   expect(shortButHeldUp('short', 0.5)).toBe(true);

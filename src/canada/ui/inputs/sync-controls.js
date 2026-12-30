@@ -11,6 +11,7 @@ import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR } from '../../../shared/core/inputs/fed-rate-change.js';
 import { syncSetup } from '../../../shared/ui/inputs/setup-marks.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
+import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
 
   export function syncControls() {
     FIELDS.forEach((field) => {
@@ -99,7 +100,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     });
     document.getElementById('homeValueFields').hidden = state.tenure === 'rent';
     document.getElementById('ownerFields').hidden = state.tenure !== 'own';
-    document.getElementById('renterFieldsShared').hidden = state.tenure === 'own';
+    syncRentBox();
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
       state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';

@@ -48,18 +48,6 @@ import { spendingRoomSteps } from './spending-room.js';
     return f.room - baseRoom;
   }
 
-  // The housing changes worth measuring against the plan's own tenure: { key, patch }.
-  export function houseVariants(base) {
-    if (base.tenure === 'own') {
-      const out = [{ key: 'rent', patch: { tenure: 'rent' } }];
-      if (base.mortgage > 0) out.push({ key: 'payoff', patch: { extraPrincipal: base.extraPrincipal > 0 ? 0 : 500 } });
-      return out;
-    }
-    if (base.tenure === 'rent') return [{ key: 'own', patch: { tenure: 'own' } }];
-    if (base.tenure === 'rentThenBuy') return [{ key: 'rent', patch: { tenure: 'rent' } }];
-    return [];
-  }
-
   // The survivor cases of a couple: Partner A dying, then Partner B; none for a single person.
   export function survivorVariants(base) {
     if (base.singlePerson) return [];

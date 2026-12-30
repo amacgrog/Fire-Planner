@@ -32,7 +32,8 @@ import { oneOffYear } from './contribution-draws.js';
   }
 
   // null when there is nothing to say (nobody is paid, or it comes out about even), else { amount (today's dollars; above 0 left over, which
-  // the plan puts into cash and then the taxable account; below 0 taken from savings), otherIncome (something besides pay comes in),
+  // the plan puts into cash and then the taxable account; below 0 taken from savings), saving (what is paid into accounts, in
+  // today's dollars), otherIncome (something besides pay comes in),
   // unpaid (no savings covered part of it), age (Partner A's) }. The amount is the row's own money in less money out, before any draw; the
   // tax in it includes what the draws of a short year cost.
   export function yearlyBudget(rows, inputs) {
@@ -44,10 +45,12 @@ import { oneOffYear } from './contribution-draws.js';
     const parts = cashFlowParts(row, null),
       sum = (list, keys) => list.reduce((total, part) => (keys.includes(part.key) ? total + part.value : total), 0),
       net = sum(parts.in, ['income', 'lifetime', 'hsa']) - sum(parts.out, ['tax', 'spending', 'contributions']),
-      amount = displayValueOf('real', inputs.inflation, net, row.year, row.cumFactor);
+      real = (n) => displayValueOf('real', inputs.inflation, n, row.year, row.cumFactor),
+      amount = real(net);
     if (Math.abs(amount) < LEAST) return null;
     return {
       amount,
+      saving: real(sum(parts.out, ['contributions'])),
       otherIncome: sum(parts.in, ['lifetime']) > 1 || inputs.incomeSources.some((source) => rowActiveAt(source, row.age)),
       unpaid: row.shortfall > 1 || row.homeWithdrawn > 1,
       age: row.age,

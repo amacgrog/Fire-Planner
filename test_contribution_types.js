@@ -39,7 +39,9 @@ async function contributionLine(browser, file) {
     const read = () => page.evaluate(() => {
       const el = document.getElementById('planVerdictContrib');
       const budget = document.getElementById('planVerdictBudget');
-      return { hidden: el.hidden, text: el.textContent, budget: budget.hidden ? null : budget.textContent, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+      // The first and the last working year that pays in, draws and pays a penalty, by the rows themselves.
+      const at = window.fireProjectionRows.filter((r) => r.age < 60 && r.contributions > 1 && r.earlyPenalty > 1).map((r) => r.age);
+      return { hidden: el.hidden, text: el.textContent, penalized: at.length ? [at[0], at.at(-1)] : null, budget: budget.hidden ? null : budget.textContent, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth };
     });
     const line = await read();
     assert.strictEqual(line.wide, false, file + ': no horizontal scroll at 390');
@@ -48,9 +50,14 @@ async function contributionLine(browser, file) {
 
   const at100 = await load(high);
   assert.strictEqual(at100.line.hidden, false, file + ': the line shows at 100%');
-  const penalty = us ? " Early-withdrawal penalties in those years come to about \\$[\\d.]+K\\. Try lower contributions\\." : ''; // the advice only with a penalty, so never in Canada (owner, 2026-12-27)
+  const penalty = us ? " Early-withdrawal penalties (?:in those years|from (?:B's )?age \\d+ to \\d+) come to about \\$[\\d.]+K\\. Try lower contributions\\." : ''; // the advice only with a penalty, so never in Canada (owner, 2026-12-27)
   const whole = (when) => new RegExp('^' + when + ' ' + PAYS.replace(/\./g, '\\.') + penalty + '$');
   assert.match(at100.line.text, whole('From age \\d+ to \\d+'), file + ': the whole line');
+  // The first year's draw costs no penalty (the growth-free part of a Roth), so the penalty's years are named: they are the rows' own.
+  if (us) {
+    assert(at100.line.penalized[0] > Number(/^From age (\d+)/.exec(at100.line.text)[1]), file + ': the penalties start later than the draws (the premise)');
+    assert(at100.line.text.includes(`penalties from age ${at100.line.penalized.join(' to ')} come to`), file + ': the penalty names its own years: ' + at100.line.text);
+  }
   // it collapses with the verdict
   await at100.page.evaluate(() => document.getElementById('planVerdict').classList.add('banner-collapsed'));
   assert.strictEqual(await at100.page.evaluate(() => getComputedStyle(document.getElementById('planVerdictContrib')).display), 'none', file + ': collapsed with the verdict');
@@ -71,6 +78,7 @@ async function contributionLine(browser, file) {
   const short = await load({ ...high, spendingTiers: [] });
   assert.match(short.line.budget, /^Your tax, costs and saving come to about \$[\d,]+ a year more than your (pay|income), and the plan takes it from your savings\./, file + ': the budget line');
   if (us) assert.match(short.line.text, /^Early-withdrawal penalties from age \d+ to 59 come to about \$[\d.]+K\. Try lower contributions\.$/, file + ': the penalties alone');
+  if (us) assert(short.line.text.includes(`from age ${short.line.penalized.join(' to ')} come`), file + ': and in their own years: ' + short.line.text);
   else assert.deepStrictEqual([short.line.hidden, short.line.text], [true, ''], file + ': nothing left to say');
   await short.close();
 

@@ -41,6 +41,8 @@ These are open. They were left because they are small or rare.
 
 ## The Canadian planner {#canada}
 
+The planner was written by an AI, and AI sessions did the checks. **This is not an independent audit, and no tax professional has reviewed it.** [Who did the checking](trust)
+
 - **Income tax.** Against one outside calculator, 849 of 960 test returns came within $5, for 2026 and 2027 together. At first 762 did; that comparison found errors in the planner, and 849 is the count after they were corrected. In five provinces every one did. Of the other 111, 55 are in Quebec, all but one of them within $100, and 40 are in British Columbia, where the calculator has a wrong amount.
 - **Pensions and benefits.** The start ages of CPP, QPP and OAS, the RRIF minimum, the CPP survivor's pension and GIS match the governments' own tables.
 - **Whole plans.** Twelve plans were compared with one other planner. As they stand, seven ended within 5%, two were 7% and 13% apart, and three ran out of money 3 to 5 years later here. The three last longer here mostly because of benefits the other planner leaves out. The 13% is the CPP survivor's pension, which it doesn't have, and part of the 7% is Quebec's drug insurance premium, which it doesn't charge. With the known differences in rules lined up, all twelve stayed within about 1% in every year.

@@ -332,7 +332,7 @@ async function runEarly(browser, file) {
   // W2: the line explains why the two differ, with the plan's own rate, and the bar leaves the rate out.
   for (const returnRate of [7, 6.5]) {
     const v = await open({ returnRate });
-    assert.strictEqual(v.hist, `Held up in all 32 past starting years (1928–1959). These runs use what markets actually returned, not the ${returnRate}% you entered. · see them on the chart`, file + ': Short beside a good history');
+    assert.strictEqual(v.hist, `Held up in all 32 past starting years (1928–1959). These runs use what markets actually returned, not the ${returnRate}% this plan assumes. · see them on the chart`, file + ': Short beside a good history');
     assert(/^Short · runs out at age \d+$/.test(v.bar), file + ': the bar leaves the rate out: ' + v.bar);
     assert(!v.text.includes('still working'), file + ': the money runs out in retirement: ' + v.text);
   }

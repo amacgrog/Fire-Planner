@@ -3,7 +3,7 @@
 import { defaults } from '#country/core/seam-defaults';
 import { ESTIMATE_GATED_GROUPS } from '#country/core/seam-ESTIMATE_GATED_GROUPS';
 import { shownKey } from './saving-kind.js';
-import { allOpenKeys, isTracked } from './setup-record.js';
+import { allOpenKeys, isOpenKey, isTracked } from './setup-record.js';
 
 const couple = (s) => !s.singlePerson;
 const homeowner = (s) => s.tenure !== 'rent';
@@ -15,7 +15,8 @@ const saves = (s, key) => s[shownKey(s, key)] > 0;
 
 // load-time: a table of keys and this file's own functions
 // In the order they are listed. A key the country lacks is skipped. Every key has a control in the sidebar (tests/field_registry.js holds
-// that every default does) and none is a must-answer key.
+// that every default does) and none is a must-answer key, but for the mortgage rate: asked of an owner who owes, and assumed for a home bought later until
+// it is given.
 const ASSUMPTIONS = [
   ['returnRate', always],
   ['bondReturn', always],
@@ -30,6 +31,7 @@ const ASSUMPTIONS = [
   ['buyCash', buying],
   ['buyDownPct', (s) => buying(s) && !s.buyCash],
   ['buyClosingPct', buying],
+  ['mortgageRate', (s) => buying(s) && !s.buyCash && isOpenKey(s, 'mortgageRate')],
   ['buyTerm', (s) => buying(s) && !s.buyCash],
   ['lifeExpectancyA', always],
   ['lifeExpectancyB', couple],

@@ -50,6 +50,7 @@ import { wireFieldListeners } from '../shared/ui/inputs/field-listeners.js';
 import { wireFieldSearch } from '../shared/ui/inputs/field-search.js';
 import { wireHeadlineTiles } from '../shared/ui/results/headline-tiles.js';
 import { wireHousingButtons } from '../shared/ui/inputs/housing-buttons.js';
+import { wireRentBox } from '../shared/ui/inputs/rent-box.js';
 import { wireBondStartButtons } from '../shared/ui/inputs/bond-start-buttons.js';
 import { wireWithdrawalTimingButtons } from '../shared/ui/inputs/withdrawal-timing-buttons.js';
 import { wireBondBuyButtons } from '../shared/ui/inputs/bond-buy-buttons.js';
@@ -96,6 +97,7 @@ import { installTestHooks } from './ui/install-test-hooks.js';
   wireGuidance();
   wireGoalsDialog();
   wireGuidanceAnswers();
+  wireRentBox();
   wireUnusualWarnings();
   addSocialSecurityWarnings();
 

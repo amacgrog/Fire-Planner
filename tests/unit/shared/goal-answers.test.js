@@ -1,12 +1,12 @@
 // The goal answers (src/shared/core/analysis/goal-answers.js) and every sentence of src/shared/core/format/answer-text.js:
-// the retirement-age answer on the draw household and on the default household (both planners), its edges, the housing and
-// survivor variants, the room change, the legacy figure and the text functions on literal inputs.
+// the retirement-age answer on the draw household and on the default household (both planners), its edges, the
+// survivor variants (the housing goal: house-comparison.test.js), the room change, the legacy figure and the text functions on literal inputs.
 import { it, expect, inject, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
-const EXPECTED = 117;
+const EXPECTED = 96;
 
 const GA = 'shared/core/analysis/goal-answers.js';
 const AT = 'shared/core/format/answer-text.js';
@@ -116,22 +116,6 @@ it('retire answer with no range', async () => {
   c.expect((await answer(w, state, ctxFor)).r.empty).toBe(false);
 });
 
-it('house variants', async () => {
-  const w = await world();
-  const { houseVariants } = await w.load(GA);
-  c.expect(houseVariants({ tenure: 'own', mortgage: 300000, extraPrincipal: 0 })).toStrictEqual([
-    { key: 'rent', patch: { tenure: 'rent' } },
-    { key: 'payoff', patch: { extraPrincipal: 500 } },
-  ]);
-  c.expect(houseVariants({ tenure: 'own', mortgage: 300000, extraPrincipal: 300 })).toStrictEqual([
-    { key: 'rent', patch: { tenure: 'rent' } },
-    { key: 'payoff', patch: { extraPrincipal: 0 } },
-  ]);
-  c.expect(houseVariants({ tenure: 'rent', mortgage: 300000, extraPrincipal: 0 })).toStrictEqual([{ key: 'own', patch: { tenure: 'own' } }]);
-  c.expect(houseVariants({ tenure: 'rentThenBuy', mortgage: 300000, extraPrincipal: 0 })).toStrictEqual([{ key: 'rent', patch: { tenure: 'rent' } }]);
-  c.expect(houseVariants({ tenure: 'own', mortgage: 0, extraPrincipal: 0 })).toStrictEqual([{ key: 'rent', patch: { tenure: 'rent' } }]);
-});
-
 it('survivor variants', async () => {
   const w = await world();
   const { survivorVariants } = await w.load(GA);
@@ -233,48 +217,6 @@ it('spend answer under guardrails', async () => {
   );
   c.expect(spendAnswerText(base, { guardrails: true, cutPct: 35, shown: 0, atCap: false, unfixable: false }, -6000)).toBe(
     "Without guardrails, about $54K a year ($6K less than today). With them on, the worst year's spending is cut by up to 35%.",
-  );
-});
-
-it('houseAnswerText', async () => {
-  const w = await world();
-  const { houseAnswerText } = await w.load(AT);
-  const own = { tenure: 'own', extraPrincipal: 0, buyAge: 50 };
-  c.expect(houseAnswerText(own, [{ key: 'rent', delta: 3000 }])).toBe('Renting would leave about $3K a year more room than owning.');
-  c.expect(houseAnswerText(own, [{ key: 'rent', delta: -3200 }])).toBe('Owning leaves about $3K a year more room than renting.');
-  c.expect(houseAnswerText(own, [{ key: 'rent', delta: 400 }])).toBe('Owning or renting makes little difference (under $500 a year).');
-  c.expect(houseAnswerText(own, [{ key: 'rent', delta: -400 }])).toBe('Owning or renting makes little difference (under $500 a year).');
-  const rent = { ...own, tenure: 'rent' };
-  c.expect(houseAnswerText(rent, [{ key: 'own', delta: 2000 }])).toBe(
-    'Buying the home in your housing settings would leave about $2K a year more room than renting.',
-  );
-  c.expect(houseAnswerText(rent, [{ key: 'own', delta: -2000 }])).toBe('Renting leaves about $2K a year more room than buying.');
-  c.expect(houseAnswerText(rent, [{ key: 'own', delta: 100 }])).toBe('Owning or renting makes little difference (under $500 a year).');
-  const rtb = { ...own, tenure: 'rentThenBuy' };
-  c.expect(houseAnswerText(rtb, [{ key: 'rent', delta: 6000 }])).toBe(
-    'Renting throughout would leave about $6K a year more room than buying at 50.',
-  );
-  c.expect(houseAnswerText(rtb, [{ key: 'rent', delta: -6000 }])).toBe(
-    'Buying at 50 leaves about $6K a year more room than renting throughout.',
-  );
-  c.expect(houseAnswerText(rtb, [{ key: 'rent', delta: 0 }])).toBe('Buying at 50 or renting throughout makes little difference (under $500 a year).');
-  c.expect(houseAnswerText(own, [{ key: 'payoff', delta: 1500 }])).toBe(
-    'Paying an extra $500 a month on the mortgage would add about $1.5K a year of room.',
-  );
-  c.expect(houseAnswerText(own, [{ key: 'payoff', delta: -1500 }])).toBe(
-    'Paying an extra $500 a month on the mortgage would cost about $1.5K a year of room.',
-  );
-  const extra = { ...own, extraPrincipal: 300 };
-  c.expect(houseAnswerText(extra, [{ key: 'payoff', delta: 1500 }])).toBe(
-    'Your extra $300 a month on the mortgage costs about $1.5K a year of room against investing it.',
-  );
-  c.expect(houseAnswerText(extra, [{ key: 'payoff', delta: -1500 }])).toBe(
-    'Your extra $300 a month on the mortgage adds about $1.5K a year of room against investing it.',
-  );
-  c.expect(houseAnswerText(own, [{ key: 'payoff', delta: 200 }])).toBe('An extra mortgage payment makes little difference (under $500 a year).');
-  // several changes join with a space
-  c.expect(houseAnswerText(own, [{ key: 'rent', delta: 3000 }, { key: 'payoff', delta: 1500 }])).toBe(
-    'Renting would leave about $3K a year more room than owning. Paying an extra $500 a month on the mortgage would add about $1.5K a year of room.',
   );
 });
 

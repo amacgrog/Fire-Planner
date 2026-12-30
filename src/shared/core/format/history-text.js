@@ -33,7 +33,7 @@ import { VERDICT_RULES } from '../analysis/spending-room.js';
   export function historyLine({ failed, total, span, word, returnRate, onHome = false }) {
     const rate = (total - failed) / total;
     const held = failed === 0 ? `all ${total}` : `${successPercent(rate)}% of ${total}`;
-    const why = shortButHeldUp(word, rate) ? `. These runs use what markets actually returned, not the ${returnRate}% you entered.` : '';
+    const why = shortButHeldUp(word, rate) ? `. These runs use what markets actually returned, not the ${returnRate}% this plan assumes.` : '';
     return { text: `Held up in ${held} past starting years (${span})${onHome ? ', counting your home' : ''}${why}`, link: failed === 0 ? 'see them on the chart' : 'see the bad ones' };
   }
 

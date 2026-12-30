@@ -51,12 +51,12 @@ The style of `spendingText`: a line under the box, in the setup and the sidebar.
 | Box | Line, a month, 2027 | Worked out from |
 |---|---|---|
 | Social Security | $5,647 | the benefit formula at the wage base (`benefitFromAverage`), 24% more at 70 |
-| CPP | $3,447 | a third of the upper earnings ceiling, 42% more at 70 |
-| QPP | $3,855 | the same, 58.8% more at 72 |
-| OAS | $1,145 | the maximum at 65, 36% more at 70, 10% more from 75 |
+| CPP | $3,448 | a third of the upper earnings ceiling, 42% more at 70 |
+| QPP | $3,856 | the same, 58.8% more at 72 |
+| OAS | $1,146 | the maximum at 65, 36% more at 70, 10% more from 75 |
 
 Every figure behind them is already in the tables, so no new one is needed. "Even a full career at the top pay comes to about $5,647 a month from Social Security, starting at 70. This box is for one month: if $32,000 is
-for a year, enter $2,667." For OAS: "OAS pays at most about $1,145 a month, starting at 70 and past 75." The second sentence shows only when a twelfth is itself possible. A spousal benefit is at most
+for a year, enter $2,667." For OAS: "OAS pays at most about $1,146 a month, starting at 70 and past 75." The second sentence shows only when a twelfth is itself possible. A spousal benefit is at most
 half of a worker's and is worked out by the planner, so it never trips the line. A couple's two benefits typed in one box can, which is right.
 
 **Pay.** Under every yearly pay of somebody still working: "About $583 a month." Under $15,000 it goes on: "This box is for a whole year: if $7,000 is

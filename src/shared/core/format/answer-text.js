@@ -129,37 +129,48 @@ import { compact, money } from './numbers.js';
     return `About ${compact(base.spending + v.shown)} a year, ${compact(-v.shown)} less than today.`;
   }
 
-  // The housing answer: one sentence per change { key, delta } (delta: the variant's room minus the base room).
-  export function houseAnswerText(base, changes) {
-    return changes
-      .map(({ key, delta }) => {
-        const d = displayRoom(Math.abs(delta)),
-          little = d < 500,
-          more = delta > 0,
-          dm = compact(d);
-        if (key === 'payoff') {
-          if (little) return 'An extra mortgage payment makes little difference (under $500 a year).';
-          if (!(base.extraPrincipal > 0)) return `Paying an extra $500 a month on the mortgage would ${more ? 'add' : 'cost'} about ${dm} a year of room.`;
-          return `Your extra ${money(base.extraPrincipal)} a month on the mortgage ${more ? 'costs' : 'adds'} about ${dm} a year of room against investing it.`;
-        }
-        if (key === 'own') {
-          if (little) return 'Owning or renting makes little difference (under $500 a year).';
-          return more
-            ? `Buying the home in your housing settings would leave about ${dm} a year more room than renting.`
-            : `Renting leaves about ${dm} a year more room than buying.`;
-        }
-        if (base.tenure === 'rentThenBuy') {
-          if (little) return `Buying at ${base.buyAge} or renting throughout makes little difference (under $500 a year).`;
-          return more
-            ? `Renting throughout would leave about ${dm} a year more room than buying at ${base.buyAge}.`
-            : `Buying at ${base.buyAge} leaves about ${dm} a year more room than renting throughout.`;
-        }
-        if (little) return 'Owning or renting makes little difference (under $500 a year).';
+  // What the housing comparison still needs, by houseVariants' `missing`.
+  const HOUSE_MISSING = {
+    rent: 'To compare with renting, enter what you would pay in rent.',
+    buy: "To compare with buying, choose Rent → Buy in Housing and enter the home's price and costs. That changes your plan; Undo brings it back.",
+  };
+  // The home a renter would buy, with the terms the comparison rests on.
+  function purchaseText(s) {
+    const cash = s.buyCash || s.buyDownPct >= 100;
+    return `the ${compact(s.homeValue)} home ${s.buyAge > s.ageA ? `at ${s.buyAge}` : 'now'}, ${cash ? 'in cash' : `with ${s.buyDownPct}% down and a ${s.mortgageRate}% loan`},`;
+  }
+
+  // The housing answer: one sentence per change { key, delta } (delta: the variant's room minus the base room), then what is `missing`.
+  export function houseAnswerText(base, changes, missing = null) {
+    const LITTLE = 'makes little difference (under $500 a year).';
+    const sentences = changes.map(({ key, delta }) => {
+      const d = displayRoom(Math.abs(delta)),
+        little = d < 500,
+        more = delta > 0,
+        dm = compact(d);
+      if (key === 'payoff') {
+        if (little) return `An extra mortgage payment ${LITTLE}`;
+        if (!(base.extraPrincipal > 0)) return `Paying an extra $500 a month on the mortgage would ${more ? 'add' : 'cost'} about ${dm} a year of room.`;
+        return `Your extra ${money(base.extraPrincipal)} a month on the mortgage ${more ? 'costs' : 'adds'} about ${dm} a year of room against investing it.`;
+      }
+      if (key === 'buy') {
+        const home = purchaseText(base);
+        if (little) return `Buying ${home} or renting ${LITTLE}`;
+        return more ? `Buying ${home} would leave about ${dm} a year more room than renting.` : `Renting leaves about ${dm} a year more room than buying ${home.slice(0, -1)}.`;
+      }
+      if (base.tenure === 'rentThenBuy') {
+        if (little) return `Buying at ${base.buyAge} or renting throughout ${LITTLE}`;
         return more
-          ? `Renting would leave about ${dm} a year more room than owning.`
-          : `Owning leaves about ${dm} a year more room than renting.`;
-      })
-      .join(' ');
+          ? `Renting throughout would leave about ${dm} a year more room than buying at ${base.buyAge}.`
+          : `Buying at ${base.buyAge} leaves about ${dm} a year more room than renting throughout.`;
+      }
+      const renting = `selling the home and renting at ${money(base.rent)} a month`;
+      if (little) return `Owning, or ${renting}, ${LITTLE}`;
+      return more
+        ? `${capital(renting)} would leave about ${dm} a year more room than owning, before selling costs and tax.`
+        : `Owning leaves about ${dm} a year more room than ${renting}, before selling costs and tax.`;
+    });
+    return [...sentences, ...(missing === null ? [] : [HOUSE_MISSING[missing]])].join(' ');
   }
 
   // The survivor answer: one sentence per { partner, verdict }; partner is the one who dies, and the run-out age is the survivor's

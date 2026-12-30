@@ -4,14 +4,16 @@ import { applyEdit } from '../../core/edits.js';
 import { exampleLeft } from '../../core/inputs/example-values.js';
 import { isTracked } from '../../core/inputs/setup-record.js';
 import { state } from '../../core/store.js';
+import { rentOnlyCompared } from '../inputs/rent-box.js';
 import { saveInputs } from '../plans/autosave.js';
 import { openWizardAt } from '../wizard.js';
 import { render } from '#country/ui/seam-render';
 
-  // A field the plan does not read now (partner B of a single plan, the rent of an owner) sits under a [hidden] element.
+  // A field the plan does not read now (partner B of a single plan, the rent of an owner) sits under a [hidden] element, or is there only to
+  // compare with.
   const applies = (id) => {
     const el = document.getElementById(id);
-    return !!el && !el.closest('[hidden]');
+    return !!el && !el.closest('[hidden]') && !(id === 'rent' && rentOnlyCompared(state));
   };
   // Hidden with nothing left; CSS hides it in example mode, where the banner says it of the whole plan.
   export function paintExampleNote() {
