@@ -1,7 +1,8 @@
 // The note under the state selector describing how the state is taxed
 
 import { state } from '../../../shared/core/store.js';
-import { stateLabelOf, statesLivedIn } from '../../core/inputs/state-moves.js';
+import { stateLabelOf } from '../../core/inputs/state-moves.js';
+import { statesLivedIn } from '../../core/tax/resident-state.js';
 import { STATE_RULES } from '../../core/tax/state-rules.js';
 
   // One paragraph per state lived in: with no move, the resident state's alone.

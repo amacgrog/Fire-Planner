@@ -61,8 +61,8 @@ The conversion window must run past the move's age, and the help says so.
 **Display.** The group's summary reads "Massachusetts, then Florida at 62". The treatment note under the results has a paragraph per state in the plan. The printed report's
 "Resident state" lists the moves. The CSV has a "State" column in a plan with a move. No new chart mark.
 
-**Old plans.** An empty list, or only rows without a state, changes nothing to the last bit: results and stored-plan fingerprint (the key joins that hash
-only with an active row). The Monte Carlo seed leaves the moves out altogether, so a plan runs the same market paths with and without a move and the difference in
+**Old plans.** An empty list, or only rows without a state, changes nothing to the last bit: results and stored-plan fingerprint (that hash takes the
+states lived in, and only when a move changes them). The Monte Carlo seed leaves the moves out altogether, so a plan runs the same market paths with and without a move and the difference in
 its rate is the move's alone (the code review measured up to 4 points of pure path noise otherwise). The home moves do the same.
 
 ## 3. Moving house (PR 2, then PR 3)

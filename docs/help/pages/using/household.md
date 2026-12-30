@@ -32,6 +32,7 @@ If you plan to live somewhere else later, press [[+ Add a move to another state]
 - The whole year of the move is taxed in the new state. In real life that year is split between the two.
 - State income tax, the income limit for Medicaid and the poverty line follow the move. Health insurance premiums, living costs, property tax and the cost of moving do **not**. Add those yourself, for example as a spending change or a one-time expense.
 - A state can't tax the pension, IRA or 401(k) money you draw after you leave.
+- The state you end in also sets the state tax the planner counts on the traditional accounts you leave behind, and it uses that to choose Roth conversions. So a move late in life can change conversions decades earlier. In real life your heirs pay tax where **they** live, so be careful with a move in the last few years.
 - If you convert to a Roth and are leaving a state with a high income tax, it often pays to convert after the move. The planner can do that only if your conversion ages run past the move, so check them under [Roth conversions](roth-conversions).
 
 ## What if tax rates rise?
