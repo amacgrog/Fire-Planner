@@ -1,6 +1,25 @@
 # Moving house, US (PR 2): the build plan
 
-Spec: `docs/superpowers/specs/2026-12-30-moving-state-and-home-design.md`, section 3. Builds on the state moves (US V341). Not reviewed yet.
+Spec: `docs/superpowers/specs/2026-12-30-moving-state-and-home-design.md`, section 3. Builds on the state moves (US V341).
+
+## Corrections from the plan review (2026-12-30). Where they differ from the text below or the spec, these win
+
+1. **The gain stays out of the cash flow.** It joins `lumpGainA/B` only, never `flowTotal`, and `lumpYear` is true with a home gain. The whole `net` goes into the brokerage account at the year top when it is above 0;
+   `-net` is the expense when it is below. The $74,000 example then has no made-up $230,000, and all of it grows from the start of the year.
+2. **The home's state tax is computed once a year, outside `taxFor`**, only for a home outside the year's state. The profile carries `homeStateTaxA/B` and `homeGainSkipA/B` (the gain the resident state must not tax:
+   out of state or exempt). `taxFor` takes the second off the state's gains and adds the first to the state tax, also for a year state without an income tax. They replace `homeGainA/B`, `homeStateYear` and `homeTestMet`.
+   The state-only return has its own scratch object, fills `federalTax` and `federalBeforeCredits` (Nebraska's cap gives $0 otherwise; Alabama deducts federal tax) and is never below 0.
+3. **Today's home is in the starting state**, not in year 0's: a state move at today's age already counts in year 0. A helper in `resident-state.js` gives it. Test: both moves at today's age.
+4. **Every profile has the new fields**, `LAMBDA_PROFILE` (`solver.js`) and both branches of `buildTaxProfile` included, and the survivor remap moves B's into slot A. `tests/survivor_symmetry.js` gets a move in the death year and one after it.
+5. **`homeHold: 0` is in both planners' `newWithdrawal`** in this PR, since `takeHomeEquity` is shared; Canada would get NaN without it.
+6. **Year-top order:** the survivor period and the filing status are known first, then the home step, then `listAmountsForYear`, `housingForYear` and `investmentIncome`. The step also runs in the death year, for the step-up at that year's value.
+7. **The untouched value is carried itself**, multiplied by the same factor as `bal.home`, so `drawn` is exactly 0 for a home nobody drew on. `homeIndex` is only for typed prices.
+8. **A survivor keeps $500,000 in the death year and the two after it:** a move is at the start of its year, so the second is still within two years of the death.
+9. **One builder:** the plan-priced list is built once and given to `makeProjectedExpense`; the run replaces entries in a shallow copy, as it does for `futureBuy` and the loans.
+10. A move at today's age in a part first year passes `off = startMonth - 1`, `fullOff = 0`; `housingFull` and `projectedExpense(0)` read the new loan's `fullYear0` and `fullInterest0`.
+11. `activeHomeMoves` keeps rows at or after today's age. Both guidance patches, buy too, set `homeMoves: []`. `oneOffYear` tests `row.homeMove`, which also keeps a sale year out of the yearly budget.
+12. The Massachusetts test uses the exact figure for its ages ($28,490 at 66; $29,000 is before the exemption). The home gain is cleared from the profile the ending value is taxed on.
+
 
 Three things the engine code allows more simply than the spec says:
 
