@@ -38,6 +38,7 @@ import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
     FIELDS.filter((field) => isDomWired(field) && field.sync === 'controls').forEach(syncFieldDom);
     renderLoanFields();
     renderDynList('otherAssets');
+    renderDynList('homeMoves');
     renderDynList('incomeChanges');
     document
       .querySelectorAll('[data-partner-b]')
@@ -101,6 +102,7 @@ import { syncRentBox } from '../../../shared/ui/inputs/rent-box.js';
     document.getElementById('homeValueFields').hidden = state.tenure === 'rent';
     document.getElementById('ownerFields').hidden = state.tenure !== 'own';
     syncRentBox();
+    document.getElementById('homeMoveGroup').hidden = state.tenure === 'rent';
     document.getElementById('buyLaterFields').hidden = state.tenure !== 'rentThenBuy';
     document.getElementById('homeValueLabel').textContent =
       state.tenure === 'rentThenBuy' ? 'Home value if bought today' : 'Home value';

@@ -1,5 +1,6 @@
 // The Canada CSV export's columns: the plan's rows (household RRSP/TFSA totals) and the file name
 
+import { homeMoveColumns } from '../../../shared/core/format/home-move-parts.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { bareName } from '../../../shared/core/format/partner-text.js';
@@ -76,6 +77,7 @@ import { state } from '../../../shared/core/store.js';
         f('Asset sale gains (in wages)', 'assetGain'),
         f('Loan paid off from a sale', 'loanPayoff'),
       ),
+      ...homeMoveColumns(sim.rows, { account: 'non-registered', taxed: false }),
       f('Payroll premiums (not in spending)', 'payrollPremiums'),
       // Taxes
       f('Taxes (before income-tested benefits)', 'tax'),

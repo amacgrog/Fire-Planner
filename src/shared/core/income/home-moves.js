@@ -66,7 +66,8 @@ import { planStartMonthOf, planYearShare } from './year-share.js';
     if (futureBuy !== null && year === futureBuy.buyYear + 1) {
       run.value = futureBuy.homeValueAtPurchase;
       run.cost = futureBuy.homeValueAtPurchase * (1 + (ctx.inputs.buyCash ? 0 : pct(ctx.inputs.buyClosingPct)));
-      run.bought = futureBuy.buyYear + (futureBuy.buyMonth > 1 ? futureBuy.buyMonth - 1 : 0) / 12;
+      // Without a buy month, a purchase in a part first year is in the plan's first month.
+      run.bought = futureBuy.buyYear + Math.max(0, (futureBuy.buyMonth || (futureBuy.buyYear === 0 ? planStartMonthOf(ctx.inputs) : 0)) - 1) / 12;
     }
     if (year > 0) {
       run.value *= 1 + run.growth;

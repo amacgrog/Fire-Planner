@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { homeMovesText } from '../../../shared/core/inputs/home-move-fields.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { isWidowed } from '../../core/income/cpp-oas.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
@@ -121,6 +122,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
+      ...(homeMovesText(state) !== '' ? [['Home moves', homeMovesText(state)]] : []),
       ...otherAssetReportRows(),
       ['Province', provinceLabel],
       ...(benefitCutText(state) ? [['CPP and OAS cut', benefitCutText(state)]] : []),

@@ -29,6 +29,7 @@ async function openPlanner(browser, P, { viewport = SIZES[1], context = null, st
   const ctx = context ?? (await browser.newContext({ viewport }));
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(30000); // ten pages load at once, on a slow runner
   page.on('pageerror', (e) => ok(`${label}: no page error`, false, e.stack));
   await page.addInitScript(() => {
     window.__tools = [];

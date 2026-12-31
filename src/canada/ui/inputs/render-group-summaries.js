@@ -1,5 +1,6 @@
 // The one-line summaries on the collapsed sidebar groups
 
+import { homeMovesText } from '../../../shared/core/inputs/home-move-fields.js';
 import { savingShort } from '../../../shared/core/format/saving-text.js';
 import { retireShort } from '../../../shared/core/format/retire-text.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
@@ -89,6 +90,7 @@ import { state } from '../../../shared/core/store.js';
     } else {
       housingText = `Own · ${compact(state.homeValue)} · ${compact(state.mortgage)} mortgage`;
     }
+    if (homeMovesText(state) !== '') housingText += ` · ${homeMovesText(state)}`;
     setGroupState('housingGroupState', housingText);
 
     // Benefits: CPP/OAS start ages + LTC clause.

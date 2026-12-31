@@ -177,6 +177,8 @@
     children: [],
     incomeChanges: [],
     otherAssets: [],
+    // Planned home moves (home-moves.js).
+    homeMoves: [],
     dismissedEstimates: [],
     guidanceGoals: [],
     dismissedUnusualAssumptions: [],

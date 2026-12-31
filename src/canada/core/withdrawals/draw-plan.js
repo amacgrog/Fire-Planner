@@ -2,6 +2,7 @@
 
 import { DRAW_LINES, DRAW_LINE_IDS, DRAW_ORDERS } from './draw-lines.js';
 import { fnv1a32 } from '../../../shared/core/format/hash.js';
+import { activeHomeMoves } from '../../../shared/core/income/home-moves.js';
 import { workingYearBondsChanged } from '../../../shared/core/projection/year-factors.js';
 
   // { v: 1, years: { <Partner A's age>: { order, line, melt } }, goal, madeFor }: `order` and `line` as the two settings, `melt` 'none' or
@@ -35,7 +36,10 @@ import { workingYearBondsChanged } from '../../../shared/core/projection/year-fa
     return plan.madeFor === drawPlanFingerprint(inputs, plan.goal) || plan.madeFor === fingerprintOf(inputs, plan.goal);
   }
   function fingerprintOf(inputs, goal) {
-    const { drawPlan, rrspModeA, rrspModeB, rrspPayPctA, rrspPayPctB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = inputs;
+    const { drawPlan, rrspModeA, rrspModeB, rrspPayPctA, rrspPayPctB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, homeMoves, ...rest } = inputs;
+    // Home moves count only when one happens.
+    const moving = activeHomeMoves(inputs);
+    if (moving.length > 0) rest.homeMoves = moving;
     // An RRSP set as a percent of pay counts only while set that way, so no applied plan goes stale.
     if (rrspModeA === 'pay') Object.assign(rest, { rrspModeA, rrspPayPctA });
     if (!inputs.singlePerson && rrspModeB === 'pay') Object.assign(rest, { rrspModeB, rrspPayPctB });

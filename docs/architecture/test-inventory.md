@@ -699,7 +699,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_state_moves.js` (root Playwright, in `npm run test:ui`) — the moves list on the page: an unfinished row, the tax from the move on, summary, notes, CSV, report, an emptied age, undo, reload, one person, a phone.
 - `tests/unit/us/home-moves.test.js` (Vitest, US) — moving house: the sale, purchase and money left over by hand, a like-for-like move equal to none, the exclusion by filing and for a survivor, the state that
   taxes it, a purchase savings can't cover, a part first year, the last year, fingerprints and seed, the diagram's balance, the notes.
-- `test_home_moves.js` (root Playwright, in `npm run test:ui`) — the list on the page: an unfinished row, the notes, the cost box that stays blank, CSV, report, renting, undo, reload, a phone.
+- `tests/unit/canada/home-moves.test.js` (Vitest, Canada) — the same by hand without a tax, GIS unchanged by a sale, Manitoba's credits on the home lived in, the home buyers' amount and FHSA with the first purchase, the draw plan's fingerprint, the warning for a sale within a year.
+- `test_home_moves.js` (root Playwright, both planners, in `npm run test:ui`) — the list on the page: an unfinished row, the notes, the cost box that stays blank, CSV, report, renting, undo, reload, a phone.
 - `tests/unit/shared/asset-costs.test.js` (Vitest, both) — the buying and selling costs of a property under Other assets by hand, and rows without them unchanged.
 - `tests/state_reads.js` (plain Node, guards group) — no `inputs.stateTax` read in `src/us/core` outside `resident-state.js` and `inputs/`.
 - `tests/normalize_state_sites.js` (plain Node, in `npm test`'s guards group; bond reserve Step 6 PR 1, Task 2) — every

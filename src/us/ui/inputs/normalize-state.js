@@ -93,7 +93,7 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     normalizeOtherAssets(s, raw);
     normalizeMedicalChanges(s, raw);
     normalizeStateMoves(s, raw);
-    normalizeHomeMoves(s, raw);
+    normalizeHomeMoves(s, raw, { paid: true, term: 30 });
     prunePlanStartKeys(s, US_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);

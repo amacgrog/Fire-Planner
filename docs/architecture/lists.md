@@ -150,13 +150,13 @@ one that started latest wins (`medicalCareAt`, `src/shared/core/income/medical-c
 (a new row, or a code the table doesn't know) is no move yet. An emptied age box reads as next year (`blankTo`), never 0. What reads it:
 [us-state-tax.md](us-state-tax.md), "Moves to another state".
 
-## Home moves (US)
+## Home moves
 
-`state.homeMoves` (US) is a DYN list (ids `homeMove<i>…`; container `#homeMoveFields` in `#homeMoveGroup`, Housing, hidden while renting). The spec and the
+`state.homeMoves` is a DYN list (ids `homeMove<i>…`; container `#homeMoveFields` in `#homeMoveGroup`, Housing, hidden while renting). The spec and the
 three notes (`moveProblem`, `moveResult`, `moveWarning`) are in `src/shared/core/inputs/home-move-fields.js`; the row's shape is in
 `home-move-rows.js`. An amount not entered is `null` (`blankTo: null` on a money box), and 0 is an answer for a rent or a yearly cost. The result note
 reads the run on the page (`row.homeMove`), handed over by `renderHomeMoves(rows)` (`src/shared/ui/inputs/home-move-notes.js`) at each render, so it can
-trail a typed figure by the render's pause. `homePaid` (`FIELDS`, `blankNull: true`) is what today's home cost: `null` when empty, never 0. What the run does:
+trail a typed figure by the render's pause. The tip, the two cost hints and the usual loan term (US 30, Canada 25) are each `dyn.js`'s. `homePaid` (US only; `FIELDS`, `blankNull: true`) is what today's home cost: `null` when empty, never 0. What the run does:
 [engine.md](engine.md), "Home moves".
 
 ## Income changes

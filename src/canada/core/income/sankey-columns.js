@@ -2,6 +2,7 @@
 
 import { pct } from '../../../shared/core/format/numbers.js';
 import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
+import { homeMoveItems } from '../../../shared/core/format/home-move-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
@@ -232,7 +233,12 @@ import { cppAndOasIncome } from './cpp-oas.js';
         for (const s of row.assetSales)
           if (s.rest > 0) extra.push(assetItem('loanPayoff:' + s.i, assets[s.i], s.i, 'loan payoff', s.rest));
     }
+    // A home move: one item in the spending band, the sale and all it paid for in the diagram.
+    const move = row.homeMove ?? null,
+      moved = move === null ? null : homeMoveItems(move);
+    if (moved !== null && moved.gap.value > 0) extra.push(moved.gap);
     const extraItems = reconcile('extra', 'Extra & one-time', extra, row.extraExpense + row.lumpExpense, issues);
+    if (moved !== null) otherItems = [...otherItems, ...moved.came];
     const employerShown = row.employerContrib >= 1;
     const saved = [
       { key: 'intoRrsp', label: employerShown ? 'Into RRSP (your contributions)' : 'Into RRSP', value: row.contribRrsp },
@@ -241,7 +247,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
       { key: 'surplusToTfsa', label: 'Into TFSA (money left over)', value: row.surplusToTfsa ?? 0 },
       { key: 'intoFhsa', label: 'Into FHSA', value: row.contribFhsa },
       { key: 'intoCash', label: 'Into cash', value: row.cashTopUp },
-      { key: 'intoNonRegistered', label: 'Into non-registered', value: row.reinvested - row.toBondReserve - (row.surplusToTfsa ?? 0) },
+      { key: 'intoNonRegistered', label: 'Into non-registered', value: row.reinvested - row.toBondReserve - (row.surplusToTfsa ?? 0) + (move === null ? 0 : Math.max(0, move.net)) },
       { key: 'intoBonds', label: 'Into the bond reserve', value: row.toBondReserve },
     ];
 
@@ -256,7 +262,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
       finish('taxes', 'Taxes', taxes, issues),
       finish('essentials', 'Essentials', essentials, issues),
       finish('everyday', 'Everyday spending', [everydayItem], issues),
-      finish('extra', 'Extra & one-time', extraItems, issues),
+      finish('extra', 'Extra & one-time', moved === null ? extraItems : [...extraItems.filter((it) => it !== moved.gap), ...moved.went], issues),
       finish('saved', 'Savings', saved, issues),
     ];
     let total = 0;

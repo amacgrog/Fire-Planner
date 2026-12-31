@@ -179,6 +179,10 @@ async function said(browser, P) {
   await page.context().close();
 }
 
+// Waits up to 8 s for `check`; the check after it reports a wait that ran out.
+async function until(check) {
+  for (const end = Date.now() + 8000; Date.now() < end && !(await check()); ) await new Promise((r) => setTimeout(r, 50));
+}
 async function leftBehind(browser, P) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await openPlanner(browser, P, { context, ok });
@@ -219,13 +223,14 @@ async function leftBehind(browser, P) {
   const two = await openPlanner(browser, P, { context, ok, label: `${P.name}, second tab` });
   await page.evaluate(() => window.__test_editState((s) => { s.spending = 61000; window.__test_showState(); }));
   await page.evaluate(() => { const el = document.getElementById('spending'); el.value = '62000'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.waitForTimeout(400);
+  // The first tab's save lands before the second tab clears it, however slow the machine (a background tab's timers are slowed too).
+  await until(async () => (await stored())?.state.spending === 62000);
   two.once('dialog', (d) => d.accept());
   await two.click('#resetBtn');
-  await two.waitForTimeout(400);
+  await until(async () => (await stored()) === null);
   ok(`${P.name}: Start over clears what is saved in this browser`, (await stored()) === null);
   await two.evaluate(() => { document.getElementById('exampleBtn').click(); });
-  await two.waitForTimeout(400);
+  await until(async () => /not saved/.test(await two.textContent('#saveStatus')));
   ok(`${P.name}: an example over a blank plan says nothing is saved`, /not saved/.test(await two.textContent('#saveStatus')), await two.textContent('#saveStatus'));
   await context.close();
 }

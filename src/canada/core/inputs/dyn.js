@@ -2,6 +2,7 @@
 
 import { defaults } from './defaults.js';
 import { assetLoanNote, incomeChangesSpec, otherAssetsSpec } from '../../../shared/core/inputs/asset-rows.js';
+import { homeMovesSpec } from '../../../shared/core/inputs/home-move-fields.js';
 import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/life-event-lists.js';
 import { state } from '../../../shared/core/store.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
@@ -13,7 +14,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
   // EI regular benefits (canada.ca "EI regular benefits: How much you could receive", read 2026-12-26): 55% of average insurable
   // weekly earnings, up to a yearly maximum (`eiWeekly`, year-tables.js), for 14 to 45 weeks.
   const eiWeekly = (p) => Math.min(figuresFor(CURRENT_YEAR).eiWeekly, Math.round((state['income' + p] * 0.55) / 52));
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and eiWeekly (an arrow above); defaults and state are read only inside arrows
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec, homeMovesSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and eiWeekly (an arrow above); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -90,6 +91,12 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
     otherAssets: otherAssetsSpec({
       tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation. At a sale, half of a property's gain over what was paid is income on the owner's return that year, and it counts toward the OAS recovery tax and the income-tested benefits. The rest of the sale comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. A partner's death moves the asset to the survivor at its cost, with no tax then; the after-tax estate counts a kept property's gain as realized at the last death, and its value for probate. With survivor modeling, every loan is paid off in the death year. A property's buying costs are paid with the price and count in what was paid; its selling costs come off the sale, and off the gain. Rent from it goes in Additional income. Not modeled: recaptured depreciation on a rental, naming a cottage your principal residence (use Housing for your main home), selling early to cover a shortfall.",
       ownerTip: "Whose return the gain is on (a joint one: half on each). After a death it is all the survivor's, at the original cost.",
+    }),
+    homeMoves: homeMovesSpec({
+      term: 25,
+      sellHint: 'Agents, sales tax on their fee, legal fees',
+      closingHint: 'Land transfer tax, legal fees, inspection',
+      tip: "On the move, the home you live in is sold: its value in the plan then, or your price, less the selling costs, what you still owe and any of its value the plan already spent. The new home's down payment and closing costs come out of that, and what is left goes into your non-registered account; if it isn't enough, the rest is a one-time expense that year. The new home's costs replace the old ones and grow at the same rates as today's. The gain is not taxed: the principal residence exemption covers a home you lived in all along. Not counted: moving costs and repairs (add a one-time expense), mortgage insurance under 20% down, a penalty for ending a mortgage early, and the tax on a home sold less than a year after buying it. To keep the old home, add the new one under Other assets instead.",
     }),
     incomeSources: {
       key: 'incomeSources',
