@@ -35,10 +35,10 @@ To compare, change a contribution and watch the age under [[Investments last thr
 
 ## The figures below it
 
-- [[Investable at retirement]]: savings you can spend, without your home, in the year you retire. For a couple, the year you have both retired.
-- [[Rule-of-thumb nest egg]]: your yearly costs in retirement divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security (in Canada, CPP and OAS), pensions and other income. The verdict counts them, so it is the fuller test: you can be Comfortable with less than this figure. “You have 15% today” compares it with the savings you can spend now, without your home.
+- [[Investable at retirement]]: savings you can spend, without your home, on the day you retire, before that year's costs. For a couple, the day you have both retired. The timeline table shows the end of each year, so its figure for the same age is usually different.
 - [[Investments last through]]: the age your savings reach. Green means to the end.
-- [[More results]] adds net worth, the nest egg for today's lifestyle, your bonds at retirement, the age you'd reach the rule-of-thumb nest egg if you kept working and saving (not shown once you have retired), and the success rate in past markets. The verdict may allow retiring sooner than that age.
+- [[More results]] adds the rule-of-thumb nest egg, net worth, the nest egg for today's lifestyle, your bonds at retirement, the age you'd reach the rule-of-thumb nest egg if you kept working and saving (not shown once you have retired), and the success rate in past markets. The verdict may allow retiring sooner than that age.
+- [[Rule-of-thumb nest egg]]: your yearly costs in retirement divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security (in Canada, CPP and OAS), pensions and other income. The verdict counts them, so it is the fuller test: you can be Comfortable with less than this figure. “You have 15% today” compares it with the savings you can spend now, without your home.
 
 On a phone, tap a figure to see its details.
 

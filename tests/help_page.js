@@ -64,7 +64,9 @@ const ok = (name, pass, detail = '') => { if (!pass) { failed++; console.error(`
     for (const [q, want] of [
       ['how do I add my spouse', /spouse or partner/], ['add my income', /^Income/], ['401k', /^401\(k\)/], ['529', /^529 plan/], ['sabbatical', /in Income/], ['lost my job', /in Income/], ['lost my plan', /^My plan is gone/],
       ['move to another state', /^Moving to another state/], ['why did my tax go up', /^(Household and taxes|Income tax|Federal income tax|Tax-aware)/], ["what's a 401(k)", /^401\(k\)/], ['403(b)s', /^403\(b\)/], ['401 k', /^401\(k\)/],
-      ['back up', /^(Save|How do I save or back up)/], ['how much do I need to retire', /^How much do I need to retire/], ['can I retire early', /^Can I retire early/], ['kids', /^Children/], ['my plan is gone', /^My plan is gone/],
+      ['back up', /^(Save|How do I save or back up)/], ['how much do I need to retire', /^How much do I need to retire/], ['can I retire early', /^Can I retire early/], ['kids', /^Children/],
+      ...['save my plan to another computer', 'move my plan to a new computer', 'transfer my plan to another device', 'send my plan to my laptop', 'use my plan on my phone'].map((q) => [q, /^(How do I move my plan|Move your plan) to another computer or phone/]),
+      ['downsize', /in Housing|downsize/i], ['share of the limit', /limit/i], ['my plan is gone', /^My plan is gone/],
     ]) ok(`${at}: search "${q}"`, want.test(await first(q)), await first(q));
     await page.fill('#q', 'quit my job');
     ok(`${at}: search "quit my job" offers the retirement date`, (await page.locator('#results a[href="#retirement-date"]').count()) > 0);

@@ -11,7 +11,7 @@ import { keyboardUp } from './layout/layout-metrics.js';
 import { dropSetupEntries, offerSetupReturn, onSetupStepBack, phoneScreen, pushSetupEntry, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
 import { revealField } from './inputs/reveal-field.js';
 import { planReady } from './plans/plan-ready.js';
-import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers } from './plans/setup-panel.js';
+import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers, usualAgeAnswer } from './plans/setup-panel.js';
 import { setupWarning } from './results/plan-verdict.js';
 import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
@@ -197,6 +197,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     press(document.getElementById('wizardCoupleBtn'), household === false);
     document.querySelectorAll('[data-setup-saving]').forEach(syncSaving);
     document.querySelectorAll('[data-setup-quick]').forEach(syncQuick);
+    document.querySelectorAll('[data-setup-age]').forEach(syncUsualAge);
     for (const btn of document.querySelectorAll('[data-setup-rest]')) btn.hidden = blankIn(btn.dataset.setupRest).length === 0;
     document.querySelectorAll('[data-wizard-basis]').forEach((el) => {
       el.textContent = state[el.dataset.wizardBasis] === 'at65' ? 'The amount at 65: it is adjusted to your start age.' : 'The amount at your start age.';
@@ -234,7 +235,13 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.getElementById(covers.A && covers.B ? 'pensionBothBtn' : covers.A ? 'pensionABtn' : covers.B ? 'pensionBBtn' : 'pensionNoneBtn').click();
   }
   const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);
-  const blankIn = (group) => neededItems(state).filter((item) => item.group === group);
+  // Whether a setup box of this item just refused what was typed: it is empty, but its owner has an answer for it.
+  const refusedIn = (item) =>
+    item.keys.some((key) =>
+      [key, savingOf(key)?.key].some((k) => k && document.querySelector(`#wizardModal [data-wizard-mirror="${k}"] ~ .field-note[data-refused]`)?.closest('.wizard-part[hidden]') === null),
+    );
+  // The questions of a group "None in the ones left blank" answers: a refused entry is not one left blank.
+  const blankIn = (group) => neededItems(state).filter((item) => item.group === group && !refusedIn(item));
   function press(btn, on) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
@@ -291,6 +298,23 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       if (btn.textContent === 'None') press(btn, none);
       if (btn.textContent === 'Add') btn.textContent = (settled || state.loans.length > 0) && !none ? 'Change' : 'Add';
     }
+  }
+  // The usual start age of a benefit, beside its box while that is still blank; the box takes the focus the pressed button leaves.
+  function syncUsualAge(box) {
+    const answer = usualAgeAnswer(itemOf(box.dataset.setupAge));
+    box.hidden = answer === null;
+    if (answer === null) return box.replaceChildren();
+    if (box.firstElementChild?.getAttribute('aria-label') === answer.name) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-card';
+    btn.textContent = `${answer.label} (${answer.why})`;
+    btn.setAttribute('aria-label', answer.name);
+    btn.addEventListener('click', () => {
+      answer.run();
+      box.parentNode.querySelector('input').focus({ preventScroll: true });
+    });
+    box.replaceChildren(btn);
   }
   // Loans are entered in the sidebar: the setup closes there, and Continue setup, the phone's Back to setup and its back gesture come
   // back to this step.
@@ -493,6 +517,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         beginGroup('Setup');
         readyAtOpen = planReady();
         partOpen.clear();
+        // An old refusal, maybe of another plan, must not keep its box out of "None in the ones left blank".
+        if (!reopening) for (const note of document.querySelectorAll('#wizardModal .field-note[data-refused]')) note.remove();
       }
       if (!wizardOverlay.classList.contains('open') && !reopening) {
         pushSetupEntry();

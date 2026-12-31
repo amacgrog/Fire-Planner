@@ -20,6 +20,18 @@ Tick [[Compare]] on the plans you want to see. Two cards appear in the results: 
 
 **Change one thing between two plans.** If you change three, you won't know which one mattered.
 
+## Move your plan to another computer or phone
+
+A plan stays in the browser you made it in. To take it to another device, finish its answers first, then:
+
+1. Type a name and press [[Save current]].
+2. Press [[Export]] on it. That saves a file.
+3. Send the file to the other computer, phone or tablet.
+4. Open the same planner there and press [[Import scenario file…]].
+5. Press [[Load]] on the plan that appears.
+
+The two copies are separate from then on: a change on one device does not reach the other.
+
 ## Keep them safe
 
 Saved scenarios live **in this browser tab only**, until you export them. Closing the tab can lose them.

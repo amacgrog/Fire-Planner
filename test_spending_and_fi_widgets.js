@@ -118,11 +118,13 @@ async function run(browser, file) {
 
   // --- Dashboard tiles
   const tiles = await page.$$eval('.metrics-primary .metric .kicker', (n) => n.map((x) => x.textContent.trim()));
-  check(tiles.length === 3, 'three primary tiles (got ' + tiles.length + ')');
-  check(/Investable at retirement/.test(tiles[0]) && /Rule-of-thumb nest egg/.test(tiles[1]) && /last through|run out at/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
-  check(!!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), "today's nest egg is in More results, the retirement one is not");
+  check(tiles.length === 2, 'two primary tiles (got ' + tiles.length + ')');
+  check(/Investable at retirement/.test(tiles[0]) && /last through|run out at/i.test(tiles[1]), 'primary tile order: ' + tiles.join(' | '));
+  check(!!(await page.$('#moreResultsCard #fiNumber')) && !!(await page.$('#moreResultsCard #fireNumber')), 'both nest eggs are in More results');
   check(!!(await page.$('#moreResultsCard #dashHistSuccess')), 'Historical success moved into More results');
-  check(await page.locator('#fireNumber').isVisible(), 'the retirement nest egg is visible without opening More results');
+  check(!(await page.locator('#fireNumber').isVisible()), 'the rule-of-thumb nest egg waits in the closed More results');
+  await page.click('#moreResultsCard > summary');
+  check(await page.locator('#fireNumber').isVisible(), 'and shows once it is opened');
   // The retire ages: in the verdict's text, and on their own line once it is collapsed.
   const ra = await num(page, '#retireAgeA'),
     rb = await num(page, '#retireAgeB');
@@ -147,16 +149,13 @@ async function run(browser, file) {
   check((await page.locator('#infoBubble').isVisible()) && /first year of retirement/.test(await page.locator('#infoBubble').textContent()), 'info bubble explains the withdrawal rate');
   await page.keyboard.press('Escape');
   check((await tips[0].getAttribute('data-tip')).split(/[.!?]\s/).length === 1, 'withdrawal-rate explanation is a single sentence');
-  // Headline tiles: 3-across when roomy, two to a row once they would get cramped
+  // Headline tiles: the two always share a row
   const colsAt = async (w) => {
     await page.setViewportSize({ width: w, height: 900 });
     await page.waitForTimeout(250);
     return page.$eval('.metrics-primary', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   };
-  check((await colsAt(1900)) === 3, 'three across at a wide window');
-  check((await colsAt(1440)) === 3, 'three across at 1440 px');
-  check((await colsAt(1000)) === 2, 'two across once the tile row drops below 645 px');
-  check((await colsAt(1700)) === 3, 'back to three across when widened');
+  for (const w of [1900, 1440, 1000]) check((await colsAt(w)) === 2, `two across at ${w} px`);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Safe withdrawal rate

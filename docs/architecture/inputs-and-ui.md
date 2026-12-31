@@ -175,6 +175,11 @@ its lists.
   result. An edit of either box puts it in use (its `onInput`), over MCP too, so the mode keys are not offered there. The sidebar's two
   buttons (`saving-kinds.js`) convert the value so this year's dollars stay about the same. The new keys are left out of the seed by name and
   counted in the fingerprints only while in use. An older build opening such a plan ignores them and reads the share.
+- **A usual start age.** `benefitItems` gives each benefit a `usualAge` (Social Security 67, CPP 65, OAS 65). `usualAgeFor` offers it while the
+  amount is given, the start age is open and the person is younger; `usualAgeAnswer` is its button, in the setup (`[data-setup-age]`) and in
+  the panel's row. It is never filled in by itself.
+- **None in the ones left blank** (`blankIn`, `wizard.js`) leaves out an item whose setup box refused the typed text (`.field-note[data-refused]`), so a
+  401(k) typed as 12000 stays open and is not recorded as none. Opening the setup clears old refusals.
 - **An offered estimate.** An item's `estimate(s)` gives `{ amount, set, needs }` or null; `estimateFor` hides it until the `needs` are answered, and
   `answerEstimate` writes `set` and marks the amount typical ("Estimated"). It is only ever a button. Social Security is the one item that has it.
 - **Pensions** leave the left-out list when everyone the coverage names has an amount above 0 (the engine ignores the others'), or at "None".
@@ -895,29 +900,20 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
 **Tiles.** Every `.metric` is the card surface (`var(--card)`, no visible border, ink text); there are no colours by
 position. Colour is only on a figure that carries a status: `.metric .positive` / `.warning` / `.negative` are `var(--green)`,
 `var(--amber-text)` and `var(--red)` (both themes), set on `#lastsTo` (each `render.js`) and through `successTone` on the
-success-rate figures. The three primary tiles go two to a row, the last (`.metric-last`) under them, when their row is under 645 px
-(`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a window of 1265 px
-or more shows one row.
+success-rate figures. The two primary tiles always share a row.
 
-**The tiles on the phone** (820 px and under; phone first-screen A6). The three tiles are in one row of fixed shares (two to a row under
-360 px; the end of `styles.css`), so opening one never moves another, and compact: the kicker shows its short name (`data-short`: "At retirement", "Rule of thumb", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
-wrapping) while its own text is `font-size:0`, so its
-`textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
-and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
-removed at close, since its sub line moves out); under the figure only "Leaves out Social Security" (Canada "CPP and OAS"), which wraps to two or three lines (`#fireNumberLeavesOut`, the first span of `#fireNumberSub`; the rest, " and pensions; the verdict counts them", is
-`.metric-rest`; both from the country's `NEST_EGG_LEAVES_OUT`, written by `nest-egg-tiles.js`); the other smalls and the
-rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
+**The tiles on the phone** (820 px and under; phone first-screen A6). The two tiles share a row, so opening one never moves the other,
+and are compact: the kicker shows its short name (`data-short`: "At retirement", "Lasts to") through `::before` (one line: `nowrap` with an
+ellipsis) while its own text is `font-size:0`, so its `textContent` and accessible name stay the full name (an open tile keeps the short
+name: the full one is the detail's heading, and a full kicker would wrap and grow the row). The sub line is not displayed, and a small "▾"
+(`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
 anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
 markup, so the desktop DOM and the snapshot's hidden-id map are unchanged), a full-width `role="region"` row placed right after
-the tapped tile's row of the grid (after the second tile for row 1, the third for row 2), and moves into it, under a
-`.metric-detail-title` with the full kicker, the tile's children after its `strong` (the whole sub line, the basis line, the
-`.swr-row` with the real input and its listeners). **The tiles never move**: grid auto placement puts the row between the two
-rows (a tile spanning both columns would leave a hole, or with `dense` reorder the tiles), and the tab order is tile, tile,
-detail, tile. The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
+the row of tiles, and moves into it, under a `.metric-detail-title` with the full kicker, what follows the tile's `strong` (its sub
+line). **The tiles never move.** The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
 the row share a `var(--blue)` border, and a notch on the row's top edge points at the tile's centre (`--notch-x`, set at open
-and on `resize`). One tile is open at a time; closing (a second tap, another tile, or crossing 820 px) moves the children back
-after the `strong` in their order and removes the row (a focus inside the row is blurred first, so the rate box's `change` and
-`blur` fire and close its undo entry). The painters write by id, so a render repaints the moved smalls in
+and on `resize`). One tile is open at a time; closing (a second tap, the other tile, or crossing 820 px) moves the line back
+after the `strong` and removes the row. The painters write by id, so a render repaints the moved line in
 place; a click inside the row is not on a tile and never closes it.
 
 **The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
@@ -1603,8 +1599,8 @@ called from `main.js` right after the shared `wireUnusualWarnings()`; 7O O5), so
 ## The setup (the wizard)
 
 **The trust copy (feedback Tier A, 2026-11-15).** Two shared partials and one per-shell section hold it, so each statement has one home:
-`beforeYouRely.html` (a class-only callout, included at the end of `#wizardStep1` and right after `#limitationsCallout`
-in both shells) and `methodAssumptions.html` (the "Assumptions: what stays fixed" section of both methodology cards). The
+`beforeYouRely.html` (a class-only callout, right after `#limitationsCallout` in both shells; the setup's first step has one line instead,
+`#wizardTrustNote`, and its loans question the card balance, since 2026-12-31) and `methodAssumptions.html` (the "Assumptions: what stays fixed" section of both methodology cards). The
 guidance card's spending row adds a `.guidance-tip` line from `ROW_TIPS` in `src/shared/ui/results/guidance.js`. The copy
 describes today's engine: a change to what it states updates it in the same PR. B3 (revolving debt) updated the callout's card
 sentence, the method cards' "Not modeled" item and "Spending and housing" line, both spending bubbles and the guidance spending
@@ -1660,8 +1656,9 @@ before `wireWizardDismiss()` in both `main.js` files.
 
 ## Dashboard tiles and the safe withdrawal rate
 
-The three `.metrics-primary` tiles are Investable at retirement,
-`#fireNumber`, and Investments last through; `#fiNumber` (today's lifestyle) is in More results; `#dashHistSuccess` lives in More results too.
+The two `.metrics-primary` tiles are Investable at retirement and Investments last through. Both nest eggs, `#fireNumber` (the rule of thumb,
+moved there by the owner on 2026-12-31: beside the verdict it competed with the real answer) and `#fiNumber` (today's lifestyle), and
+`#dashHistSuccess` are in More results.
 `state.fiWithdrawalRate` (default 4, clamped 0.5–15 in `normalizeState`) feeds
 `fiMultiple()` (= 100 / rate). It is edited via two `.swr-input` boxes (one
 per tile) that are synced by hand in `syncControls()` — it is deliberately not
@@ -1677,7 +1674,8 @@ The retirement tile is titled "Rule-of-thumb nest egg" and says what it leaves o
 2026-12-28). `#fiRetireAge` is a run that keeps working (`simulate(110, 110)`) against that same figure, so it can be later than the age the
 verdict supports: its title and sub line say so (that run puts a partner already retired back to work, so the line then says "if you both worked"), and the tile (`#fiRetireAgeTile`) is hidden when nobody works any more.
 **Which year a figure is of (V286 / V140).** Rows are end-of-year. "Investable at retirement" is the last working year's end balance, the
-day work stops (`retirementDay`, `retirement-row.js`), at the retirement year's prices; `#fiRetireAge` is the age after the first year
+day work stops (`retirementDay`, `retirement-row.js`), at the retirement year's prices; its sub line says "before that year's costs" and the timeline
+card says "at the end of each year, after its costs", because the two differ for the same age; `#fiRetireAge` is the age after the first year
 whose end balance covers the nest egg (`nestEggAge`). The verdict's history line names the starting years it ran
 (`verdictHistSpan`), not all of 1928-2025.
 
@@ -1828,7 +1826,7 @@ pure white, and a green-black dark theme, with no borders, shadows, gradients, p
 purpose (the owner found a white card, a light blue bar and a mid-tone dark theme too bright). The plan's line is the ink (`--plan`), so
 it is never taken for the green "later" line. Text is 4.5:1 or more on its card, chart fills 3:1.
 
-- **The results sheet** (the end of `styles.css`): the verdict, the three figures and, while it is the first card and not Half, More
+- **The results sheet** (the end of `styles.css`): the verdict, the two figures and, while it is the first card and not Half, More
   results read as one white sheet. CSS `order` on `.content`'s children puts `.metrics-primary` (and that More results) straight after
   `.headline-row`, with the moves, goals and notes under them, and a negative margin closes the grid's `--gap`. The DOM order is
   unchanged: `placeCards()` still places the cards after `.metrics-primary`, so the card preferences (pin, move, hide, size) know

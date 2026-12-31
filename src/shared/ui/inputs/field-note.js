@@ -5,10 +5,10 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
 
   // Shows the note under `el`, or removes it when `problem` is ''. `keptText` null: the box was never answered, so nothing is in use.
   export function noteFor(el, problem, keptText) {
-    noteText(el, !problem ? '' : keptText === null ? `This box ${problem}.` : `This box ${problem}. Still using ${keptText}.`);
+    noteText(el, !problem ? '' : keptText === null ? `This box ${problem}.` : `This box ${problem}. Still using ${keptText}.`, problem !== '');
   }
-  // Shows `text` under `el`, or removes its note when `text` is ''.
-  export function noteText(el, text) {
+  // Shows `text` under `el`, or removes its note when `text` is ''. `refused`: it is about a typed text that was not used.
+  export function noteText(el, text, refused = false) {
     let note = el.parentNode.querySelector(`:scope > .field-note[data-for="${el.id}"]`);
     if (!text) {
       note?.remove();
@@ -22,6 +22,7 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
       el.insertAdjacentElement('afterend', note);
     }
     note.textContent = text;
+    note.toggleAttribute('data-refused', refused);
   }
 
   // Shows another box's note under `el` (null: none).

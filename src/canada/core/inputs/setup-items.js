@@ -14,7 +14,7 @@ export const SETUP_ITEMS = [
   ...payZero('Yearly TFSA saving', 'savingTfsa', 'tfsaPct'),
   setupItem('Place', 'Province you live in', 'province'),
   ...homeItems(),
-  ...benefitItems('cpp', 'CPP'),
-  ...benefitItems('oas', 'OAS'),
+  ...benefitItems('cpp', 'CPP', { age: 65, why: 'the standard age' }),
+  ...benefitItems('oas', 'OAS', { age: 65, why: 'the earliest age' }),
   zeroItem('Health', 'Extra health and dental insurance', 'healthcare'),
 ];

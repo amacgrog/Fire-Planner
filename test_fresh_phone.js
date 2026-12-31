@@ -237,8 +237,10 @@ async function finished(browser, P, viewport) {
   ok(`${at}: Explore opens`, await page.locator('#exploreTitle').isVisible());
   await page.evaluate(() => window.__test_openSection(null));
   await boxSizes(page, at);
+  await page.evaluate(() => { document.getElementById('moreResultsCard').open = true; });
   const swr = await page.evaluate(() => [...document.querySelectorAll('.swr-input')].filter((e) => e.getClientRects().length > 0).map((e) => ({ px: parseFloat(getComputedStyle(e).fontSize), cut: e.scrollWidth > e.clientWidth + 1 })));
   ok(`${at}: the withdrawal-rate boxes are 16 px and show their number`, swr.length > 0 && swr.every((e) => e.px >= 16 && !e.cut), swr);
+  await page.evaluate(() => { document.getElementById('moreResultsCard').open = false; });
   ok(`${at}: no sideways scroll`, await noSideways(page));
 
   // The setup's long steps with every box showing.

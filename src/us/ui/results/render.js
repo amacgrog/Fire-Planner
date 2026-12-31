@@ -142,8 +142,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
       ? 'at the end of your first retired year'
       : state.singlePerson
-        ? `when you retire at age ${retirement.age}`
-        : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
+        ? `when you retire at age ${retirement.age}, before that year's costs`
+        : `when both retire (A ${retirement.age} / B ${retirement.ageB}), before that year's costs`;
     const invest = investmentsEnd(selected, state),
       lasts = document.getElementById('lastsTo');
     lasts.textContent = invest.text;

@@ -95,6 +95,7 @@
     house: 'home', crash: 'bad market', recession: 'crash|bad market', die: 'dies|death', dead: 'death', widow: 'survivor|widowed', inheritance: 'inherited',
     relocate: 'moving', downsize: 'move|smaller', downsizing: 'move|smaller', rental: 'rent', landlord: 'rent', vehicle: 'car', car: 'vehicle', ss: 'social security', obamacare: 'aca|marketplace',
     backup: 'save|export', download: 'export|save', money: 'savings', disappeared: 'gone', bug: 'error', bequest: 'heirs', rmds: 'rmd', reset: 'start over',
+    laptop: 'computer', tablet: 'computer', device: 'computer', pc: 'computer', transfer: 'move', send: 'move', copy: 'move',
   };
   const safe = (w) => w.replace(/[.$%]/g, '\\$&');
   // A word as typed also finds longer words that start with it, and its other forms: move finds moving, penalties finds penalty.
