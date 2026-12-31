@@ -55,6 +55,8 @@ import { answerOf, noteText } from './field-note.js';
     }, opts);
     for (const key of moved) {
       ageNotes.set(key, holds(key));
-      for (const el of boxesOf(key)) noteText(el, before.ready ? `Moved to ${state[key]}: it can't be before the age you gave.` : `${before[key]} is before the age you gave, so this is asked again.`);
+      // Down: an age past 70 that was the age then. Up: it was before the age now.
+      const down = state[key] < before[key];
+      for (const el of boxesOf(key)) noteText(el, down ? (before.ready ? `Moved to ${state[key]}, the latest the planner takes at your age.` : `${before[key]} is later than the planner takes at your age, so this is asked again.`) : before.ready ? `Moved to ${state[key]}: it can't be before the age you gave.` : `${before[key]} is before the age you gave, so this is asked again.`);
     }
   }

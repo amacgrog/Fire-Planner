@@ -6,12 +6,13 @@ import { savingOf } from '../../core/inputs/saving-kind.js';
 import { state } from '../../core/store.js';
 
   export const NOT_A_NUMBER = 'takes a number';
-  // Whether what was typed has no number in it: words in a dollar box (marked before they are wiped, money-format.js) or in a number box.
+  // Whether what was typed has no number in it: words or signs in a dollar box (marked before they are wiped, money-format.js) or in a number box.
   export const lettersIn = (el) => el.hasAttribute('data-letters') || el.validity.badInput;
-  // What the plan holds for the question a box asks, as text, or null for a box without a key of its own (a list row's).
+  // What the plan holds for the question a box asks, as text, or null for a list row's box, which has no key of its own.
+  // (A plan-start amount is absent from the state until it is set: that is its answer too.)
   export function answerOf(el) {
     const key = el.dataset.wizardMirror ?? el.id;
-    if (!Object.hasOwn(state, key)) return null;
+    if ('dynK' in el.dataset) return null;
     const by = savingOf(key);
     return JSON.stringify([state[key], isOpenKey(state, by?.main ?? key), by && [state[by.main], state[by.mode]], /^pensionYearly/.test(key) && state.pensionCoverage]);
   }

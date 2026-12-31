@@ -465,6 +465,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // change drives the real control with real input/change events, so all the existing
     // state, visibility and render logic runs once, from one source of truth.
     document.querySelectorAll('[data-wizard-mirror]').forEach((wizardEl) => {
+      // A refusal goes as the next text is typed, as in the inputs: typing the answer in use again sends no `change`.
+      wizardEl.addEventListener('input', () => wizardEl.parentNode.querySelector(`:scope > .field-note[data-refused][data-for="${wizardEl.id}"]`)?.remove());
       // Words leave the box empty, and then the browser may send no `change`.
       if (wizardEl.matches('input')) wizardEl.addEventListener('blur', () => {
         if (lettersIn(wizardEl)) refuse(wizardEl, NOT_A_NUMBER);

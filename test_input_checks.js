@@ -61,15 +61,24 @@ async function run(browser, file) {
   assert.strictEqual(await page.locator('#spending').inputValue(), '$61,000', `${file}: the box goes back to the amount in use`);
   assert.strictEqual(await note('spending').textContent(), 'This box takes a number. Still using $61,000.', `${file}: words note`);
   assert.strictEqual(await page.evaluate(() => window.__test_undoHistory().undo.length), undoes, `${file}: words are not an edit`);
+  await page.locator('#spending').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('-');
+  await page.keyboard.press('Tab');
+  assert.strictEqual(await state('spending'), 61000, `${file}: a lone sign is not a $0`);
   await page.evaluate(() => { window.__test_editState((s) => { s.spending = 62000; }); window.__test_showState(); });
   assert.strictEqual(await note('spending').count(), 0, `${file}: the note goes when the amount changes`);
   await type('spending', '61000');
   // the income before a mid-year start, which has listeners of its own
   await page.evaluate(() => { window.__test_editState((s) => { s.planStartMonth = 7; s.preStartIncomeA = 30000; }); window.__test_showState(); document.querySelectorAll('.panel details').forEach((d) => { d.open = true; }); });
+  await words('preStartIncomeB');
+  assert.strictEqual(await note('preStartIncomeB').textContent(), 'This box takes a number.', `${file}: words in an amount never given`);
+  await page.evaluate(() => { window.__test_editState((s) => { s.preStartIncomeB = 20000; }); window.__test_showState(); });
+  assert.strictEqual(await note('preStartIncomeB').count(), 0, `${file}: that note goes once there is one`);
   await words('preStartIncomeA');
   assert.strictEqual(await state('preStartIncomeA'), 30000, `${file}: words in the income before the start`);
   assert(/takes a number/.test(await note('preStartIncomeA').textContent()), `${file}: and its note`);
-  await page.evaluate(() => { window.__test_editState((s) => { delete s.planStartMonth; delete s.preStartIncomeA; }); window.__test_showState(); });
+  await page.evaluate(() => { window.__test_editState((s) => { delete s.planStartMonth; delete s.preStartIncomeA; delete s.preStartIncomeB; }); window.__test_showState(); });
   // a loan row
   await page.evaluate(() => document.querySelectorAll('.panel details').forEach((d) => { d.open = true; }));
   await page.locator('[data-dyn-add="loans"]').click();
@@ -98,10 +107,15 @@ async function run(browser, file) {
   await type('wizardRetireAgeA', '99');
   assert.strictEqual(await state('retireAgeA'), retire, `${file}: a retirement age of 99 is not used`);
   assert.strictEqual(await note('wizardRetireAgeA').textContent(), `This box goes from 18 to 70 (you typed 99). Still using ${retire}.`, `${file}: its note`);
+  await type('wizardRetireAgeA', String(retire));
+  assert.strictEqual(await note('wizardRetireAgeA').count(), 0, `${file}: typing the age in use again takes the refusal off`);
+  await type('wizardRetireAgeA', '99');
   await type('wizardAgeA', '75');
   assert.strictEqual(await note('wizardRetireAgeA').locator('xpath=self::*[@data-refused]').count(), 0, `${file}: the refusal goes when the age moves it`);
   await type('wizardRetireAgeA', '75');
   assert.deepStrictEqual([await state('retireAgeA'), await page.locator('#wizardRetireAgeA').inputValue()], [75, '75'], `${file}: 75 at 75`);
+  await type('wizardAgeA', '40');
+  assert(!/before the age/.test((await note('wizardRetireAgeA').allTextContents()).join()), `${file}: moved down is not said to be before the age`);
   await type('wizardAgeA', String(age));
   await type('wizardRetireAgeA', String(retire));
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${file}: no overflow at 390`);

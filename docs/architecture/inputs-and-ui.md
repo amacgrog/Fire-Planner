@@ -269,7 +269,7 @@ ones). **An unfinished plan shows no result anywhere.**
 - "Choose" picked again answers nothing: the listener syncs the list back.
 - While a first answer is half typed the plan holds a placeholder, and `syncControls()` never leaves that in the box (`field-listeners.js`).
 - An edit that only restores what a refused text replaced passes `restores: true` to `answerInput`, so no retirement age counts as moved.
-- The note about a moved retirement age shows under the sidebar's and the setup's box, and `dropOldAgeNotes()` takes it off once the plan
+- The note about a moved retirement age shows under the sidebar's and the setup's box, and `dropOldNotes()` takes it off once the plan
   holds something else.
 - An emptied percent or age in the setup goes back to the answer given (a range input set to '' jumps to its middle).
 
