@@ -268,9 +268,9 @@ keep separate data; use scenario export and import to move a plan between copies
 - Moves to another state (US V341): add a state and an age, as many as you plan. State income tax, the Medicaid income limit and the poverty
   line follow from the year of the move, conversions can wait for a move to a state with no income tax, and the page says what doesn't follow
   (premiums, living costs, property tax). The whole move year is taxed in the new state.
-- Home moves (US V342): sell your home at an age and buy another or rent, as many times as you plan. The sale pays the selling costs and the
-  mortgage still owed, then the next home's down payment and closing costs; what is left goes to the brokerage account, and a shortfall comes
-  from savings. The gain above the $250,000 / $500,000 exclusion is taxed, by the state the home is in, and each row says what the move did.
+- Home moves (US V342, Canada V198): sell your home at an age and buy another or rent, as many times as you plan. The sale pays the selling costs and the
+  mortgage still owed, then the next home's down payment and closing costs; what is left goes to the brokerage (Canada: non-registered) account, and a shortfall comes
+  from savings. In the US the gain above the $250,000 / $500,000 exclusion is taxed, by the state the home is in, and each row says what the move did.
 - Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`). Pennsylvania, New Jersey and
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
   tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi

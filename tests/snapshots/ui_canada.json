@@ -278,29 +278,29 @@
    ]
   },
   "executeProjectionHash": "f3dd654af8740afa",
-  "executeStateHash": "277d3bb5ecc9b296",
+  "executeStateHash": "8f768973b2451994",
   "readMatchesExecute": true
  },
  "surfaces": {
   "std default": {
-   "textHash": "a240a8cc4edd4db6",
-   "textLength": 35624,
+   "textHash": "90d10fe5a599aa74",
+   "textLength": 36035,
    "projectionHash": "7873ef8bfec52b7e",
    "rowsHash": "a85113fb3c9b510c",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "924e8126b227b521",
-   "textLength": 35249,
+   "textHash": "3cd10df0f10faeaa",
+   "textLength": 35660,
    "projectionHash": "b18b68b5bfc8885a",
    "rowsHash": "0c2932f6080cf854",
    "histSuccess": "94%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "d88e007fd36709b1",
-   "textLength": 36891,
+   "textHash": "8e8c4081fdc7891d",
+   "textLength": 37302,
    "projectionHash": "db6dbb3dd0c05537",
    "rowsHash": "d9a6cba87748d484",
    "histSuccess": "66%",
@@ -4259,11 +4259,12 @@
     "renterFieldsShared"
    ],
    "hiddenNowHidden": [
+    "homeMoveGroup",
     "homeValueFields",
     "ownerFields"
    ],
-   "domHash": "1dba6014dafc",
-   "reloadDomHash": "1dba6014dafc",
+   "domHash": "d00738e0884c",
+   "reloadDomHash": "d00738e0884c",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []

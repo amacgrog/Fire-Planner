@@ -5,7 +5,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 132;
+const NEW_COUNT = 135;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -203,6 +203,12 @@ it('a home bought later, or in a part first year, is sold and paid off like any 
   near(part[0].homeMove.net, 960000, 'net');
   near(part[0].housing, 6000, 'six payments of 1,000');
   near(part[1].housing, 12000, 'then twelve');
+  // Bought this July without a buy month and sold two Januaries later: a year and a half, so no exclusion.
+  const soon = { ...buyer, planStartMonth: 7, buyAge: 66, homeGrowth: 10, homeMoves: [{ ...RENT, age: 68 }] };
+  const [blank, july] = [(await run({ ...soon, buyMonth: null })).rows[2], (await run({ ...soon, buyMonth: 7 })).rows[2]];
+  c.expect(blank.homeMove.taxable > 50000).toBe(true);
+  near(blank.homeMove.taxable, blank.homeMove.gain, 'all of the gain');
+  near(blank.tax, july.tax, 'as with July entered');
   // The plan's last year.
   const last = (await run({ ...FLAT, homeMoves: [{ ...RENT, age: 90 }] })).rows.at(-1);
   near(last.homeEquity, 0, 'sold in the last year');

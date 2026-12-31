@@ -30,7 +30,7 @@ For many people the home is their largest asset. You can't spend it a little at 
 - The “Held up in …” line counts a past starting year that lasted by spending the home. For a plan like that it says “counting your home”.
 - “Investable” savings never include the home.
 
-A **planned** move is different: add it under [[Housing]] and the planner counts the selling costs, the loan, the tax and the new home (US planner).
+A **planned** move is different: add it under [[Housing]] and the planner counts the selling costs, the loan and the new home, and in the US the tax on the gain.
 
 **Spending the home this way leaves out** the cost of selling, tax on the home's gain, and what a reverse mortgage or home equity loan would cost. You also go on living there without rent. So treat a plan that spends the home as **too hopeful**.
 
@@ -42,5 +42,5 @@ A **planned** move is different: add it under [[Housing]] and the planner counts
 ## Try it
 
 1. Save your plan as a [scenario](scenarios).
-2. In the US planner, under [[Housing]], press [[Add a home move]] and enter the smaller home. In the Canadian one, enter the smaller home as yours and add what you'd have left to your account, less about 8%.
+2. Under [[Housing]], press [[Add a home move]] and enter the smaller home.
 3. Save that too, and compare the two.

@@ -42,6 +42,8 @@ import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
+import { mortgageEndsAtSale } from '../../../shared/core/inputs/home-move-fields.js';
+import { renderHomeMoves } from '../../../shared/ui/inputs/home-move-notes.js';
 import { renderMatchNotes, renderMonthlyNotes, renderSavingNotes } from '../../../shared/ui/inputs/match-note.js';
 import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
 import { planReady } from '../../../shared/ui/plans/plan-ready.js';
@@ -66,9 +68,10 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     if (planReady()) renderGuidance(countedEstimateIds);
     renderEstimateReview();
     // A plan that still needs answers stops here: the panel stands in for the results, and nothing is projected.
-    if (gateResults()) return;
+    if (gateResults()) return renderHomeMoves(null);
     paintBasisLines();
     const selected = simulate();
+    renderHomeMoves(selected.rows);
     const retirement =
         retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
@@ -97,9 +100,13 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
     const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;
+    // A home move that sells the home before its mortgage ends pays it off then.
+    const soldAt = mortgageEndsAtSale(state, selected);
     document.getElementById('payoffHint').textContent =
       state.tenure === 'own'
-        ? selected.payoffYearIdx !== null
+        ? soldAt !== null
+          ? `Paid off when you sell at ${soldAt}`
+          : selected.payoffYearIdx !== null
           ? `Paid off ${payoffAt()}`
           : selected.payoffAge === state.ageA
             ? 'No mortgage balance'
@@ -111,6 +118,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
         buyAt = `${monthYear(CURRENT_YEAR + buyYear, selected.buyCalMonth)} (age ${state.ageA + buyYear})`;
       if (state.buyCash)
         document.getElementById('buyPayoffHint').textContent = `Purchased for cash in ${buyAt}`;
+      else if (soldAt !== null)
+        document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off when you sell at ${soldAt}`;
       else if (selected.payoffYearIdx !== null)
         document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off ${payoffAt()}`;
       else if (selected.payoffAge === state.ageA + buyYear)
@@ -150,7 +159,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       mode,
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
-      mortgagePayoffAge: selected.payoffAge,
+      mortgagePayoffAge: soldAt ?? selected.payoffAge,
       investableAtRetirement: balanceValue(retirement.investable, retirement),
       netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,

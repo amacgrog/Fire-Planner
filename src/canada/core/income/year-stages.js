@@ -1,5 +1,6 @@
 // Canada per-year stages: CPP/OAS, housing, contributions, health cost, tax profile
 
+import { homeInYear } from '../../../shared/core/income/home-moves.js';
 import { isWidowed, oasShort } from './cpp-oas.js';
 import { PROVINCE_RULES } from '../tax/province-rules.js';
 import { countKids } from '../benefits/benefits.js';
@@ -360,7 +361,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // Months PR 1: `fullYear` (year 0 as a whole year: projectedExpense, the reserve sizing) reads the schedules' fullYear0; `share`
   // (below 1 only in a stub year 0) keeps that share of the rent, maintenance and property costs in the cash `housing`, with the
   // schedule's own (stub) payment and the whole purchase cash. The return's rentPaid and propertyTaxPaid stay a whole year's.
-  export function housingForYear(ctx, year, factor, schedule, futureBuy, fhsa = 0, fullYear = false, share = 1) {
+  // `homes`: the planned home moves (home-moves.js; null without one). From the first move on the moved-to home sets the costs, each
+  // entered in today's dollars and grown like the same cost of today's home. The purchase itself is not here (homeYearTop).
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, fhsa = 0, fullYear = false, share = 1, homes = null) {
+    const moved = homes === null ? null : homeInYear(homes, year);
+    if (moved !== null) return movedHousing(ctx, moved, year, factor, fullYear, share);
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
@@ -416,5 +421,21 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       fhsaToRoth,
       rentPaid: 0,
       propertyTaxPaid,
+    };
+  }
+  function movedHousing(ctx, { row, buys, schedule }, year, factor, fullYear, share) {
+    const { inputs } = ctx,
+      none = { mortgage: 0, homeValue: null, fhsaToRoth: null, rentPaid: 0, propertyTaxPaid: 0 };
+    if (!buys) {
+      const rent = row.rent * 12 * Math.pow(1 + pct(inputs.rentGrowth), year);
+      return { ...none, housing: rent * share, rentPaid: rent };
+    }
+    const propertyTax = row.propertyTax * Math.pow(1 + pct(inputs.propertyTaxGrowth), year),
+      insurance = row.insurance * Math.pow(1 + pct(inputs.homeInsuranceGrowth), year);
+    return {
+      ...none,
+      housing: ((year === 0 && fullYear ? schedule.fullYear0 : schedule.payments[year]) || 0) + (row.maintenance * factor + propertyTax + insurance) * share,
+      mortgage: schedule.balances[year] || 0,
+      propertyTaxPaid: propertyTax,
     };
   }

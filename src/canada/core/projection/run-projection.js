@@ -23,6 +23,7 @@ import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
 import { fillReserveWindow, netReserveTarget } from '../../../shared/core/withdrawals/reserve-window.js';
 import { routeSurplus, SURPLUS_OUT, surplusToTfsa } from './year-modes.js';
 import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
+import { homeInYear, homeYearTop, newHomeRun, planHomes } from '../../../shared/core/income/home-moves.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
 import { planBondLadder, placeHeldReserve, placeOwnedReserve, ownedBonds, rotateIntoBondLadder, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
@@ -155,7 +156,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     // until a loan is re-priced; loanRatios[i] is row i's ratio, 1 for the rest) so the Sankey can rebuild the same schedule.
     const loanFuture = loans.some((l) => l.startYear > 0);
     let loanRatios = null;
-    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
+    // Moving house: the plan-priced homes (never changed) and this run's (null without a move).
+    const homesPlanned = planHomes(ctx),
+      homeRun = newHomeRun(ctx, homesPlanned);
+    const projectedExpense = makeProjectedExpense(ctx, { homes: homesPlanned, infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window, a plan that retires in year 0 included.
@@ -261,6 +265,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
             loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
           }
       }
+      if (homeRun !== null) homeYearTop(ctx, homeRun, { year, bal, factor, growth: homeGrowthYear, futureBuy, death: false });
       // At a death an asset passes to the surviving spouse at its cost (the spousal rollover: no step-up), so no partner's share of the
       // basis is reset (the two false flags).
       if (assetRun !== null) assetYearTop(ctx, assetRun, year, factor, loans, deathYear, false, false);
@@ -328,7 +333,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         respYear(resp, ctx.taxYear + year, stockReturn, share);
         wages += resp.paid;
       }
-      const lumpExpense = resp === null ? lumpExpenseList : lumpExpenseList + resp.contrib;
+      const listLumps = resp === null ? lumpExpenseList : lumpExpenseList + resp.contrib,
+        lumpExpense = homeRun === null ? listLumps : listLumps + homeRun.expense; // what a new home costs beyond the sale
       // Months PR 1 ("Decisions"): a stub year contributes its share of what the whole year's pay contributes.
       let { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, tfsaContribA, tfsaContribB, traditionalContrib, rothContrib } =
         retirementContributions(ctx, { wageA: wageFullA, wageB: wageFullB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB, room, matchA: matchA / share, matchB: matchB / share, moreEarnedA: earnMoreA + selfA, moreEarnedB: earnMoreB + selfB, age, ageB, factor, share });
@@ -392,9 +398,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         rmd = locked === null ? rmdRrsp : rmdRrsp + lifMin;
       // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
       // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, false, share);
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, false, share, homeRun === null ? null : homeRun.homes);
       const housing = housingYear.housing,
-        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, true).housing : housing;
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, true, 1, homeRun === null ? null : homeRun.homes).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       // The buy year's purchase cash in `housing` (net of the FHSA it used: fhsaToRoth is set only in the buy year), left out of the
@@ -477,7 +483,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         amtCarryB: amtLotsB.length > 0 ? amtCarryAt(amtLotsB, year) : 0,
         amtCarryQA: amtLotsQA.length > 0 ? amtCarryAt(amtLotsQA, year) : 0,
         amtCarryQB: amtLotsQB.length > 0 ? amtCarryAt(amtLotsQB, year) : 0,
-        homeAssessed: bal.home,
+        // (from a home move on, its value without any last-resort draw)
+        homeAssessed: homeRun !== null && homeInYear(homeRun.homes, year) !== null ? homeRun.value : bal.home,
         gainHalfA: lumps.gainA * 0.5,
         gainHalfB: lumps.gainB * 0.5,
       });
@@ -668,6 +675,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // What each partner's LIF may still pay is drawn with (and before) the RRSP: the year's draws are split by the two together.
       if (locked !== null) openLockedDraws(locked, profile, couple, rrspShareA, bal);
       const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder, drawLine, locked });
+      if (homeRun !== null) wd.homeHold = homeRun.expense;
       // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
       wd.taxableGainGross = ladderGain;
       // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
@@ -988,6 +996,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       }
       if (amtAddA + amtAddB + amtAddQA + amtAddQB > 0) row.amt = (amtAddA + amtAddB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]) + amtAddQA + amtAddQB;
       if (amtUsedA + amtUsedB + amtUsedQA + amtUsedQB > 0) row.amtCredit = (amtUsedA + amtUsedB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]) + amtUsedQA + amtUsedQB;
+      if (homeRun !== null && homeRun.move !== null) row.homeMove = homeRun.move;
       if (assetRun !== null) {
         row.otherAssets = assetRun.held;
         row.assetBuy = assetRun.yearBuy;

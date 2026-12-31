@@ -34,15 +34,16 @@ cash needed = price × (down payment % + closing cost %)
 Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
 :::
 
-::: formula id="home-move" title="A home move (US)" source="planner-rule" row="" gap="No check of home moves against another program is recorded." who="session"
+::: formula id="home-move" title="A home move" source="planner-rule" row="" gap="No check of home moves against another program is recorded." who="session"
 ```
 left over = sale price × (1 − selling costs %) − mortgage owed − value already spent
 into savings = left over − down payment − closing costs
+\head{Tax on the gain (US only)}
 gain = sale price × (1 − selling costs %) − what you paid \note{never below 0}
 taxed = gain − tax-free part \note{never below 0}
 tax-free part = \cases{$500,000 & for two partners \\ $250,000 & for one person \\ $0 & for a home you bought less than two years before}
 ```
-If “into savings” is below zero, your savings pay the difference that year. A widowed person usually keeps the $500,000 for two years after the death.
+If “into savings” is below zero, your savings pay the difference that year. In the US, a widowed person usually keeps the $500,000 for two years after the death.
 :::
 
 ::: formula id="other-assets" title="Cars, land and other things" source="planner-rule" row="" gap="No check of other assets is recorded in the register of checks." who="session"
