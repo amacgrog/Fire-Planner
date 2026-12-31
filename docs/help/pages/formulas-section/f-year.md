@@ -36,9 +36,9 @@ missed growth = money withdrawn × return × part of the year
 
 ::: formula id="inflation" title="Inflation and raises" source="arithmetic" row="Pay, rent and housing costs on a path's inflation"
 ```
-price in year n = price today × (1 + inflation) ^ n
-pay in year n = pay today × (1 + raise) ^ n
-health cost in year n = cost today × (1 + inflation) ^ n × (1 + extra health growth) ^ n
+price in year *n* = price today × (1 + inflation)^{*n*}
+pay in year *n* = pay today × (1 + raise)^{*n*}
+health cost in year *n* = cost today × (1 + inflation)^{*n*} × (1 + extra health growth)^{*n*}
 ```
 **n** is 0 in the first year. Each of your own rows can have its own growth rate or none.
 
@@ -47,8 +47,8 @@ With past or random markets, prices follow the inflation of those years. Amounts
 
 ::: formula id="part-year" title="A plan that starts during the year" source="arithmetic" row="" gap="No check of the part-year first year is recorded in the register of checks." who="session"
 ```
-share of the first year = (13 − starting month) ÷ 12
-growth in it = (1 + return) ^ share − 1
+share of the first year = \frac{13 − starting month}{12}
+growth in it = (1 + return)^{share} − 1
 ```
 A plan that starts in July has a first year of 6/12. Its spending and pay are cut to that share. The tax for the year still counts the pay you had before.
 :::

@@ -5,7 +5,7 @@ related: ca-cpp-oas f-ca-tax canada survivor
 ---
 ::: formula id="start-age" title="CPP and OAS by start age" source="ca-cpp-start ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF"
 ```
-CPP = amount at 65 × (1 − 0.6% × months before 65)   or   × (1 + 0.7% × months after 65)
+CPP = amount at 65 × \cases{(1 − 0.6% × months before 65) & if you start at 65 or before \\ (1 + 0.7% × months after 65) & if you start after 65}
 OAS = amount at 65 × (1 + 0.6% × months after 65)
 ```
 The Quebec plan (QPP) differs before 65: it takes off 0.5% a month for a very small pension and 0.6% for the largest. It can start as late as 72.
@@ -16,10 +16,13 @@ Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount pu
 :::
 ::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="person"
 ```
-from 65:   60% × their amount at 65 − 40% × the smaller of that share and your own at 65
-before 65: 37.5% × their amount at 65 + a flat amount, less the same 40% once your own has started
+\head{From 65}
+survivor's part = 60% × their amount at 65 − 40% × \smaller{60% × their amount at 65}{your own amount at 65}
+\head{Before 65}
+survivor's part = 37.5% × their amount at 65 − 40% × \smaller{37.5% × their amount at 65}{your own amount at 65} + a flat amount
+\note{Your own amount counts as 0 until your own pension has started.}
 ```
-The flat amount is {{ca.cpp.flat}} a month. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top. Both amounts are [estimates for {{year}}](estimates) until the official ones are out.
+The flat amount is {{ca.cpp.flat}} a month. If you started your own CPP early, the part taken off here is not cut for the early start, so you get a little more. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top. Both amounts are [estimates for {{year}}](estimates) until the official ones are out.
 
 The QPP combines the two pensions its own way. The flat amount depends on the survivor's age and children. Before 65 you get 37.5% of their amount with nothing taken off for your own pension. From 65 you get 60% less 40% of your own pension as paid, or 37.5% if that is more. Your pension and this part together stop at the QPP maximum for the age you started at, and the flat amount comes on top.
 
@@ -27,7 +30,7 @@ The QPP combines the two pensions its own way. The flat amount depends on the su
 :::
 ::: formula id="oas-recovery" title="OAS that is paid back" source="ca-oas-recovery" row="Canada: income tax" gap="The planner uses the same year's income; the government first estimates from an earlier year." who="session"
 ```
-paid back = 15% × (net income − {{ca.oas.line}})   (at most your OAS)
+paid back = 15% × net income above {{ca.oas.line}} \note{at most your OAS}
 ```
 Each partner has their own line. It rises with prices.
 
@@ -47,8 +50,9 @@ CPP and EI contributions taken from your pay don't count as income. After them, 
 :::
 ::: formula id="cwb" title="The Canada Workers Benefit" source="ca-cwb" row="" gap="Read on the government's page and form, but not compared with another calculator. The 2027 amounts for Alberta and Quebec are estimates." who="session"
 ```
-benefit = 27% × (pay − $3,000)   (at most {{ca.cwb.alone}} alone, {{ca.cwb.family}} for a couple or a parent)
-          − 15% × (family net income − {{ca.cwb.from}} alone, {{ca.cwb.from.family}} for a couple or a parent)
+benefit = \smaller{27% × pay above $3,000}{the maximum} − 15% × family net income above the start \note{never below 0}
+the maximum = \cases{{{ca.cwb.alone}} & alone \\ {{ca.cwb.family}} & for a couple or a parent}
+the start = \cases{{{ca.cwb.from}} & alone \\ {{ca.cwb.from.family}} & for a couple or a parent}
 ```
 It pays people who work for low pay, so part-time work in early retirement can bring it. For a couple, the lower earner's pay doesn't count in the family income, up to their own net income and at most {{ca.cwb.second}}. Alberta and Quebec have their own amounts, and the planner uses those.
 

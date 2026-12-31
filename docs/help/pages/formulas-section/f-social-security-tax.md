@@ -6,12 +6,8 @@ related: f-social-security f-income-tax benefits
 
 ::: formula id="taxed-part" title="The taxed part of your benefit" source="p915" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
-provisional income = other income + half of the benefits
-
-below the first line    → nothing is taxed
-between the lines       → half of the part above the first line, at most half of the benefits
-above the second line   → 85% of the part above it, plus the smaller of the fixed amount and half of the benefits
-always                  → at most 85% of the benefits
+provisional income = other income + \frac{benefits}{2}
+taxed part = \cases{nothing & if provisional income is below the first line \\ \smaller{half of the part above the first line}{half of the benefits} & if it is between the lines \\ 85% × the part above the second line + \smaller{the fixed amount}{half of the benefits} & if it is above the second line} \note{never more than 85% of the benefits}
 ```
 For a couple the lines are $32,000 and $44,000, and the fixed amount is $6,000. For a single person they are $25,000, $34,000 and $4,500.
 
