@@ -7,7 +7,8 @@ read on 2026-12-28. Nothing in the planner was changed: the fixes are the owner'
 "Confirmed": the official text says what the report says. "The report is wrong": with the correction. "Still open": not settled by an official page.
 
 **Later on 2026-12-28:** the Maine rows below are corrected in the planner (V333). **On 2026-12-29** the New Jersey rows (but for medical costs), the Vermont rows and
-Virginia's spouse tax adjustment and $800 were too (V336), after the pages were opened again.
+Virginia's spouse tax adjustment and $800 were too (V336), after the pages were opened again. So were Rhode Island and Colorado (V346, 2026-12-31): both advisories, the
+2025 worksheets and Colorado's Individual Income Tax Guide of December 2026 were opened.
 
 ## In short
 
@@ -84,6 +85,6 @@ The rest stays in the order of the earlier report. Utah's 2026 limits and Nebras
 - **Hawaii's ceiling on gains** (from which income) and **DC's 2026 standard deduction**, as above; the 2026 forms will show both.
 - **2026 amounts not found:** the limits of Maine's pension deduction (PolicyEngine: $127,900 / $255,800) and Arkansas's $60 credit; Ohio's exemptions were not looked up.
 - **Ohio:** whether an ordinary IRA withdrawal after retirement counts for the $200 credit. The law speaks of a pension, retirement or profit-sharing plan; the form's instructions were not read.
-- **Not opened again:** Colorado, Idaho, Minnesota, Mississippi and Rhode Island, whose official text the earlier session read, and Oregon. Missouri's rule for Medicare premiums was seen again only in part (the worksheet of the 2025 instructions).
+- **Not opened again:** Idaho, Minnesota and Mississippi, whose official text the earlier session read, and Oregon. Missouri's rule for Medicare premiums was seen again only in part (the worksheet of the 2025 instructions).
 - **Rules of 2025** stand for 2026 where the table says 2025.
 - Only the rules named here were compared, not each state's whole return.

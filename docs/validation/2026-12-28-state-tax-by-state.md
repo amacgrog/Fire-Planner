@@ -12,6 +12,11 @@ each state. An AI session did this work; no person with tax training has read it
 **On 2026-12-29, V336:** New Jersey, Vermont, Virginia and Louisiana's 2026 deduction were corrected. Vermont and Virginia: all 24 within $2; New Jersey: 16 within $5 and all within $204, the rest
 being Medicare premiums (all 24 within $5 with them). Totals 733 / 849 / 932 of 960. Those causes are out of `state-causes.mjs`.
 
+**On 2026-12-31, V346:** Rhode Island and Colorado were corrected: all 24 of each within $1. Totals 742 / 858 / 941 of 960. Their causes are out of `state-causes.mjs`. Another 128 households
+of the two states, with incomes on both sides of each step from $200,000 to $1.1 million, agree within $1 on the amounts of 2026 (PolicyEngine 2.276.19; made for this check, not kept).
+On those of 2027 Rhode Island is within $14, but for a few households that PolicyEngine's forecast of the range puts a step away (about $210 single, $415 joint); Colorado is $79 to $274 off at every
+income, by the sales tax refund PolicyEngine forecasts.
+
 ## In short
 
 - **The match, before and after.** Earlier runs gave PolicyEngine all of a couple's investments on one spouse. The planner has half each. With half

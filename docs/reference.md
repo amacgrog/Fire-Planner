@@ -9120,3 +9120,10 @@ Detail: `docs/architecture/canada-benefits.md`.
 - The verdict of a Comfortable plan leads with the spending that keeps it Comfortable once typed in (margin, home, history and, in the US, that spending's own plan), then the most the money lasts with.
 - A new Canadian plan starts with 4 years in bonds moved to stocks over 5, a 10% trigger and a 20% cap; it was 5 years for life. Over 6,128 past-market runs of 96 made-up households: 721 failures before, 231 now, 280 with no bonds.
 - Measurement and rule: `docs/superpowers/specs/2026-12-30-comfortable-spending-and-canada-bonds-design.md`.
+
+## Rhode Island's and Colorado's deductions at high incomes (US V346, 2026-12-31)
+
+- Rhode Island: the standard deduction and every exemption lose a fifth for each $7,450, or part of it, of state income over $261,000 (2027: $7,700 over $269,550). Up to $1,971 a year was missing (2026).
+- Colorado: with federal income over $300,000 at most $1,000 of the federal deduction ($2,000 joint), from 2026, not indexed. Up to $1,474 was missing.
+- Against PolicyEngine, the 24 households of each state: 18 and 21 within $5 before, 24 and 24 now (2026). All 960: 733 and 742.
+Detail: `docs/architecture/us-state-tax.md`.
