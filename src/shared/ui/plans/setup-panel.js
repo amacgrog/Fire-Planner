@@ -285,6 +285,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
 
   export function wireSetupPanel() {
+    // The partial is shared: the verdict's link knows which part of the trust page is this country's.
+    $('setupCheckedLink').setAttribute('href', document.querySelector('#planVerdictChecked a').getAttribute('href'));
     // The note about Explore belongs to the phone's dashboard; every screen but it shows the plan note on top.
     document.addEventListener('phone-screen-change', () => { if (refusalNote()) hidePlanNote(); });
     $('setupStartBtn').addEventListener('click', () => $('wizardBtn').click());

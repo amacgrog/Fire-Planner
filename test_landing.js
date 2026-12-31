@@ -14,7 +14,7 @@ const example = require('./scripts/landing-example.json');
 
 (async () => {
   const browser = await chromium.launch();
-  let text = '', body = '', trust = '';
+  let text = '', body = '', trust = '', checked = '';
   for (const width of [320, 390, 768, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     const errors = [];
@@ -27,7 +27,8 @@ const example = require('./scripts/landing-example.json');
     const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.textContent));
     ok(`${width}: no text under 16px`, !small.length, small);
     text = await page.evaluate(() => document.querySelector('.sheet').innerText);
-    trust = await page.evaluate(() => document.querySelector('a[href="Help.html#trust"]')?.textContent);
+    trust = await page.evaluate(() => document.querySelector('.about a[href="Help.html#trust"]')?.textContent);
+    checked = await page.evaluate(() => document.querySelector('.hero .checked a')?.getAttribute('href'));
     body = await page.evaluate(() => document.querySelector('main').innerText);
     await page.close();
   }
@@ -35,6 +36,7 @@ const example = require('./scripts/landing-example.json');
   ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help pages say what that means."), body);
   ok('the page says how a planner starts and what the Canadian one covers', body.includes('Each planner starts blank: six short steps, and rough figures are fine. Or open its example household first. The Canadian planner covers CPP, OAS, RRSPs and TFSAs; the example on this page is American.'), body);
   ok('the page links that to the help\'s trust page', trust === 'the help pages say what that means', trust);
+  ok('the page says beside the buttons what it was checked against', body.includes("Checked against tax and retirement programs that other people wrote. See how close it came, and what's still an estimate.") && checked === 'Help.html#trust', { checked, body });
   ok('nothing on the sheet is missing', !/undefined|NaN|null|\{\{/.test(text), text);
 
   const shown = JSON.parse(/const ex = (\{.*\});/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))[1]);

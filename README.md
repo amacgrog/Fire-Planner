@@ -233,6 +233,7 @@ keep separate data; use scenario export and import to move a plan between copies
   fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing, and a glide path only through the setting that moves the bonds to stocks, the guardrail rule),
   spending help in the wizard, the spending bubble and the guidance card (12 months of actual spending, irregular costs, cards paid in
   full), and return and inflation bubbles that point to the Market scenario card and the Historical and Monte Carlo views.
+  The landing page and a blank planner's first screen say that the planners were checked against programs other people wrote, with a link to how close they came.
   The last line of the verdict says what the figures were checked against and what is only an estimate, and links to the help page
   "How far can you trust the numbers?". The methodology card's "How this was checked" section gives the results of the comparisons with
   outside tax programs, official documents and other planners, and the limits (an AI wrote the planner and ran the checks, and no tax

@@ -4,7 +4,7 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-12-31):** US V346 / Canada V200. What is still open, with a proposed order, is in
+**Status (as of 2026-12-31):** US V347 / Canada V201. What is still open, with a proposed order, is in
 "Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
 details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
 
