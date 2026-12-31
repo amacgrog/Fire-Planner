@@ -229,13 +229,13 @@ it('Rhode Island: the 2026 limits and the 2027 law', async () => {
   near(ss(0, 63, 80000), tax('ri', { wages: 100000, ages: [63] }), '63 in 2026: taxed');
   // 2027: 80,000 less 11,550 and 5,400 is 63,050, at 3.75%.
   near(ss(1, 63, 80000), 2364.375, '63 in 2027: not taxed');
-  // Pay of 2,016,450. 2026: taxable 2,000,000, 3,076.875 + 4,959 + 5.99% of 1,813,550 = 116,667.52. From 2027 (11,550 and 5,400 off,
-  // brackets at 84,700 and 192,550): taxable 1,999,500, 3,176.25 + 5,122.875 + 5.99% of 1,806,950 = 116,535.43, 132.09 less;
-  // and 1% (2027), 2% (2028), 3% (from 2029) of the 999,500 over 1,000,000.
-  const top = (y) => tax('ri', { wages: 2000000 + 16450 }, 'single', y) - tax('ri', { wages: 2000000 + 16450 }, 'single', 0);
-  near(top(1), 9862.91, '2027');
-  near(top(2), 19857.91, '2028');
-  near(top(3), 29852.91, '2029');
+  // Pay of 2,000,000, all of it taxable (no deduction or exemption is left). 2026: 3,076.875 + 4,959 + 5.99% of 1,813,550 = 116,667.52. From 2027
+  // (brackets at 84,700 and 192,550): 3,176.25 + 5,122.875 + 5.99% of 1,807,450 = 116,565.38, 102.14 less;
+  // and 1% (2027), 2% (2028), 3% (from 2029) of the 1,000,000 over 1,000,000.
+  const top = (y) => tax('ri', { wages: 2000000 }, 'single', y) - tax('ri', { wages: 2000000 }, 'single', 0);
+  near(top(1), 9897.86, '2027');
+  near(top(2), 19897.86, '2028');
+  near(top(3), 29897.86, '2029');
   // Two children, joint: 660 to 110,640; 114,000 is one step over, 528; none in 2026.
   // The 2027 deduction and four exemptions take 44,750 off, 2026's 43,400: 1,350 at 3.75% is 50.625 less tax.
   const k = (wages, y) => tax('ri', { wages, ages: [40, 40] }, 'mfj', 0) - tax('ri', { wages, ages: [40, 40], dependents: [kid(18), kid(3)] }, 'mfj', y);

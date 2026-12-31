@@ -2,7 +2,7 @@
 // it has wrong), against PolicyEngine: node state-causes.mjs [state ...], in the folder with hh.json, pe_0.json, pe_1.json
 // (policyengine_check.py 0 and 1) and the two _nopremium files. Prints per state how many of 24 households are within $5 before and
 // after, and what is left over $5. Several corrections use PolicyEngine's own amounts (ar, dc, mt, ut).
-// Causes corrected in the planner since (Maine; New Jersey, Vermont and Virginia but for the premiums) are no longer in it.
+// Causes corrected in the planner since (Maine; Rhode Island; Colorado; New Jersey, Vermont and Virginia but for the premiums) are no longer in it.
 // It shows where a gap comes from, not who is right: that is in ../2026-12-28-state-tax-by-state.md.
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 import fs from 'node:fs';
@@ -69,7 +69,6 @@ const CAUSES = {
     const left = (x) => credits * Math.max(0, 158 - 6 * steps(x));
     return tax(h) + left(agi(h) - h.fp_ss) - left(agi(h));
   },
-  co: (h) => tax(h, agi(h) >= 300000 ? -(16100 * pick(h, 1, 2) + pick(h, 2050, 1650) * seniors(h) - pick(h, 1000, 2000)) : 0), // deductions over $1,000 a person added back
   dc(h) { // no standard deduction for whoever itemizes on the federal return (here: a District tax above the federal standard deduction);
     // PolicyEngine: no federal senior deduction, and its own estimate of the 2026 standard deduction ($15,300 and $30,650)
     const extra = pick(h, 2050, 1650) * seniors(h), itemizes = tax(h) > pick(h, 16100, 32200) + extra;
@@ -108,10 +107,6 @@ const CAUSES = {
   },
   // One household, set by hand: it shows the size, not a rule.
   or: (h) => tax(h, h.ageA === 46 && h.trad === 38000 ? -2860 : 0), // PolicyEngine gives this one person a health insurance credit larger than the federal tax, so there is none to deduct
-  ri(h) { // the standard deduction and the exemptions end between $261,000 and $290,800, a fifth at a time
-    const lost = Math.min(1, 0.2 * Math.ceil(Math.max(0, agi(h) - 261000) / 7450));
-    return tax(h, -lost * pick(h, 11200 + 5250, 22400 + 10500));
-  },
   sc: (h) => tax(h) - Math.min(350, 0.007 * low(h)), // the credit for two earners
   ut: (h) => tax(h, 0, (r) => { const c = r.credits[0]; c.limit = { single: 18696, mfj: 37392 }; if (h.joint) c.perSenior.amount = 99; }), // the 2026 limit, and 6% of $1,650 for each spouse from 65
   wi: (h) => tax(h) - Math.min(480, 0.03 * low(h)) + premium(h), // the credit for two earners; Medicare premiums

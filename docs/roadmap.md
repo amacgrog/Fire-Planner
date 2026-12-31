@@ -4,30 +4,47 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-12-27):** US V315 / Canada V169. What is still open, with a proposed order, is in
+**Status (as of 2026-12-31):** US V346 / Canada V200. What is still open, with a proposed order, is in
 "Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
 details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
 
-## Open work (2026-12-24)
+## Open work (2026-12-31)
 
-Collected from the UI brainstorm, the first-user feedback plan, the cliff-plan validation and the batch plan, each checked
-against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24. The order under "Proposed next" is a proposal, not yet an owner decision.
+First collected on 2026-12-24 from the UI brainstorm, the first-user feedback plan, the cliff-plan validation and the batch plan; checked again against the
+code, the merged pull requests and the newer documents on 2026-12-31. The big feature batches are done. The order under "Next" is the one the owner took up on 2026-12-31.
 
-### Proposed next
-1. **The 2027 tax-year refresh** (both planners; section below): merged (#226, 2026-12-26). Left: replace the estimated amounts as they are published.
-2. **The year table, M5**: done (2026-12-24, US V273 / Canada V133): the age columns are narrower ("A age" / "B age"), the first is frozen, and a fade shows that the table scrolls.
-3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
-   order (2026-11-16) that are not built.
+### Next
+1. **State tax of high incomes in Rhode Island and Colorado:** built as US V346, to merge
+   ([plan](superpowers/plans/2026-12-31-rhode-island-colorado-deductions.md)). What other states leave out is under "Accuracy" below.
+2. **Flexible guardrails, C5** (2-4 days): today's 20% trigger, 10% step and 0.5x to 1.5x band are fixed in code (`src/shared/core/projection/guardrails.js`). Put before
+   the cash rate, against the order of 2026-11-16, because the first user called the rule too rigid.
+3. **The cash rate over time, C1** (2-4 days): cash earns one fixed rate, in past-market and Monte Carlo years too.
 4. **The historical view, M8** (about 2 days): a band and a median, with the failed runs labelled by starting year.
-5. **State relocation, E4** (US V341, 2026-12-30): built. Next: moving house (US, then Canada),
-   [the design](superpowers/specs/2026-12-30-moving-state-and-home-design.md); a province move stays later.
+
+Beside these, by date: the official 2027 amounts as they are published (next section). Before any of the bigger UI ideas: five first-time users on their own
+phones ([validation](validation/README.md), row 10), since that can change which ideas matter.
+
+### Done since the list of 2026-12-24
+The 2027 refresh (#226), the year table M5 (V273 / V133), moving to another state (E4, V341), moving house in both planners (US V342, Canada V198), buying and selling
+costs of a second home, Canada's parity and next roadmaps, Canada's bond defaults (V196), the comfortable-spending line (V340), and the first-time-user and usability fixes (to #271).
+
+### Accuracy (`docs/validation/README.md`, "Still to do")
+- **State rules left out or approximate**, in the order of `docs/validation/2026-12-28-state-tax-by-state.md`: Hawaii's ceiling on gains, Medicare premiums (Idaho, Missouri, Wisconsin, New Jersey), the credits
+  for two earners. These are too high, so a plan looks worse than it is. Too low, so a plan looks better than it is: DC with itemized deductions (up to $1,388 a year), Minnesota's standard deduction from $244,400 of income ($405), Ohio's joint credit ($389), 
+  Illinois's exemptions ($194) and West Virginia ($115).
+- **Colorado's step at $300,000 of federal income as a line the conversion plan can stay under.** Today a plan can sit a few hundred dollars over it and pay about $1,000 to $2,000 more tax that year
+  (Fable review of V346; `docs/architecture/us-state-tax.md`).
+- **Rhode Island's retirement income limits for 2027:** the row repeats 2026's $110,500 and $138,100; replace them when the state publishes 2027's.
+- **Small federal findings** 4, 5, 6 and 8 of the veracity report: the owner decides. Finding 2 (California's amounts of 2025) goes with the refresh.
+- **The ACA floor gap** and the **bond reserve** follow-ups: "Loose ends" below. Canada still lacks the rule that buys the reserve on day one for somebody who retires now.
+- **Only people can do:** a tax professional reads five to ten sample years; the eleven households in a paid planner; five first-time users.
 
 ### The 2027 tax-year refresh
 **Merged as #226 (2026-12-26).** The 2027
 figures are a second set beside 2026's, picked by the plan's first year, so US federal and Canadian income tax for a plan starting in 2026 change only
 where a 2026 figure was wrong; some state and province rows were corrected.
 - **Where each figure comes from:** `docs/help/figure-sources.js` (document, page, date), shown in the help.
-- **What is left to read:** [canada-figures-to-check.md](canada-figures-to-check.md) (five rows), and what the notes of single states call second-hand.
+- **What is left to read:** [canada-figures-to-check.md](canada-figures-to-check.md) (two rows), and what the notes of single states call second-hand.
 - **Estimated amounts to replace (US V312 / Canada V166):** the help page "Estimated amounts for 2027" lists them; `grep -rn "estimated:" src` finds them.
   Expected: CPP maxima and the GIS tables in January, the states' forms from January, Michigan's and Idaho's after the price index of December (mid-January),
   the provincial benefits in July.
@@ -51,8 +68,8 @@ replaced by the input rail.
   (US V308 / Canada V163; `docs/architecture/inputs-and-ui.md`, "Columns, dragging and resizing").
 
 ### First-user feedback still open (`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`)
-- **C1** the cash rate over time, **C5** flexible guardrails, **C4** the Social Security means test, in the owner's order.
-- **D1** is E4 (above). **D2** asset allocation by age, **D3** Monte Carlo shocks beyond returns and **D4** responses to
+- **C1** the cash rate over time, **C5** flexible guardrails, **C4** the Social Security means test: C5 first, then C1 (see "Next"), then C4.
+- **D1** is E4 (built). **D2** asset allocation by age, **D3** Monte Carlo shocks beyond returns (lower returns are shown since #242) and **D4** responses to
   markets wait for the owner to pick them.
 - **V1 follow-ups:** the state figures not final or not modeled when read (New York, Ohio, Louisiana, Michigan, DC); do them
   with the 2027 refresh. **V2** a worked household for each remaining state and province (MA, CA, MN and ON are done).
@@ -75,12 +92,10 @@ Open, neither one planned:
 - The two market-history goals do not use V272's spending rule, so with guardrails on a plan picked under them can still spend less (the note says so).
 
 ### Batches still open (`docs/next-batches-plan.md`)
-- **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**,
-  the CPP / OAS claim-age basis. Batch 6's Social Security items and its HSA (2026-12-26) are built, and **Batch 8** was replaced by the claiming card.
-- **Canada:** the bond reserve series, withdrawal timing, 4A / 4B and every other Canada gap now have one plan and order,
-  [docs/canada-parity-roadmap.md](canada-parity-roadmap.md) (owner, 2026-12-26). That one is built (V151 to V156); what comes next is in
-  [docs/canada-next-roadmap.md](canada-next-roadmap.md). It replaces the on-hold and backlog Canada items below.
-- The bond reserve follow-ups and the backlog items under "Loose ends" below are still open.
+- None as a batch. **E4** is built (V341), and **Batch 8** was replaced by the claiming card. The Canada items (**4A / 4B**, the CPP / OAS claim-age basis, withdrawal timing, the
+  bond reserve rules) were built through [canada-parity-roadmap.md](canada-parity-roadmap.md) (V151 to V156) and [canada-next-roadmap.md](canada-next-roadmap.md) (V157 to V162).
+  Left out there: an automatic yearly tax choice (measured, not built) and a province move.
+- Small: living costs from an HSA from 65. The bond reserve follow-ups and the backlog items under "Loose ends" below are still open.
 
 ## Current plan (revised 2026-10-22; supersedes the Phase 3 and "After Phase 2" lists where they differ)
 
@@ -195,11 +210,11 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   `docs/next-batches-plan.md`. First because the optimizer is the US planner's headline value and where the Roth-conversion question lives.
 - **E4. State relocation (US)**: built (US V341; `docs/next-batches-plan.md`, "Batch E: life events", E4).
 - **6. Social Security and others** (**the US Social Security items are built, V181-V197, and so is the HSA, 2026-12-26;
-  the CPP/OAS basis is open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
+  the CPP/OAS basis (Canada V151 to V156)**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
   rules, spousal and survivor benefits, trust-fund benefit-cut what-if; HSA; CPP/OAS claim-age basis; loose
   ends. Its first task is unit tests for the Social Security module (about 42% covered today). E4 and 6 may
   swap if the users' questions are about Social Security first.
-- **4. Canada** (`docs/next-batches-plan.md`, "Batch 4"): 4A mixed withdrawals, 4B the optimizer port. The
+- **4. Canada** (**done through the parity roadmap, V151 to V156**; `docs/next-batches-plan.md`, "Batch 4"): 4A mixed withdrawals, 4B the optimizer port. The
   engine merge is decided here (below). After the US work because the US planner has the real users.
 - **8. Social Security survivor-claim optimizer** (**replaced by the claiming card**,
   `docs/superpowers/specs/2026-11-21-ss-claiming-optimizer-design.md` section 3; `docs/next-batches-plan.md`, "Batch 8"): when a surviving
@@ -209,7 +224,7 @@ Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/sp
 the US default flipped from `end` to `mid` (follow-up A, 2026-11-28, V207, plan
 `docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`). The Canada port is planned and reviewed, on hold for later
 (owner, 2026-11-28): `docs/superpowers/plans/2026-11-28-withdrawal-timing-canada.md` (default `'end'`, so Canada's results do not
-move). **Built in Canada V151** (parity roadmap PR 1). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
+move). **Built in Canada V151** (parity roadmap PR 1), and new Canadian plans start at mid-year since V160. As first written: after it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
 `tests/unit/shared/moves.test.js`, `tests/unit/shared/maintained-reserve.test.js`, `tests/helpers/plan-households.js`.
 
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is
@@ -317,7 +332,7 @@ PR #24. The follow-ups are in "Current plan".
   and survivor rules simplified.
 - **Done (2026-12-26, US).** **HSA** account type, with medical care costs of their own and changes to them by age
   (`docs/next-batches-plan.md`, "Batch 6 notes"). Open from it: living costs from the HSA from 65.
-- **Age and pension credits done (7J); CPP/OAS claim ages open (Batch 6).** **Canada:** federal age amount and pension income credits (verify current
+- **Done (7J; the claim ages with the parity roadmap).** **Canada:** federal age amount and pension income credits (verify current
   amounts); CPP/OAS claim-age adjustments (a design decision, since it changes
   saved scenarios).
 
@@ -350,7 +365,7 @@ historical and Monte Carlo success rates:
   penalty-aware mixing change; it changes standard and historical numbers, so a
   before/after on the default scenario is required. See
   `docs/phase2-refactor-plan.md` A.7.
-- **Open: Batch 4A.** **Canada mixed withdrawals:** taxable / RRSP / TFSA mix, with the OAS
+- **Done (Canada's yearly draw plan, parity roadmap).** **Canada mixed withdrawals:** taxable / RRSP / TFSA mix, with the OAS
   clawback threshold as the income-room limit and no penalty gating; needs the
   shared withdrawal module from Phase 2 first (A.6).
 
@@ -384,7 +399,7 @@ historical and Monte Carlo success rates:
   on the chosen goal (the near shapes, measured against the automatic plan at the winner's settings; the next shape's distance), and
   the bonds tile shows the capped reserve once retired; plan `docs/superpowers/plans/2026-12-15-bond-reserve-step-6-pr2-search.md`,
   measurement in `docs/reference.md` ("Bond reserve Step 6 (PR 2): the US search and card"; the search is +1.78 s median over main's
-  bonds-off default, the same as main with bonds on). Next: the Canada reserve series (below), and the items below.
+  bonds-off default, the same as main with bonds on). The Canada reserve series after it is done too (below).
   - **Fixed: the bonds tile showed $0 with a fractional retirement age** (found 2026-12-15 in PR 2's tile work; also on origin/main,
     so not from PR 2; fixed 2026-12-15, US V244 / Canada V112): with `retireAgeA` 60.5 the tile looked its row up at
     `retirementYear - 1` (4.5), which no row carries, and fell back to year 0's $0. Both planners' renders now read the row at
@@ -488,7 +503,7 @@ historical and Monte Carlo success rates:
   (clamp before the tail, or `rothDraw` ignoring a non-positive target) moves
   cents in many snapshot scenarios; check Canada's cascade for the same pattern;
   then make that test exact.
-- Backlog (owner, 2026-11-06: not scheduled): the Canada RRSP meltdown's sizing.
+- **Done: each partner now fills their own bracket from their own RRSP** (`solveMeltdown`). As first written: the Canada RRSP meltdown's sizing.
   `solveMeltdown` (`src/canada/core/withdrawals/rrsp-meltdown.js`) sizes the
   withdrawal to fill the chosen federal bracket on Partner A's income
   (`profile.otherA`), but in couple mode `incomeTaxCA`
@@ -497,7 +512,7 @@ historical and Monte Carlo success rates:
   behavior first (fill each partner's bracket on their own half, or size on the
   household); a fix moves the Canada meltdown snapshots. Found by the
   methodology-card audit (`docs/reference.md`, "Methodology card rewrite").
-- Backlog (owner, 2026-11-06: not scheduled; US work comes first): the Canada
+- **Done: the cap is a flat $8,000 a year from the year tables, and the Ontario note is corrected.** As first written: the Canada
   FHSA annual cap is indexed. `retirementContributions`
   (`src/canada/core/income/year-stages.js`) sets `fhsaAnnualCap = 8000 *
   limitFactor`, but the $8,000 cap is fixed in law (the $40,000 lifetime cap is

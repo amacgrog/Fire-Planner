@@ -21,7 +21,7 @@ This part and the next two are about the US planner.
 
 ## What is an estimate
 
-- **State tax.** Against one outside program, 76% of 960 test households came within $5 a year, 88% within $100, and 97% within $500. How good it is depends on your state: in 15 states every test household agreed with that program (which doesn't prove both right), and in Rhode Island and Colorado the planner's tax can be more than a thousand dollars too low at high incomes. [Find your state](state-tax).
+- **State tax.** Against one outside program, 77% of 960 test households came within $5 a year, 89% within $100, and 98% within $500. How good it is depends on your state: in 17 states every test household agreed with that program (which doesn't prove both right), and in others the planner's tax can be hundreds of dollars off for some people, in Washington DC over a thousand too low. [Find your state](state-tax).
 - **Later years.** The planner takes today's law and raises it with inflation. Congress and the states will change it.
 - **Medicaid from 2027, before 65.** Its work rule can be met with $580 of income a month. The planner checks the year's total, but states check by month. If you take the money out once a year and your state counts it only in that month, you could owe a whole premium the planner leaves out. Ask your state how it counts. [How it works](f-health-insurance)
 - **Success rates.** They assume markets like those of the US record. In a test with two households, each point a year less from stocks took 5 to 10 points off the Monte Carlo rate. The [charts](charts) show the same test for your own plan. The return you enter isn't used in these rates. Any change draws new random paths, though, so the Monte Carlo rate can still move by a point or two.

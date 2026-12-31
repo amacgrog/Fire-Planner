@@ -43,6 +43,9 @@
   //   standardDeductionPhase  { kind: 'none' } | { kind: 'stepDown' | 'linear', columns[, measure: 'federal'] } (statePhasedDeduction)
   //                    | { kind: 'fraction', start, width by column }: the whole standard deduction, the perSenior amounts included, loses the
   //                    share (state AGI - start) / width; the start indexes, the width does not (ME)
+  //                    | { kind: 'fifths', start, width } (one number each, for every column): a fifth goes for each `width`, or part of one, of state AGI
+  //                    over `start`; both index (RI) | { kind: 'limit', over, limit by column }: with federal AGI over `over`, at most `limit` of the federal
+  //                    standard deduction, the amounts at 65 included; neither indexes (CO)
   //   seniorExemption  { kind: 'none' } | { kind: 'perSenior', age, amount, phaseOut } (a deduction per filer at or over `age`, `amount` a number or by column, optional `lessSocialSecurity`: less the filer's own taxed Social Security (West Virginia),
   //                    phaseOut null or { start by column, rate } cutting each filer's amount per dollar of AGI over start; phaseOut.perReturn: true
   //                    cuts the filers' amounts together, once: VA)
@@ -52,6 +55,7 @@
   //                    { kind: 'afterFirst', amount } (an amount per qualifying child beyond the first)
   //   exemptionPhaseOut  { kind: 'none' } | { kind: 'stepDown', start, step, width } | { kind: 'linear', start, rate, full, dependent }
   //                    | { kind: 'share', tables } | { kind: 'fraction', start by column, width } (as the standard deduction's: ME)
+  //                    | { kind: 'fifths', start, width } (as the standard deduction's, the dependents' exemptions too: RI)
   //                    (share: every exemption keeps the step table's share of itself at the federal AGI; linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
   //   federalConformity   { standardDeduction, seniorDeduction, ageAdditional }: the state deducts the federal standard
   //                    deduction (the columns' standardDeduction are then 0), optionally with the 65+ add-on and the senior deduction
@@ -396,7 +400,7 @@
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 0,
-      standardDeductionPhase: { kind: 'none' },
+      standardDeductionPhase: { kind: 'limit', over: 300000, limit: { single: 1000, mfj: 2000 } },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: true, seniorDeduction: true, ageAdditional: true },
       schedule: [
@@ -419,7 +423,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "Flat 4.4% on federal taxable income, so the federal standard deduction, its 65+ add-on and the senior deduction come through (the standard deduction add-back for 2026 is not modeled). Each filer subtracts pension, annuity and IRA income up to $20,000 from 55 and $24,000 from 65 (2025 Form 104 instructions, read); the bills to remove the caps (SB25-136, HB26-1062) were postponed indefinitely, so the caps stand. Social Security: a filer 65 or older subtracts all taxable benefits; one 55 to 64 subtracts all when federal AGI is at most $75,000 single or $95,000 joint, otherwise at most $20,000 (HB24-1142); under 55 nothing. A filer's Social Security subtraction uses up the same $20,000 / $24,000 as the pension subtraction (2025 booklet, line 4: from 55 to 64, $20,000 minus the line 3 amount; the Department of Revenue topic page on Social Security, pensions and annuities: any Social Security subtraction reduces the pension subtraction). Colorado subtractions for military retirement under 55, railroad benefits and PERA are not modeled. The Family Affordability Tax Credit is switched off for tax year 2026 (Department of Revenue: the December 2025 forecast fell under the revenue trigger) and is not modeled; recheck each year. Inherited IRA and 401(k) distributions are a death benefit: up to $20,000 excluded under 55, and within your own cap from 55. Primary sources (read 2026-11-16): the 2025 DR 0104 booklet (the 4.4% tax table, lines 3 and 4) and the Department of Revenue topic page https://tax.colorado.gov/income-tax-topics-social-security-pensions-and-annuities. A temporary TABOR rate cut, when the state announces one, is not modeled. From 2027 six brackets replace the flat rate (Amendment 87, November 2026): 3.7% to $25,000, 4.2% to $100,000, 4.4% to $500,000, 7.4% to $750,000, 7.9% to $1,000,000 and 8.4% above, the same for every filing status and not indexed (the 2026 ballot information booklet of the legislature, read 2026-12-26).",
+      notes: "Flat 4.4% on federal taxable income, so the federal standard deduction, its 65+ add-on and the senior deduction come through. With federal income over $300,000 the deduction is at most $1,000, or $2,000 on a joint return: from 2026 the state adds back the rest, itemized or not, and neither amount rises with prices (Individual Income Tax Guide of December 2026, and the 2025 booklet, line 4; read 2026-12-31; a surviving spouse with a child is taken as a joint return, which neither names). That is a step: one dollar over $300,000 can cost over $1,000, and the planner does not plan around it, so look at any year that lands just over. Each filer subtracts pension, annuity and IRA income up to $20,000 from 55 and $24,000 from 65 (2025 Form 104 instructions, read); the bills to remove the caps (SB25-136, HB26-1062) were postponed indefinitely, so the caps stand. Social Security: a filer 65 or older subtracts all taxable benefits; one 55 to 64 subtracts all when federal AGI is at most $75,000 single or $95,000 joint, otherwise at most $20,000 (HB24-1142); under 55 nothing. A filer's Social Security subtraction uses up the same $20,000 / $24,000 as the pension subtraction (2025 booklet, line 4: from 55 to 64, $20,000 minus the line 3 amount; the Department of Revenue topic page on Social Security, pensions and annuities: any Social Security subtraction reduces the pension subtraction). Colorado subtractions for military retirement under 55, railroad benefits and PERA are not modeled. The Family Affordability Tax Credit is switched off for tax year 2026 (Department of Revenue: the December 2025 forecast fell under the revenue trigger) and is not modeled; recheck each year. Inherited IRA and 401(k) distributions are a death benefit: up to $20,000 excluded under 55, and within your own cap from 55. Primary sources (read 2026-11-16): the 2025 DR 0104 booklet (the 4.4% tax table, lines 3 and 4) and the Department of Revenue topic page https://tax.colorado.gov/income-tax-topics-social-security-pensions-and-annuities. A temporary TABOR rate cut, when the state announces one, is not modeled. From 2027 six brackets replace the flat rate (Amendment 87, November 2026): 3.7% to $25,000, 4.2% to $100,000, 4.4% to $500,000, 7.4% to $750,000, 7.9% to $1,000,000 and 8.4% above, the same for every filing status and not indexed (the 2026 ballot information booklet of the legislature, read 2026-12-26).",
     },
     ct: {
       name: 'Connecticut',
@@ -2851,9 +2855,9 @@
       },
       standardDeduction: { single: 11200, mfj: 22400, hoh: 16800 },
       exemption: { single: 5250, mfj: 10500, hoh: 5250 },
-      exemptionPhaseOut: { kind: 'none' },
+      exemptionPhaseOut: { kind: 'fifths', start: 261000, width: 7450 },
       dependentExemption: 5250,
-      standardDeductionPhase: { kind: 'none' },
+      standardDeductionPhase: { kind: 'fifths', start: 261000, width: 7450 },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
       schedule: [
@@ -2864,6 +2868,8 @@
           standardDeduction: { single: 11550, mfj: 23150, hoh: 17350 },
           exemption: { single: 5400, mfj: 10800, hoh: 5400 },
           dependentExemption: 5400,
+          exemptionPhaseOut: { kind: 'fifths', start: 269550, width: 7700 },
+          standardDeductionPhase: { kind: 'fifths', start: 269550, width: 7700 },
           retirementExclusion: {
             kind: 'perPerson',
             pensionMinAge: 67,
@@ -2914,7 +2920,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'One schedule for every filer: 3.75% to $82,050, 4.75% to $186,450, 5.99% above; standard deduction $11,200 / $22,400 / $16,800 and $5,250 per person and dependent for 2026 (Division of Taxation Advisory 2025-22, read). Social Security is subtracted, and up to $50,000 of pension, 401(k) and annuity income per filer, for a filer at full retirement age (the planner uses 67) when federal AGI is under $110,500 single or $138,100 joint (Division of Taxation Advisory 2026-24, read 2026-12-25; the pension cap of $50,000 is from the same Advisory). IRA distributions never qualify (PUB 2026-01 Retirement Income Guide, read): only the 401(k) part of the traditional draw of each filer counts, taken pro rata to the 401(k) and IRA balances of that filer, whether or not that filer still works (PUB 2026-01, Example 4). A Roth conversion follows the account it comes from: converted IRA money never qualifies, converted 401(k) money does (its taxable amount is on Form 1040 line 5b, the test of PUB 2026-01; the guide does not name Roth conversions, and its "completed rollovers" are read as the untaxed ones). The planner converts IRA money first, so a conversion counts toward the cap only once the IRAs are used up, and the draw after it is taken at the 401(k) share left by the conversion. From 2027: 3.75% to $84,700 and 4.75% to $192,550, deduction $11,550 / $23,150 (head of household $17,350) and $5,400 per person. Also from 2027 (2026 summary of legislative changes and Advisory 2026-24, read): no age test for Social Security, 1% more on taxable income over $1,000,000 (2% in 2028, 3% from 2029), and a refundable $330 credit for each child 18 or younger that loses a fifth for each $2,875 of federal AGI over $88,500 ($3,590 over $110,640 joint). The phase-out of the deduction and exemptions between $261,000 and $290,800, the property tax relief credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: 'One schedule for every filer: 3.75% to $82,050, 4.75% to $186,450, 5.99% above; standard deduction $11,200 / $22,400 / $16,800 and $5,250 per person and dependent for 2026 (Division of Taxation Advisory 2025-22, read). Social Security is subtracted, and up to $50,000 of pension, 401(k) and annuity income per filer, for a filer at full retirement age (the planner uses 67) when federal AGI is under $110,500 single or $138,100 joint (Division of Taxation Advisory 2026-24, read 2026-12-25; the pension cap of $50,000 is from the same Advisory). IRA distributions never qualify (PUB 2026-01 Retirement Income Guide, read): only the 401(k) part of the traditional draw of each filer counts, taken pro rata to the 401(k) and IRA balances of that filer, whether or not that filer still works (PUB 2026-01, Example 4). A Roth conversion follows the account it comes from: converted IRA money never qualifies, converted 401(k) money does (its taxable amount is on Form 1040 line 5b, the test of PUB 2026-01; the guide does not name Roth conversions, and its "completed rollovers" are read as the untaxed ones). The planner converts IRA money first, so a conversion counts toward the cap only once the IRAs are used up, and the draw after it is taken at the 401(k) share left by the conversion. From 2027: 3.75% to $84,700 and 4.75% to $192,550, deduction $11,550 / $23,150 (head of household $17,350) and $5,400 per person. Also from 2027 (2026 summary of legislative changes and Advisory 2026-24, read): no age test for Social Security, 1% more on taxable income over $1,000,000 (2% in 2028, 3% from 2029), and a refundable $330 credit for each child 18 or younger that loses a fifth for each $2,875 of federal AGI over $88,500 ($3,590 over $110,640 joint). The standard deduction and every exemption shrink with Rhode Island income (after its own subtractions; the range is the same for every filing status): a fifth goes for each $7,450, or part of it, over $261,000, and nothing is left over $290,800 (Advisory 2025-22; from 2027 $7,700 over $269,550, gone over $300,350, Advisory 2026-24; the arithmetic is from the 2025 worksheets of the state; read 2026-12-31). The property tax relief credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
     },
     sc: {
       name: 'South Carolina',

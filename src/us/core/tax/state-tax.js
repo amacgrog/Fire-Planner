@@ -144,7 +144,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const noExemptions = rule.exemptionCutoff !== null && agi >= rule.exemptionCutoff[colKey] * fCt;
     if (noExemptions) exemption = 0;
     // Steps of a share (Maryland): every exemption, the filers' and the dependents', keeps the table's share at this federal AGI.
-    const exemptionShare = rule.exemptionShare === null ? 1 : stateStepValue(rule.exemptionShare[colKey], fedAgi, false, fCt);
+    // Or fifths of it by the state AGI (Rhode Island).
+    const exemptionShare =
+      rule.exemptionShare !== null ? stateStepValue(rule.exemptionShare[colKey], fedAgi, false, fCt)
+      : rule.exemptionFifths !== null ? fifthsLeft(agi, rule.exemptionFifths.start * fCt, rule.exemptionFifths.width * fCt)
+      : 1;
     if (exemptionShare !== 1) exemption *= exemptionShare;
     // A straight-line exemption (New Mexico): each exemption (the filers' and `dependent` per qualifying child) loses `rate` dollars per
     // dollar of federal AGI over the start, none left at `full`.
@@ -159,6 +163,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.conformStd) {
       const ages = sources.ages || NO_AGES;
       deduction = standardDeduction(ctx, filing, yearIndex, rule.conformAge ? ages : NO_AGES);
+      // Colorado: over a federal AGI the deduction above a limit is added back (statutory dollars, both). The senior deduction is another line.
+      if (rule.stdLimit !== null && fedAgi > rule.stdLimit.over) deduction = Math.min(deduction, rule.stdLimit.limit[colKey]);
       if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
     } else {
       deduction = col.standard * fSd;
@@ -177,6 +183,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       stdLeft = phaseLeft(agi, rule.stdFraction.start[colKey] * fCt, rule.stdFraction.width[colKey]);
       deduction *= stdLeft;
     }
+    if (rule.stdFifths !== null) deduction *= fifthsLeft(agi, rule.stdFifths.start * fCt, rule.stdFifths.width * fCt);
     if (federalAllowance > 0 && rule.lagged.placement === 'deduction') deduction += federalAllowance;
     // Gains with their own flat rate leave the bracketed base (the ordinary deduction does not offset them).
     const separateGains = rule.gainsRate === null && rule.gainsRates === null ? 0 : Math.min(includedGains, Math.max(0, agi));
@@ -423,7 +430,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
       // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
       laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
-      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit') || !!row.retirementExclusion.phaseOut,
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.standardDeductionPhase.kind === 'limit' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit') || !!row.retirementExclusion.phaseOut,
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -437,13 +444,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
       exemptionCutoff: row.exemptionPhaseOut.kind === 'cutoff' ? row.exemptionPhaseOut.below : null,
       exemptionFraction: row.exemptionPhaseOut.kind === 'fraction' ? row.exemptionPhaseOut : null,
+      exemptionFifths: row.exemptionPhaseOut.kind === 'fifths' ? row.exemptionPhaseOut : null,
       dependentExemption: typeof dep === 'number' ? dep : dep.kind === 'afterFirst' ? dep.amount : 0,
       dependentSkip: typeof dep !== 'number' && dep.kind === 'afterFirst' ? 1 : 0,
       dependentTiers: typeof dep === 'number' || dep.kind === 'afterFirst' ? null : dep.tables,
       seniorExemption: row.seniorExemption.kind === 'perSenior' ? row.seniorExemption : null,
       altSenior: row.seniorExemption.kind === 'alternative' ? row.seniorExemption : null,
-      stdPhase: row.standardDeductionPhase.kind === 'none' || row.standardDeductionPhase.kind === 'fraction' ? null : row.standardDeductionPhase,
+      stdPhase: row.standardDeductionPhase.kind === 'stepDown' || row.standardDeductionPhase.kind === 'linear' ? row.standardDeductionPhase : null,
       stdFraction: row.standardDeductionPhase.kind === 'fraction' ? row.standardDeductionPhase : null,
+      stdFifths: row.standardDeductionPhase.kind === 'fifths' ? row.standardDeductionPhase : null,
+      stdLimit: row.standardDeductionPhase.kind === 'limit' ? row.standardDeductionPhase : null,
       conformStd: conform.standardDeduction,
       conformAge: conform.ageAdditional,
       conformSenior: conform.seniorDeduction,
@@ -611,6 +621,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // rises with prices (Maine, 36 M.R.S. 5403: the numerators are adjusted, the denominators are not).
   function phaseLeft(income, start, width) {
     return income > start ? Math.max(0, 1 - (income - start) / width) : 1;
+  }
+  // The share left when a fifth goes for each `width`, or part of one, over `start` (Rhode Island's worksheets): none past four.
+  function fifthsLeft(income, start, width) {
+    return income > start ? Math.max(0, 5 - Math.ceil((income - start) / width)) / 5 : 1;
   }
   // A standard deduction that steps down or phases out with the state AGI (`standardDeductionPhase`):
   // 'stepDown' loses `step` per `width` of AGI over `start` down to `floor`; 'linear' falls from the

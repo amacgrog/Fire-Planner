@@ -24,6 +24,9 @@ function exclusion(e) {
   return `Each person can leave out ${what || 'some retirement income'}: ${caps}.${e.reducedBy && e.reducedBy !== 'none' ? ' Social Security already left out counts against that limit.' : ''}${e.share ? ' The amount shrinks as income rises.' : ''}${e.phaseOut ? ` That amount ${shrinks(e.phaseOut)}` : ''}${e.applies.conversionTaxed ? ' A Roth conversion does not count.' : ''}`;
 }
 
+// A deduction that loses a fifth for each step of income (Rhode Island), in words.
+const fifths = (p) => `loses a fifth for each ${usd(p.width)} of income, or part of it, over ${usd(p.start)}. Nothing is left over ${usd(p.start + 4 * p.width)}.`;
+
 // The taxes on top of the rates (`additions`), in words. A rate that a later line takes back (Arkansas) is a step, not a tax of its own.
 function extras(additions) {
   const over = additions.filter((a) => a.kind === 'threshold' || a.kind === 'agiExcess');
@@ -62,8 +65,11 @@ function statePages(rules, year) {
       if (r.federalConformity.standardDeduction) facts.push('It uses the federal standard deduction.');
       else if (ded.length) facts.push(`Standard deduction: ${ded.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
       if (r.standardDeductionPhase.kind === 'fraction') facts.push(`The standard deduction ${shrinks(r.standardDeductionPhase)}`);
+      if (r.standardDeductionPhase.kind === 'fifths') facts.push(`The standard deduction ${fifths(r.standardDeductionPhase)}`);
+      if (r.standardDeductionPhase.kind === 'limit') facts.push(`With federal income over ${usd(r.standardDeductionPhase.over)} the deduction is at most ${amounts(r.standardDeductionPhase.limit)}.`);
       if (ex.length) facts.push(`Personal exemption: ${ex.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
       if (r.exemptionPhaseOut.kind === 'fraction') facts.push(`The personal exemption ${shrinks(r.exemptionPhaseOut)}`);
+      if (r.exemptionPhaseOut.kind === 'fifths') facts.push(`Each personal exemption ${fifths(r.exemptionPhaseOut)}`);
       facts.push(...extras(r.additions).map(h));
       for (const c of r.credits) facts.push(`Credit: ${h(c.label)}${c.refundable ? ' (paid out even if you owe no tax)' : ''}.`);
       if (typeof r.localTax === 'object') facts.push(`An average local income tax of ${pct(r.localTax.rate)} is added.`);

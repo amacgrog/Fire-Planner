@@ -270,10 +270,11 @@ it('state tax: invariants for every state (monotone, no jumps, MFJ vs single, in
   // and the whole schedule scales with inflation indexing.
   for (const code of Object.keys(t.STATE_RULES)) {
     // Rows with deliberate cliffs: NY's recapture steps, an exemption that steps down with income (Maryland), an exemption credit that ends at an income (Oregon),
-    // a fixed amount once over a threshold (Ohio's $332, R.C. 5747.02).
+    // a fixed amount once over a threshold (Ohio's $332, R.C. 5747.02), a deduction cut to $1,000 or $2,000 over $300,000 (Colorado).
     const recaptures =
       t.STATE_RULES[code].additions.some((a) => a.kind === 'benefitRecapture' || a.kind === 'thresholdAmount') ||
       t.STATE_RULES[code].exemptionPhaseOut.kind !== 'none' ||
+      t.STATE_RULES[code].standardDeductionPhase.kind === 'limit' ||
       t.STATE_RULES[code].credits.some((cr) => cr.kind === 'exemptionCredits' && cr.phaseOut.reduction >= 100000);
     for (const filing of ['single', 'mfj']) {
       // A refundable per-person credit with no income test (Idaho's food tax credit) pays out at zero income: the tax starts negative.

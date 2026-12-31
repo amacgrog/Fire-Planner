@@ -49,17 +49,17 @@ it('North Carolina: 3.24% from 2030 to 2032, 2.99% from 2033', async () => {
 });
 
 it('Colorado: six brackets on federal taxable income, the same joint as single', async () => {
-  // Single, wages 1,216,600: taxable 1,200,000. 3.7% x 25,000 = 925; 4.2% x 75,000 = 3,150; 4.4% x 400,000 = 17,600;
+  // Single, wages 1,201,000: over $300,000 the deduction is at most 1,000, taxable 1,200,000. 3.7% x 25,000 = 925; 4.2% x 75,000 = 3,150; 4.4% x 400,000 = 17,600;
   // 7.4% x 250,000 = 18,500; 7.9% x 250,000 = 19,750; 8.4% x 200,000 = 16,800; 76,725.
-  near(await stateTax('co', { wages: 1216600 }, 'single'), 76725, 'CO single, top bracket');
+  near(await stateTax('co', { wages: 1201000 }, 'single'), 76725, 'CO single, top bracket');
   // Joint, wages 133,200: taxable 100,000. 925 + 3,150 = 4,075.
   near(await stateTax('co', { wages: 133200, ages: [40, 40] }, 'mfj'), 4075, 'CO joint');
 });
 
 it('Rhode Island: the 2027 brackets and the surtax, 1%, 2%, then 3%', async () => {
-  // Single, wages 1,216,950: less 11,550 and 5,400 = 1,200,000. 3.75% x 84,700 = 3,176.25; 4.75% x 107,850 = 5,122.875;
+  // Single, wages 1,200,000: no deduction or exemption is left over 300,350. 3.75% x 84,700 = 3,176.25; 4.75% x 107,850 = 5,122.875;
   // 5.99% x 1,007,450 = 60,346.255; 68,645.38. Surtax on 200,000: 2,000 in 2027, 4,000 in 2028, 6,000 from 2029.
-  const s = { wages: 1216950 };
+  const s = { wages: 1200000 };
   near(await stateTax('ri', s, 'single'), 70645.38, 'RI 2027');
   near(await stateTax('ri', s, 'single', { yearIndex: 1 }), 72645.38, 'RI 2028');
   near(await stateTax('ri', s, 'single', { yearIndex: 2 }), 74645.38, 'RI 2029');
