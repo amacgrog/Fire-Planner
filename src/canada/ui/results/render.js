@@ -38,6 +38,7 @@ import { renderMovePreviewBanner } from '../../../shared/ui/plans/move-preview.j
 import { renderGuidanceAnswers, scheduleGuidanceAnswers } from '../../../shared/ui/results/guidance-answers.js';
 import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-warnings.js';
 import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js';
+import { renderTotalCosts } from '../../../shared/ui/results/total-costs-line.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
@@ -87,8 +88,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
       ? 'at the end of your first retired year'
       : state.singlePerson
-        ? `when you retire at age ${retirement.age}`
-        : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
+        ? `when you retire at age ${retirement.age}, before that year's costs`
+        : `when both retire (A ${retirement.age} / B ${retirement.ageB}), before that year's costs`;
     const invest = investmentsEnd(selected, state),
       lasts = document.getElementById('lastsTo');
     lasts.textContent = invest.text;
@@ -135,6 +136,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     const currentInvestable =
       state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
     renderNestEggTiles(storeContext(), selected, currentInvestable);
+    renderTotalCosts(selected.rows);
     document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province, tableYearFor(CURRENT_YEAR));
     document.getElementById('viewCaption').textContent = dollarCaption(mode, tableYearFor(CURRENT_YEAR));
     updateChartXAxisButtons();

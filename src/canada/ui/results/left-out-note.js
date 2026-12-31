@@ -31,5 +31,5 @@ import { controlFor, giveNone } from '../../../shared/ui/plans/setup-panel.js';
     none.focus();
     return true;
   }
-  // What the rule-of-thumb nest egg does not count, for its tile: the part a closed tile on the phone shows, and the rest.
-  export const NEST_EGG_LEAVES_OUT = ['Leaves out CPP and OAS', ', plus pensions; the verdict counts them'];
+  // What the rule-of-thumb nest egg does not count, for its tile in More results.
+  export const NEST_EGG_LEAVES_OUT = 'Leaves out CPP and OAS, plus pensions; the verdict counts them';

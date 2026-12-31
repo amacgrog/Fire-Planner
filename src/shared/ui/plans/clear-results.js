@@ -5,7 +5,7 @@
   const RESULTS = [
     '#planVerdictRetire', '#retireAssets', '#retireAssetsSub', '#retireNW', '#lastsTo', '#lastsSub', '#bondLadder', '#bondLadderSub',
     '#dashHistSuccess', '#dashHistSuccessSub', '#unusualAssumptionsList', '#cliffPlanSummary', '#cliffPlanGuardrailNote',
-    '#payoffHint', '#buyPayoffHint', '#bondStartNote', '#bridgeShortNote', '#bondSplitNote', '#bondBuyYearsOut',
+    '#spendingTotalNote', '#payoffHint', '#buyPayoffHint', '#bondStartNote', '#bridgeShortNote', '#bondSplitNote', '#bondBuyYearsOut',
     '#bondNowTradPctReadout', '#bondNowRothPctReadout', '#bondNowTaxablePctReadout',
     '#guidanceMoreBtn', '#fireNumber', '#fireNumberBasis', '#fireNumberFunded', '#fiNumber', '#fiNumberBasis', '#fiNumberFunded', '#fiRetireAge',
     '#projectionRows', '#chartTitle', '#chartLegend', '#viewCaption', '#sankeySvg', '#sankeyAgeMin', '#sankeyAgeMax', '#sankeyAgeOut',

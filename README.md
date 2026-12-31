@@ -131,16 +131,16 @@ keep separate data; use scenario export and import to move a plan between copies
   the one the plan assumes. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
   gives the ages and, in the US, the early-withdrawal penalties it costs. While you work, a line gives what a year leaves over, which the plan
   invests, or how much more than your pay it costs (said instead of the line before, which then keeps only the penalties).
-- Headline tiles: assets at retirement, the FIRE number (the rule-of-thumb nest egg, which says that it leaves out Social Security or CPP and OAS) at an adjustable withdrawal rate, and how long the
-  portfolio lasts, three in a row on a wide screen, with colour only on a figure that carries a status (green when the money
+- Headline tiles: assets at retirement and how long the portfolio lasts, side by side, with colour only on a figure that carries a status (green when the money
   lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
   has scrolled out of view; on a phone it is always pinned.
-- The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
+- Under More results, the FIRE number (the rule-of-thumb nest egg, at a withdrawal rate you set) and the FI number for today's lifestyle are the year's ongoing costs over the withdrawal rate
   plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
   taxes, Social Security and pensions are not in them: the plan verdict is the full test.
 - Balances in today's dollars (tiles, chart, year table, CSV, printed report, scenario comparison) use the prices at the end of the year they
   are for; yearly amounts such as spending and tax use that year's prices.
-- A box that cannot use what you typed (a 360-year loan, a Social Security start age of 50, an empty age) keeps its last value and says so under
+- A line under the everyday spending says what a retired year costs in all, with housing, health and loans, before tax.
+- A box that cannot use what you typed (a 360-year loan, a Social Security start age of 50, an empty age, words in a dollar box) keeps its last value and says so under
   the box; the numbers in an imported or saved plan get the same checks, and a note lists each one that was changed.
 - Dollar boxes read what you type or paste: `$120,000.00`, `120k` and `1.5m` all work, and clicking or tapping a box selects the amount, so typing
   replaces it.
@@ -190,20 +190,21 @@ keep separate data; use scenario export and import to move a plan between copies
   button opens a grid of eleven tiles, one per section, a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
   them; Results and the back gesture return to the top of the results. The verdict comes first, its word large and in its
-  colour, with three figures under it on the same sheet (what you have at retirement, the rule-of-thumb nest egg, how long it lasts); on a phone the status bar shows only once the verdict has
+  colour, with two figures under it on the same sheet (what you have at retirement, how long it lasts); on a phone the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV, See an example and Start over. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
-  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The three
-  headline figures sit side by side, each a short name, its figure and for the nest egg what it leaves out; a tap on a tile shows its detail
-  (the full name, the sub lines and the withdrawal-rate box) in a row right under them. The chart's color key folds behind "Key"
+  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The two
+  headline figures sit side by side, each a short name and its figure; a tap on a tile shows its detail
+  (the full name and what the figure is of) in a row right under them. The chart's color key folds behind "Key"
   (remembered in this browser), with the full-screen and pin buttons at the right. The chart's views stay one row; at every width its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
   answers and "Fill these in next" have no corner arrow (each answer is one line, and the "Fill in next" line opens on a tap).
+  "None in the ones left blank" skips a box whose entry was refused, and a button offers the usual start age for Social Security (67), CPP and OAS (65).
 - Hints under the boxes where a month and a year are easily mixed up: yearly pay and spending shown per month, and a warning when a monthly
   Social Security, CPP, QPP or OAS amount is more than the program can pay.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
@@ -227,7 +228,7 @@ keep separate data; use scenario export and import to move a plan between copies
   edge to set how many columns it takes, and a chart's bottom edge to set its height (double-click for the standard height). An opened tool dragged
   onto the page stays there, open or closed, until it is dragged back to the tools. Esc cancels a drag. Not on a phone.
 - Markers for fields that are still missing, left out or a typical amount (or, on an older plan, at the example's values), and a warning for modeling assumptions outside a realistic range.
-- Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
+- Plain statements of what the projection takes on trust: one line on the wizard's first step and a "Before you rely on this" note
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays
   fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing, and a glide path only through the setting that moves the bonds to stocks, the guardrail rule),
   spending help in the wizard, the spending bubble and the guidance card (12 months of actual spending, irregular costs, cards paid in

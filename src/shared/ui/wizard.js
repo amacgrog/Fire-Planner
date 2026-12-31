@@ -11,7 +11,7 @@ import { keyboardUp } from './layout/layout-metrics.js';
 import { dropSetupEntries, offerSetupReturn, onSetupStepBack, phoneScreen, pushSetupEntry, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
 import { revealField } from './inputs/reveal-field.js';
 import { planReady } from './plans/plan-ready.js';
-import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers } from './plans/setup-panel.js';
+import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers, usualAgeAnswer } from './plans/setup-panel.js';
 import { setupWarning } from './results/plan-verdict.js';
 import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
@@ -22,11 +22,12 @@ import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
 import { EXAMPLE_GROUPS, isExampleValue } from '../core/inputs/example-values.js';
 import { dismissEstimateField } from './inputs/estimate-badges.js';
-import { copyNote, noteText } from './inputs/field-note.js';
+import { NOT_A_NUMBER, copyNote, lettersIn, noteFor, noteText } from './inputs/field-note.js';
 import { refreshMoneyPreviews } from './inputs/money-format.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { pressThenLeave } from './inputs/press-then-leave.js';
 import { savingLine } from './inputs/match-note.js';
+import { typedProblem } from '../core/inputs/field-limits.js';
 import { savingOf, setTheirWay } from '../core/inputs/saving-kind.js';
 import { yearlySaving } from '#country/core/seam-yearlySaving';
 import { defaults } from '#country/core/seam-defaults';
@@ -197,6 +198,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     press(document.getElementById('wizardCoupleBtn'), household === false);
     document.querySelectorAll('[data-setup-saving]').forEach(syncSaving);
     document.querySelectorAll('[data-setup-quick]').forEach(syncQuick);
+    document.querySelectorAll('[data-setup-age]').forEach(syncUsualAge);
     for (const btn of document.querySelectorAll('[data-setup-rest]')) btn.hidden = blankIn(btn.dataset.setupRest).length === 0;
     document.querySelectorAll('[data-wizard-basis]').forEach((el) => {
       el.textContent = state[el.dataset.wizardBasis] === 'at65' ? 'The amount at 65: it is adjusted to your start age.' : 'The amount at your start age.';
@@ -234,7 +236,13 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.getElementById(covers.A && covers.B ? 'pensionBothBtn' : covers.A ? 'pensionABtn' : covers.B ? 'pensionBBtn' : 'pensionNoneBtn').click();
   }
   const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);
-  const blankIn = (group) => neededItems(state).filter((item) => item.group === group);
+  // Whether a setup box of this item just refused what was typed: it is empty, but its owner has an answer for it.
+  const refusedIn = (item) =>
+    item.keys.some((key) =>
+      [key, savingOf(key)?.key].some((k) => k && document.querySelector(`#wizardModal [data-wizard-mirror="${k}"] ~ .field-note[data-refused]`)?.closest('.wizard-part[hidden]') === null),
+    );
+  // The questions of a group "None in the ones left blank" answers: a refused entry is not one left blank.
+  const blankIn = (group) => neededItems(state).filter((item) => item.group === group && !refusedIn(item));
   function press(btn, on) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
@@ -292,6 +300,23 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       if (btn.textContent === 'Add') btn.textContent = (settled || state.loans.length > 0) && !none ? 'Change' : 'Add';
     }
   }
+  // The usual start age of a benefit, beside its box while that is still blank; the box takes the focus the pressed button leaves.
+  function syncUsualAge(box) {
+    const answer = usualAgeAnswer(itemOf(box.dataset.setupAge));
+    box.hidden = answer === null;
+    if (answer === null) return box.replaceChildren();
+    if (box.firstElementChild?.getAttribute('aria-label') === answer.name) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-card';
+    btn.textContent = `${answer.label} (${answer.why})`;
+    btn.setAttribute('aria-label', answer.name);
+    btn.addEventListener('click', () => {
+      answer.run();
+      box.parentNode.querySelector('input').focus({ preventScroll: true });
+    });
+    box.replaceChildren(btn);
+  }
   // Loans are entered in the sidebar: the setup closes there, and Continue setup, the phone's Back to setup and its back gesture come
   // back to this step.
   function addInSidebar(item) {
@@ -327,18 +352,36 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     renderWizardStep();
     document.getElementById('wizardTitle').focus({ preventScroll: true });
   }
+  // What the setup's box for a key shows: the answer in use, or '' while there is none.
+  function mirrorValue(key) {
+    const pension = /^pensionYearly/.test(key),
+      by = savingOf(key),
+      unused = by !== null && by.key === key && !setTheirWay(state, by),
+      out = isTracked(state) && state.setupRecord.skipped.includes(pension ? 'pension' : key),
+      paid = !pension || pensionPays(key.slice(-1)) ? state[key] : 0;
+    return isOpenKey(state, key) || unused || (out && !(pension && paid > 0)) ? '' : paid;
+  }
   // Every wizard box from the state (the sync functions, which format the dollar boxes after it).
   export function syncWizardMirrors() {
     document.querySelectorAll('input[data-wizard-mirror]').forEach((el) => {
-      const key = el.dataset.wizardMirror,
-        pension = /^pensionYearly/.test(key),
-        by = savingOf(key),
-        unused = by !== null && by.key === key && !setTheirWay(state, by),
-        out = isTracked(state) && state.setupRecord.skipped.includes(pension ? 'pension' : key),
-        paid = !pension || pensionPays(key.slice(-1)) ? state[key] : 0;
-      el.value = isOpenKey(state, key) || unused || (out && !(pension && paid > 0)) ? '' : paid;
+      el.value = mirrorValue(el.dataset.wizardMirror);
     });
     syncWizardChoices();
+  }
+  // A text the setup's box does not pass on: the box goes back to the answer in use, if any, and says why.
+  function refuse(el, problem) {
+    el.removeAttribute('data-letters');
+    el.value = mirrorValue(el.dataset.wizardMirror);
+    refreshMoneyPreviews();
+    noteFor(el, problem, el.value === '' ? null : el.value);
+    syncWizardChoices();
+  }
+  // Why the slider behind a box cannot hold `text`, or ''. A retirement age goes past the slider's 70 for somebody older, up to their age now.
+  function sliderProblem(slider, key, text) {
+    const age = /^retireAge/.test(key),
+      now = 'age' + key.slice(-1),
+      max = Number(slider.max);
+    return typedProblem({ min: Number(slider.min), max: age && !isOpenKey(state, now) ? Math.max(max, state[now]) : max, unit: age ? undefined : '%' }, text);
   }
   // Fills a wizard list from its sidebar one, after a "Choose" line.
   function fillWizardSelect(el) {
@@ -422,7 +465,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // change drives the real control with real input/change events, so all the existing
     // state, visibility and render logic runs once, from one source of truth.
     document.querySelectorAll('[data-wizard-mirror]').forEach((wizardEl) => {
+      // A refusal goes as the next text is typed, as in the inputs: typing the answer in use again sends no `change`.
+      wizardEl.addEventListener('input', () => wizardEl.parentNode.querySelector(`:scope > .field-note[data-refused][data-for="${wizardEl.id}"]`)?.remove());
+      // Words leave the box empty, and then the browser may send no `change`.
+      if (wizardEl.matches('input')) wizardEl.addEventListener('blur', () => {
+        if (lettersIn(wizardEl)) refuse(wizardEl, NOT_A_NUMBER);
+      });
       wizardEl.addEventListener('change', (e) => {
+        if (wizardEl.matches('input') && lettersIn(wizardEl)) return refuse(wizardEl, NOT_A_NUMBER);
         const key = wizardEl.dataset.wizardMirror,
           slider = document.getElementById(key).type === 'range';
         // A slider has no empty state (the browser would put it in the middle), so an emptied box goes back to the answer given.
@@ -433,6 +483,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
           }
           return;
         }
+        const over = slider ? sliderProblem(document.getElementById(key), key, e.target.value) : '';
+        if (over) return refuse(wizardEl, `${over} (you typed ${e.target.value.trim()})`);
         // A stored pension the plan does not pay shows as $0 here: only an amount replaces it.
         if (/^pensionYearly/.test(key) && !pensionPays(key.slice(-1)) && state[key] > 0 && !(parseMoney(e.target.value) > 0)) {
           syncWizardMirrors();
@@ -442,10 +494,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         const real = drive(key, e.target.value);
         if (/^pensionYearly/.test(key)) coverPension(key);
         // What the plan now holds: a slider's nearest step, or the $0 an emptied box counts as.
-        if (!isOpenKey(state, key) && (slider || wizardEl.value.trim() === '')) wizardEl.value = real.value;
+        if (!isOpenKey(state, key) && (slider || wizardEl.value.trim() === '')) wizardEl.value = slider ? state[key] : real.value;
         // A value the sidebar box refused: this box shows the one still in use, with the same note.
         const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
-        if (note) wizardEl.value = real.value;
+        if (note) wizardEl.value = slider ? state[key] : real.value; // (a slider ends at 70, and somebody older retires later)
         copyNote(wizardEl, note);
         if (savingOf(key) !== null) syncWizardMirrors();
         refreshMoneyPreviews();
@@ -493,6 +545,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         beginGroup('Setup');
         readyAtOpen = planReady();
         partOpen.clear();
+        // An old refusal, maybe of another plan, must not keep its box out of "None in the ones left blank".
+        if (!reopening) for (const note of document.querySelectorAll('#wizardModal .field-note[data-refused]')) note.remove();
       }
       if (!wizardOverlay.classList.contains('open') && !reopening) {
         pushSetupEntry();

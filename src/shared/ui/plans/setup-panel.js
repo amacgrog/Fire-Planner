@@ -1,7 +1,7 @@
 // The panel that stands in for the results while the plan still needs answers: the welcome, then the list of what is missing
 
 import { loanMissing } from '../../core/income/spending-and-loans.js';
-import { answerEstimate, answerNone, answerTypical, estimateFor, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount } from '../../core/inputs/setup-record.js';
+import { answerEstimate, answerNone, answerTypical, answerUsualAge, estimateFor, isOpenKey, itemName, keysToGive, leftOutItems, neededItems, nothingAnswered, pensionLeftOutFor, typicalAmount, usualAgeFor } from '../../core/inputs/setup-record.js';
 import { shownKey } from '../../core/inputs/saving-kind.js';
 import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
@@ -169,6 +169,12 @@ import { syncControls } from '#country/ui/seam-syncControls';
       list.push({ label: `Full amount: ${moneyText(defaults[amount])}`, name: `Full amount for ${name}: ${moneyText(defaults[amount])} a month`, run: () => answerFull(amount, defaults[amount], name) });
     return list;
   }
+  // The usual start age for a benefit that lacks only that, or null.
+  export function usualAgeAnswer(item) {
+    const age = usualAgeFor(state, item),
+      name = itemName(state, item);
+    return age === null ? null : { label: `Use ${age}`, why: item.usualAge.why, name: `Use ${age} (${item.usualAge.why}) as the start age for ${name}`, run: () => answerBy(`${name}: start age ${age}`, (s) => answerUsualAge(s, item.id)) };
+  }
   export const typicalText = (item) => (item.id === 'healthcare' ? `Typical: the average for ${state.singlePerson ? 'one person' : 'two people'} aged 60, before any subsidy` : 'Typical: Part B, a drug plan and a supplement');
 
   function neededRow(item) {
@@ -192,6 +198,11 @@ import { syncControls } from '#country/ui/seam-syncControls';
     } else {
       buttons.append(button('Enter', `Enter ${rest}`, () => revealField(controlFor(give[0])), null));
       for (const { label, name: full, run } of quickAnswers(item)) buttons.append(button(label, full, run, li));
+      const usual = usualAgeAnswer(item);
+      if (usual !== null) {
+        buttons.append(button(usual.label, usual.name, usual.run, li));
+        text.append(small(`${usual.label.slice(4)} is ${usual.why}`));
+      }
       if (typicalAmount(state, item) !== null) text.append(small(typicalText(item)));
       if (isOpenKey(state, item.keys[0]) && estimateFor(state, item) !== null) text.append(small("The estimate takes a career at about today's pay"));
     }

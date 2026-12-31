@@ -217,7 +217,7 @@ async function doneCheck(page, name, country) {
     check(s.shown.length === 6, `[${name}] US setup has six steps`);
     check(s.title === 'You and your pay' && s.note === 'Step 1 of 6:' && s.shown[0] && !s.back && s.next && s.close === 'Save and close', `[${name}] step 1: Next, and a quiet Save and close`);
     check(!(await visible('#wizardTrad401kA')), `[${name}] balances are not on step 1`);
-    check((await page.evaluate(() => document.querySelector('#wizardStep1 .before-you-rely')?.textContent.startsWith('Before you rely on this.'))) && (await visible('#wizardStep1 .before-you-rely')), `[${name}] step 1 shows the before-you-rely block`);
+    check((await visible('#wizardTrustNote')) && (await page.locator('#wizardModal .before-you-rely').count()) === 0, `[${name}] step 1 says in one line what the plan takes on trust`);
     if (name === 'mobile') check(!(await overflow()), `[${name}] no horizontal overflow on step 1`);
     await frameCheck(page, name, 'US', 1);
     await stepOneCheck(page, name, 'US');
@@ -334,7 +334,7 @@ async function doneCheck(page, name, country) {
     let c = await cs();
     check(c.n === 6 && c.title === 'You and your pay' && c.note === 'Step 1 of 6:' && !c.back && c.next && c.close === 'Save and close', `[${name}] Canada step 1: Next, and a quiet Save and close`);
     for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(!(await vis('#' + id)), `[${name}] Canada ${id} is not on step 1`);
-    check((await vis('#wizardStep1 .before-you-rely')) && (await ca.evaluate(() => document.querySelector('#wizardStep1 .before-you-rely').textContent.startsWith('Before you rely on this.'))), `[${name}] Canada step 1 shows the before-you-rely block`);
+    check((await vis('#wizardTrustNote')) && (await ca.locator('#wizardModal .before-you-rely').count()) === 0, `[${name}] Canada step 1 says in one line what the plan takes on trust`);
     if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 1`);
     await frameCheck(ca, name, 'Canada', 1);
     await stepOneCheck(ca, name, 'Canada');

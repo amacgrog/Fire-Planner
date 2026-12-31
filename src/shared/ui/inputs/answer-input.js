@@ -3,7 +3,7 @@
 import { answerKeys, isOpenKey, isReady, isTracked, settleMovedAges } from '../../core/inputs/setup-record.js';
 import { applyEdit } from '../../core/edits.js';
 import { state } from '../../core/store.js';
-import { noteText } from './field-note.js';
+import { answerOf, noteText } from './field-note.js';
 
   const RETIRE_AGES = ['retireAgeA', 'retireAgeB'];
 
@@ -13,8 +13,10 @@ import { noteText } from './field-note.js';
   // The notes below under a retirement age, with what the plan held when each was written.
   const ageNotes = new Map();
   const holds = (key) => `${state[key]} ${isOpenKey(state, key)}`;
-  // Part of every sync of the controls: a note about a retirement age that has changed since (an undo, a new plan) is taken off.
-  export function dropOldAgeNotes() {
+  // Part of every sync of the controls: a note about a retirement age or a refused text whose answer has changed since (None, an undo, a new
+  // plan) is taken off.
+  export function dropOldNotes() {
+    for (const note of document.querySelectorAll('.field-note[data-answer]')) if (answerOf(document.getElementById(note.dataset.for)) !== note.dataset.answer) note.remove();
     for (const [key, held] of ageNotes) {
       if (held === holds(key)) continue;
       ageNotes.delete(key);
@@ -53,6 +55,8 @@ import { noteText } from './field-note.js';
     }, opts);
     for (const key of moved) {
       ageNotes.set(key, holds(key));
-      for (const el of boxesOf(key)) noteText(el, before.ready ? `Moved to ${state[key]}: it can't be before the age you gave.` : `${before[key]} is before the age you gave, so this is asked again.`);
+      // Down: an age past 70 that was the age then. Up: it was before the age now.
+      const down = state[key] < before[key];
+      for (const el of boxesOf(key)) noteText(el, down ? (before.ready ? `Moved to ${state[key]}, the latest the planner takes at your age.` : `${before[key]} is later than the planner takes at your age, so this is asked again.`) : before.ready ? `Moved to ${state[key]}: it can't be before the age you gave.` : `${before[key]} is before the age you gave, so this is asked again.`);
     }
   }

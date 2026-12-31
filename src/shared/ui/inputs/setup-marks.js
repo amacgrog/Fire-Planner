@@ -7,7 +7,7 @@ import { LEFT_OUT_ITEMS } from '../../core/inputs/setup-common-items.js';
 import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
 import { answerHousehold, controlFor } from '../plans/setup-panel.js';
-import { answerInput, dropOldAgeNotes } from './answer-input.js';
+import { answerInput, dropOldNotes } from './answer-input.js';
 import { sectionOf } from './category-rail.js';
 import { fieldName } from './field-edit.js';
 import { syncSavingKinds } from './saving-kinds.js';
@@ -123,7 +123,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
 
   // Written after every sync of the controls: a box not answered yet is empty, whatever placeholder the plan holds for it.
   export function syncSetup() {
-    dropOldAgeNotes();
+    dropOldNotes();
     syncSavingKinds();
     if (!isTracked(state) && !drawn) return;
     // An unanswered value the plan uses all the same (the rate of a later mortgage) is shown: it is listed as an assumption.

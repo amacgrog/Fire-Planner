@@ -173,6 +173,23 @@ export function answerEstimate(s, id, given = null) {
   return true;
 }
 
+// The usual start age of a benefit whose amount is given and whose start age is not: null for somebody that old already (they have
+// started, or know when they will) or whose age is not known.
+export function usualAgeFor(s, item) {
+  if (!item.usualAge) return null;
+  const [amount, start] = item.keys,
+    own = 'age' + item.partner;
+  return !isOpenKey(s, amount) && s[amount] > 0 && isOpenKey(s, start) && !isOpenKey(s, own) && s[own] < item.usualAge.age ? item.usualAge.age : null;
+}
+export function answerUsualAge(s, id) {
+  const item = SETUP_ITEMS.find((i) => i.id === id),
+    age = isTracked(s) && item ? usualAgeFor(s, item) : null;
+  if (age === null) return false;
+  s[item.keys[1]] = age;
+  answerKeys(s, [item.keys[1]]);
+  return true;
+}
+
 export function reopenKeys(s, keys) {
   if (!isTracked(s)) return;
   const r = s.setupRecord;

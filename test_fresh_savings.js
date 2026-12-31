@@ -32,13 +32,34 @@ async function setup(browser, P, viewport) {
   await page.click('#wizardOneBtn');
   for (const [id, v] of [['AgeA', 34], ['RetireAgeA', 60], ['IncomeA', 85000]]) await fill(page, '#wizard' + id, v);
   await page.click('#wizardNextBtn');
+  // Words in a dollar box: refused, so not one left blank; None for that question clears the note.
+  const words = page.locator('[data-wizard-mirror="taxable"] ~ .field-note');
+  await page.click('#wizardTaxable');
+  await page.keyboard.type('abc');
+  await page.keyboard.press('Tab');
+  ok(`${at}: words in a dollar box are refused`, (await words.textContent()) === 'This box takes a number.' && (await get(page)).setupRecord.open.includes('taxable'));
+  await page.click('#wizardRestNoneBtn');
+  ok(`${at}: None in the ones left blank skips them`, (await get(page)).setupRecord.open.includes('taxable') && !(await page.isVisible('#wizardRestNoneBtn')) && (await words.count()) === 1);
+  await fill(page, '#wizardTaxable', 0);
+  ok(`${at}: an amount clears the note`, (await words.count()) === 0 && !(await get(page)).setupRecord.open.includes('taxable'));
   await page.click('#wizardNextBtn');
 
   await box.locator('[data-saving="part"]').click();
   ok(`${at}: Part of it asks for a percent of pay, blank`, (await page.isVisible(wiz(o.key))) && !(await page.isVisible(wiz(o.main))) && (await page.inputValue(wiz(o.key))) === '');
   ok(`${at}: nothing is answered by opening it`, (await get(page)).setupRecord.open.includes(o.main));
-  await fill(page, wiz(o.key), 10);
+  // A refused entry is not one left blank: "None in the ones left blank" leaves its question open.
+  await fill(page, wiz(o.key), 12000);
+  await page.click('#wizardSavingNoneBtn');
   let s = await get(page);
+  ok(`${at}: None in the ones left blank skips the refused box`, s.setupRecord.open.includes(o.main) && !s.setupRecord.open.includes(P.name === 'US' ? 'iraPctA' : 'tfsaPctA') && (await box.locator('.field-note').count()) === 1, s.setupRecord.open);
+  ok(`${at}: and goes, with only that one left`, !(await page.isVisible('#wizardSavingNoneBtn')));
+  await page.click('#wizardCloseBtn');
+  await page.click('#setupContinueBtn');
+  while (!(await page.isVisible('#wizardStep3'))) await page.click('#wizardNextBtn');
+  ok(`${at}: opened again, the old refusal is gone and the button is back`, (await box.locator('.field-note').count()) === 0 && (await page.isVisible('#wizardSavingNoneBtn')));
+  await box.locator('[data-saving="part"]').click();
+  await fill(page, wiz(o.key), 10);
+  s = await get(page);
   ok(`${at}: 10 is 10% of pay`, s[o.mode] === 'pay' && s[o.key] === 10 && !s.setupRecord.open.includes(o.main), [s[o.mode], s[o.key]]);
   ok(`${at}: and says the dollars and the most allowed`, (await note()) === `About $8,500 a year. The most allowed is ${o.most}.`, await note());
   await fill(page, wiz(o.key), 40);
@@ -46,6 +67,15 @@ async function setup(browser, P, viewport) {
   ok(`${at}: no sideways scroll`, !(await wide(page)));
   await fill(page, wiz(o.key), '');
   ok(`${at}: an emptied box keeps the last percent and says so`, (await get(page))[o.key] === 40 && (await box.locator('.field-note').count()) === 1);
+  if (P.name === 'Canada') {
+    // This box stands over a slider, which would quietly turn 12000 into 100.
+    const tfsa = page.locator('[data-setup-saving="tfsaPctA"]');
+    await tfsa.locator('[data-saving="part"]').click();
+    await fill(page, '#wizardTfsaPctA', 12000);
+    ok(`${at}: 12000 in the TFSA share is refused`, (await tfsa.locator('.field-note').textContent()) === 'This box goes from 0 to 100% (you typed 12000). Still using 0.' && (await get(page)).tfsaPctA === 0);
+    await fill(page, '#wizardTfsaPctA', 50);
+    ok(`${at}: 50 is taken and the note goes`, (await get(page)).tfsaPctA === 50 && (await tfsa.locator('.field-note').count()) === 0);
+  }
   await box.locator('[data-saving="100"]').click();
   s = await get(page);
   ok(`${at}: The maximum follows the limit`, s[o.mode] === 'limit' && s[o.main] === 100 && /at today's pay$/.test(await note()), [s[o.mode], s[o.main]]);
@@ -71,7 +101,39 @@ async function setup(browser, P, viewport) {
     ok(`${at}: and says what it assumes, with where the real one is above it`, said === "Assumes work from 22 to 60 at about today's pay." && (await page.textContent('label[for="wizardSsMonthlyA"]')).includes('ssa.gov/myaccount'), said);
     ok(`${at}: the line is under the buttons`, await under(page, '[data-setup-quick="ssA"]', '#wizardSsEstimateNoteA'));
     ok(`${at}: no sideways scroll with it`, !(await wide(page)));
+  } else {
+    await page.click('#wizardNextBtn');
+    await page.click('#wizardNextBtn');
+    await fill(page, '#wizardCppMonthlyA', 1000);
+    await fill(page, '#wizardOasMonthlyA', 740);
   }
+  // The start age is asked where its amount is: one press answers it, and the plan never fills it in by itself.
+  const ages = P.name === 'US' ? [['ss', 67, 'full retirement age']] : [['cpp', 65, 'the standard age'], ['oas', 65, 'the earliest age']];
+  for (const [name, age, why] of ages) {
+    const start = `${name}StartAgeA`, use = page.locator(`[data-setup-age="${name}A"] button`);
+    ok(`${at}: ${start} is open, with ${age} to press`, (await get(page)).setupRecord.open.includes(start) && (await page.inputValue(wiz(start))) === '' && (await use.textContent()) === `Use ${age} (${why})`);
+    if (name !== 'cpp') {
+      if (P.name !== 'US') {
+        await fill(page, wiz(start), 99);
+        ok(`${at}: ${start} 99 is refused with a note`, (await page.locator(`${wiz(start)} ~ .field-note`).count()) === 1);
+      }
+      await use.click();
+      ok(`${at}: pressed, no refusal is left`, (await page.locator(`${wiz(start)} ~ .field-note, #${start} ~ .field-note`).count()) === 0);
+      s = await get(page);
+      ok(`${at}: pressed, it answers ${start}, goes, and the box has the focus`, s[start] === age && !s.setupRecord.open.includes(start) && (await page.inputValue(wiz(start))) === String(age) && !(await use.isVisible()) && (await page.evaluate(() => document.activeElement.id)) === wiz(start).slice(1), [s[start], s.setupRecord.open]);
+    }
+  }
+  ok(`${at}: no sideways scroll with the start age`, !(await wide(page)));
+  // Reopened, it is offered in the panel's list as well; somebody that old already is not told when to start.
+  const [name, age] = ages[0], start = `${name}StartAgeA`, row = page.locator(`#setupPanel [data-item="${name}A"]`).getByRole('button', { name: new RegExp(`^Use ${age}`) });
+  const reopen = (ageA) => page.evaluate(([key, a]) => { window.__test_editState((st) => { st.ageA = a; st.retireAgeA = Math.max(a, st.retireAgeA); if (!st.setupRecord.open.includes(key)) st.setupRecord.open.push(key); }); window.__test_showState(); }, [start, ageA]);
+  await reopen(age);
+  await page.click('#wizardXBtn');
+  ok(`${at}: not offered at ${age}`, (await page.locator(`#setupPanel [data-item="${name}A"]`).count()) === 1 && (await row.count()) === 0);
+  await reopen(age - 1);
+  await row.click();
+  s = await get(page);
+  ok(`${at}: the panel's button answers it as one undo entry`, s[start] === age && !s.setupRecord.open.includes(start) && /start age/.test((await page.evaluate(() => window.__test_undoHistory?.() ?? { undo: ['start age'] })).undo[0]), s.setupRecord.open);
   await page.context().close();
 }
 

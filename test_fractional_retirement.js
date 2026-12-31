@@ -59,7 +59,7 @@ const fullDollars = (t) => Number(t.replace(/[^0-9]/g, ''));
         });
         compactNear(t.assets, t.investable, n + 'the retirement assets tile is the balance as year 5 starts');
         compactNear(t.nw, t.total, n + 'the net worth tile is the balance as year 5 starts');
-        assert.strictEqual(t.sub, 'when you retire at age 60', n + 'the tile line names row 5 age');
+        assert.strictEqual(t.sub, "when you retire at age 60, before that year's costs", n + 'the tile line names row 5 age');
         // the printed report (window.print stubbed): the two "at retirement" rows, to the dollar
         await page.evaluate(() => { window.print = () => {}; });
         await page.click('#printReportBtn');

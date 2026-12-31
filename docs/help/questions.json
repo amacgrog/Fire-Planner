@@ -13,5 +13,6 @@
   { "q": "What if we sell the house and downsize?", "to": "housing/moving-to-another-home" },
   { "q": "What happens if one of us dies?", "to": "survivor" },
   { "q": "Why did my results change?", "to": "problems" },
-  { "q": "How do I save or back up my plan?", "to": "save-print-undo" }
+  { "q": "How do I save or back up my plan?", "to": "save-print-undo" },
+  { "q": "How do I move my plan to another computer or phone?", "to": "scenarios/move-your-plan-to-another-computer-or-phone" }
 ]

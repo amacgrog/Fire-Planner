@@ -1104,6 +1104,7 @@ async function handWired(browser) {
   }
   {
     const { context, page } = await open(browser, US);
+    await page.evaluate(() => { document.getElementById('moreResultsCard').open = true; });
     const box = page.locator('.swr-input').first();
     await box.fill('3.5');
     await box.press('Tab');

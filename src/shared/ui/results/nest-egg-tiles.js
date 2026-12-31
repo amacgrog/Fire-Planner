@@ -28,8 +28,7 @@ import { NEST_EGG_LEAVES_OUT } from '#country/ui/seam-NEST_EGG_LEAVES_OUT';
     }
     document.getElementById('fiNumberFunded').textContent = `You have ${fundedPercent(savings, eggs.now)}% of it today`;
     document.getElementById('fireNumberFunded').textContent = `you have ${fundedPercent(savings, eggs.retirement)}% today`;
-    document.getElementById('fireNumberLeavesOut').textContent = NEST_EGG_LEAVES_OUT[0];
-    document.getElementById('fireNumberLeavesOutRest').textContent = NEST_EGG_LEAVES_OUT[1];
+    document.getElementById('fireNumberSub').textContent = NEST_EGG_LEAVES_OUT;
     // The age is a run in which everyone works and saves, a partner already retired too, so it says nothing to a household that has stopped.
     const w = workingPartners(state),
       works = w.A || w.B,
