@@ -2,12 +2,26 @@
 
 import { isOpenKey } from '../../core/inputs/setup-record.js';
 import { typedProblem } from '../../core/inputs/field-limits.js';
+import { savingOf } from '../../core/inputs/saving-kind.js';
+import { state } from '../../core/store.js';
+
+  export const NOT_A_NUMBER = 'takes a number';
+  // Whether what was typed has no number in it: words in a dollar box (marked before they are wiped, money-format.js) or in a number box.
+  export const lettersIn = (el) => el.hasAttribute('data-letters') || el.validity.badInput;
+  // What the plan holds for the question a box asks, as text, or null for a box without a key of its own (a list row's).
+  export function answerOf(el) {
+    const key = el.dataset.wizardMirror ?? el.id;
+    if (!Object.hasOwn(state, key)) return null;
+    const by = savingOf(key);
+    return JSON.stringify([state[key], isOpenKey(state, by?.main ?? key), by && [state[by.main], state[by.mode]], /^pensionYearly/.test(key) && state.pensionCoverage]);
+  }
 
   // Shows the note under `el`, or removes it when `problem` is ''. `keptText` null: the box was never answered, so nothing is in use.
   export function noteFor(el, problem, keptText) {
     noteText(el, !problem ? '' : keptText === null ? `This box ${problem}.` : `This box ${problem}. Still using ${keptText}.`, problem !== '');
   }
-  // Shows `text` under `el`, or removes its note when `text` is ''. `refused`: it is about a typed text that was not used.
+  // Shows `text` under `el`, or removes its note when `text` is ''. `refused`: it is about a typed text that was not used,
+  // and goes when the answer changes (dropOldNotes, answer-input.js).
   export function noteText(el, text, refused = false) {
     let note = el.parentNode.querySelector(`:scope > .field-note[data-for="${el.id}"]`);
     if (!text) {
@@ -23,6 +37,9 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
     }
     note.textContent = text;
     note.toggleAttribute('data-refused', refused);
+    const answer = refused ? answerOf(el) : null;
+    if (answer === null) delete note.dataset.answer;
+    else note.dataset.answer = answer;
   }
 
   // Shows another box's note under `el` (null: none).
@@ -49,7 +66,8 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
       noteFor(el, '');
     }
     const edit = edits.get(el);
-    edit.problem = typedProblem(limit, el.value, { money: el.classList.contains('money') });
+    edit.letters = lettersIn(el);
+    edit.problem = edit.letters ? NOT_A_NUMBER : typedProblem(limit, el.value, { money: el.classList.contains('money') });
     edit.typed = String(el.value).trim(); // the box can be rewritten before it is left
     // An emptied dollar box is 0 on a finished plan; one that was open when this edit began is open again.
     const reopened = edit.more !== null && edit.typed === '' && edit.more.setupRecord !== undefined && isOpenKey(edit.more, el.id);
@@ -58,15 +76,16 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
   export function settle(el, show) {
     const edit = edits.get(el);
     edits.delete(el);
+    el.removeAttribute('data-letters');
     if (!edit || !edit.problem) return;
     const typed = edit.typed,
       kept = show();
     if (kept === null) {
       el.value = '';
-      noteFor(el, typed ? `${edit.problem} (you typed ${typed})` : '', null);
+      noteFor(el, edit.letters ? edit.problem : typed ? `${edit.problem} (you typed ${typed})` : '', null);
       return;
     }
     el.value = kept;
-    const problem = typed && !el.classList.contains('money') ? `${edit.problem} (you typed ${typed})` : edit.problem;
+    const problem = typed && !edit.letters && !el.classList.contains('money') ? `${edit.problem} (you typed ${typed})` : edit.problem;
     noteFor(el, problem, el.value);
   }

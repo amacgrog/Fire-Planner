@@ -8,7 +8,6 @@ import { defaults } from '#country/core/seam-defaults';
 import { moneyText } from '../../core/format/money-text.js';
 import { state } from '../../core/store.js';
 import { answerInput } from '../inputs/answer-input.js';
-import { noteText } from '../inputs/field-note.js';
 import { revealField } from '../inputs/reveal-field.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { phoneScreen, setMobileView, showPhoneScreen } from '../layout/mobile-view.js';
@@ -173,14 +172,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // The usual start age for a benefit that lacks only that, or null.
   export function usualAgeAnswer(item) {
     const age = usualAgeFor(state, item),
-      name = itemName(state, item),
-      key = item.keys[1];
-    const run = () => {
-      answerBy(`${name}: start age ${age}`, (s) => answerUsualAge(s, item.id));
-      // An age refused before the press no longer counts, in the setup's box or the inputs'.
-      for (const el of [$(key), document.querySelector(`[data-wizard-mirror="${key}"]`)]) if (el) noteText(el, '');
-    };
-    return age === null ? null : { label: `Use ${age}`, why: item.usualAge.why, name: `Use ${age} (${item.usualAge.why}) as the start age for ${name}`, run };
+      name = itemName(state, item);
+    return age === null ? null : { label: `Use ${age}`, why: item.usualAge.why, name: `Use ${age} (${item.usualAge.why}) as the start age for ${name}`, run: () => answerBy(`${name}: start age ${age}`, (s) => answerUsualAge(s, item.id)) };
   }
   export const typicalText = (item) => (item.id === 'healthcare' ? `Typical: the average for ${state.singlePerson ? 'one person' : 'two people'} aged 60, before any subsidy` : 'Typical: Part B, a drug plan and a supplement');
 

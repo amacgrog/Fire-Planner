@@ -19,6 +19,12 @@ Open [[Spending]].
 
 Co-pays, dental care and medicines can go here **or** in [Medical costs and HSA](hsa), never in both. Use that group if you have an HSA, or if you expect these costs to rise with age. The premium box is for premiums only.
 
+## What a retired year costs in all
+
+Once your plan is complete, a line under the box adds up a normal year after everyone has retired: everyday spending, home, health, loans and other costs, before tax and in today's dollars. If it is far above what you expected, look at the biggest part first.
+
+It uses the first full year of retirement. A year in which you buy a home is skipped, because the down payment would hide the usual costs. One-time costs are not in it.
+
 ## Costs that change
 
 | What changes | Use |

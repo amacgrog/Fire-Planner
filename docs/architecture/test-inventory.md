@@ -876,6 +876,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   come in any order, "None", typical amounts, the left-out list, moved retirement ages), `fresh-plan.test.js` (every placeholder, no example amount
   left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
   and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
+- `tests/unit/shared/retired-costs.test.js` — the retired year's costs under the spending box: the year read (part-year start and retirement, a home bought, a partner's
+  death), the parts, their sum (both countries). `test_spending_and_fi_widgets.js` checks the line, `test_input_checks.js` the refused words and slider ranges.
 - `test_fresh_savings.js` — contributions as people know them (both planners): "Part of it" as a percent of pay or dollars in the setup, the line
   with the most allowed, an old plan's share, the sidebar's two buttons with undo; the Social Security estimate button, and its two boxes for the best earning years (US); a retirement age in the
   past reads the same before and after a reload. With it: `tests/unit/shared/saving-kind.test.js` (old plans keep their share, seed and

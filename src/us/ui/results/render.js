@@ -53,6 +53,7 @@ import { claimingCardVisibility, renderClaimingCard, scheduleClaimSearch } from 
 import { stateTaxTreatmentNote } from '../inputs/state-tax-treatment-note.js';
 import { updateChartXAxisButtons } from '../charts/chart-controls.js';
 import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js';
+import { renderTotalCosts } from '../../../shared/ui/results/total-costs-line.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
@@ -327,6 +328,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     dynApplyVisibility('loans');
     const currentInvestable = state.taxable + retirementTotal(state) + state.cash + hsaToday(state);
     renderNestEggTiles(storeContext({ withPlan: false }), selected, currentInvestable);
+    renderTotalCosts(selected.rows);
     const stateTip = document.querySelector('label[for="stateTax"] .info-tip');
     if (stateTip) stateTip.dataset.tip = stateTaxTipText(state.stateTax);
     document.getElementById('stateTaxNote').innerHTML =

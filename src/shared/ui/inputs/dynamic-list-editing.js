@@ -1,7 +1,7 @@
 // Add, remove and edit handlers for the add-as-you-go lists
 
 import { isOpenKey, reopenKeys } from '../../core/inputs/setup-record.js';
-import { parseMoney } from '../../core/format/money-text.js';
+import { moneyText, parseMoney } from '../../core/format/money-text.js';
 import { held, settle } from './field-note.js';
 import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
@@ -30,6 +30,15 @@ import { render } from '#country/ui/seam-render';
       let asked = { el: null, open: false };
       // The undo history's merge key of a row box: a typed box's keystrokes (and a name box's `change`) join one entry.
       const mergeKey = (el) => 'list:' + spec.key + ':' + el.dataset.dynI + ':' + el.dataset.dynK;
+      // What a box goes back to after a refused text: the value in use, or null (an empty box) for one not given.
+      const settleBox = (el) => {
+        const f = spec.fields.find((x) => x.key === el.dataset.dynK);
+        if (!f || !(f.limit || f.kind === 'money')) return;
+        settle(el, () => {
+          const value = state[spec.key][Number(el.dataset.dynI)]?.[f.key];
+          return f.kind !== 'money' ? String(value ?? '') : value === undefined || value === null ? null : moneyText(value);
+        });
+      };
       // `typed`: a text or number box's `input` event, which renders through scheduleRender (its `change` flushes).
       const apply = (el, typed) => {
         const i = Number(el.dataset.dynI),
@@ -59,13 +68,14 @@ import { render } from '#country/ui/seam-render';
         const prev = item[f.key];
         // One digit can finish the list's question and the next key undo it: until the box is left, it stays as open as it was at first.
         if (typed && asked.el !== el) asked = { el, open: isOpenKey(state, spec.key) };
-        // A box with `limit` (the loan term) refuses an empty or out-of-range text, as a sidebar field does.
-        const refused = typed && f.limit ? held(el, f.limit, prev) : null;
+        // A box with `limit` (the loan term) refuses an empty or out-of-range text, and a dollar box words, as a sidebar field does.
+        const refused = typed && (f.limit || f.kind === 'money') ? held(el, f.limit, prev) : null;
         if (refused && prev === refused.before) return;
         let redraw = false;
         answerInput(label, [spec.key], (s) => {
           const it = s[spec.key][i];
-          if (refused) it[f.key] = refused.before;
+          if (refused && refused.before === undefined) delete it[f.key];
+          else if (refused) it[f.key] = refused.before;
           else if (f.kind === 'check') it[f.key] = el.checked;
           // `blank: true` on a select: its '' option deletes the key (an optional value, read as absent), ahead of `numeric`.
           else if (f.kind === 'select' && f.blank && el.value === '') delete it[f.key];
@@ -116,7 +126,7 @@ import { render } from '#country/ui/seam-render';
             apply(e.target);
             closeEdit(mergeKey(e.target));
           } else {
-            if (f && f.limit) settle(e.target, () => String(state[spec.key][Number(e.target.dataset.dynI)]?.[f.key] ?? ''));
+            settleBox(e.target);
             // A box left empty under a `blankTo` function shows the value in use (a start age, unlike an open end age, is not obvious).
             if (f && typeof f.blankTo === 'function' && String(e.target.value).trim() === '') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];
@@ -132,9 +142,12 @@ import { render } from '#country/ui/seam-render';
           }
         }
       });
-      // Leaving a typed box closes its entry (a no-op after its `change`).
+      // Leaving a typed box closes its entry (a no-op after its `change`, which the browser may not send for a box whose words were wiped).
       container.addEventListener('focusout', (e) => {
-        if (e.target.matches('input[data-dyn-k]') && e.target.type !== 'checkbox') closeEdit(mergeKey(e.target));
+        if (e.target.matches('input[data-dyn-k]') && e.target.type !== 'checkbox') {
+          settleBox(e.target);
+          closeEdit(mergeKey(e.target));
+        }
       });
       container.addEventListener('click', (e) => {
         const add = e.target.closest('[data-dyn-add]'),

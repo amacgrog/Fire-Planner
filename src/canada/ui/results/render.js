@@ -38,6 +38,7 @@ import { renderMovePreviewBanner } from '../../../shared/ui/plans/move-preview.j
 import { renderGuidanceAnswers, scheduleGuidanceAnswers } from '../../../shared/ui/results/guidance-answers.js';
 import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-warnings.js';
 import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js';
+import { renderTotalCosts } from '../../../shared/ui/results/total-costs-line.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
@@ -135,6 +136,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     const currentInvestable =
       state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
     renderNestEggTiles(storeContext(), selected, currentInvestable);
+    renderTotalCosts(selected.rows);
     document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province, tableYearFor(CURRENT_YEAR));
     document.getElementById('viewCaption').textContent = dollarCaption(mode, tableYearFor(CURRENT_YEAR));
     updateChartXAxisButtons();

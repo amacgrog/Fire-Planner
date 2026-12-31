@@ -6,6 +6,7 @@ import { applyEdit, closeEdit } from '../../core/edits.js';
 import { PLAN_START_KEYS, planStartValue, prunePlanStartKeys } from '../../core/inputs/plan-start-keys.js';
 import { saveInputs } from '../plans/autosave.js';
 import { flushRender, scheduleRender } from '../results/render-scheduler.js';
+import { held, settle } from './field-note.js';
 import { fieldName, mainLabelText } from './field-edit.js';
 import { refreshMoneyPreviews } from './money-format.js';
 import { PLAN_START_COUNTRY_KEYS } from '#country/core/seam-PLAN_START_COUNTRY_KEYS';
@@ -131,18 +132,25 @@ import { render } from '#country/ui/seam-render';
       if (kindOf(key) === 'money') {
         // A typed box: the light render after a pause, the pending passes on commit (CLAUDE.md "Inputs").
         el.addEventListener('input', () => {
-          const value = parseMoney(el.value);
+          const refused = held(el, undefined, state[key]);
+          if (refused && state[key] === refused.before) return;
+          const value = refused ? refused.before : parseMoney(el.value);
           applyEdit(planStartEditLabel(key), (s) => setPlanStartKey(s, key, value), { merge: 'field:' + key });
           // A key pruned by setPlanStartKey (no month) shows its default again (only then: no reformat on every keystroke).
           if (state[key] === undefined) syncPlanStartInputs();
           scheduleRender(el);
           saveInputs();
         });
+        const shown = () => (state[key] === undefined ? null : moneyText(state[key]));
         el.addEventListener('change', () => {
+          settle(el, shown);
           closeEdit('field:' + key);
           flushRender();
         });
-        el.addEventListener('blur', () => closeEdit('field:' + key));
+        el.addEventListener('blur', () => {
+          settle(el, shown);
+          closeEdit('field:' + key);
+        });
       } else
         el.addEventListener('change', () => {
           const value = el.type === 'checkbox' ? el.checked : el.value;

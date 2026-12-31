@@ -178,6 +178,15 @@ its lists.
 - **A usual start age.** `benefitItems` gives each benefit a `usualAge` (Social Security 67, CPP 65, OAS 65). `usualAgeFor` offers it while the
   amount is given, the start age is open and the person is younger; `usualAgeAnswer` is its button, in the setup (`[data-setup-age]`) and in
   the panel's row. It is never filled in by itself.
+- **A refused text** (`field-note.js`). `held` / `settle` refuse what a box cannot use: outside its limits, or words. `reformat` wipes words from a dollar box, so
+  its capture listener marks the box first (`data-letters`), and `lettersIn` reads that or a number box's `validity.badInput`; before 2026-12-31 "abc" over
+  $90,000 stored $0. A box emptied by the script may send no `change`, so every settle also runs on `blur` / `focusout`. Sidebar fields, list rows and the
+  plan-start amounts all go through them; the setup's own boxes use `refuse` (`wizard.js`), which also refuses what the slider behind a box cannot hold
+  (`sliderProblem`; a retirement age may be the age now for somebody past the slider's 70). The note keeps the answer it was written beside
+  (`data-answer`, `answerOf`), and `dropOldNotes` takes it off at the next control sync once that changed (None, Undo, Start over).
+- **The costs in all** (`#spendingTotalNote`, `renderTotalCosts`, `retiredCosts` in `core/analysis/retired-costs.js`). Read from the shown run's first usual retired
+  row: a whole year (`share`), no home bought in it (`housing` holds that year's purchase cash), nobody dead yet (a death year's `loanPayment` holds the
+  payoffs). `extraExpense` already holds the other assets' carrying costs: never add `assetCarry`.
 - **None in the ones left blank** (`blankIn`, `wizard.js`) leaves out an item whose setup box refused the typed text (`.field-note[data-refused]`), so a
   401(k) typed as 12000 stays open and is not recorded as none. Opening the setup clears old refusals.
 - **An offered estimate.** An item's `estimate(s)` gives `{ amount, set, needs }` or null; `estimateFor` hides it until the `needs` are answered, and

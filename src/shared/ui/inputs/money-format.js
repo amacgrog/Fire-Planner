@@ -72,6 +72,8 @@ import { moneyText, parseMoney, splitMoney } from '../../core/format/money-text.
         const caret = el.selectionStart;
         const digitsBeforeCaret =
           caret == null ? Infinity : el.value.slice(0, caret).replace(/[^0-9.]/g, '').length;
+        // Words with no digit are wiped below, so the box's own listener learns of them here: they are not a $0 (lettersIn, field-note.js).
+        el.toggleAttribute('data-letters', /\p{L}/u.test(el.value) && !/\d/.test(el.value));
         reformat(digitsBeforeCaret);
         // capture: before the field's own listener, so both read the same text
       }, true);

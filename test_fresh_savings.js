@@ -32,6 +32,16 @@ async function setup(browser, P, viewport) {
   await page.click('#wizardOneBtn');
   for (const [id, v] of [['AgeA', 34], ['RetireAgeA', 60], ['IncomeA', 85000]]) await fill(page, '#wizard' + id, v);
   await page.click('#wizardNextBtn');
+  // Words in a dollar box: refused, so not one left blank; None for that question clears the note.
+  const words = page.locator('[data-wizard-mirror="taxable"] ~ .field-note');
+  await page.click('#wizardTaxable');
+  await page.keyboard.type('abc');
+  await page.keyboard.press('Tab');
+  ok(`${at}: words in a dollar box are refused`, (await words.textContent()) === 'This box takes a number.' && (await get(page)).setupRecord.open.includes('taxable'));
+  await page.click('#wizardRestNoneBtn');
+  ok(`${at}: None in the ones left blank skips them`, (await get(page)).setupRecord.open.includes('taxable') && !(await page.isVisible('#wizardRestNoneBtn')) && (await words.count()) === 1);
+  await fill(page, '#wizardTaxable', 0);
+  ok(`${at}: an amount clears the note`, (await words.count()) === 0 && !(await get(page)).setupRecord.open.includes('taxable'));
   await page.click('#wizardNextBtn');
 
   await box.locator('[data-saving="part"]').click();
@@ -57,6 +67,15 @@ async function setup(browser, P, viewport) {
   ok(`${at}: no sideways scroll`, !(await wide(page)));
   await fill(page, wiz(o.key), '');
   ok(`${at}: an emptied box keeps the last percent and says so`, (await get(page))[o.key] === 40 && (await box.locator('.field-note').count()) === 1);
+  if (P.name === 'Canada') {
+    // This box stands over a slider, which would quietly turn 12000 into 100.
+    const tfsa = page.locator('[data-setup-saving="tfsaPctA"]');
+    await tfsa.locator('[data-saving="part"]').click();
+    await fill(page, '#wizardTfsaPctA', 12000);
+    ok(`${at}: 12000 in the TFSA share is refused`, (await tfsa.locator('.field-note').textContent()) === 'This box goes from 0 to 100% (you typed 12000). Still using 0.' && (await get(page)).tfsaPctA === 0);
+    await fill(page, '#wizardTfsaPctA', 50);
+    ok(`${at}: 50 is taken and the note goes`, (await get(page)).tfsaPctA === 50 && (await tfsa.locator('.field-note').count()) === 0);
+  }
   await box.locator('[data-saving="100"]').click();
   s = await get(page);
   ok(`${at}: The maximum follows the limit`, s[o.mode] === 'limit' && s[o.main] === 100 && /at today's pay$/.test(await note()), [s[o.mode], s[o.main]]);

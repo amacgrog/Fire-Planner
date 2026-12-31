@@ -58,6 +58,15 @@ async function run(browser, file) {
     spending = await num(page, '#spending');
   const yr = (a) => a - ageA;
   const base = await rows(page);
+  // The line under the spending box: what a retired year costs in all, and that it follows an edit.
+  const inAll = () => page.evaluate(() => { const m = document.getElementById('spendingTotalNote').textContent; return { text: m, total: Number(m.match(/about \$([\d,]+)/)[1].replace(/,/g, '')) }; });
+  const said = await inAll(),
+    first = base.find((r) => !r.working);
+  check(/^In all, about \$[\d,]+ a year once retired \(A \d+ \/ B \d+\), before tax: \$[\d,]+ everyday, \$[\d,]+ home, \$[\d,]+ health\. In today's dollars\.$/.test(said.text), 'the costs in all: ' + said.text);
+  check(near(said.total, (first.expenses - first.lumpExpense) / Math.pow(1 + infl, first.year), 150), `they are the year's: ${said.total}`);
+  await fill(page, '#spending', spending + 10000);
+  check((await inAll()).total === said.total + 10000, 'they follow the spending');
+  await fill(page, '#spending', spending);
 
   // --- Spending changes: add-as-you-go list
   check((await page.$$('#spendingTierFields .dyn-row')).length === 0, 'no spending changes by default');
