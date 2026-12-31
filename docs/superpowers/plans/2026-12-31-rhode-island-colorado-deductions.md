@@ -54,6 +54,6 @@ Colorado's addback of the overtime deduction and of the QBI deduction (the plann
 ## Plan review (Opus, 2026-12-31): folded in
 
 - The test that Rhode Island reads its own income needs a synthetic row: the real subtractions end far below $261,000.
-- RI and CO match the outside answers for 2026 only. For 2027 RI is within $14, and Colorado stays $58 to $274 off at every income: the sales tax refund PolicyEngine forecasts.
+- RI and CO match the outside answers for 2026 only. For 2027 RI is within $14, and Colorado stays $58 to $274 off (the 24 frozen households; $79 to $274 in the 128 made for this change) at every income: the sales tax refund PolicyEngine forecasts.
 - Also to change: the text in `src/us/index.html`, `docs/help/pages/validation/trust.md`, `docs/help/register.json`, and `scripts/lib/help/states.js`, which describes a row's kinds in words.
 - Colorado's notes say that a surviving spouse is taken as a joint return. The former-state home sale is a known gap in the topic file.

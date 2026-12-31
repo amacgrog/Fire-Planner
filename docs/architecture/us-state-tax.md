@@ -251,5 +251,7 @@ Hand-computed cases in `tests/unit/us/state-ri-co.test.js`; a row without these 
   2027 entry repeats them, as Maine's does.
 - **Colorado**, `standardDeductionPhase: { kind: 'limit', over, limit }`: with **federal** AGI over `over`, at most `limit` of the federal standard deduction, the amounts at 65 included.
   Statutory dollars, no index. It sets `readsFederalAgi`. The senior deduction is on another line of the return, and is gone well below $300,000. It is a step: a dollar of income can cost up to $1,474 in 2026 (joint, both 65 or older; $664 single, under 65).
+- **Nothing steers around the step:** the cliff plan and the conversion ceiling know the federal lines only, and the draw solver can land just over it. A couple's plan sat $514 over at 71
+  while converting $40,081: about $2,065 more tax that year (the deduction rises with prices, the limit does not). On the road map.
 - **Known gaps:** in the year a home in a former state is sold, that gain is not in `sources.gains`, so neither state's test sees it. The other way round, the former state's return on the
   gain alone (`gainOnlyTax`) does not see the household's other income, so someone who left Colorado or Rhode Island keeps the whole deduction against that gain.

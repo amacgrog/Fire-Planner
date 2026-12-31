@@ -46,6 +46,8 @@ In the places below, the planner's state tax can be off by more than $100 a year
 
 **Rhode Island and Colorado were corrected on December 31, 2026.** Both take deductions back at high incomes, and the planner now does too: in Rhode Island from $261,000 of income ($269,550 in 2027), in Colorado over $300,000. Before, the tax was up to $1,971 a year too low in Rhode Island and $1,474 in Colorado in the test. If you saved a plan there with a year of high income, such as a large Roth conversion or sale, look at it again.
 
+In Colorado this is a sudden step: one dollar over $300,000 of federal income can cost more than $1,000. The planner charges it but doesn't plan around it. If a year in your plan lands just over $300,000, a slightly smaller conversion or withdrawal that year can save you that tax.
+
 **New Jersey, Vermont, Virginia and Louisiana were corrected on December 29, 2026.** Your state tax there can now be different:
 
 - **New Jersey:** from 62, with pay and business profit of $3,000 or less, the part of the retirement exclusion you don't use now covers interest, dividends and profit on investments. With income between $100,000 and $150,000 a larger part of a pension or withdrawal is left out. Before, the tax was up to $1,513 a year too high in the test.

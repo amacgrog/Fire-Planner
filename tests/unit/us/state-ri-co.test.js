@@ -11,7 +11,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { withRuleRow } from '../helpers/rules.js';
 
-const NEW_COUNT = 30;
+const NEW_COUNT = 31;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -80,6 +80,8 @@ it('Rhode Island from 2027: $7,700 over $269,550, rising with prices', async () 
     near(tax({ wages: 300350 }, 'single', y), 14553.284, plan + ': 20%, taxable 296,960');
     near(tax({ wages: 300351 }, 'single', y), 14756.4049, plan + ': nothing left');
   }
+  // Just inside the first step: a width that did not rise with prices would leave 60%.
+  near(tax({ wages: 277249 * 1.03 }, 'single', 2), 12937.1616, '2028: the step is wider too, 80% left');
   near(tax({ wages: 277251 * 1.03 }, 'single', 2), 13146.4379, '2028: every amount 3% up');
 });
 

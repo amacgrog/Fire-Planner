@@ -32,6 +32,9 @@ costs of a second home, Canada's parity and next roadmaps, Canada's bond default
 - **State rules left out or approximate**, in the order of `docs/validation/2026-12-28-state-tax-by-state.md`: Hawaii's ceiling on gains, Medicare premiums (Idaho, Missouri, Wisconsin, New Jersey), the credits
   for two earners. These are too high, so a plan looks worse than it is. Too low, so a plan looks better than it is: DC with itemized deductions (up to $1,388 a year), Minnesota's standard deduction from $244,400 of income ($405), Ohio's joint credit ($389), 
   Illinois's exemptions ($194) and West Virginia ($115).
+- **Colorado's step at $300,000 of federal income as a line the conversion plan can stay under.** Today a plan can sit a few hundred dollars over it and pay about $1,000 to $2,000 more tax that year
+  (Fable review of V346; `docs/architecture/us-state-tax.md`).
+- **Rhode Island's retirement income limits for 2027:** the row repeats 2026's $110,500 and $138,100; replace them when the state publishes 2027's.
 - **Small federal findings** 4, 5, 6 and 8 of the veracity report: the owner decides. Finding 2 (California's amounts of 2025) goes with the refresh.
 - **The ACA floor gap** and the **bond reserve** follow-ups: "Loose ends" below. Canada still lacks the rule that buys the reserve on day one for somebody who retires now.
 - **Only people can do:** a tax professional reads five to ten sample years; the eleven households in a paid planner; five first-time users.
