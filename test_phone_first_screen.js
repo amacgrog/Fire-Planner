@@ -1057,7 +1057,7 @@ const KICKERS = [
   ['Investable at retirement', 'At retirement'],
   ['Investments last through', 'Lasts to'],
 ];
-// The three tiles (by their figure's id, in DOM order), their boxes and states, the grid's box and the open detail.
+// The two tiles (by their figure's id, in DOM order), their boxes and states, the grid's box and the open detail.
 const tilesView = (page) => page.evaluate(() => {
   const grid = document.querySelector('.metrics-primary'), gr = grid.getBoundingClientRect();
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };

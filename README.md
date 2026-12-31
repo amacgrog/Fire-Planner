@@ -203,6 +203,7 @@ keep separate data; use scenario export and import to move a plan between copies
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
   answers and "Fill these in next" have no corner arrow (each answer is one line, and the "Fill in next" line opens on a tap).
+  "None in the ones left blank" skips a box whose entry was refused, and a button offers the usual start age for Social Security (67), CPP and OAS (65).
 - Hints under the boxes where a month and a year are easily mixed up: yearly pay and spending shown per month, and a warning when a monthly
   Social Security, CPP, QPP or OAS amount is more than the program can pay.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social

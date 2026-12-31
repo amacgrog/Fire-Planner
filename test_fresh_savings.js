@@ -94,7 +94,12 @@ async function setup(browser, P, viewport) {
     const start = `${name}StartAgeA`, use = page.locator(`[data-setup-age="${name}A"] button`);
     ok(`${at}: ${start} is open, with ${age} to press`, (await get(page)).setupRecord.open.includes(start) && (await page.inputValue(wiz(start))) === '' && (await use.textContent()) === `Use ${age} (${why})`);
     if (name !== 'cpp') {
+      if (P.name !== 'US') {
+        await fill(page, wiz(start), 99);
+        ok(`${at}: ${start} 99 is refused with a note`, (await page.locator(`${wiz(start)} ~ .field-note`).count()) === 1);
+      }
       await use.click();
+      ok(`${at}: pressed, no refusal is left`, (await page.locator(`${wiz(start)} ~ .field-note, #${start} ~ .field-note`).count()) === 0);
       s = await get(page);
       ok(`${at}: pressed, it answers ${start}, goes, and the box has the focus`, s[start] === age && !s.setupRecord.open.includes(start) && (await page.inputValue(wiz(start))) === String(age) && !(await use.isVisible()) && (await page.evaluate(() => document.activeElement.id)) === wiz(start).slice(1), [s[start], s.setupRecord.open]);
     }
