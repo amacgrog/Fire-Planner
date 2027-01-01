@@ -1,5 +1,5 @@
-// UI check (CI: `npm run test:ui`): somebody already retired without pay is not offered "When can I retire?" (nor, past 65, cover before
-// Medicare), on the page or in the setup, and the chart draws the plan alone; going back to work brings both back.
+// UI check (CI: `npm run test:ui`): somebody already retired is not offered "When can I retire?" (nor, past 65, cover before
+// Medicare), on the page or in the setup, and without pay the chart draws the plan alone; going back to work brings both back.
 //   node test_fresh_goals.js
 const { chromium } = require('playwright');
 const { PLANNERS, reporter, openPlanner } = require('./tests/helpers/fresh-page.js');
@@ -32,6 +32,9 @@ const set = (page, patch) => page.evaluate((p) => {
     ok(`${P.name}, retired: the chips`, gone(s.chips), s.chips);
     ok(`${P.name}, retired: the setup's goals`, gone(s.boxes), s.boxes);
     ok(`${P.name}, retired: the plan's line alone`, s.title === 'Total assets by age' && s.lines === 1 && !s.shift, s);
+    await set(page, { incomeA: 60000 });
+    s = await read(page);
+    ok(`${P.name}, retired now with pay entered: no retirement-age goal, but the dates are compared`, gone(s.chips) && gone(s.boxes) && /^If you retired/.test(s.title) && s.lines === 3, s);
     await set(page, { ageA: 60, ageB: 58, retireAgeA: 64, retireAgeB: 62, incomeA: 60000 });
     s = await read(page);
     const all = ['retire', ...(P.name === 'US' ? ['aca'] : [])];

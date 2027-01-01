@@ -1733,7 +1733,7 @@ left the list), never jumping or switching the phone's screen. Each step is `jum
 ### Goal answers and moves
 
 `src/shared/ui/results/guidance-answers.js` (dashboard guidance PR 3) answers "What should I change?" under the verdict:
-`#goalAnswers` holds one answer per chosen goal (`chosenGoals`, in `GOALS` order, without those `goalApplies` (`core/inputs/guidance-scope.js`) rules out: a couple's goal for one person, `retire` for a household `retiredWithoutPay`, US `aca` once every partner is 65; the chips and the setup's goal step hide the same ones, the saved list keeps them, and for a `retiredWithoutPay` household the ±1/±3 chart draws the plan alone as "Total assets by age"; the goal's label as the question, `Working it
+`#goalAnswers` holds one answer per chosen goal (`chosenGoals`, in `GOALS` order, without those `goalApplies` (`core/inputs/guidance-scope.js`) rules out: a couple's goal for one person, `retire` once nobody has a retirement age later than today (or one the setup still asks for), US `aca` once every partner is 65; the chips and the setup's goal step hide the same ones, the saved list keeps them, and for a household `retiredWithoutPay` (`setup-record.js`) the ±1/±3 chart draws the plan alone as "Total assets by age"; the goal's label as the question, `Working it
 out…` until measured, and a link: `field:<id>` calls `revealField(id)` from `inputs/reveal-field.js`, `card:<id>` switches to the
 dashboard view, opens the card, scrolls to it and flashes it), and `#movesCard` (it replaced the old `#shortfallBanner`) lists up
 to four tested moves with Try, only when the base projection word is Tight or Short (no move is tested against history, so a plan

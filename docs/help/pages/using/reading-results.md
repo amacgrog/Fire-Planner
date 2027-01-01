@@ -44,7 +44,7 @@ On a phone, tap a figure to see its details.
 
 ## Your goals and their answers
 
-Press [[Pick your goals]] and choose from up to seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] A question that no longer fits is not offered: the retirement age once everyone has retired without pay, or cover before Medicare once everyone is 65. Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
+Press [[Pick your goals]] and choose from up to seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] A question that no longer fits is not offered: the retirement age once everyone has retired, or cover before Medicare once everyone is 65. Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
 
 ## Suggestions to try
 
