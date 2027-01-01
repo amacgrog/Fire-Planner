@@ -82,7 +82,7 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
   if (/<(?:script|link|img|iframe)[^>]*(?:src|href)=["']?(?!data:)https?:/i.test(html) || /@import|url\(["']?https?:/i.test(html)) errors.push('Help.html loads something from outside');
   // The date of the commit is left out of the comparison: a build made before a local commit is not stale for that.
   const undated = (s) => s.replace(/Last updated [^.<]*\./g, '');
-  if (!/Last updated \w+ \d+, \d{4}\./.test(html)) errors.push('the trust page has no date (is this a git checkout?)');
+  if (fs.existsSync(path.join(ROOT, '.git')) && !/Last updated \w+ \d+, \d{4}\./.test(html)) errors.push('the trust page has no date');
   if (undated(fs.readFileSync(path.join(ROOT, 'dist', 'Help.html'), 'utf8')) !== undated(html)) errors.push('dist/Help.html is not the current help (run npm run build)');
 
   if (errors.length) {

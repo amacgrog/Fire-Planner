@@ -134,7 +134,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and the governments' own calculators have not been tried. No official example was found for how the QPP's survivor's pension combines with your own."
+::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and of the governments' own calculators only the CRA's for child and family benefits was tried, on two families. No official example was found for how the QPP's survivor's pension combines with your own."
 :::
 
 ## Every input that only Canada has

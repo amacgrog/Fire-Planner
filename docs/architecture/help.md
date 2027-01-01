@@ -67,7 +67,7 @@ A few such searches are in `tests/help_page.js`.
 - `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the contents list.
 - `test_help.js` (root): the planners' and the landing page's links.
 
-**Dates.** `{{updated}}` is the date of the commit the files are built from (`scripts/lib/build-info.js`, which says why not the clock; also on the landing page's foot and, through
+**Dates.** `{{updated}}` is the sentence "Last updated …" with the date of the commit the files are built from, empty without git (`scripts/lib/build-info.js`, which says why not the clock; also on the landing page's foot and, through
 `{{built}}` of `assembleHtml`, in each `#buildLine`, whose `{{version}}` is the page's own badge). `{{checked.us}}` and `{{checked.canada}}` are the newest dates in the register's Date column. A row without a
 date, or one in the future, fails the build's check, and so does a heading of the register that names another day than its newest US row. `::: register-todo only="14,4,3" /` shows single to-dos on another page.
 

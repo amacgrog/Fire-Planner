@@ -3,7 +3,7 @@ title: Estimated amounts for 2027
 summary: Amounts that no government has published yet. The planner worked them out from published rules, and they need checking.
 related: figure-sources state-tax not-checked f-ca-benefits
 ---
-Some amounts for {{year}} weren't published when the planner was last brought up to date, on December 29, 2026. For the ones below, the planner uses an estimate.
+Some amounts for {{year}} weren't published when its tax amounts were last brought up to date, on December 29, 2026. For the ones below, the planner uses an estimate.
 
 **These are not official figures.** A law or a program's page says how the amount rises each year, and the price data behind it is mostly out, so the next amount can be worked out. The official one can still differ: by rounding, by a late price figure, or because the rule changes.
 

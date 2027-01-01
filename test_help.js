@@ -35,8 +35,8 @@ async function trustLinks(browser, page, file) {
   }
 }
 
-// The landing page's three ways in: each lands on its own part, with that part's heading on screen.
-async function landingLinks(browser) {
+// The places inside a page that the landing page and the trust page link to: each opens with its heading on screen.
+async function partLinks(browser) {
   for (const [hash, heading] of [['trust/fixed', /^What checking found/], ['trust/canada', /^The Canadian planner/], ['checks/todo', /^Still to do/]]) {
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
@@ -50,7 +50,7 @@ async function landingLinks(browser) {
 
 (async () => {
   const browser = await chromium.launch();
-  await landingLinks(browser);
+  await partLinks(browser);
   for (const file of ['Planner_US.html', 'Planner_Canada.html']) {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     const errors = [];

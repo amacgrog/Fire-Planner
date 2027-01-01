@@ -1,7 +1,7 @@
 # Trust and upkeep wording (landing page, both planners, trust page)
 
 From a first-time-visitor review of US V347 / Canada V201 (main at d628cdd). Text, dates and links only: no engine change, no projection figure moves.
-**Status: proposal. Nothing is built until the owner has answered the decisions at the end.**
+**Status: built (US V348, Canada V202), approved by the owner on 2027-01-01 with the recommended answers to the decisions at the end.**
 
 ## Found while checking the review against the repo
 
@@ -34,8 +34,8 @@ Source: README rows "Federal income tax, 2026 and 2027" and "Canada: income tax"
 - After the first mention: "[About these programs](sources)." (RetireGolden has no link there.)
 
 **State figures, on this year's rules.** Since 2027-01-01 the planner uses the 2027 amounts, but the trust page, the Methodology card and `state-tax` lead with 2026's 77%. They become:
-> Against one outside program, PolicyEngine, 70% of 960 test households came within $5 a year on the 2027 rules, 88% within $100 and 99% within $500. Seven states had not published all their
-> 2027 amounts, so there both sides used 2026's. On the 2026 rules it was 77%, 89% and 98%.
+> Against one outside program, PolicyEngine, 70% of 960 test households came within $5 a year on the 2027 rules, 88% within $100 and 99% within $500. For six states and Washington DC the planner still uses some
+> 2026 amounts, because no new ones were published; there both sides used 2026's. On the 2026 rules it was 77%, 89% and 98%.
 
 Source: README row "State income tax"; 676, 849 and 947 of 960 in `tests/unit/us/outside-answers.test.js`. The same order in `register.json`. The state-by-state table stays on 2026, as that page says.
 
@@ -114,7 +114,7 @@ On `state-tax`, "The planner has not been corrected yet for the gaps in the tabl
 ## Build steps, once approved
 
 1. `register.js`: a Date column (last), `only=`, the newest date per country, an orphan to-do text is a problem. Rows that mix runs (V298 with V334, V327 with V337) show both dates. README table, to-dos 1 and 6, and `register.json` corrected.
-2. `scripts/lib/build-date.js`; `scripts/build.js` and both callers of `assembleHtml` (the other is `scripts/lib/help/markup.js`) pass the date and the version read from the `<h1>`. `snapshot_ui.js` blanks the whole build line
+2. `scripts/lib/build-info.js`; `scripts/build.js` and both callers of `assembleHtml` (the other is `scripts/lib/help/markup.js`) pass the date and the version read from the `<h1>`. `snapshot_ui.js` blanks the whole build line
    before its hash and length; `help_content.js` ignores the date when it compares `dist/Help.html`.
 3. The texts above. Badges US V348, Canada V202.
 4. Tests first: `test_landing.js`, `test_help.js` (both trust links, `trust/fixed`, the report link), `test_fresh_first_visit.js` (the blank screen equals the verdict's sentence; the copy keeps `#setupCheckedLink`), `help_content.js` (its pattern for the verdict line; now also the landing page's figures and links), `test_info_tips.js`, `assemble_html`, the register's guards.

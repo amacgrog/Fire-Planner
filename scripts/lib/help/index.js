@@ -72,7 +72,7 @@ async function buildHelp({ check = false } = {}) {
   const plans = runPlans(require(path.join(HELP, 'examples', 'plans.js')), us), plansCa = runPlans(require(path.join(HELP, 'examples', 'plans-canada.js')), canada);
   for (const [id, p] of plansCa.byId) plans.byId.has(id) ? plans.problems.push(`two example plans are called ${id}`) : plans.byId.set(id, { ...p, canada: true });
   const glossary = readGlossary(read(path.join(HELP, 'glossary.md')));
-  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada, RULE_YEAR), updated: updatedOn() ?? 'not recorded', 'checked.us': longDate(reg.dates.us), 'checked.canada': longDate(reg.dates.canada) };
+  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada, RULE_YEAR), updated: updatedOn() ? `Last updated ${updatedOn()}. ` : '', 'checked.us': longDate(reg.dates.us), 'checked.canada': longDate(reg.dates.canada) };
   const tab = { ...tables(us, RULE_YEAR), ...tablesCa(canada, RULE_YEAR) };
   const origins = provenance(us, canada, RULE_YEAR);
   const problems = [...origins.problems, ...reg.problems, ...plans.problems, ...plansCa.problems];

@@ -5,7 +5,7 @@ related: checks figure-sources not-checked not-modeled markets
 ---
 **In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. The [Canadian planner](trust/canada) has been checked too, but less, and Quebec least of all. And no planner can know what markets, laws or your health will do. [What checking found, what we fixed and what is open](trust/fixed).
 
-Last updated {{updated}}. Most recent check: the US planner {{checked.us}}, the Canadian planner {{checked.canada}}. Not every check was repeated then: [each one with its date](checks).
+{{updated}}Most recent check: the US planner {{checked.us}}, the Canadian planner {{checked.canada}}. Not every check was repeated then: [each one with its date](checks).
 
 ## Who did the checking
 
@@ -43,7 +43,7 @@ This part and the next two are about the US planner.
 
 ## What is an estimate
 
-- **State tax.** Against one outside program, PolicyEngine, 70% of 960 test households came within $5 a year on the 2027 rules, 88% within $100 and 99% within $500. Six states and Washington DC had not published all their 2027 amounts, so there both sides used 2026's. On the 2026 rules it was 77%, 89% and 98%. How good it is depends on your state: on the 2026 rules, in 17 states every test household agreed with that program (which doesn't prove both right), and in others the planner's tax can be hundreds of dollars off for some people, in Washington DC over a thousand too low. [Find your state](state-tax).
+- **State tax.** Against one outside program, PolicyEngine, 70% of 960 test households came within $5 a year on the 2027 rules, 88% within $100 and 99% within $500. For six states and Washington DC the planner still uses some 2026 amounts, because no new ones were published; there both sides used 2026's. On the 2026 rules it was 77%, 89% and 98%. How good it is depends on your state: on the 2026 rules, in 17 states every test household agreed with that program (which doesn't prove both right), and in others the planner's tax can be hundreds of dollars off for some people, in Washington DC over a thousand too low. [Find your state](state-tax).
 - **Later years.** The planner takes today's law and raises it with inflation. Congress and the states will change it.
 - **Medicaid from 2027, before 65.** Its work rule can be met with $580 of income a month. The planner checks the year's total, but states check by month. If you take the money out once a year and your state counts it only in that month, you could owe a whole premium the planner leaves out. Ask your state how it counts. [How it works](f-health-insurance)
 - **Success rates.** They assume markets like those of the US record. In a test with two households, each point a year less from stocks took 5 to 10 points off the Monte Carlo rate. The [charts](charts) show the same test for your own plan. The return you enter isn't used in these rates. Any change draws new random paths, though, so the Monte Carlo rate can still move by a point or two.

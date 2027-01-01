@@ -29,7 +29,7 @@ const GROUPS = [
       node('scripts/gen-benefit-rules.js', '--check'),
       node('scripts/module-map.js', '--check', '--require-purpose'),
       ...[
-        'assemble_html', 'build_output', 'closure_analyzer', 'planner_path', 'closure_names', 'country_contract', 'state_modules',
+        'assemble_html', 'build_info', 'build_output', 'closure_analyzer', 'planner_path', 'closure_names', 'country_contract', 'state_modules',
         'marker_source', 'extraction_plan', 'extract_units', 'compare_builds', 'regroup_modules', 'core_purity', 'core_import',
         'ui_cycles', 'engine_purity', 'state_writes', 'state_writes_runner', 'estimate_sites', 'state_reads', 'refill_taxable', 'normalize_state_sites', 'no_bare_imports', 'no_markers', 'doc_paths', 'main_entry', 'module_map',
         'module_names', 'src_paths', 'example_start', 'ci_shards',
