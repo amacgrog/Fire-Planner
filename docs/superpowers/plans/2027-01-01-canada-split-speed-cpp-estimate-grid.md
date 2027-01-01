@@ -1,48 +1,22 @@
 # Canada: a faster pension split, a CPP estimate, and a CPP by CPP grid
 
-Owner, 2027-01-01: all three, in this order. Each is its own pull request with its own badge bump. Written at US V349 / Canada V203 (`b99dad5`).
-An independent Opus review ran before building; its findings are worked in. Nothing in the US planner changes (`tests/snapshots/us.json` and `ui_us.json` stay as they are).
+Owner, 2027-01-01: all three, in this order; PR 4 was added by the second review. Each is its own pull request with its own badge bump. Written at US V349 / Canada V203 (`b99dad5`).
+Two independent reviews ran before building, by Opus and by Fable; their findings are worked in. Nothing in the US planner changes (`tests/snapshots/us.json` and `ui_us.json` stay as they are).
 
-## PR 1. A faster pension split
+## PR 1. A faster pension split, same results
 
-**Why.** With pension splitting on, the plan search takes about 30 s for the example couple on the cloud machine; off, 5 s.
-
-| Example household | Runs | Time | A run |
-|---|---|---|---|
-| Single | 939 | 0.8 s | 0.9 ms |
-| Couple, splitting off | 1,409 | 4.9 to 5.9 s | 3.5 to 4.2 ms |
-| Couple, splitting on | 1,951 | 29 to 33 s | 15 to 17 ms |
-
-`solvePensionSplit` (`src/canada/core/tax/tax.js`) is solved about 35 times in a run, never twice for the same inputs (so a memo inside a run gains nothing), and each solve
-prices both returns about 133 times: a grid of 97, 34 for the ternary search, 2 for the equal-incomes candidate.
-
-**Measured on a prototype** (not kept): 2,430 random couples in ten provinces, ages 57/58 and 67/70, 40% with medical costs, against the best of a 1,501-point grid and every method tried.
-
-| Method | Pricings | Mean loss a year | Over $1 | Worst | A run |
-|---|---|---|---|---|---|
-| Today: 96 cells, ternary | 133 | $0.006 | 5 | $3.72 | 15.2 ms |
-| 48 cells, golden section in the best cell | 62 | $0.014 | 7 | $3.73 | not timed |
-| 24 cells, the two best dips | 49 | $0.013 | 3 | $15.64 | 7.4 ms |
-| 12 cells, the two best dips | 39 | $0.038 | 12 | $15.64 | 6.6 ms |
-| 8 cells, the two best dips | 33 | $0.342 | 37 | $89.63 | not timed |
-
-The existing test is stricter than this table: `tax-brackets.test.js`'s 360 households allow under $3. In the review's prototype 24 cells (two or three dips), 48 and 64/2 failed it (worst $5.35 to $18.77); 60/3, 72/2 and 96/1 passed, 60/3
-perhaps by the luck of where its cells fall. So fewer cells alone do not halve the time: a cheaper pricing is the main work.
+**Why.** With pension splitting on, the plan search takes 15 to 30 s for the example couple on the cloud machine (its speed varies); off, 2.4 to 5 s. `solvePensionSplit` (`src/canada/core/tax/tax.js`) is solved about 35 times in a run, once a year, and each solve prices
+both returns about 133 times. Inside one run no solve repeats, but the runs of a search differ in a few years only: in the example's plan search 64,098 solves that matter had 16,893 different inputs (73.6% repeats; four random couples 23% to 99.9%).
 
 **Design.**
-1. Profile one pricing first (`node --cpu-prof`). Work that does not depend on the transfer (`family`, the fixed credits, figures looked up again) moves out of `combinedTax`. This step changes no double.
-2. Golden section in place of the ternary search (one pricing a step, not two), keeping the best point priced, not the middle of the last interval.
-3. Then candidates at the known kinks (bracket tops, credit thresholds, where a return's tax reaches zero, equal incomes) with a coarser grid, or 72 to 96 cells when that is not safer.
-4. **A tie rule.** The split is solved before the year's own draws (`src/canada/core/income/year-stages.js`), so two transfers a fraction of a cent apart can end in very different tax: in one random plan $17,959 and $14,622 tied
-   within $0.001 and the year's final tax was $17,814 or $16,713. Among transfers within $1 of the best, take the one today's solver would take where that can be had cheaply, else the one that leaves the incomes most equal.
-5. No new context field and no approximate mode: a found plan shows the figures it was ranked on. No allocation in the hot path: any module scratch array is registered in `tests/engine-purity.json`.
+1. **A memo across runs:** the last 8 solves of each year index. The key is every value the solve reads: its 11 arguments, the 8 fields of `pay`, `province`, `taxYear`, `fedRateChangeYear` / `Pct`, `inflation` and `taxIndexFactor(ctx, year)`. Compared field by field, no string built. Registered
+   in `tests/engine-purity.json` as a memo, never cleared. Check the key against the code again when building (a new context read in `tax.js` must join it), and that the tests that swap a province row or compiled flags use other codes or a fresh world.
+   Prototype, run twice: 15.1 and 16.0 s became 7.7 and 6.6 s, with the same number of runs and the same estate to the dollar (11,491,152).
+2. **Cheaper pricing:** profile (`node --cpu-prof`) and move work that does not depend on the transfer out of `combinedTax`. Only where the doubles stay the same. The start-age search needs this: its solves repeat only 15 to 20%.
 
-**Gate.**
-- `tax-brackets.test.js` (under $3) and `official-pages.test.js` ($1) pass with their tolerances as they are; a wider fixed-seed set (children, pay, OAS recovery, Quebec before 65, incomes to $300,000) has no case over $3 worse than today's.
-- **Whole plans:** the 59 random couples of the review and the example: the change of the final estate and of each year's tax is reported. Without a tie rule 48/2 moved one estate by $10,214 and 24/3 one by $16,799, 96/1 none by over $367. Target: none by over $500.
-- Time: a run with splitting on at most half of today's, both timed in one process. Timings on the cloud machine vary (today's 7.7 to 17 ms a run). If half cannot be had within the two gates above, the PR ships what it reaches and says so.
+**Gate.** Every result is the same double: no snapshot moves. The example's plan search takes at most 55% of today's time, both timed in one process. Runs with splitting off are not slower (`tests/bench_canada.js`). The start-age search's time is reported.
 
-**Results move** with splitting on, in some plans by hundreds of dollars of final estate. The Canada snapshots are updated on purpose and the PR lists the largest changes. Splitting off: unchanged to the double.
+**Tests.** A fixed-seed set of solves, each made with a fresh world and after other solves, `toBe` equal; one test per context field in the key that changing it alone changes or re-solves the answer.
 
 ## PR 2. A rough CPP estimate from pay
 
@@ -60,13 +34,15 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
 **Checked before writing this:** somebody at the ceiling every year who turns 65 in January gets 1,507.64 for 2026 and 1,578.41 for 2027, with the upper ceilings rounded as s. 18.1(2) says. Published maximums: 1,507.65 and 1,578.42 (the second is Retraite Québec's; canada.ca's page for 2027 still to be read).
 
 **Design.**
-1. `src/canada/core/inputs/cpp-estimate.js`: `cppEstimate(s, p, best = null)` and `cppEstimateAnswer`, the shape of `src/us/core/inputs/ss-estimate.js`. The years of the plan are tied to ages by `ctx.taxYear` and the age now.
+1. `src/canada/core/inputs/cpp-estimate.js`: `cppEstimate(s, p, best = null)` and `cppEstimateAnswer`, the shape of `src/us/core/inputs/ss-estimate.js`. Calendar years are tied to ages by the age now and `CURRENT_YEAR` (`src/canada/core/projection/store-context.js`), as the US module takes `currentYear`.
 2. **The career is the one invention**, as in the US: paid work from 22 to the retirement age at about today's pay as a share of the ceiling, or the best years' pay to the age they ended, then the plan's own pay.
    "Age you started working in Canada" (22 when empty) is for somebody who came later. It is a box beside the main button, not inside the best-years block, and feeds both estimates, the line and the setup's answer: somebody who came at 40
    and still works must not be offered an estimate from 22. Like the best-years boxes it serves the button only and is not saved.
 3. **The amount is the pension at 65**, with months counted to 65, to the nearest $25. With the basis `at65` the planner moves it to the start age.
-   Known limit, said in the help: somebody who stops at 45 and starts CPP at 60 has five fewer empty years in the average, so the true amount at 60 is higher than the estimate moved to 60 (about 12% of the base part for work from 22 to 45).
-   The start-age card then favours waiting too much for an early retiree. The same is true of a Service Canada amount at 65 typed in today. Fixing it in the engine is a later decision, listed below.
+   The Act ends the average at the pension's start (CPP s. 49(b)(iii)), so somebody who stops work early gets more at 60 than the amount at 65 moved to 60: 418 months are averaged, not 468, which is 12% more of the base part for whoever has 418 months of work or fewer (from 22:
+   stopped by about 57). In the review's figures it moves the age where 65 overtakes 60 from about 73.9 to 77.6, so the start-age card favours waiting too much. The same is true of a Service Canada amount at 65 typed in today.
+   **The card says so** (not only the help), for a partner whose CPP is `at65`, whose start ages under 65 are compared and whose retirement age is under 57: "You stop work early, so starting CPP before 65 pays more than shown here, up to about 12%." The Quebec figure is worked out in
+   the same way. Counting it in the engine is the first item under "For later".
 4. New figures in `year-tables.js`, both years: the five-year average ceiling is `cpp.baseMax * 48` (already there), so no new figure is needed; the 0.15 to 0.75 steps, 1.07 and 1.14 are law and stay literals with their section.
 5. **Quebec.** Read on Retraite Québec's pages 2027-01-01 ("Calculation of your retirement pension", "Enhancement of the Québec Pension Plan", "The additional plan"): up to 15% of the lowest earnings is left out (the CPP: 17%), work counts from 18 to the
    pension's start or 72, low or no pay after 65 does not lower the average, the additional plan has the CPP's steps and is full after 40 years. The drop-out is a figure of the plan (17 or 15).
@@ -82,37 +58,44 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
 **Left out, said beside the button:** years at low pay while raising children under 7 and disability months (both leave more out, so the real amount can be higher), CPP credits split after a divorce, work outside Canada.
 
 **Tests** (`tests/unit/canada/cpp-estimate.test.js`, hand-computed): the two published maximums within $0.02 before rounding; Retraite Québec's table of maximums for 2028 to 2065 (base and both additional parts, printed in whole dollars); half the ceiling for life; work from 22 to 45; Quebec's 15%; pay under $3,500; pay between the ceiling and 1.14 times it; a start in
-Canada at 40; best years then lower pay; self-employed pay counts whole (unlike the US 92.35%); not offered when collecting, offered at 67 with the start age unanswered. A UI script beside `test_fresh_savings.js`'s US part; phone width.
+Canada at 40; best years then lower pay; self-employed pay counts whole (unlike the US 92.35%); not offered when collecting, offered at 67 with the start age unanswered. A UI script beside `test_fresh_savings.js`'s US part; the card's note shown and not shown; phone width.
 
 **Docs.** Help: the CPP formula page and the input's line; `figure-sources.js` only if a figure is added; README; `inputs-and-ui.md`; `docs/validation/README.md` gets the maximums as a check.
 
 ## PR 3. Partner A's CPP by Partner B's CPP
 
-**What.** For a couple with both CPP ages open, the card gets a third grid: Partner A's CPP age down, Partner B's across. Each cell shows the result with the best OAS ages found for that pair. The two CPP by OAS grids stay, folded under "Each partner's CPP and OAS".
+**What.** For a couple with both CPP ages open, the card gets a third grid: Partner A's CPP age down, Partner B's across. Each cell shows the result with both OAS ages held at the best plan's, and the line under the grid says so. The two CPP by OAS grids stay, folded under "Each partner's CPP and OAS".
 
 **What it is for.** Seeing how the two choices work together. It is not expected to find much better ages: on seven couples the review ran all 4,356 plans and the present search had the best each time (three of the seven run out of money, so the evidence is thin).
 
-**Cost.** All four ages are 66 x 66 = 4,356 plans (Quebec 78 x 78 = 6,084). The card runs about 324 now (3.9 s with splitting on).
+**Cost.** All four ages are 66 x 66 = 4,356 plans (Quebec 78 x 78 = 6,084). The card runs about 324 now.
 1. Fill the 11 x 11 grid (121; Quebec 13 x 13, 169) at the best OAS ages the present search finds.
-2. For the ten best cells, search both OAS ages (at most 36 pairs each, runs already made are skipped): at most 350.
-3. If a cell beats the best found, run `climb` again from it, and draw all grids around the result, so no cell shown is better than the headline: about 130 more.
-So up to about 600 more runs (Quebec about 650), in 30 ms slices, with the present grids drawn first; the time depends on what PR 1 reaches. A cell outside step 2 keeps the best plan's OAS ages and can be understated (up to $40,905 on a grid spanning $2.0M in the example),
-so it is marked and the line under the grid says the OAS ages were searched for the ten best pairs only.
+2. If a cell beats the best found, run `climb` again from it, and draw all grids around the result, so no cell shown is better than the headline: about 130 more.
+Searching the OAS ages again for the best few pairs was cut: about 350 more runs, and it would mix searched and unsearched cells right around the best one (they can differ by up to $40,905 on a grid spanning $2.0M).
 
-**Design.** `claimSearchSteps` (`src/canada/core/optimizer/claim-search.js`) yields `{ kind: 'partial', result }` when the present result is ready, then goes on, and returns `pairGrid: { cells: [{ a, b, oasA, oasB, m, searched }] }`. Ranking stays `planBeats`
+**Design.** `claimSearchSteps` (`src/canada/core/optimizer/claim-search.js`) yields `{ kind: 'partial', result }` when the present result is ready, then goes on, and returns `pairGrid: { oasA, oasB, cells: [{ a, b, m }] }`. Ranking stays `planBeats`
 with today's spending as the floor. In `cpp-claiming.js` the kept result becomes `last = { raw, r, done }`: `scheduleCppClaiming`, `paint` and `applyCppClaiming` test `done`, not only `raw`, or a card closed and opened again in the middle never resumes and Apply is live too early; `step`'s loop
 handles a yielded partial instead of dropping it. One partner's CPP age fixed: no third grid.
 
-**Gate.** Extend `docs/validation/outside-check/canada/best-choice.mjs claim`, which already runs every combination: twelve couples (Ontario, British Columbia, Quebec; equal and unequal pensions; a death; GIS incomes; guardrails; at most three that run out). No combination may beat the
-best found by `planBeats` with more than 0.1% of the estate. Otherwise step 2 takes more cells.
+**Gate.** The best found is never worse by `planBeats` than today's search finds, on the twelve couples of the tests. No exhaustive gate: the card does not claim every combination.
 
-**Tests.** `claiming-what-ifs.test.js`: the grid's corner cells equal plain runs; the best is never worse than before; a fixed partner gives no grid. The card's UI script: the grid, Apply and undo; closing and reopening in the middle of the search; an edit undone in the middle; 390 px wide without sideways scrolling of the page.
+**Tests.** `claiming-what-ifs.test.js`: the grid's corner cells equal plain runs; the best is never worse than before; a fixed partner gives no grid. The card's UI script, on a plan with the amounts at 65 (the example household's are `atClaim`, so its card shows no grid): the grid, Apply and undo; closing and reopening in the middle of the search; an edit undone in the middle; 390 px wide without sideways scrolling of the page.
+
+## PR 4. A pension split that sees the year's own withdrawals (its own design first)
+
+**The error.** The split is solved before the year's own draws (`src/canada/core/income/year-stages.js`), so a year with a large RRSP or taxable draw is split for the wrong incomes. The Fable review priced the split again after each year's draws, for the example and 59 random couples
+outside Quebec, with the same limits and without following the effect into later years: $42,419 of tax too much over all 60 plans in today's dollars, 14 plans over $500 in a lifetime, the example $868, most of the others under $2,000, the worst $19,254. With the year's RRIF draws
+counted as eligible for splitting too, $77,125. Plans with splitting on look slightly worse than they are.
+
+**Why apart.** It changes results and how the yearly solve converges, so it needs its own design and review. What else changes the split's result goes with it, so the Canada snapshots move once:
+- Fewer pricings: golden section, kinks as candidates, a coarser grid. In the first review's prototype 24, 48 and 64 cells failed `tax-brackets.test.js`'s $3 limit; 72 and 96 passed.
+- A tie rule: among priced transfers within 1e-6 of the best, the one nearest to equal incomes. In one random plan two transfers $3,337 apart tied within $0.001 and the year's final tax differed by $1,101; seeing the draws removes the cause.
+- Which draws count as eligible, and from what age, read again in the law and on the CRA's pages.
 
 ## Order and checks
 
-PR 1, then 2, then 3 (3 needs 1's speed). Each: a full run on GitHub, an Opus review of the diff, the README line, the topic file, the badge. Merging waits for the owner.
+PR 1, then 2, 3 and 4. PR 2 depends on none of the others; 3 wants 1's speed; 4 needs it, since solving again after the draws means more solves. Each: a full run on GitHub, an Opus review of the diff, the README line, the topic file, the badge. Merging waits for the owner.
 
-## For later, not in these three
-- **The split does not see the year's own draws:** it is solved before them, and in the plan above that cost about $1,100 of tax in one year, far more than the solver's own error. It deserves its own design: results move, and each pass may have to solve it again.
-- Counting CPP's empty years to the start age instead of to 65 inside the engine, for somebody who stops work early.
+## For later, not in these
+- Counting CPP's empty years to the start age instead of to 65 inside the engine, for somebody who stops work early: it needs the base part and the work years, not one amount.
 - An RRSP meltdown by amount and not only to fixed income lines, and an automatic yearly plan: measure again once a run is cheap.
