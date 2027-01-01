@@ -41,4 +41,4 @@ Close tools you aren't using, such as the Monte Carlo view and the optimizer. A 
 The help pages are a separate file, `Help.html`. If you saved only the planner to your device, save that file beside it, or read it online at https://amacgrog.github.io/Fire-Planner/Help.html.
 
 ### I think I found an error
-Save your plan as a file and note the version at the top (such as {{version.us}}). Then report it on the project's page: https://github.com/amacgrog/Fire-Planner/issues. **Don't attach your plan file or your real numbers.** The page is public. Use made-up numbers that show the same problem.
+Save your plan as a file and note the version at the top (such as {{version.us}}). Then report it on the project's page: https://github.com/amacgrog/Fire-Planner/issues/new (you need a free GitHub account). **Don't attach your plan file or your real numbers.** The page is public. Use made-up numbers that show the same problem.

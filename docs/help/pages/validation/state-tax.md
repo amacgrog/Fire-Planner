@@ -5,7 +5,7 @@ related: f-state-tax not-modeled checks figure-sources estimates sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
-**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. 77% came within $5, 89% within $100 and 98% within $500 a year. [See all checks](checks)
+**How close is it?** An AI session compared 960 households in 39 states and DC with a tax program made by other people. On the 2027 rules 70% came within $5, 88% within $100 and 99% within $500 a year. On those of 2026 it was 77%, 89% and 98%. [See all checks](checks)
 
 ### How close is it in your state?
 
@@ -55,7 +55,7 @@ In Colorado this is a sudden step: one dollar over $300,000 of federal income ca
 - **Virginia:** couples who both have income now get the state's credit, at most $259, and people from 65 the extra $800 exemption.
 - **Louisiana:** the final standard deduction for 2026, a dollar or two more tax.
 
-The figures on this page are for the tax rules of 2026. With those of 2027 the result was about the same (70%, 88% and 99%), but the causes of the gaps weren't worked out again state by state. For California, Illinois, Louisiana, Nebraska, Ohio, South Carolina and Washington DC some or all of the 2027 amounts aren't published, so there both sides then used 2026's. For the 2026 comparison, an AI session also read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. The planner has not been corrected yet for the gaps in the table.
+The figures by state on this page are for the tax rules of 2026; the causes of the gaps weren't worked out again state by state for 2027. For California, Illinois, Louisiana, Nebraska, Ohio, South Carolina and Washington DC some or all of the 2027 amounts aren't published, so there both sides then used 2026's. For the 2026 comparison, an AI session also read most of the rules behind these gaps on the states' own pages, many in their 2025 version. A few points are still open. The gaps in the table are open: which of them to correct is decided one by one.
 
 ## What is left out, and why
 

@@ -1624,7 +1624,7 @@ to markets); see `docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`
 US V190, Canada V92; rewritten US V337, Canada V193): an `<h3>` section of each methodology card, right before "Not modeled", written in each shell because
 the checks differ. **The line in the verdict** (`#planVerdictChecked`, US V337, Canada V193) is static markup too, last in `#planVerdict`: what was
 checked, what is an estimate, and a link to `Help.html#trust`; a collapsed verdict hides it, and the phone shows a one-line version (`.checked-short`), so the chart stays on the first screen. Every figure in both comes from a row of
-`docs/validation/README.md`: change them together (`tests/help_content.js` checks the line's figures against the register). `test_info_tips.js` 6d checks its place and its limits.
+`docs/validation/README.md`: change them together (`tests/help_content.js` checks the line's figures, and the landing page's, against the register). The blank start screen shows the same sentence (`#setupChecked`, copied by `wireSetupPanel`). `#limitationsCallout` ends with where to report a mistake and `#buildLine` (version and date, filled by the build; `tests/snapshot_ui.js` blanks it). `test_info_tips.js` 6d checks its place and its limits.
 
 `#wizardModal` is a list of `[data-wizard-step]` panels in document order, each carrying its own
 `data-title`, `data-note` (`renderWizardStep` in `src/shared/ui/wizard.js` adds "Step i of N") and `data-label`, its name in the step bar

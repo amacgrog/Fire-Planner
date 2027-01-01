@@ -83,8 +83,8 @@ async function everyItem(browser, P, viewport) {
   const blank = new Set(await resultTexts(page));
   const first = await shows(page);
   ok(`${at}: a first visit shows the welcome and nothing else`, first.panel && first.visible.join() === 'setupPanel' && !first.projection, first);
-  const checked = await page.evaluate(() => { const a = document.getElementById('setupCheckedLink'); return { shown: a.checkVisibility(), href: a.getAttribute('href'), text: a.parentElement.textContent }; });
-  ok(`${at}: the welcome says what the planner was checked against`, checked.shown && checked.href === (P.name === 'US' ? 'Help.html#trust' : 'Help.html#trust/canada') && checked.text.startsWith('Checked against tax and retirement programs that other people wrote.'), checked);
+  const checked = await page.evaluate(() => { const a = document.getElementById('setupCheckedLink'); return { shown: a.checkVisibility(), href: a.getAttribute('href'), text: a.parentElement.textContent, verdict: document.querySelector('#planVerdictChecked .checked-full').textContent }; });
+  ok(`${at}: the welcome says what the planner was checked against`, checked.shown && checked.href === (P.name === 'US' ? 'Help.html#trust' : 'Help.html#trust/canada') && checked.text.startsWith('Checked: ') && checked.text === checked.verdict, checked);
   ok(`${at}: no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   // The example plan's values with every question answered, as the base of each household.
   await page.evaluate(() => {

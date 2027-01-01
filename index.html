@@ -38,7 +38,7 @@
   .about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px clamp(28px,4.5vw,64px);margin:clamp(36px,5vw,64px) 0 0;padding:22px 0 0;border-top:3px solid var(--pale)}
   .about p{margin:0 0 14px;max-width:44em}
   .about .signed{font:700 1.15rem/1.3 var(--slab)}
-  .private a,.about a{color:inherit;font-weight:600;text-underline-offset:3px}
+  .private a,.about a,.foot a{color:inherit;font-weight:600;text-underline-offset:3px}
   h2{font:700 1.3rem/1.25 var(--slab);margin:0 0 6px}
   .foot{margin:16px 0 0}
   @media(max-width:900px){.hero,.about{grid-template-columns:1fr}.go,.lead{max-width:none}.name{margin-bottom:20px}}
@@ -55,7 +55,7 @@
       <p class="go"><a href="Planner_US.html">Plan in the US</a><a href="Planner_Canada.html">Plan in Canada</a></p>
       <p class="private">Each planner starts blank: six short steps, and rough figures are fine. Or open its example household first. The Canadian planner covers CPP, OAS, RRSPs and TFSAs; the example on this page is American.</p>
       <p class="private">It's free and there's no account to make. Your numbers never leave your device.</p>
-      <p class="private checked">Checked against tax and retirement programs that other people wrote. <a href="Help.html#trust">See how close it came, and what&#x27;s still an estimate</a>.</p>
+      <p class="private checked"><b>Checked:</b> US federal tax came within $1 of two outside tax programs in 1,224 test households. State tax is an estimate, and the Canadian planner has been checked less. How far to trust <a href="Help.html#trust">the US planner</a> and <a href="Help.html#trust/canada">the Canadian planner</a>.</p>
     </div>
     <div class="sheet">
       <p class="who" id="who"></p>
@@ -68,16 +68,16 @@
   <section class="about">
     <div>
     <h2>Why I built this</h2>
-    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data. I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and <a href="Help.html#trust">the help pages say what that means</a>.</p>
+    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data. I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and no tax professional has reviewed it. So the planners were compared with tax programs and retirement planners that other people wrote. That turned up mistakes, and the help pages list <a href="Help.html#trust/fixed">what was fixed and what's still off</a>.</p>
     <p class="signed">Alex MacGrogan</p>
     </div>
     <div>
     <h2>How it gets to an answer</h2>
     <p>Outlast works out your income, tax and withdrawals for every year of the plan, using federal rules plus those of your state or province. Then it reruns the whole plan from each starting year since 1928 that has enough history after it, including the ones that led straight into the Depression or the inflation of the 1970s. If there are two of you, each keeps their own age, pay and retirement date, and you can check what happens if one of you dies first.</p>
-    <p><a href="Help.html">Read the help pages</a> for every formula and what has and hasn't been checked, or <a href="https://github.com/amacgrog/Fire-Planner/tree/main/src">look through the source code</a>.</p>
+    <p><a href="Help.html">Read the help pages</a> for every formula and <a href="Help.html#checks">every check</a>, or see <a href="https://github.com/amacgrog/Fire-Planner">the project's page</a>, with the code and the full records.</p>
     </div>
   </section>
-  <p class="foot">These are planning estimates, not financial advice.</p>
+  <p class="foot">These are planning estimates, not financial advice. {{updated}}Found a mistake? <a href="https://github.com/amacgrog/Fire-Planner/issues/new">Report it on the project's page</a>. You need a free GitHub account, and everyone can read what you post, so never include your real numbers.</p>
 </main>
 <script>
 {

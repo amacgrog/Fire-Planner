@@ -35,8 +35,22 @@ async function trustLinks(browser, page, file) {
   }
 }
 
+// The places inside a page that the landing page and the trust page link to: each opens with its heading on screen.
+async function partLinks(browser) {
+  for (const [hash, heading] of [['trust/fixed', /^What checking found/], ['trust/canada', /^The Canadian planner/], ['checks/todo', /^Still to do/]]) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      await page.goto(`${dist('Help.html')}#${hash}`);
+      const seen = await page.evaluate(() => [...document.querySelectorAll('article.on h2')].filter((h) => { const r = h.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).map((h) => h.textContent));
+      ok(`Help.html#${hash} at ${width}: its heading is on screen`, seen.some((t) => heading.test(t)), seen.join(' | '));
+      await page.close();
+    }
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
+  await partLinks(browser);
   for (const file of ['Planner_US.html', 'Planner_Canada.html']) {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     const errors = [];

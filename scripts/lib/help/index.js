@@ -10,6 +10,7 @@ const { figures, figuresCa, tables, tablesCa } = require('./figures');
 const { statePages } = require('./states');
 const { provenance } = require('./provenance');
 const register = require('./register');
+const { longDate, updatedOn } = require('../build-info');
 const { runPlans } = require('./plans');
 
 const HELP = path.join(root, 'docs', 'help');
@@ -71,7 +72,7 @@ async function buildHelp({ check = false } = {}) {
   const plans = runPlans(require(path.join(HELP, 'examples', 'plans.js')), us), plansCa = runPlans(require(path.join(HELP, 'examples', 'plans-canada.js')), canada);
   for (const [id, p] of plansCa.byId) plans.byId.has(id) ? plans.problems.push(`two example plans are called ${id}`) : plans.byId.set(id, { ...p, canada: true });
   const glossary = readGlossary(read(path.join(HELP, 'glossary.md')));
-  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada, RULE_YEAR) };
+  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada, RULE_YEAR), updated: updatedOn() ? `Last updated ${updatedOn()}. ` : '', 'checked.us': longDate(reg.dates.us), 'checked.canada': longDate(reg.dates.canada) };
   const tab = { ...tables(us, RULE_YEAR), ...tablesCa(canada, RULE_YEAR) };
   const origins = provenance(us, canada, RULE_YEAR);
   const problems = [...origins.problems, ...reg.problems, ...plans.problems, ...plansCa.problems];
@@ -241,7 +242,12 @@ async function buildHelp({ check = false } = {}) {
     },
     'state-list': () => `<ul class="columns">${[...pages.values()].filter((p) => p.hidden).map((p) => `<li><a href="#${p.id}">${escapeHtml(p.title.replace(/ income tax$/, ''))}</a></li>`).join('')}</ul>`,
     register: (a) => register.html(reg, { escapeHtml, country: a.country }),
-    'register-todo': () => register.todoHtml(reg, { escapeHtml }),
+    'register-todo': (a, _b, _md, _ctx, page) => {
+      if (!a.only) return register.todoHtml(reg, { escapeHtml });
+      const some = { ...reg, problems: [] }, out = register.todoSome(some, a.only, { escapeHtml });
+      problems.push(...some.problems.map((p) => `${page.id}: ${p}`));
+      return out;
+    },
     'planner-list': (a, _b, _md, _ctx, page) => {
       // A list of the planner's own method text, word for word, so the help can't tell another story.
       const country = a.country ?? 'us', at = read(path.join(root, 'src', country, 'index.html')).match(new RegExp(`<h3>${a.heading}</h3>\\s*(<ul>[\\s\\S]*?</ul>)`));

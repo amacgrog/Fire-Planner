@@ -207,6 +207,8 @@ async function run(browser, file, viewport, label) {
   });
   check(callout.text.includes(wrote), 'limitations callout says an AI wrote the planner');
   check(callout.link === 'How far can you trust the numbers?', 'limitations callout links to the trust page: ' + callout.link);
+  const line = await page.evaluate(() => ({ text: document.getElementById('limitationsCallout').textContent, badge: document.querySelector('.brand-ver').textContent, to: [...document.querySelectorAll('#limitationsCallout a')].pop().href }));
+  check(/Found a mistake\? Report it on the project's page\..*never include your real numbers\. This is the (US|Canadian) planner V\d+, built from the code of [A-Z][a-z]+ \d{1,2}, \d{4}\.$/.test(line.text) && line.text.includes(`planner ${line.badge},`) && line.to === 'https://github.com/amacgrog/Fire-Planner/issues/new', 'limitations callout says where to report a mistake, and which version this is: ' + JSON.stringify(line));
   await page.evaluate(() => {
     window.print = () => {};
     document.getElementById('printReportBtn').click();
