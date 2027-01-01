@@ -52,11 +52,13 @@ describe('the memo of the pension split', () => {
       for (const base of HOUSEHOLDS)
         for (const { name, from, to } of CHANGES) {
           pushOut(tax, ctx, base);
-          const alone = solveOn(tax, ctx, base, to);
+          const alone = solveOn(tax, ctx, base, to),
+            back = solveOn(tax, ctx, base, from); // beside the other way round: a value kept wrongly shows in one of the two
           pushOut(tax, ctx, base);
           const before = solveOn(tax, ctx, base, from), // now kept, with one value other than the next solve's
             beside = solveOn(tax, ctx, base, to);
           c.expect(beside, `${province} ${name}`).toBe(alone);
+          c.expect(back, `${province} ${name}, back`).toBe(before);
           if (alone !== before) moved.add(name);
         }
     }
@@ -72,11 +74,12 @@ describe('the memo of the pension split', () => {
     for (const province of PROVINCES) {
       await w.setState({ province, singlePerson: false });
       const ctx = await w.ctx();
-      for (const [med, kids, rate] of [[0, 0, 0], [45000, 2, 20]]) {
-        const inputs = watched('inputs', { ...ctx.inputs, ...INPUTS, fedRateChangePct: rate }),
-          taxFactors = watched('taxFactors', factors);
-        tax.solvePensionSplit(watched('ctx', { ...ctx, inputs, taxFactors }), 88000, 31000, 62000, 9000, YEAR, 72, 63, 9200, 0, kids, watched('pay', { ...PAY_FIELDS, med }));
-      }
+      for (const a of [...HOUSEHOLDS, { otherA: 14000, otherB: 6000, eligibleA: 12000, eligibleB: 5000, ageA: 62, ageB: 58, oasA: 0, oasB: 0 }])
+        for (const [med, kids, rate] of [[0, 0, 0], [45000, 2, 20]]) {
+          const inputs = watched('inputs', { ...ctx.inputs, ...INPUTS, fedRateChangePct: rate }),
+            taxFactors = watched('taxFactors', factors);
+          tax.solvePensionSplit(watched('ctx', { ...ctx, inputs, taxFactors }), a.otherA, a.otherB, a.eligibleA, a.eligibleB, YEAR, a.ageA, a.ageB, a.oasA, a.oasB, kids, watched('pay', { ...PAY_FIELDS, med }));
+        }
     }
     const held = 2030 - (await w.ctx()).taxYear;
     c.expect([...seen].sort()).toStrictEqual(
@@ -108,5 +111,5 @@ describe('the memo of the pension split', () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(206);
+  expect(c.total).toBe(406);
 });

@@ -51,8 +51,11 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
    | 59 | +5.4% | +5.4% | +5.4% | +4.5% | +2.2% |
 
    Quebec's are within 0.1 of a point up to 55 and a little higher after it. The enhanced parts divide by 480 months whatever the start, so they gain nothing: the whole pension gains about 10 to 11% at 60 for somebody of 35 to 55 today who stops at 50 to 57.
-   **Decided (owner, 2027-01-01): count it, not only warn.** The button also stores, per partner, the base part's share of the amount and the months of work behind it; `cppYearly` and the start-age card then average up to the start age when it is under 65. Unset (every saved
-   plan and every typed amount) keeps today's double. A hand-typed amount clears both.
+   **Decided (owner, 2027-01-01): count it, not only warn.** The button also stores, per partner, how much higher the whole pension is for a start at 60, 61, 62, 63 and 64 than the amount
+   at 65 would say, each worked out from the career it assumes (and, where entered, the best-years tool's). `cppYearly` and the start-age card look the start age up, a part year between its two neighbours, and use 1 from 65. The base part's share and a count of months are not enough:
+   with 276 months at the ceiling and 168 at half, stopping at 59, the base part at 60 gains 7.9%, and a count of months gives 5.4%. Work after the start age is left out of a start's average, which a count could not tell either.
+   The five values describe the amount they came with, so they stay with it: a typed amount, or a basis other than `at65`, clears them; a change of pay or retirement age leaves both as they are, and the estimate's note then says it is out of date, for the two together.
+   Unset (every saved plan and every typed amount) keeps today's double.
    **A typed Service Canada amount has another error, the other way.** By TaxTips and Boomer & Echo (read in search excerpts 2027-01-01; no government page found that says it) the amount at 65 assumes the same average pay until 65, so it is too high for somebody who stops early: with
    even pay from 22 and a stop at 50 the base part is 336/468, or 72%, of the full one. Where a typed amount and a retirement age under 60 meet, the input's note says so and points to the button or a calculator that reads the Statement of Contributions.
 4. New figures in `year-tables.js`, both years: the five-year average ceiling is `cpp.baseMax * 48` (already there), so no new figure is needed; the 0.15 to 0.75 steps, 1.07 and 1.14 are law and stay literals with their section.
