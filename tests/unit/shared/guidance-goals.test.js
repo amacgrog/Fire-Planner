@@ -162,3 +162,34 @@ it('a goal makes its assumption fields countable', async () => {
   await w.setState({ guidanceGoals: ['legacy'] });
   expect(est.isEstimateCountable('lifeExpectancyA')).toBe(true);
 });
+
+it('a goal that does not fit the plan is not offered, and the saved list keeps it', async () => {
+  const w = await world();
+  const { chosenGoals, goalApplies } = await w.load(SCOPE);
+  const goals = ['retire', 'aca', 'survivor'];
+  const plan = (patch) => w.setState({ guidanceGoals: goals, singlePerson: true, ageA: 74, retireAgeA: 74, incomeA: 0, incomeChanges: [], incomeSources: [], ...patch });
+  const keys = async (patch) => chosenGoals(await plan(patch)).map((g) => g.key);
+  const aca = isUS ? ['aca'] : [];
+  // one person, retired at 74: no retirement age, no cover before Medicare, no partner
+  expect(await keys({})).toStrictEqual([]);
+  expect((await plan({})).guidanceGoals).toStrictEqual(isUS ? goals : ['retire', 'survivor']);
+  // 64 and retired still needs cover; 65 does not
+  expect(await keys({ ageA: 64, retireAgeA: 64 })).toStrictEqual(aca);
+  expect(await keys({ ageA: 65, retireAgeA: 65 })).toStrictEqual([]);
+  // still working: the date is a question; retired now, it is not, whatever pay or side job is entered
+  expect(await keys({ ageA: 66, retireAgeA: 68, incomeA: 50000 })).toStrictEqual(['retire']);
+  expect(await keys({ ageA: 66, retireAgeA: 66, incomeA: 50000 })).toStrictEqual([]);
+  expect(await keys({ ageA: 66, retireAgeA: 66.5, incomeA: 50000 })).toStrictEqual(['retire']);
+  expect(await keys({ incomeChanges: [{ owner: 'A', startAge: 75, endAge: 78, amount: 10000, unemployed: false }] })).toStrictEqual([]);
+  // a couple: the younger partner decides
+  const couple = { singlePerson: false, ageB: 60, retireAgeB: 60, incomeB: 0 };
+  expect(await keys(couple)).toStrictEqual([...aca, 'survivor']);
+  expect(await keys({ ...couple, retireAgeB: 62, incomeB: 40000 })).toStrictEqual(['retire', ...aca, 'survivor']);
+  // an unanswered household or age keeps the goal on offer
+  const open = { ...(await plan({})), setupRecord: { open: ['singlePerson', 'ageA', 'incomeA'], skipped: [], typical: [] } };
+  for (const key of ['retire', 'house', ...aca]) expect(goalApplies(open, key), key).toBe(true);
+  const asked = (list, patch) => plan(patch).then((s) => goalApplies({ ...s, setupRecord: { open: list, skipped: [], typical: [] } }, 'retire'));
+  expect(await asked(['retireAgeA'], { incomeA: 50000 })).toBe(true);
+  expect(await asked(['incomeA'], {})).toBe(true);
+  expect(await asked(['spending'], { incomeA: 50000 })).toBe(false);
+});

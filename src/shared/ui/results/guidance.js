@@ -4,7 +4,7 @@ import { ownName } from '../../core/format/partner-text.js';
 import { IMPACT_RULES, fieldImpact, impactSetup, shownImpact } from '../../core/analysis/field-impact.js';
 import { compact } from '../../core/format/numbers.js';
 import { withoutInertListKeys } from '../../core/inputs/lists.js';
-import { chosenGoals, criticalRows, impactBounds, impactKind, normalizeGoals, scopeIds } from '../../core/inputs/guidance-scope.js';
+import { chosenGoals, criticalRows, goalApplies, impactBounds, impactKind, normalizeGoals, scopeIds } from '../../core/inputs/guidance-scope.js';
 import { applyEdit } from '../../core/edits.js';
 import { state } from '../../core/store.js';
 import { computeCountedEstimateIds, renderEstimateBadges } from '../inputs/estimate-badges.js';
@@ -220,7 +220,7 @@ import { storeContext } from '#country/core/seam-storeContext';
         chip.textContent = g.label;
         box.append(chip);
       }
-      chip.hidden = g.couples && !!state.singlePerson;
+      chip.hidden = !goalApplies(state, g.key);
       chip.setAttribute('aria-pressed', String(on.has(g.key)));
       chip.disabled = locked;
       chip.title = locked ? (movePreview !== null ? PREVIEW_LOCKED_TITLE : LOCKED_TITLE) : '';

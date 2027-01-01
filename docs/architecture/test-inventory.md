@@ -892,6 +892,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   verdict and on the setup's last step, against the projection's own row; the amounts per month and the warning; a press at fixed coordinates, by
   finger and mouse, on a button that leaving the box above it moves; no retirement age or saving asked without pay, until pay is given; no
   "Partner A" in a one-person plan's results, guidance, report or CSV. In `SHOW_ALL_OFF` and `EXAMPLE_START_OFF`.
+- `test_fresh_goals.js` — somebody already retired, paid or not, is not offered the retirement-age goal (nor, past 65, the US cover-before-Medicare one), on the page or in the setup, and without pay the date chart draws the plan alone; a partner still working brings them back (both planners).
 - `test_fresh_phone.js` — a first visit by touch (both planners, 390 x 844, 360 x 640 and 320 x 568): 16 px boxes in every section and setup step, Explore
   waiting with its reason, Enter on every missing answer landing clear of the bars with the focus on its control, the tiles' counts, a scroll and a tap on an
   unset slider, the setup's rows and the height of its long steps, no counts and a working Explore on an old plan, at 740 x 360 Enter on every box, and the setup by touch: the back gesture through its steps, the way back from the loans, the pension boxes, the match line and

@@ -22,6 +22,13 @@ export function allOpenKeys() {
 // is unanswered with it.
 export const isOpenKey = (s, key) => openTest(s)(askedKey(key)) && SETUP_ITEMS.some((item) => item.keys.includes(askedKey(key)));
 
+// Whether everybody in the plan has stopped work and is paid nothing, now or later: no other retirement date would change a thing.
+// Somebody with pay who tries "retire now" still has a date to compare. An unanswered pay or household is not yet known.
+export function retiredWithoutPay(s) {
+  if (isOpenKey(s, 'singlePerson')) return false;
+  return (s.singlePerson ? ['A'] : ['A', 'B']).every((p) => s['retireAge' + p] <= s['age' + p] && !everPaid(p, s, (key) => isOpenKey(s, key)));
+}
+
 // The items the plan uses now that still need an answer: [] for a plan without a record.
 export function neededItems(s) {
   if (!isTracked(s)) return [];

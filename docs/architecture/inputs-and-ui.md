@@ -479,7 +479,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `lowerComfortableRoom` lowers it, by a few thousand dollars in about half of the US plans tried and none of the Canadian ones. `null`: history makes the plan Tight already.
   The bar says `+$6K/yr comfortably` (`+$9K/yr at most` when nothing more stays Comfortable), the spend goal's answer leads with it too, and the gauge's green ends there. Tight, Short, home-spending and guardrail plans read as before.
   **The yearly budget** (US V328 / Canada V181; `yearlyBudget(rows, inputs)`, `core/analysis/yearly-budget.js`, worded by `budgetText`): the line
-  `#planVerdictBudget` above the next one, "About $12,000 a year is left over, and the plan invests it." or "Your
+  `#planVerdictBudget` above the next one, "While you work, about $12,000 a year is left over, and the plan invests it." or "Your
   tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. …"; it names the yearly saving beside the spending when
   the saving is at least half the gap. It is money in less
   money out of the first full working year, read from the run's own row (what goes into cash and the taxable account, or comes out of the
@@ -1733,7 +1733,7 @@ left the list), never jumping or switching the phone's screen. Each step is `jum
 ### Goal answers and moves
 
 `src/shared/ui/results/guidance-answers.js` (dashboard guidance PR 3) answers "What should I change?" under the verdict:
-`#goalAnswers` holds one answer per chosen goal (`chosenGoals`, in `GOALS` order, the goal's label as the question, `Working it
+`#goalAnswers` holds one answer per chosen goal (`chosenGoals`, in `GOALS` order, without those `goalApplies` (`core/inputs/guidance-scope.js`) rules out: a couple's goal for one person, `retire` once nobody has a retirement age later than today (or one the setup still asks for), US `aca` once every partner is 65; the chips and the setup's goal step hide the same ones, the saved list keeps them, and for a household `retiredWithoutPay` (`setup-record.js`) the ±1/±3 chart draws the plan alone as "Total assets by age"; the goal's label as the question, `Working it
 out…` until measured, and a link: `field:<id>` calls `revealField(id)` from `inputs/reveal-field.js`, `card:<id>` switches to the
 dashboard view, opens the card, scrolls to it and flashes it), and `#movesCard` (it replaced the old `#shortfallBanner`) lists up
 to four tested moves with Try, only when the base projection word is Tight or Short (no move is tested against history, so a plan

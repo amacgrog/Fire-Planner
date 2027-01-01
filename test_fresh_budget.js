@@ -256,7 +256,7 @@ async function budget(browser, P) {
   const person = { singlePerson: true, ageA: 34, retireAgeA: 60, incomeA: 85000, matchA: 3, spending: 30000, tenure: 'rent', rent: 1400, ...c.person };
   await finish(page, person);
   let v = await verdict(page);
-  ok(`${at}: what is left over is said, with the projection's own figure`, v.over > 5000 && v.budget === `About ${about(v.over)} a year is left over, and the plan invests it.` && v.contrib === null, v);
+  ok(`${at}: what is left over is said, with the projection's own figure`, v.over > 5000 && v.budget === `While you work, about ${about(v.over)} a year is left over, and the plan invests it.` && v.contrib === null, v);
   await page.click('#wizardBtn');
   for (let i = 0; i < 5; i++) await page.click('#wizardNextBtn');
   const last = await page.textContent('#wizardStep6 [data-setup-warning]');
@@ -281,7 +281,11 @@ async function noPay(browser, P) {
   const page = await openPlanner(browser, P, { viewport: SIZES[0], ok, label: at });
   const needed = () => page.evaluate(() => window.__test_setupItems().filter((i) => i.needed).map((i) => i.id));
   await page.click('#setupStartBtn');
+  ok(`${at}: nothing typed, no reason given`, !(await page.isVisible('[data-retire-note="A"]')) && !(await page.isVisible('[data-retire-note="B"]')));
+  await enter(page, '#wizardIncomeB', 50000);
+  ok(`${at}: nor with Partner B's pay typed before "a couple"`, !(await page.isVisible('[data-retire-note="B"]')));
   await page.click('#wizardCoupleBtn');
+  await enter(page, '#wizardIncomeB', '');
   for (const [id, v] of [['AgeA', 40], ['AgeB', 38], ['IncomeA', 85000], ['RetireAgeA', 60], ['Spending', 40000]]) await enter(page, '#wizard' + id, v);
   let left = await needed();
   ok(`${at}: asked while the pay is not known`, left.includes('retireAgeB') && c.savingB.every((id) => left.includes(id)), left);
