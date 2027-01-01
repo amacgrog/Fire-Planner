@@ -13,12 +13,16 @@ The two CPP by OAS grids fold under "Each partner's CPP and OAS". The fold keeps
 
 | Household | Runs the grid adds | Time it adds | Whole card | Better ages found |
 |---|---|---|---|---|
-| The example couple | 197 | 0.8 s | 2.5 s | yes, $874 (66/70/62/69 to 65/70/64/69) |
+| The page's example with Partner B's CPP at 700 and spending of 70,000 | 197 | 0.8 s | 2.5 s | yes, $874 (66/70/62/69 to 65/70/64/69) |
 | 55 and 52, Ontario | 64 | 0.3 s | 3.0 s | no |
 | Quebec (169 cells) | 132 | 0.4 s | 1.8 s | no |
 | Five others | 72 to 100 | 0.1 to 0.6 s | 0.6 to 1.8 s | no |
 
-So the earlier plan's first and second stage (a result shown while the grid is worked out, and `done` in the kept result) is **dropped**: it guarded against a wait that is under a second. The card's job code does not change.
+So the earlier plan's first and second stage (a result shown while the grid is worked out, and `done` in the kept result) is **dropped**: it guarded against a wait that is a small part of the whole. The card's job code does not change.
+
+**After the Opus review (2027-01-01).** On a slower device the whole card takes 2 to 16 s (4x slower CPU), the grid's part 0.5 to 3 s; the rest is today's search. Changed: the legend says what a couple's outlined
+cell holds; a second sentence says when ages that leave more were passed over because they draw on the home sooner; no fold when no OAS age is compared; at the cap the last better cell is the best as it is;
+"never worse" means by the card's ranking; the tests use two couples where the search does go again, one with an OAS age that moves. In 301 random couples no cell beat the best.
 
 ## The search (`src/canada/core/optimizer/claim-search.js`)
 

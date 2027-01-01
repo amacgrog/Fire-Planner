@@ -37,7 +37,7 @@ Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS
 
 ## When to start them
 
-The **When to start CPP and OAS** card tries every CPP age from 60 to 70 with every OAS age from 65 to 70, on your whole plan, and marks the pair that leaves the most after tax. Press [[Use these ages →]] to take it. For a couple, each partner's table keeps the other at the best ages found.
+The **When to start CPP and OAS** card tries every CPP age from 60 to 70 with every OAS age from 65 to 70, on your whole plan, and marks the pair that leaves the most after tax. Press [[Use these ages →]] to take it. For a couple, the first table tries every pair of CPP ages, Partner A's down and Partner B's across, with OAS at the best ages found. The tables under **Each partner's CPP and OAS** keep the other partner at the best ages found.
 
 It can only compare an amount entered at 65. The answer leans on how long you plan to live: for a single person, the line under the table shows the best ages if the plan ends at 80, 85, 90 or 95. Starting later also protects you if you live longer than you planned, which this ranking does not count.
 

@@ -24,6 +24,8 @@ import { render } from './render.js';
   let job = null;
   let jobGen = 0;
   let last = null;
+  // Whether the couple's fold of each partner's grid is open: the grids are drawn anew with each result.
+  let foldOpen = false;
   const el = (id) => document.getElementById(id);
   // The state without the list rows' names: typing a name changes no result, and draws no render.
   // Without the setup record: which questions were answered changes no figure.
@@ -48,10 +50,16 @@ import { render } from './render.js';
     if (r.best.isCurrent) return `Your start ages already do best: ${agesText(r.axes, r.current)}.`;
     return `Best found: ${agesText(r.axes, r.best.ages)}. That ${changeText(r.best.m, r.now, r.gain)}, compared with ${agesText(r.axes, r.current)} now.`;
   }
-  // With guardrails the best ages are not always the cell that leaves the most: one that spends less than today is not chosen.
-  function guardrailText(r) {
-    const passed = r.grids.some((g) => g.cells.some((c) => c.m.depletedAge === r.best.m.depletedAge && c.m.today > r.best.m.today + 1 && c.m.spend < r.now.spend - 1));
-    return passed ? ['Some ages leave more but would have your guardrails cut spending below today\'s plan, so they are not chosen.'] : [];
+  // The best ages are not always the cell that leaves the most: one that draws on the home sooner, or with guardrails spends less than today,
+  // is not chosen (planBeats).
+  function passedOverTexts(r) {
+    const late = (age) => age ?? Infinity,
+      more = [...r.grids, ...(r.pair === null ? [] : [r.pair])].flatMap((g) => g.cells).map((c) => c.m).filter((m) => m.depletedAge === r.best.m.depletedAge && m.today > r.best.m.today + 1),
+      sooner = (m) => late(m.homeDrawAge) < late(r.best.m.homeDrawAge),
+      out = [];
+    if (more.some(sooner)) out.push('Some ages leave more but would draw on your home sooner, so they are not chosen.');
+    if (more.some((m) => !sooner(m) && m.spend < r.now.spend - 1)) out.push('Some ages leave more but would have your guardrails cut spending below today\'s plan, so they are not chosen.');
+    return out;
   }
   function fixedTexts(axes) {
     const out = [];
@@ -63,25 +71,51 @@ import { render } from './render.js';
     return out;
   }
   const change = (n) => (Math.abs(n) < 500 ? '$0' : `${n > 0 ? '+' : '−'}${compact(Math.abs(n))}`);
+  // A grid of results: `cells` are { row, col, m, title, current, best }; `rowHead` / `colHead` write an age's heading.
+  function tableHtml(r, { corner, line, cells, rowHead = (a) => a, colHead = (a) => a }) {
+    const cols = [...new Set(cells.map((c) => c.col))].sort((a, b) => a - b),
+      rows = [...new Set(cells.map((c) => c.row))].sort((a, b) => a - b),
+      lasting = cells.filter((c) => c.m.depletedAge === null).map((c) => c.m.today),
+      lo = Math.min(...lasting),
+      span = Math.max(...lasting) - lo;
+    const cellHtml = ({ m, title, current, best }) => {
+      const text = m.depletedAge === null ? change(m.today - r.now.today) : `out at ${m.depletedAge}`,
+        shade = m.depletedAge !== null || lasting.length < 2 || span <= 0 ? 0 : (0.4 * (m.today - lo)) / span,
+        says = `${title}: ${m.depletedAge === null ? `${money(m.today)} after tax at the end` : `the money runs out at ${m.depletedAge}`}`;
+      return `<td class="claim-cell${current ? ' current' : ''}${best ? ' best' : ''}" style="cursor:default;background:rgba(46,125,90,${shade.toFixed(2)})" title="${escapeHtml(says)}">${text}</td>`;
+    };
+    const head = `<thead><tr><th scope="col" class="claim-corner">${corner.join('<br>')}</th>${cols.map((a) => `<th scope="col">${colHead(a)}</th>`).join('')}</tr></thead>`,
+      body = rows.map((o) => `<tr><th scope="row">${rowHead(o)}</th>${cols.map((a) => cellHtml(cells.find((c) => c.col === a && c.row === o))).join('')}</tr>`).join('');
+    return `${line === '' ? '' : `<p class="claiming-line">${line}</p>`}<div class="table-wrap claim-grid-wrap"><table class="claim-grid">${head}<tbody>${body}</tbody></table></div>`;
+  }
   // One partner's grid: OAS ages down, CPP ages across (one row or column when the other's age is fixed).
   function gridHtml(r, g) {
     const x = r.axes.find((y) => y.p === g.p),
-      cpps = [...new Set(g.cells.map((c) => c.cpp))].sort((a, b) => a - b),
-      oass = [...new Set(g.cells.map((c) => c.oas))].sort((a, b) => a - b),
-      lasting = g.cells.filter((c) => c.m.depletedAge === null).map((c) => c.m.today),
-      lo = Math.min(...lasting),
-      span = Math.max(...lasting) - lo,
       is = (c, ages) => (x.cpp.fixed !== null || ages[x.cpp.key] === c.cpp) && (x.oas.fixed !== null || ages[x.oas.key] === c.oas);
-    const cellHtml = (c) => {
-      const m = c.m,
-        text = m.depletedAge === null ? change(m.today - r.now.today) : `out at ${m.depletedAge}`,
-        shade = m.depletedAge !== null || lasting.length < 2 || span <= 0 ? 0 : (0.4 * (m.today - lo)) / span,
-        title = `${['cpp', 'oas'].filter((k) => x[k].fixed === null).map((k) => `${NAME[k]} at ${c[k]}`).join(', ')}: ${m.depletedAge === null ? `${money(m.today)} after tax at the end` : `the money runs out at ${m.depletedAge}`}`;
-      return `<td class="claim-cell${is(c, r.current) ? ' current' : ''}${is(c, r.best.ages) ? ' best' : ''}" style="cursor:default;background:rgba(46,125,90,${shade.toFixed(2)})" title="${escapeHtml(title)}">${text}</td>`;
-    };
-    const head = `<thead><tr><th scope="col" class="claim-corner">${[x.oas.fixed === null ? 'OAS&nbsp;↓' : '', x.cpp.fixed === null ? 'CPP&nbsp;→' : ''].filter((t) => t !== '').join('<br>')}</th>${cpps.map((a) => `<th scope="col">${x.cpp.fixed === null ? a : 'Result'}</th>`).join('')}</tr></thead>`,
-      body = oass.map((o) => `<tr><th scope="row">${x.oas.fixed === null ? o : 'Result'}</th>${cpps.map((a) => cellHtml(g.cells.find((c) => c.cpp === a && c.oas === o))).join('')}</tr>`).join('');
-    return `${r.axes.length > 1 ? `<p class="claiming-line"><b>Partner ${g.p}</b>, with the other partner at the best ages found</p>` : ''}<div class="table-wrap claim-grid-wrap"><table class="claim-grid">${head}<tbody>${body}</tbody></table></div>`;
+    return tableHtml(r, {
+      corner: [x.oas.fixed === null ? 'OAS&nbsp;↓' : '', x.cpp.fixed === null ? 'CPP&nbsp;→' : ''].filter((t) => t !== ''),
+      line: r.axes.length > 1 ? `<b>Partner ${g.p}</b>, with the other partner at the best ages found` : '',
+      rowHead: (a) => (x.oas.fixed === null ? a : 'Result'),
+      colHead: (a) => (x.cpp.fixed === null ? a : 'Result'),
+      cells: g.cells.map((c) => ({ row: c.oas, col: c.cpp, m: c.m, current: is(c, r.current), best: is(c, r.best.ages), title: ['cpp', 'oas'].filter((k) => x[k].fixed === null).map((k) => `${NAME[k]} at ${c[k]}`).join(', ') })),
+    });
+  }
+  // A couple's two CPP ages: Partner A's down, Partner B's across, at the best OAS ages found.
+  function pairHtml(r) {
+    const { oasA, oasB, cells } = r.pair,
+      is = (c, ages) => ages.cppStartAgeA === c.a && ages.cppStartAgeB === c.b,
+      oas = [oasA === null ? '' : `${oasA} for Partner A`, oasB === null ? '' : `${oasB} for Partner B`].filter((t) => t !== '').join(' and ');
+    return tableHtml(r, {
+      corner: ['A&nbsp;↓', 'B&nbsp;→'],
+      line: `<b>Both CPP start ages</b>${oas === '' ? '' : `, with OAS at ${oas}, the best found`}`,
+      cells: cells.map((c) => ({ row: c.a, col: c.b, m: c.m, current: is(c, r.current), best: is(c, r.best.ages), title: `Partner A's CPP at ${c.a}, Partner B's at ${c.b}` })),
+    });
+  }
+  // With both CPP ages in a grid of their own, each partner's grid is folded; with no OAS age to compare it would only repeat a line of that one.
+  function gridsHtml(r) {
+    const own = r.grids.filter((g) => g.cells.length > 1).map((g) => gridHtml(r, g)).join('');
+    if (r.pair === null) return own;
+    return pairHtml(r) + (r.axes.every((x) => x.oas.fixed !== null) ? '' : `<details class="claim-fold"${foldOpen ? ' open' : ''}><summary>Each partner's CPP and OAS</summary>${own}</details>`);
   }
   const paragraphs = (texts) => texts.map((t) => `<p class="claiming-line claiming-muted">${escapeHtml(t)}</p>`).join('');
 
@@ -104,8 +138,10 @@ import { render } from './render.js';
     const { r } = last;
     el('cppClaimingBody').style.opacity = fresh ? '' : '.5';
     el('cppClaimingHeadline').textContent = headline(r);
-    el('cppClaimingFixed').innerHTML = paragraphs([...guardrailText(r), ...fixedTexts(r.axes)]);
-    el('cppClaimingGrids').innerHTML = r.grids.filter((g) => g.cells.length > 1).map((g) => gridHtml(r, g)).join('');
+    el('cppClaimingFixed').innerHTML = paragraphs([...passedOverTexts(r), ...fixedTexts(r.axes)]);
+    el('cppClaimingGrids').innerHTML = gridsHtml(r);
+    // In a couple's grids the ages a table does not show are the best found, so the outlined cell is not today's plan.
+    el('cppClaimingLegend').textContent = `The change in what is left after tax, in today's dollars, from your plan now. ★ best found; outlined: your start ages now${r.axes.length > 1 ? ', with the ages that table leaves out at the best found' : ''}.`;
     el('cppClaimingLongevity').innerHTML =
       r.longevity === null ? '' : paragraphs([`If the plan ends sooner or later, the best ages move. ${r.longevity.map((e) => `Ending at ${e.endAge}: ${agesText(r.axes, e.ages)}`).join('. ')}.`]);
     const locked = scenarioSnapshot || movePreview,
@@ -190,6 +226,8 @@ import { render } from './render.js';
       scheduleCppClaiming();
       paint();
     });
+    // A details element's toggle does not bubble.
+    el('cppClaimingGrids').addEventListener('toggle', (e) => { foldOpen = e.target.open; }, true);
     el('cppClaimingApplyBtn').addEventListener('click', () => applyCppClaiming());
     el('cppClaimingFieldBtn').addEventListener('click', () => {
       const x = claimAxes(state).find((y) => y.cpp.fixed === 'atClaim' || y.oas.fixed === 'atClaim');

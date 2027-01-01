@@ -35,4 +35,4 @@ related: canada ca-rrsp-meltdown f-ca-benefits survivor
 
 ## Try it
 
-The [[When to start CPP and OAS]] card tries every pair of ages on your whole plan (for a couple, one partner at a time). See [how to read it](canada). It ranks the pairs by how long the money lasts, then by what is left at the end of the plan, so change [[Partner A life expectancy]] too and look again.
+The [[When to start CPP and OAS]] card tries every pair of ages on your whole plan (for a couple, each partner's two ages, then both CPP ages together). See [how to read it](canada). It ranks the pairs by how long the money lasts, then by what is left at the end of the plan, so change [[Partner A life expectancy]] too and look again.
