@@ -24,7 +24,7 @@ Working another year helps three times. You save for one more year. Your savings
 
 ## How the planner does it
 
-It works through the whole plan again for each date: pay, tax, health insurance, contributions and withdrawals. The chart shows your plan next to retiring one or three years earlier and later. [[When can I retire?]], among the goals, gives the ages at which the main projection still lasts. That is the most hopeful reading, since it uses steady returns.
+It works through the whole plan again for each date: pay, tax, health insurance, contributions and withdrawals. The chart shows your plan next to retiring one or three years earlier and later (your plan alone once everyone has retired without pay). [[When can I retire?]], among the goals, gives the ages at which the main projection still lasts. That is the most hopeful reading, since it uses steady returns.
 
 **It leaves out** the change in your Social Security. If you retire earlier than your statement assumes, your benefit is smaller. [Enter a corrected amount](benefits).
 

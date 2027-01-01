@@ -160,6 +160,7 @@ keep separate data; use scenario export and import to move a plan between copies
   hidden), and a double-tap on the chart hides everything but the title row; another brings it back. On a touch screen a
   chart's values show while your finger is on it, at the side away from your finger, with the touched Cash flow bar outlined (a mouse outlines the bar it is on too).
 - A cash-flow diagram for any single year, in five columns: each source (named list rows by their name), its group (earned income, other inflows, retirement income, from savings, any shortfall), the year's total, then the groups out (taxes, essentials, everyday spending, extra & one-time, savings) and each use. Hover or tap a band for its amount and share of the year. A full-screen button opens the diagram over the whole window; on a phone the card shows a "View full screen" button, and full screen shows money in above money out when the phone is upright and all five columns (scrolling sideways) when it is turned.
+- Goals that no longer fit are not offered: the retirement age once everyone has retired without pay (the chart then shows the plan alone), and cover before Medicare once everyone is 65.
 - Goal answers under the verdict: one short answer per goal you pick (the retirement ages the plan lasts from and is
   Comfortable from, how much you can spend, whether Roth conversions or the RRSP meltdown pay, the ACA years the cliff plan
   steers in the US, owning against renting, a death in the couple, what you leave behind), each with a link to the setting or

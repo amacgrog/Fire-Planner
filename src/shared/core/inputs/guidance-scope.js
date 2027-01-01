@@ -11,6 +11,7 @@ import {
   IMPACT_KIND,
   NO_FIGURE,
 } from '#country/core/seam-GUIDANCE_FIELDS';
+import { isOpenKey, retiredWithoutPay } from './setup-record.js';
 
   // The saved list, cleaned: known keys only, once each, in display order. Anything that is not an array gives [].
   export function normalizeGoals(raw) {
@@ -20,10 +21,23 @@ import {
   export function isPartnerBId(id) {
     return id.endsWith('B') && id.slice(0, -1) + 'A' in defaults;
   }
-  // The chosen goals in display order; a couples goal is ignored (not dropped from the saved list) while single.
+  // Medicare replaces the cover the 'aca' goal asks about from this age.
+  const MEDICARE_AGE = 65;
+  // Whether a goal is a question for this plan: a couples goal is not for one person, the retirement age is settled for a household
+  // already retired without pay, and cover before Medicare is behind one whose partners are all 65 (the engine gives them no credit).
+  // An unanswered age or household keeps the goal on offer.
+  export function goalApplies(s, key) {
+    if (GOALS.find((g) => g.key === key)?.couples) return !s.singlePerson;
+    if (isOpenKey(s, 'singlePerson')) return true;
+    const partners = s.singlePerson ? ['A'] : ['A', 'B'];
+    if (key === 'retire') return !retiredWithoutPay(s);
+    if (key === 'aca') return partners.some((p) => isOpenKey(s, 'age' + p) || s['age' + p] < MEDICARE_AGE);
+    return true;
+  }
+  // The chosen goals in display order; one that does not apply now is ignored, not dropped from the saved list.
   export function chosenGoals(s) {
     const keys = new Set(normalizeGoals(s.guidanceGoals));
-    return GOALS.filter((g) => keys.has(g.key) && !(g.couples && s.singlePerson));
+    return GOALS.filter((g) => keys.has(g.key) && goalApplies(s, g.key));
   }
   // null (every estimated field) with no goal chosen, else the basics plus each chosen goal's fields and critical ids.
   export function scopeIds(s) {

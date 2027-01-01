@@ -130,8 +130,8 @@ it('the sentences', async () => {
   const { budgetText, monthlyText, spendingText } = await w.load('shared/core/format/budget-text.js');
   const b = { amount: 12355, saving: 0, otherIncome: false, unpaid: false, age: 34 };
   c.expect(budgetText(null)).toBe('');
-  c.expect(budgetText(b)).toBe('About $12,000 a year is left over, and the plan invests it.');
-  c.expect(budgetText({ ...b, amount: 9347 })).toMatch(/^About \$9,300 a year/);
+  c.expect(budgetText(b)).toBe('While you work, about $12,000 a year is left over, and the plan invests it.');
+  c.expect(budgetText({ ...b, amount: 9347 })).toMatch(/^While you work, about \$9,300 a year/);
   c.expect(budgetText({ ...b, amount: -26600 })).toBe('Your tax, costs and saving come to about $27,000 a year more than your pay, and the plan takes it from your savings. If that is not what you planned, check the spending figure.');
   c.expect(budgetText({ ...b, amount: -26600, otherIncome: true, unpaid: true })).toBe('Your tax, costs and saving come to about $27,000 a year more than your income, and your savings do not cover all of it. If that is not what you planned, check the spending figure.');
   const saver = 'Your tax, costs and saving come to about $10,000 a year more than your pay, and the plan takes it from your savings. If that is not what you planned, check your yearly saving and the spending figure.';

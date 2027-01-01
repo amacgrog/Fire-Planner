@@ -7,6 +7,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
 import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
+import { retiredWithoutPay } from '../../../shared/core/inputs/setup-record.js';
 import { planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
@@ -50,7 +51,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
     // change) so it reacts live to sliders/toggles.
     const shiftModeRow = document.getElementById('chartShiftModeRow'),
       shiftGapBtn = document.getElementById('chartShiftGapBtn'),
-      gapDisabled = state.singlePerson || state.retireAgeA === state.retireAgeB;
+      gapDisabled = state.singlePerson || state.retireAgeA === state.retireAgeB || retiredWithoutPay(state);
     shiftModeRow.hidden = (chartView !== '1yr' && chartView !== '3yr') || gapDisabled;
     shiftGapBtn.disabled = gapDisabled;
     shiftGapBtn.title = "Hold one partner's retirement date fixed and vary only the other's";
@@ -259,22 +260,31 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
               gapDisabled ? '' : ' Switch to "Fix one partner" in Chart options to instead hold one partner\'s date and vary only the other\'s.'
             }`;
       }
+      // A household already retired without pay has no other date to compare: the plan's line alone.
+      const noDates = retiredWithoutPay(state);
+      if (noDates) {
+        title = shiftTitle(yrs, [0], [0]);
+        note = '';
+      }
       titleEl.textContent = title;
       subEl.textContent =
         `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal + provincial income tax.`;
       // The legend and the readout list the plan first, then the later and the earlier dates ("farther" and "closer" when one
       // partner is fixed); the lines differ by dash and weight as well as color, and the swatches repeat the dashes.
       const planLabel = planLineLabel(state);
-      legend.innerHTML = `<span><i class="swatch plan"></i><span>${planLabel}</span></span><span><i class="swatch late"></i><span>${lateLabel}</span></span><span><i class="swatch early"></i><span>${earlyLabel}</span></span>`;
+      legend.innerHTML = `<span><i class="swatch plan"></i><span>${planLabel}</span></span>`;
+      if (!noDates) legend.innerHTML += `<span><i class="swatch late"></i><span>${lateLabel}</span></span><span><i class="swatch early"></i><span>${earlyLabel}</span></span>`;
       noteEl.textContent = note;
       canvas.setAttribute(
         'aria-label',
-        `Projected total assets by age for three retirement dates, ${ariaSuffix}`,
+        noDates ? 'Projected total assets by age' : `Projected total assets by age for three retirement dates, ${ariaSuffix}`,
       );
       renderChart([
         { sim: selected, color: chartPlanColor(), highlight: true, label: 'Your plan', endLabel: 'Your plan' },
+        ...(noDates ? [] : [
         { sim: late, color: chartGoodColor(), dash: [10, 5], label: lateLabel, endLabel: lateEnd },
         { sim: early, color: chartEarlyColor(), dash: [3, 4], label: earlyLabel, endLabel: earlyEnd },
+        ]),
       ], undefined, { marketBand: true, plan: selected });
     }
   }

@@ -81,7 +81,7 @@ const example = require('./scripts/landing-example.json');
     return { paidIn: window.fireProjectionRows[0].contributions, budget: line('planVerdictBudget'), contrib: line('planVerdictContrib') };
   }, example);
   ok('the example saves 9% of its pay', Math.abs(saves.paidIn - 0.09 * (example.incomeA + example.incomeB)) < 0.01, saves);
-  ok('the example lives within its pay', /^About \$[\d,]+ a year is left over/.test(saves.budget) && saves.contrib === '', saves);
+  ok('the example lives within its pay', /^While you work, about \$[\d,]+ a year is left over/.test(saves.budget) && saves.contrib === '', saves);
   ok('the page says what they save and what their employers add', body.includes(`They each put ${example.k401PayPctA}% of their pay into a 401(k), and their employers add ${example.matchA}%.`) && example.k401PayPctB === example.k401PayPctA && example.matchA > 0 && example.matchB === example.matchA, body);
   // What the stated spending leaves out is on the sheet.
   const usd = (n) => '$' + n.toLocaleString('en-US');

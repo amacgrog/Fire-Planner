@@ -32,6 +32,7 @@ import { savingOf, setTheirWay } from '../core/inputs/saving-kind.js';
 import { yearlySaving } from '#country/core/seam-yearlySaving';
 import { defaults } from '#country/core/seam-defaults';
 import { render } from '#country/ui/seam-render';
+import { goalApplies } from '../core/inputs/guidance-scope.js';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 
   // load-time: looks up a static element; reads nothing a statement writes.
@@ -175,9 +176,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.querySelectorAll('[data-setup-saving]').forEach((el) => {
       el.hidden = !savingApplies(el.dataset.setupSaving);
     });
+    // Only an answered pay gives the reason: until "one person or a couple" is answered, Partner B is not asked for another one.
     document.querySelectorAll('[data-retire-note]').forEach((el) => {
       const p = el.dataset.retireNote;
-      el.hidden = !isOpenKey(state, 'retireAge' + p) || itemOf('retireAge' + p).applies(state, (key) => isOpenKey(state, key));
+      el.hidden = isOpenKey(state, 'income' + p) || !isOpenKey(state, 'retireAge' + p) || itemOf('retireAge' + p).applies(state, (key) => isOpenKey(state, key));
     });
     // A match nobody is asked about says why, or a partner looks forgotten.
     document.querySelectorAll('[data-match-note]').forEach((el) => {
@@ -192,6 +194,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         other = p === 'A' ? 'B' : 'A',
         spouse = !state.singlePerson && state['ssMonthly' + other] > 0;
       el.textContent = known(p) && (!spouse || known(other)) ? document.getElementById('ssBasisNote' + p).textContent : '';
+    });
+    // A couple's goal hides with Partner B's other fields (data-partner-b, the sync functions).
+    document.querySelectorAll('[data-wizard-goal]').forEach((box) => {
+      const field = box.closest('.field');
+      if (!field.hasAttribute('data-partner-b')) field.hidden = !goalApplies(state, box.dataset.wizardGoal);
     });
     const household = isOpenKey(state, 'singlePerson') ? null : state.singlePerson;
     press(document.getElementById('wizardOneBtn'), household === true);

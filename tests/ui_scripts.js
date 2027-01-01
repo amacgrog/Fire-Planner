@@ -29,7 +29,7 @@ const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'tes
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');
 // Every script but these starts on the example couple with every input answered (tests/helpers/example-start.js), not on the blank
 // plan a person's first visit opens on: these test that first visit, the setup and the example view.
-const EXAMPLE_START_OFF = new Set(['test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_savings.js', 'test_fresh_example.js', 'test_fresh_typing.js', 'test_fresh_phone.js', 'test_fresh_budget.js']);
+const EXAMPLE_START_OFF = new Set(['test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_savings.js', 'test_fresh_example.js', 'test_fresh_typing.js', 'test_fresh_phone.js', 'test_fresh_budget.js', 'test_fresh_goals.js']);
 const EXAMPLE_START = path.join(__dirname, 'helpers', 'example-start.js');
 // Check mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
 // ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; a script whose file lists any key fails.

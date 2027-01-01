@@ -24,7 +24,7 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that. So the word can be Short while most past years held up; the line then says why.
 
-**About $X a year is left over** is what remains of your pay in your first full working year, after tax, costs and the saving you entered. The plan doesn't lose it: it goes into your cash reserve, then into stocks and bonds. If you would really spend it, raise [[Annual household spending]], or the result is too good. When your tax, costs and saving come to **more** than your pay, the line says by how much. Check the spending figure first, and your yearly saving when the line names it. The line is about a normal year, so it skips a part year, a year with a one-time cost and a year taxed on more than pay (a Roth conversion, a payout you must take), and it says nothing under $500.
+**While you work, about $X a year is left over** is what remains of your pay in your first full working year, after tax, costs and the saving you entered. The plan doesn't lose it: it goes into your cash reserve, then into stocks and bonds. If you would really spend it, raise [[Annual household spending]], or the result is too good. When your tax, costs and saving come to **more** than your pay, the line says by how much. Check the spending figure first, and your yearly saving when the line names it. The line is about a normal year, so it skips a part year, a year with a one-time cost and a year taxed on more than pay (a Roth conversion, a payout you must take), and it says nothing under $500.
 
 **You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take. When the line above already says that your pay falls short, only the penalties are named.
 
@@ -44,7 +44,7 @@ On a phone, tap a figure to see its details.
 
 ## Your goals and their answers
 
-Press [[Pick your goals]] and choose from seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
+Press [[Pick your goals]] and choose from up to seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] A question that no longer fits is not offered: the retirement age once everyone has retired without pay, or cover before Medicare once everyone is 65. Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
 
 ## Suggestions to try
 
