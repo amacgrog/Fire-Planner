@@ -139,9 +139,13 @@ import { render } from './render.js';
     el('cppClaimingBody').style.opacity = fresh ? '' : '.5';
     el('cppClaimingHeadline').textContent = headline(r);
     el('cppClaimingFixed').innerHTML = paragraphs([...passedOverTexts(r), ...fixedTexts(r.axes)]);
+    // Read here, not on `toggle`: that event comes a task later, and a repaint in between would lose the press.
+    foldOpen = el('cppClaimingGrids').querySelector('.claim-fold')?.open ?? foldOpen;
+    const onFold = document.activeElement?.matches('.claim-fold > summary');
     el('cppClaimingGrids').innerHTML = gridsHtml(r);
+    if (onFold) el('cppClaimingGrids').querySelector('.claim-fold > summary')?.focus({ preventScroll: true });
     // In a couple's grids the ages a table does not show are the best found, so the outlined cell is not today's plan.
-    el('cppClaimingLegend').textContent = `The change in what is left after tax, in today's dollars, from your plan now. ★ best found; outlined: your start ages now${r.axes.length > 1 ? ', with the ages that table leaves out at the best found' : ''}.`;
+    el('cppClaimingLegend').textContent = `The change in what is left after tax, in today's dollars, from your plan now. ★ best found; outlined: your start ages now${r.axes.filter((x) => x.cpp.fixed === null || x.oas.fixed === null).length > 1 ? ', with the ages that table leaves out at the best found' : ''}.`;
     el('cppClaimingLongevity').innerHTML =
       r.longevity === null ? '' : paragraphs([`If the plan ends sooner or later, the best ages move. ${r.longevity.map((e) => `Ending at ${e.endAge}: ${agesText(r.axes, e.ages)}`).join('. ')}.`]);
     const locked = scenarioSnapshot || movePreview,
@@ -226,8 +230,6 @@ import { render } from './render.js';
       scheduleCppClaiming();
       paint();
     });
-    // A details element's toggle does not bubble.
-    el('cppClaimingGrids').addEventListener('toggle', (e) => { foldOpen = e.target.open; }, true);
     el('cppClaimingApplyBtn').addEventListener('click', () => applyCppClaiming());
     el('cppClaimingFieldBtn').addEventListener('click', () => {
       const x = claimAxes(state).find((y) => y.cpp.fixed === 'atClaim' || y.oas.fixed === 'atClaim');

@@ -36,7 +36,7 @@ Returns `pair: { oasA, oasB, cells: [{ a, b, m }] }` or null; `oasA/B` is null w
 ## The card (`src/canada/ui/results/cpp-claiming.js`)
 
 `gridHtml` splits into a table builder (rows, columns, a cell at each, corner text, `is` current, `is` best, title) and its two callers. `guardrailText` reads the pair's cells too. The fold is a `<details>` whose
-`open` is kept in a module variable by a `toggle` listener (capture, on `#cppClaimingGrids`, since the content is replaced). Styles: the existing `.claim-grid`; the table scrolls inside its own wrap on a phone.
+`open` is read into a module variable before each redraw (a `toggle` listener would lose a press just before one), and the redraw keeps the keyboard focus on it. Styles: the existing `.claim-grid`; the table scrolls inside its own wrap on a phone.
 Outline and star: the cell of today's two CPP ages and of the best two, as the other grids do (the OAS ages are the best ones, so the outlined cell need not be $0; the line above says which OAS ages are used).
 
 ## Tests

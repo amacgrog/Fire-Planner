@@ -23,6 +23,7 @@ const path = require('path');
     }, [id, value]);
   };
   const base = await drawn();
+  const first = await page.evaluate(() => JSON.parse(JSON.stringify(window.__test_getState())));
   // The what-ifs.
   await set('benefitCutPct', '30');
   check('a cut lowers the projection', (await drawn()) !== base);
@@ -88,6 +89,49 @@ const path = require('path');
   await page.click('.claim-fold > summary');
   check('one best and one current per grid', (await page.locator('#cppClaimingGrids .best').count()) === 3 && (await page.locator('#cppClaimingGrids .current').count()) === 3);
   check('the headline names the ages', /^Best found: Partner A: CPP at \d\d, OAS at \d\d; Partner B: CPP at \d\d, OAS at \d\d\. That /.test(await headline()), await headline());
+  // Unequal ages now, so that rows and columns can't be taken for each other: each marked cell stands where its headings, its title and the plan say.
+  const marked = (cls) => page.evaluate((c) => {
+    const td = document.querySelector(`#cppClaimingGrids > .table-wrap .${c}`), tr = td.parentElement;
+    return [Number(tr.cells[0].textContent), Number(td.closest('table').tHead.rows[0].cells[td.cellIndex].textContent), ...td.title.match(/^Partner A's CPP at (\d\d), Partner B's at (\d\d): /).slice(1).map(Number)];
+  }, cls);
+  const search = () => page.evaluate(() => { window.__test_flushRender(); const r = window.__test_flushCppClaiming(); return { a: r.best.ages.cppStartAgeA, b: r.best.ages.cppStartAgeB }; });
+  await set('cppMonthlyA', '400');
+  await set('cppStartAgeA', '66');
+  await set('cppStartAgeB', '62');
+  const found = await search();
+  check('the outlined cell is the CPP ages now', String(await marked('current')) === '66,62,66,62', await marked('current'));
+  check('the star is the best ages', String(await marked('best')) === [found.a, found.b, found.a, found.b].join(), [await marked('best'), found]);
+  check('the corner names rows and columns', (await page.innerText('#cppClaimingGrids > .table-wrap .claim-corner')).replace(/\s+/g, ' ') === 'A ↓ B →');
+  // The fold holds its state over a repaint, and the keyboard's place.
+  await page.click('.claim-fold > summary');
+  await set('spending', '70000');
+  await search();
+  check('closed, it stays closed', !(await page.evaluate(() => document.querySelector('.claim-fold').open)));
+  await page.evaluate(() => { const el = document.getElementById('spending'); el.value = '71000'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); document.querySelector('.claim-fold > summary').focus(); window.__test_flushCppClaiming(); });
+  check('the focus stays on the fold', await page.evaluate(() => document.activeElement.matches('.claim-fold > summary')));
+  await page.click('.claim-fold > summary');
+  await page.selectOption('#oasBenefitBasisB', 'atClaim');
+  await search();
+  check('one OAS left out keeps the fold', (await page.locator('#cppClaimingGrids .claim-fold table').count()) === 2 && /^Both CPP start ages, with OAS at \d\d for Partner A, the best found$/.test(await page.textContent('#cppClaimingGrids > .claiming-line')));
+  // A richer pair passed over says why: the home drawn on sooner, or spending under today's with guardrails.
+  const why = (patch) => page.evaluate((p) => {
+    const keep = JSON.parse(JSON.stringify(window.__test_getState()));
+    window.__test_editState((s) => Object.assign(s, p));
+    window.__test_showState();
+    window.__test_flushRender();
+    window.__test_flushCppClaiming();
+    const text = document.getElementById('cppClaimingFixed').textContent;
+    window.__test_editState((s) => Object.assign(s, keep));
+    window.__test_showState();
+    window.__test_flushRender();
+    return text;
+  }, patch);
+  const PAID = { cppStartAgeA: 65, cppStartAgeB: 65, oasBenefitBasisB: 'at65', cppMonthlyA: 900, cppMonthlyB: 700, oasMonthlyA: 700, oasMonthlyB: 700 };
+  const home = await why({ ...PAID, guardrailsEnabled: true, spending: 90000 }), rails = await why({ ...PAID, guardrailsEnabled: true, spending: 80000 });
+  check('the home as the reason', /would draw on your home sooner/.test(home), home);
+  check('the guardrails as the reason', /would have your guardrails cut spending/.test(rails), rails);
+  check('no reason without one', !/Some ages leave more/.test(await why(PAID)));
+  await page.evaluate((u) => { window.__test_editState((s) => Object.assign(s, u)); window.__test_showState(); window.__test_flushRender(); window.__test_flushCppClaiming(); }, first);
   // A list row's name draws no render, and must not leave Apply dead.
   await page.evaluate(() => window.__test_editState((s) => s.incomeSources.push({ ...(s.incomeSources[0] || {}), name: 'x', amount: 0 })));
   await set('spending', await page.inputValue('#spending'));
