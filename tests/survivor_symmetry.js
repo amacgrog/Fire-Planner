@@ -21,6 +21,7 @@ async function run(browser, planner, isUS, low = false, province = null, high = 
   const file = plannerPath(planner);
   const rowsFor = async (deceased) => {
     const page = await browser.newPage();
+    await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('file://' + file);
@@ -163,6 +164,7 @@ async function run(browser, planner, isUS, low = false, province = null, high = 
 // pair on the production path (the switch off) and checks the symmetry alone.
 async function runSelfEmployed(browser, picked = true) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -203,6 +205,7 @@ async function runSelfEmployed(browser, picked = true) {
 // from the death year.
 async function runIraBasis(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -237,6 +240,7 @@ async function runIraBasis(browser) {
 // row from the death year.
 async function runSsPia(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -271,6 +275,7 @@ async function runSsPia(browser) {
 // paid their own 16,800 until the start.
 async function runSsCoupleStart(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -306,6 +311,7 @@ async function runSsCoupleStart(browser) {
 // equal the mirrored one where B dies in every row from the death year.
 async function runSsSpousal(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -342,6 +348,7 @@ async function runSsSpousal(browser) {
 // ledger slot). A-dies must equal B-dies in every row from the death year.
 async function runIraBackdoor(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -376,6 +383,7 @@ async function runIraBackdoor(browser) {
 // equal B-dies in every row from the death year.
 async function runAssetJoint(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -409,6 +417,7 @@ async function runAssetJoint(browser) {
 // one dying at 55; the survivor's withdrawals use both partners' state basis. A-dies must equal B-dies from the year after the death.
 async function runStateBasis(browser, state) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
@@ -438,6 +447,7 @@ async function runStateBasis(browser, state) {
 
 async function runHsa(browser) {
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));

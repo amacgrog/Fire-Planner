@@ -70,6 +70,7 @@ function assertClose(actual, expected, label) {
 async function testDrawdown(file, label, ssFields, benefitPerYear = 0) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (msg) => {
@@ -131,6 +132,7 @@ async function testDrawdown(file, label, ssFields, benefitPerYear = 0) {
 async function testCompounding(file, label, ssFields) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (msg) => {
@@ -219,6 +221,7 @@ async function testCompounding(file, label, ssFields) {
 async function testLiveMixRothUntouched(file, label) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath(file));
@@ -276,6 +279,7 @@ async function testLiveMixRothUntouched(file, label) {
 async function testLiveMixNeverWorseThanDefault(file, label) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath(file));
