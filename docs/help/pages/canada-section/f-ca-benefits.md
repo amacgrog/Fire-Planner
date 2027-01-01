@@ -14,6 +14,17 @@ Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount pu
 
 ::: example id="ca-cpp-start" /
 :::
+::: formula id="cpp-estimate" title="The rough CPP estimate" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The formula gives the published maximums. The career is a guess: today's pay, from the age you started until you stop." who="session"
+```
+CPP at 65 = basic part + first added part + second added part
+basic part = 25% × your average pay, up to the yearly limit
+first added part = 8.33% × the same pay, for work since 2019
+second added part = 33.33% × pay between the two yearly limits, for work since 2024
+```
+The basic average runs from 18 to the month the pension starts and leaves out the lowest 17% of the months (15% in Quebec). The added parts count your best 40 years, and a year without work counts as 0. So few people get the full added parts yet.
+
+The planner rounds to $25. It leaves out years with children or a disability, work after CPP starts or after 65, and splits after a divorce.
+:::
 ::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="person"
 ```
 \head{From 65}

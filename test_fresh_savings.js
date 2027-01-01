@@ -1,4 +1,4 @@
-// UI check (CI: `npm run test:ui`): contributions as people know them, the rough Social Security estimate and the age of somebody already
+// UI check (CI: `npm run test:ui`): contributions as people know them, the rough Social Security and CPP estimates and the age of somebody already
 // retired, in both planners. In the setup "Part of it" takes a percent of pay (the US IRA: dollars a year) and says the dollars and the most
 // allowed; an old plan keeps its share of the limit; the sidebar's two buttons keep the dollars, change the projection and undo; the
 // estimate is offered, never filled in; and a retirement age below the age now reads the same before and after a reload.
@@ -104,7 +104,9 @@ async function setup(browser, P, viewport) {
   } else {
     await page.click('#wizardNextBtn');
     await page.click('#wizardNextBtn');
+    await cppEstimate(page, at);
     await fill(page, '#wizardCppMonthlyA', 1000);
+    ok(`${at}: an amount of the person's own has no early-start gains, and hides the working age`, (await get(page)).cppEarlyA === null && !(await page.isVisible('#wizardCppWorkAgeA')));
     await fill(page, '#wizardOasMonthlyA', 740);
   }
   // The start age is asked where its amount is: one press answers it, and the plan never fills it in by itself.
@@ -139,6 +141,32 @@ async function setup(browser, P, viewport) {
 
 // Whether `below` starts where `above` ends, or lower: neither covers the other.
 const under = (page, above, below) => page.evaluate(([a, b]) => document.querySelector(b).getBoundingClientRect().top >= document.querySelector(a).getBoundingClientRect().bottom, [above, below]);
+
+// The rough CPP estimate (Canada V205) in the setup, for somebody of 34 on 85,000 who stops at 60: the amount, what an early start gains, the
+// line that says both, the age work began, and higher pay in the past.
+async function cppEstimate(page, at) {
+  const quick = page.locator('[data-setup-quick="cppA"]').getByRole('button', { name: /rough estimate/i }), note = '#wizardCppEstimateNoteA';
+  const shown = async () => Number((await quick.textContent()).replace(/\D/g, ''));
+  let s = await get(page);
+  ok(`${at}: CPP is not filled in`, s.setupRecord.open.includes('cppMonthlyA') && s.cppEarlyA === null);
+  const first = await shown();
+  await quick.click();
+  s = await get(page);
+  ok(`${at}: the estimate button writes the amount at 65 and the early-start gains`, s.cppMonthlyA === first && first === 2000 && s.cppBenefitBasisA === 'at65' && s.cppEarlyA.length === 5 && s.setupRecord.typical.includes('cppMonthlyA') && s.setupRecord.open.includes('cppStartAgeA'), [s.cppMonthlyA, s.cppEarlyA]);
+  ok(`${at}: and says what it assumes`, /^Assumes work from 22 to 60 at about today's pay\. Because work stops early, CPP started at 60 is about 3[0-5]% lower than this, not the usual 36%\.$/.test(await page.textContent(note)), await page.textContent(note));
+  ok(`${at}: the line is under the buttons`, await under(page, '[data-setup-quick="cppA"]', note));
+  ok(`${at}: no sideways scroll with it`, !(await wide(page)));
+  await fill(page, '#wizardCppWorkAgeA', 30);
+  ok(`${at}: a later first job changes the offer, not the amount`, (await get(page)).cppMonthlyA === first && (await page.textContent(note)) === 'A rough estimate made from other answers than the button above uses now.');
+  await quick.click();
+  ok(`${at}: and a press takes it`, (await get(page)).cppMonthlyA < first && /^Assumes work from 30 to 60/.test(await page.textContent(note)), await page.textContent(note));
+  const best = '#wizardStep5 [data-best-years="A"]';
+  await page.click(`${best} summary`);
+  await fill(page, `${best} [data-last="pay"]`, 90000);
+  await fill(page, `${best} [data-last="to"]`, 34);
+  await page.click(`${best} button`);
+  ok(`${at}: better years, then the pay in the plan`, /^Assumes about \$90,000 a year from 30 to 34, then the pay in the plan\. Because/.test(await page.textContent(`${best} .range-note`)), await page.textContent(`${best} .range-note`));
+}
 
 // Somebody who used to earn more (US): two boxes give a rough Social Security estimate, in the setup and the sidebar. They are not in the plan.
 async function bestYears(browser, P, size) {

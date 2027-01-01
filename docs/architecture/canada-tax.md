@@ -23,6 +23,15 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   (0.6% less a month before 65, 0.7% more after) or `oasStartFactor` (0.6% more a month after 65). Both stop at 70 (canada.ca, read 2026-12-26). In Quebec
   `qppStartFactor` replaces the first: 0.5% to 0.6% less a month by the size of the pension, and 0.7% more to 72 (R-9, s. 120.1), so `cppStartAgeMax` is 72 there and
   `clampCppStartAges` holds it to 70 elsewhere. Read an amount through `cppYearly(inputs, p, taxYear)` / `oasYearly`, never the input times 12.
+- **The rough CPP estimate (V205, `src/canada/core/inputs/cpp-estimate.js`).** `cppEstimate(s, p, best)`: today's pay (or `best`'s, then the plan's own later pay) as a share of
+  the year's ceiling, from `cppWorkAgeA/B` (22) to the stop, through the three parts of the CPP Act: 25% of an average that ends at the pension's start, less 17% of its months (Quebec
+  15%), and 8.33% / 33.33% over 480 months, whatever the start. Checked against the maximums of 2026 and 2027 and Retraite Québec's table to 2065. To the nearest $25, basis `at65`.
+  - **`cppEarlyA/B`** (null, or five factors for a start at 60 to 64): how much more that start pays than the amount at 65 less the usual cut, because fewer empty years are in the
+    average. Written by the estimate only, and cleared by `cppMonthly<p>`'s hook, so a typed amount has none. `cppYearly` and `cppAt65` read it, with the basis `at65` only. Never below 1: a loss is
+    made up by post-retirement benefits, which are not modeled. `monteCarloSeed` leaves it out; `drawPlanFingerprint` counts it only when set. `cppWorkAge` is read by the estimate alone.
+  - The button, its lines and the best-earning-years boxes are shared with the US ([us-social-security.md](us-social-security.md), "The rough estimate"); Canada's words and its note under a typed
+    amount are in `src/canada/ui/inputs/benefit-estimate.js`. An amount "is the estimate" only when every key the button writes matches: $25 steps give two careers one amount.
+  - Left out: child-rearing and disability months, work after the start or after 65, credit splitting, and real past pay.
 - **The QPP survivor's pension (V165).** `qppFlat` and `QPP_ENHANCED_SHARE`: the CPP's shares of the base part, half of the enhancement, a fixed part by age and children
   (V189: `fixedYoung`, `fixedParent`, `fixed45`, 2022's printed parts raised by the plan's indexation; before, worked out from the maxima and too low), and the published maximum of each age as a cap (`qpp` in the year tables). How it combines with the survivor's own pension is
   Quebec's rule since V192 (`qppBesideOwn`, s. 136 and 136.1): the survivor's own counts as paid, the largest base pension moves with their start age, the enhancement has no offset, and the CPP's s. 46(5) restoration does not apply. QPP contributions stop at `QPP_END_AGE` (72 on January 1).
