@@ -12,7 +12,9 @@ both returns about 133 times. Inside one run no solve repeats, but the runs of a
 1. **A memo across runs:** the last 8 solves of each year index. The key is every value the solve reads: its 11 arguments, the 8 fields of `pay`, `province`, `taxYear`, `fedRateChangeYear` / `Pct`, `inflation` and `taxIndexFactor(ctx, year)`. Compared field by field, no string built. Registered
    in `tests/engine-purity.json` as a memo, never cleared. Check the key against the code again when building (a new context read in `tax.js` must join it), and that the tests that swap a province row or compiled flags use other codes or a fresh world.
    Prototype, run twice: 15.1 and 16.0 s became 7.7 and 6.6 s, with the same number of runs and the same estate to the dollar (11,491,152).
-2. **Cheaper pricing:** profile (`node --cpu-prof`) and move work that does not depend on the transfer out of `combinedTax`. Only where the doubles stay the same. The start-age search needs this: its solves repeat only 15 to 20%.
+2. **Cheaper pricing:** the profile showed 11% of the time in reading the compiled province table by a number key; named keys now. The rest is the two returns themselves, with no large piece that does not depend on the transfer, so fewer pricings wait for PR 4.
+
+**Built (V204).** Plan search for the example couple, four timings in one process: 14.7 and 19.2 s before, 6.7 and 6.9 s after. Splitting off and the start-age search: no clear change. 840 projections and 6 whole searches of made-up households gave the same output as before.
 
 **Gate.** Every result is the same double: no snapshot moves. The example's plan search takes at most 55% of today's time, both timed in one process. Runs with splitting off are not slower (`tests/bench_canada.js`). The start-age search's time is reported.
 
