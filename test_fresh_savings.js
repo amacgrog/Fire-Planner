@@ -106,7 +106,7 @@ async function setup(browser, P, viewport) {
     await page.click('#wizardNextBtn');
     await cppEstimate(page, at);
     await fill(page, '#wizardCppMonthlyA', 1000);
-    ok(`${at}: an amount of the person's own has no early-start gains, and keeps the working age beside the button`, (await get(page)).cppEarlyA === null && (await page.isVisible('#wizardCppWorkAgeA')));
+    ok(`${at}: an amount of the person's own has no early-start gains, and hides the working age`, (await get(page)).cppEarlyA === null && !(await page.isVisible('#wizardCppWorkAgeA')));
     await fill(page, '#wizardOasMonthlyA', 740);
   }
   // The start age is asked where its amount is: one press answers it, and the plan never fills it in by itself.

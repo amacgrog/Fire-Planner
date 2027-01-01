@@ -40,9 +40,12 @@ import { bestYearsOffered, holdsAnswer, renderBestYears, wireBestYears } from '.
       btn.hidden = e === null;
       BENEFIT_ESTIMATE.render(p, e !== null || bestYearsOffered(p));
       if (e !== null) btn.textContent = `Use a rough estimate: ${moneyText(e.amount)}`;
-      for (const el of [document.getElementById(BENEFIT_ESTIMATE.ids + 'Note' + p), document.getElementById(BENEFIT_ESTIMATE.setupNote + p)]) {
-        if (el.textContent !== text) el.textContent = text;
-        el.hidden = text === '';
+      // A note under a typed amount is the sidebar's only: the setup's step is kept short.
+      const inSetup = text === BENEFIT_ESTIMATE.typedNote(state, p) ? '' : text;
+      for (const [id, now] of [[BENEFIT_ESTIMATE.ids + 'Note' + p, text], [BENEFIT_ESTIMATE.setupNote + p, inSetup]]) {
+        const el = document.getElementById(id);
+        if (el.textContent !== now) el.textContent = now;
+        el.hidden = now === '';
       }
     }
   }

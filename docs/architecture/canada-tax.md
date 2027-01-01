@@ -30,7 +30,7 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
     average. Written by the estimate only, and cleared by `cppMonthly<p>`'s hook, so a typed amount has none. `cppYearly` and `cppAt65` read it, with the basis `at65` only. Never below 1: a loss is
     made up by post-retirement benefits, which are not modeled. `monteCarloSeed` leaves it out; `drawPlanFingerprint` counts it only when set. `cppWorkAge` is read by the estimate alone.
   - The button, its lines and the best-earning-years boxes are shared with the US ([us-social-security.md](us-social-security.md), "The rough estimate"); Canada's words and its note under a typed
-    amount are in `src/canada/ui/inputs/benefit-estimate.js`. An amount "is the estimate" only when every key the button writes matches: $25 steps give two careers one amount.
+    amount are in `src/canada/ui/inputs/benefit-estimate.js`. That note is the sidebar's only, and the setup shows the working age only with an estimated amount: its step starts blank and stays short (`test_fresh_setup.js`, `test_fresh_phone.js`). An amount "is the estimate" only when every key the button writes matches: $25 steps give two careers one amount.
   - Left out: child-rearing and disability months, work after the start or after 65, credit splitting, and real past pay.
 - **The QPP survivor's pension (V165).** `qppFlat` and `QPP_ENHANCED_SHARE`: the CPP's shares of the base part, half of the enhancement, a fixed part by age and children
   (V189: `fixedYoung`, `fixedParent`, `fixed45`, 2022's printed parts raised by the plan's indexation; before, worked out from the maxima and too low), and the published maximum of each age as a cap (`qpp` in the year tables). How it combines with the survivor's own pension is

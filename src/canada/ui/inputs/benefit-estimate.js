@@ -1,6 +1,5 @@
 // What the shared estimate buttons (benefit-estimate-button.js) read about Canada's benefit: the CPP (in Quebec the QPP)
 
-import { isOpenKey } from '../../../shared/core/inputs/setup-record.js';
 import { state } from '../../../shared/core/store.js';
 import { cppStartFactor, qppStartFactor } from '../../core/income/cpp-oas.js';
 import { cppEstimate, cppEstimateAnswer, cppStarted } from '../../core/inputs/cpp-estimate.js';
@@ -38,9 +37,9 @@ export const BENEFIT_ESTIMATE = {
       : '';
   },
   // The age work in Canada began serves the estimate only, so its box shows while either button or the past pay boxes do. In the setup,
-  // where every box starts blank, it waits for an amount: a 22 there would look like an answer.
+  // where every box starts blank and the step is kept short, it waits for an estimated amount: a 22 there would look like an answer.
   render: (p, offered) => {
     document.getElementById(`cppWorkAge${p}Field`).hidden = !offered;
-    document.getElementById(`wizardCppWorkAge${p}Field`).hidden = !offered || isOpenKey(state, 'cppMonthly' + p);
+    document.getElementById(`wizardCppWorkAge${p}Field`).hidden = !offered || !(state['cppEarly' + p] !== null || state.setupRecord?.typical.includes('cppMonthly' + p));
   },
 };
