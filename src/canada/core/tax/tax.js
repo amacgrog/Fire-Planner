@@ -557,7 +557,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // (tests/unit/canada/split-memo.test.js records the reads). Never cleared; a hit leaves the scratch objects as they were.
   const SPLIT_KEPT = 8;
   const splitMemo = [];
-  const NO_PAY = Object.freeze({ fedA: 0, provA: 0, dedA: 0, fedB: 0, provB: 0, dedB: 0, med: 0, rk: 0 }); // no `pay` prices the same
+  const NO_PAY = { fedA: 0, provA: 0, dedA: 0, fedB: 0, provB: 0, dedB: 0, med: 0, rk: 0 }; // no `pay` prices the same
   export function solvePensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA = 0, ageB = 0, oasA = 0, oasB = 0, kids = 0, pay = null) {
     if (-(0.5 * eligibleB) >= 0.5 * eligibleA) return 0; // nothing to split
     const { province, fedRateChangePct, fedRateChangeYear } = ctx.inputs,

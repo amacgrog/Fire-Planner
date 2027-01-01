@@ -75,6 +75,7 @@
     },
     "src/canada/core/tax/tax.js": {
       "UNUSED": "scratch",
+      "NO_PAY": "constant",
       "splitMemo": "memo"
     },
     "src/canada/core/tax/year-tables.js": {
