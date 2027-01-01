@@ -119,7 +119,7 @@ example's own amounts, mostly not a whole plan nor the planner's amounts for a y
 2. Save the script here, or in the evidence folder, so that someone else can rerun it.
 3. Say how the source was seen: read, a search excerpt, another program's code, or memory.
 4. Record findings that turned out wrong as well.
-5. A claim shown to users must name a row above. When the row goes stale, the claim comes down. The claims are in each planner's verdict (`#planVerdictChecked`) and "How this was checked" (`src/<country>/index.html`), and on the help's pages `trust` and `canada`.
+5. A claim shown to users must name a row above. When the row goes stale, the claim comes down. The claims are on the landing page and in the blank planner's welcome (`.setup-checked`, one text for both countries), in each planner's verdict (`#planVerdictChecked`) and "How this was checked" (`src/<country>/index.html`), and on the help's pages `trust` and `canada`.
 6. After each tax-year change, rerun the level B rows before publishing.
 7. A frozen outside answer is never taken from the planner. If a correction lowers a count, change the test's floor and the row here together.
 
