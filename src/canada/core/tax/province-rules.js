@@ -430,14 +430,15 @@ import { tableYearFor } from './year-tables.js';
   // PROVINCE_CHANGES_2027:end
   // Each row is resolved once per province code and table year: the 2027 row is the 2026 one with the changed fields over it (the
   // notes joined), and the brackets are split into flat cap and rate arrays so the evaluator allocates nothing.
-  const PROVINCE_COMPILED = { 2026: {}, 2027: {} };
+  const PROVINCE_COMPILED = { first: {}, later: {} }; // by table year, 2026 and 2027: named, since number keys are slow to read
   function compileProvince(code, year) {
-    let c = PROVINCE_COMPILED[year][code];
+    const compiled = year === 2027 ? PROVINCE_COMPILED.later : PROVINCE_COMPILED.first;
+    let c = compiled[code];
     if (c) return c;
     const base = PROVINCE_RULES[code],
       changes = year === 2027 ? PROVINCE_CHANGES_2027[code] : undefined,
       rule = changes ? { ...base, ...changes, notes: base.notes + ' 2027: ' + changes.notes } : base;
-    c = PROVINCE_COMPILED[year][code] = {
+    c = compiled[code] = {
       rule,
       caps: rule.brackets.map((b) => b[0]),
       rates: rule.brackets.map((b) => b[1]),

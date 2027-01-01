@@ -551,7 +551,43 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // Quebec's own return allows the transfer only from a spouse of 65 or older (Revenu Quebec, line 245, read 2026-12-26), so a workplace
   // pension split before then moves on the federal return alone. What Quebec leaves in place of a transfer of `x` from A to B (negative: B to A).
   export const quebecKeeps = (ctx, x, ageA, ageB) => (ctx.inputs.province === 'qc' && (x > 0 ? !(ageA >= 65) : !(ageB >= 65)) ? x : 0);
+  // The last solves of each year index, newest over oldest: the runs of a search differ in a few years, so most of their solves repeat.
+  // The key is every value the solve reads: its arguments, the fields of `pay`, and from the context the province, the tax year, the federal
+  // rate change and the tax index factor of this year and, where a province's indexing is paused, of the year it resumes from
+  // (tests/unit/canada/split-memo.test.js records the reads). Never cleared; a hit leaves the scratch objects as they were.
+  const SPLIT_KEPT = 8;
+  const splitMemo = [];
+  const NO_PAY = { fedA: 0, provA: 0, dedA: 0, fedB: 0, provB: 0, dedB: 0, med: 0, rk: 0 }; // no `pay` prices the same
   export function solvePensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA = 0, ageB = 0, oasA = 0, oasB = 0, kids = 0, pay = null) {
+    if (-(0.5 * eligibleB) >= 0.5 * eligibleA) return 0; // nothing to split
+    const { province, fedRateChangePct, fedRateChangeYear } = ctx.inputs,
+      { taxYear } = ctx,
+      { pausedTo } = currentProvince(ctx).rule.indexing,
+      f = taxIndexFactor(ctx, yearIndex),
+      held = pausedTo === null || pausedTo <= taxYear ? 1 : taxIndexFactor(ctx, pausedTo - taxYear),
+      kept = (splitMemo[yearIndex] ??= { next: 0, entries: [] }),
+      { entries } = kept,
+      p = pay ?? NO_PAY;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (
+        e.otherA === otherA && e.otherB === otherB && e.eligibleA === eligibleA && e.eligibleB === eligibleB && e.f === f && e.held === held &&
+        e.ageA === ageA && e.ageB === ageB && e.oasA === oasA && e.oasB === oasB && e.kids === kids &&
+        e.province === province && e.taxYear === taxYear && e.fedRateChangePct === fedRateChangePct && e.fedRateChangeYear === fedRateChangeYear &&
+        e.fedA === p.fedA && e.provA === p.provA && e.dedA === p.dedA && e.fedB === p.fedB && e.provB === p.provB && e.dedB === p.dedB && e.med === p.med && e.rk === p.rk
+      )
+        return e.transfer;
+    }
+    const transfer = searchPensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA, ageB, oasA, oasB, kids, pay);
+    // (an object a solve: a solve prices two returns over a hundred times)
+    entries[kept.next] = {
+      otherA, otherB, eligibleA, eligibleB, f, held, ageA, ageB, oasA, oasB, kids, province, taxYear, fedRateChangePct, fedRateChangeYear,
+      fedA: p.fedA, provA: p.provA, dedA: p.dedA, fedB: p.fedB, provB: p.provB, dedB: p.dedB, med: p.med, rk: p.rk, transfer,
+    };
+    kept.next = (kept.next + 1) % SPLIT_KEPT;
+    return transfer;
+  }
+  function searchPensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA, ageB, oasA, oasB, kids, pay) {
     const maxAtoB = 0.5 * eligibleA,
       maxBtoA = 0.5 * eligibleB;
     let lo = -maxBtoA,

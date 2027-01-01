@@ -81,6 +81,8 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
 - **Quebec's minimum tax (V165).** The same formula inside `personTaxCA` for `province === 'qc'`: 19%, its own exemption (`qcAmtExemption`), half of Quebec's credits
   (`PROV_TAX.credits`), against Quebec's tax. Its carryover is separate: `amtLotsQA/B`, `profile.amtCarryQA/B`, the `Q` fields of `AMT_OUT`. `row.amt` and
   `row.amtCredit` hold both. The rate, the exemption, the halved credits, the whole gain and the seven years are on form TP-776.42-V (2026-10). Left out: gifts at 80%, and the deductions the form adds back (half of the deduction for workers among them).
+- **The split's memo (V204).** `solvePensionSplit` keeps the last 8 solves of each year index (`splitMemo`), because the runs of a search differ in a few years only; it halves the plan search with splitting on. A hit
+  gives the very double a solve gives. The key is every value the solve reads: a new context read on the path of `personTaxCA` or `unusedAmounts` joins the key, and `tests/unit/canada/split-memo.test.js` fails until it does. It holds the province's code, not its row: a test that edits a row in place takes a fresh world.
 - **Pension splitting in Quebec before 65 (V165).** Quebec allows the transfer only from a spouse of 65 or older. `quebecKeeps(ctx, x, ageA, ageB)` is what stays on
   the transferor's Quebec return; `personTaxCA`'s `provShift` and `profile.provShift` carry it, and `solvePensionSplit` prices it.
 - **A pause in indexing (V165).** `indexing.pausedTo` (British Columbia: 2030; null elsewhere): the province's factor is 1 through that year and grows from it after.
