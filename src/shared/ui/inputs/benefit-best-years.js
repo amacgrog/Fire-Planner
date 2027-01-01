@@ -32,7 +32,7 @@ import { attachMoneyPreview } from './money-format.js';
   }
   // Offered once the age and the pay are answered (with pay, the retirement age too), to somebody not collecting yet, while there is no
   // amount or only an estimated one.
-  function offered(p) {
+  export function bestYearsOffered(p) {
     const key = amountKey(p),
       waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || typed[p].wrote.includes(state[key]) || state[key] === BENEFIT_ESTIMATE.estimate(state, p)?.monthly)),
       answered = !isOpenKey(state, 'age' + p) && !isOpenKey(state, 'income' + p) && !(state['income' + p] > 0 && isOpenKey(state, 'retireAge' + p));
@@ -51,7 +51,7 @@ import { attachMoneyPreview } from './money-format.js';
     if (e !== null && holdsAnswer(e) && !isOpenKey(state, amountKey(p))) {
       const best = bestOf(p),
         { from, to, after } = BENEFIT_ESTIMATE.estimate(state, p, best);
-      return `Assumes about ${moneyText(best.pay)} a year from ${from} to ${to}${after ? ', then the pay in the plan' : ''}.${BENEFIT_ESTIMATE.more(state, p)}`;
+      return `Assumes about ${moneyText(best.pay)} a year from ${from} to ${to}${after ? ', then the pay in the plan' : ''}.${BENEFIT_ESTIMATE.more(state, p, after)}`;
     }
     if (e === null && typed[p].to.trim() !== '') {
       if (Number(typed[p].to) > state['age' + p]) return `Those years can't end after the age now, ${state['age' + p]}.`;
@@ -79,7 +79,7 @@ import { attachMoneyPreview } from './money-format.js';
   // Part of render(). Whether the line under the other button has nothing to add: the boxes are the only way, or gave the amount.
   export function renderBestYears(p) {
     if ((exampleVisit !== null) !== (own !== null)) [typed, own] = own === null ? [{ A: blank(), B: blank() }, typed] : [own, null];
-    const show = offered(p),
+    const show = bestYearsOffered(p),
       only = show && BENEFIT_ESTIMATE.estimate(state, p) === null;
     if (isOpenKey(state, 'income' + p)) forget(p);
     for (const host of hosts(p)) {
@@ -87,7 +87,6 @@ import { attachMoneyPreview } from './money-format.js';
       if (only !== alone[p]) host.open = only || typed[p].to !== '';
       host.setAttribute('aria-label', ownName(`Partner ${p} ${BENEFIT_ESTIMATE.name}: the best earning years`, state.singlePerson));
     }
-    BENEFIT_ESTIMATE.render(p, show);
     alone[p] = only;
     paint(p);
     return only || (show && typed[p].wrote.includes(state[amountKey(p)]));

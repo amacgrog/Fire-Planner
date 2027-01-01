@@ -8,6 +8,8 @@ Owner's decisions (2027-01-01): build it, in the sidebar and the setup; count an
 Under CPP / month, for each partner not yet getting it: "Use a rough estimate: $1,150", and the folded "Did you earn more in the past?". New beside them: "Age you started working in Canada" (empty: 22). Pressing a button writes the amount at 65, sets "At 65" and marks it Estimated.
 Somebody who stops early then sees starts before 65 pay what the Act gives, in the projection and on the start-age card, with one line under the amount (section 6).
 
+**Built with these changes:** the working age is `cppWorkAgeA/B`, an ordinary number that starts at 22 (not null), and its box shows whenever either estimate can be made.
+
 ## 1. The estimate (`src/canada/core/inputs/cpp-estimate.js`, pure)
 
 `cppEstimate(s, p, best = null)` gives null or `{ monthly, early, from, to, after }`; `cppEstimateAnswer(s, p, best)` the setup's shape (`amount`, `set`, `needs`), as `ss-estimate.js`.

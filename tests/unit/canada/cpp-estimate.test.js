@@ -89,8 +89,22 @@ describe('the estimate', () => {
     c.expect(later.monthly > at50.monthly && later.after && later.early[0] < at50.early[0]).toBe(true);
     const best = await of({ ageA: 62, retireAgeA: 62, incomeA: 0 }, { pay: 74600, to: 55 });
     c.expect([best.to, best.after]).toStrictEqual([55, false]);
+    // Retired with the old pay still in the plan: nothing after the age those years ended.
+    c.expect(await of({ ageA: 62, retireAgeA: 62, incomeA: 74600 }, { pay: 74600, to: 55 })).toStrictEqual(best);
     const on = await of({ ageA: 55, retireAgeA: 60, incomeA: 40000 }, { pay: 90000, to: 50 }); // the years from 50 to 55 count at today's pay
     c.expect(on.after).toBe(true);
+  });
+  it("reads Quebec's share, and each partner's own streams to their end", async () => {
+    const { w, cppEstimate, cppParts, earlyGains } = await load();
+    const qc = cppEstimate(await w.setState({ ...HH, retireAgeA: 50, province: 'qc' }), 'A');
+    c.expect(qc.early).toStrictEqual(earlyGains(cppParts(years(22, 50, 1), { age: 45, year: 2026, quebec: true })));
+    const stream = (endAge, owner) => [{ name: '', amount: 74600, startAge: 50, endAge, owner, kind: 'wages', flat: false }];
+    const couple = async (incomeSources, p) => cppEstimate(await w.setState({ ...HH, singlePerson: false, retireAgeA: 50, ageB: 45, retireAgeB: 50, incomeB: 74600, incomeSources }), p);
+    const none = await couple([], 'B');
+    c.expect(await couple(stream(56, 'B'), 'A')).toStrictEqual(await couple([], 'A'));
+    const p = cppParts(years(22, 57, 1), { age: 45, year: 2026 }); // to 56 and that whole year
+    c.expect((await couple(stream(56, 'B'), 'B')).monthly).toBe(Math.round((p.base + p.first + p.second) / 25) * 25);
+    c.expect((await couple(stream(56, 'B'), 'B')).monthly > none.monthly).toBe(true);
   });
   it('is not offered without pay, over the exemption, or once the pension has started', async () => {
     const { w, cppEstimate } = await load();
@@ -121,6 +135,18 @@ describe('in the plan', () => {
     c.expect(at(60, { cppEarlyA: null })).toBe(12000 * cppStartFactor(60));
     c.expect(at(60, { cppBenefitBasisA: 'atClaim' })).toBe(12000);
     near(at(60, { province: 'qc' }), 1100 * 12 * qppStartFactor(60, 1100 / 1441.25), 1e-9, 'Quebec');
+  });
+  it("is in the survivor's pension, and goes when an amount is typed", async () => {
+    const { w } = await load();
+    const { survivorCppYearly } = await w.load('canada/core/income/cpp-oas.js'),
+      { FIELDS } = await w.load('canada/core/inputs/fields.js');
+    const s = await w.setState({ ...HH, singlePerson: false, cppMonthlyA: 1000, cppBenefitBasisA: 'at65', cppStartAgeA: 60, cppEarlyA: [1.1, 1.08, 1.06, 1.04, 1.02], cppMonthlyB: 0, cppBenefitBasisB: 'at65', cppStartAgeB: 65 });
+    near(survivorCppYearly(s, 'B', 70, 2026), 1100 * 0.6 * 12, 0.001, '60% of 1,100');
+    for (const p of ['A', 'B']) {
+      const v = { ...s, cppEarlyA: [1.1], cppEarlyB: [1.1] };
+      FIELDS.find((f) => f.key === 'cppMonthly' + p).onInput(v);
+      c.expect([v.cppEarlyA, v.cppEarlyB]).toStrictEqual(p === 'A' ? [null, [1.1]] : [[1.1], null]);
+    }
   });
   it('reaches the projection and can move the best start age', async () => {
     const { w } = await load();
@@ -164,5 +190,5 @@ describe('in the plan', () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(75);
+  expect(c.total).toBe(83);
 });

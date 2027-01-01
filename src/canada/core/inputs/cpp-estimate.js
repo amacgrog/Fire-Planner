@@ -61,10 +61,10 @@ export function earlyGains({ base, first, second, baseAt }) {
 // The same five factors from a stored plan: anything else is none.
 export const storedGains = (v) => (Array.isArray(v) && v.length === 5 && v.every((g) => typeof g === 'number' && g >= 1 && g <= 1.25) ? v : null);
 
-// The pay partner `p` has at `age` from work entered as income streams, and with `main` from the main job until the retirement age
+// The pay partner `p` has at `age` from work entered as income streams, and with `main` from the main job until the retirement age, unless that is reached
 // (self-employed pay counts whole).
 function payAt(s, p, age, main) {
-  let pay = main && age < Math.floor(s['retireAge' + p]) ? s['income' + p] : 0;
+  let pay = main && s['retireAge' + p] > s['age' + p] && age < Math.floor(s['retireAge' + p]) ? s['income' + p] : 0;
   for (const r of s.incomeSources) if ((s.singlePerson ? 'A' : r.owner) === p && (r.kind === 'wages' || r.kind === 'self') && r.startAge <= age && age <= r.endAge) pay += r.amount;
   return pay;
 }

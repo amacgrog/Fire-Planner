@@ -106,7 +106,7 @@ async function setup(browser, P, viewport) {
     await page.click('#wizardNextBtn');
     await cppEstimate(page, at);
     await fill(page, '#wizardCppMonthlyA', 1000);
-    ok(`${at}: an amount of the person's own has no early-start gains, and hides the working age`, (await get(page)).cppEarlyA === null && !(await page.isVisible('#wizardCppWorkAgeA')));
+    ok(`${at}: an amount of the person's own has no early-start gains, and keeps the working age beside the button`, (await get(page)).cppEarlyA === null && (await page.isVisible('#wizardCppWorkAgeA')));
     await fill(page, '#wizardOasMonthlyA', 740);
   }
   // The start age is asked where its amount is: one press answers it, and the plan never fills it in by itself.
@@ -165,7 +165,31 @@ async function cppEstimate(page, at) {
   await fill(page, `${best} [data-last="pay"]`, 90000);
   await fill(page, `${best} [data-last="to"]`, 34);
   await page.click(`${best} button`);
-  ok(`${at}: better years, then the pay in the plan`, /^Assumes about \$90,000 a year from 30 to 34, then the pay in the plan\. Because/.test(await page.textContent(`${best} .range-note`)), await page.textContent(`${best} .range-note`));
+  ok(`${at}: better years, then the pay in the plan`, /^Assumes about \$90,000 a year from 30 to 34, then the pay in the plan\. Because (work stops early|later years pay less)/.test(await page.textContent(`${best} .range-note`)), await page.textContent(`${best} .range-note`));
+}
+
+// A finished plan from before the setup record (Canada), in the sidebar: the working age stays beside the button, before and after a press;
+// later pay is named; and an estimate is never taken for a statement's amount.
+async function cppEstimateOldPlan(browser, P) {
+  const at = `${P.name}, estimate in an old plan`;
+  const plan = { singlePerson: false, ageA: 45, ageB: 45, retireAgeA: 50, retireAgeB: 50, incomeA: 76700, incomeB: 76700, spending: 40000, taxable: 900000, cppMonthlyA: 800, cppMonthlyB: 800, cppBenefitBasisA: 'at65', cppBenefitBasisB: 'at65', province: 'on' };
+  const page = await openPlanner(browser, P, { context: await contextOf(browser, SIZES[1]), store: JSON.stringify({ state: plan, mode: 'real' }), ok, label: at });
+  await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); window.__test_revealField('cppMonthlyB'); });
+  const note = () => page.textContent('#cppEstimateNoteB'), flush = () => page.evaluate(() => window.__test_flushRender());
+  ok(`${at}: a typed amount says it may be lower, with the working age beside the button`, /^A statement's amount at 65 usually assumes work until then\. Here work stops at 50/.test(await note()) && (await page.isVisible('#cppWorkAgeB')), await note());
+  await page.click('#cppEstimateBtnB');
+  const first = await get(page);
+  ok(`${at}: Partner B's button writes B's`, first.cppMonthlyB > 800 && first.cppEarlyB.length === 5 && first.cppMonthlyA === 800 && first.cppEarlyA === null);
+  await fill(page, '#cppWorkAgeB', 30);
+  await flush();
+  ok(`${at}: the working age stays, and the line is not a statement's`, (await page.isVisible('#cppWorkAgeB')) && !/statement/.test(await note()), await note());
+  await page.evaluate(() => { window.__test_editState((s) => { s.incomeSources = [{ name: '', amount: 30000, startAge: 50, endAge: 63, owner: 'B', kind: 'wages', flat: false }]; }); window.__test_showState(); });
+  await flush();
+  await page.click('#cppEstimateBtnB');
+  ok(`${at}: later pay is named`, /^Assumes work from 30 to 50 at about today's pay, then the later pay in the plan\. Because later years pay less, CPP/.test(await note()), await note());
+  await fill(page, '#cppMonthlyB', 700);
+  ok(`${at}: an amount typed for B clears B's gains`, (await get(page)).cppEarlyB === null);
+  await page.context().close();
 }
 
 // Somebody who used to earn more (US): two boxes give a rough Social Security estimate, in the setup and the sidebar. They are not in the plan.
@@ -375,6 +399,7 @@ async function retired(browser, P) {
     for (const size of SIZES) await setup(browser, P, size);
     if (P.name === 'US') for (const size of SIZES) await bestYears(browser, P, size);
     if (P.name === 'US') await bestYearsOldPlan(browser, P);
+    if (P.name === 'Canada') await cppEstimateOldPlan(browser, P);
     await oldPlan(browser, P);
     await retired(browser, P);
     await edges(browser, P);

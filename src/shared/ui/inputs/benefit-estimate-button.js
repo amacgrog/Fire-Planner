@@ -7,7 +7,7 @@ import { ownName } from '../../core/format/partner-text.js';
 import { answerEstimate, estimateFor, isOpenKey } from '../../core/inputs/setup-record.js';
 import { state } from '../../core/store.js';
 import { answerBy } from '../plans/setup-panel.js';
-import { holdsAnswer, renderBestYears, wireBestYears } from './benefit-best-years.js';
+import { bestYearsOffered, holdsAnswer, renderBestYears, wireBestYears } from './benefit-best-years.js';
 
   const itemOf = (p) => SETUP_ITEMS.find((item) => item.id === BENEFIT_ESTIMATE.item + p);
 
@@ -26,8 +26,8 @@ import { holdsAnswer, renderBestYears, wireBestYears } from './benefit-best-year
         : `There is no pay or too little work in the plan to estimate from: use ${BENEFIT_ESTIMATE.statement()}.`;
     }
     if (open) return '';
-    const { from, to } = BENEFIT_ESTIMATE.estimate(state, p);
-    if (holdsAnswer(e)) return `Assumes work from ${from} to ${to} at about today's pay.${BENEFIT_ESTIMATE.more(state, p)}`;
+    const { from, to, after = false } = BENEFIT_ESTIMATE.estimate(state, p);
+    if (holdsAnswer(e)) return `Assumes work from ${from} to ${to} at about today's pay${after ? ', then the later pay in the plan' : ''}.${BENEFIT_ESTIMATE.more(state, p, after)}`;
     return marked ? 'A rough estimate made from other answers than the button above uses now.' : BENEFIT_ESTIMATE.typedNote(state, p);
   }
   // Part of render().
@@ -38,6 +38,7 @@ import { holdsAnswer, renderBestYears, wireBestYears } from './benefit-best-year
         text = renderBestYears(p) ? '' : lineFor(p);
       const btn = document.getElementById(BENEFIT_ESTIMATE.ids + 'Btn' + p);
       btn.hidden = e === null;
+      BENEFIT_ESTIMATE.render(p, e !== null || bestYearsOffered(p));
       if (e !== null) btn.textContent = `Use a rough estimate: ${moneyText(e.amount)}`;
       for (const el of [document.getElementById(BENEFIT_ESTIMATE.ids + 'Note' + p), document.getElementById(BENEFIT_ESTIMATE.setupNote + p)]) {
         if (el.textContent !== text) el.textContent = text;
