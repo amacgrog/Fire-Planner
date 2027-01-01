@@ -22,6 +22,8 @@ both returns about 133 times. Inside one run no solve repeats, but the runs of a
 
 ## PR 2. A rough CPP estimate from pay
 
+**The full plan is `2027-01-01-canada-cpp-estimate.md`; it wins where they differ.**
+
 **What.** The US button's twin: "Use a rough estimate: $1,150" beside CPP / month for each partner, in the sidebar and the setup, and the folded "Did you earn more in the past?" boxes.
 It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Never filled in by itself. OAS gets none: it depends on years in Canada, not pay.
 
