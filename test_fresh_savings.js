@@ -148,7 +148,7 @@ async function cppEstimate(page, at) {
   const quick = page.locator('[data-setup-quick="cppA"]').getByRole('button', { name: /rough estimate/i }), note = '#wizardCppEstimateNoteA';
   const shown = async () => Number((await quick.textContent()).replace(/\D/g, ''));
   let s = await get(page);
-  ok(`${at}: CPP is not filled in`, s.setupRecord.open.includes('cppMonthlyA') && s.cppEarlyA === null);
+  ok(`${at}: CPP is not filled in, and the working age waits for it`, s.setupRecord.open.includes("cppMonthlyA") && s.cppEarlyA === null && !(await page.isVisible("#wizardCppWorkAgeA")));
   const first = await shown();
   await quick.click();
   s = await get(page);
