@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { assembleHtml } = require('./lib/assemble-html');
+const { updatedOn } = require('./lib/build-info');
 const { landingExample } = require('./lib/landing-example');
 
 const root = path.join(__dirname, '..');
@@ -60,13 +61,14 @@ function readPartials() {
 async function buildAll() {
   fs.mkdirSync(outDir, { recursive: true });
   const css = inlineFonts(read(path.join(root, 'src', 'shared', 'styles', 'styles.css')));
-  const partials = readPartials();
+  const partials = readPartials(), updated = updatedOn();
   for (const { dir, file } of PLANNERS) {
     const src = path.join(root, 'src', dir);
     const html = assembleHtml({
       shell: read(path.join(src, 'index.html')),
       css,
       partials,
+      updated,
       js: await bundleJs(path.join(src, 'main.js'), dir),
     });
     fs.writeFileSync(path.join(outDir, file), html);
@@ -74,7 +76,8 @@ async function buildAll() {
   const landing = inlineFonts(read(path.join(root, 'index.html')));
   const example = JSON.stringify(await landingExample());
   if (landing.split('{{example}}').length !== 2) throw new Error('index.html must hold {{example}} exactly once');
-  fs.writeFileSync(path.join(outDir, 'index.html'), landing.replace('{{example}}', () => example));
+  if (landing.split('{{updated}}').length !== 2) throw new Error('index.html must hold {{updated}} exactly once');
+  fs.writeFileSync(path.join(outDir, 'index.html'), landing.replace('{{updated}}', updated ? `Last updated ${updated}. ` : '').replace('{{example}}', () => example));
   console.log(`built ${PLANNERS.length} planners into ${path.relative(root, outDir) || '.'}`);
 }
 

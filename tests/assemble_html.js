@@ -29,6 +29,14 @@ assert.throws(() => assembleHtml({ shell, css: '/* </style> */\n', js: 'x();\n' 
 assert.throws(() => assembleHtml({ shell: '<script>{{js}}</script>', css: '\n', js: '\n' }), /\{\{css\}\} exactly once, found 0/);
 assert.throws(() => assembleHtml({ shell: shell + '{{js}}', css: '\n', js: '\n' }), /\{\{js\}\} exactly once, found 2/);
 
+// The version comes from the page's own badge, also in an include; the date is left out when there is none.
+{
+  const dated = '<b class="brand-ver">V12</b>\n<!-- @@include line -->\n<style>{{css}}</style><script>{{js}}</script>\n';
+  const made = (updated) => assembleHtml({ shell: dated, css: '\n', js: '\n', partials: { line: 'This is {{version}}{{built}}.\n' }, updated });
+  assert.ok(made('January 1, 2027').includes('This is V12, built from the code of January 1, 2027.'));
+  assert.ok(made(null).includes('This is V12.'));
+}
+
 // An include line is replaced by the partial's text (without its final newline); the include line's own
 // indentation is dropped because the partial carries its own.
 const withInclude = '<body>\n    <!-- @@include card -->\n</body>\n<style>{{css}}</style><script>{{js}}</script>\n';

@@ -278,6 +278,8 @@ async function surfaceChecks(browser, planner) {
     const r = await page.evaluate(() => {
       // The claiming card's search (US) runs in timer slices: run it to its end, as domMap() does.
       if (window.__test_flushClaimSearch) window.__test_flushClaimSearch();
+      // The version and the date of the build change with every commit, not with the page.
+      document.getElementById('buildLine').textContent = '';
       const text = (document.querySelector('main') || document.body).innerText.replace(/\s+/g, ' ');
       return {
         text,

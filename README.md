@@ -233,7 +233,9 @@ keep separate data; use scenario export and import to move a plan between copies
   fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing, and a glide path only through the setting that moves the bonds to stocks, the guardrail rule),
   spending help in the wizard, the spending bubble and the guidance card (12 months of actual spending, irregular costs, cards paid in
   full), and return and inflation bubbles that point to the Market scenario card and the Historical and Monte Carlo views.
-  The landing page and a blank planner's first screen say that the planners were checked against programs other people wrote, with a link to how close they came.
+  The landing page and a blank planner's first screen say what was checked and how close it came, with a link for each country to the help's trust page. That page names the
+  outside programs, lists some mistakes that checking found and that were fixed, says how the planner is kept up and what is still open, and gives the dates of the last update and of the most recent check.
+  The landing page and the methodology card say where to report a mistake; the card also names the version and the date of its code.
   The last line of the verdict says what the figures were checked against and what is only an estimate, and links to the help page
   "How far can you trust the numbers?". The methodology card's "How this was checked" section gives the results of the comparisons with
   outside tax programs, official documents and other planners, and the limits (an AI wrote the planner and ran the checks, and no tax

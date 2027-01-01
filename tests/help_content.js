@@ -33,15 +33,15 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
   if (cards.length < 10) errors.push('the result cards could not be read from card-layout.js');
   for (const id of cards) if (!model.covers.us.has(id)) errors.push(`the result card ${id} is on no help page`);
   for (const m of read('src/shared/ui/layout/help-links.js').matchAll(/: '([a-z0-9-]+)'/g)) if (!model.pages.some((p) => p.id === m[1])) errors.push(`help-links.js names the page ${m[1]}, which does not exist`);
-  for (const f of ['src/us/index.html', 'src/canada/index.html']) for (const m of read(f).matchAll(/Help\.html#([\w/-]+)/g)) if (!html.includes(` id="${m[1]}"`)) errors.push(`${f} links to Help.html#${m[1]}, which does not exist`);
+  for (const f of ['index.html', 'src/us/index.html', 'src/canada/index.html']) for (const m of read(f).matchAll(/Help\.html#([\w/-]+)/g)) if (!html.includes(` id="${m[1]}"`)) errors.push(`${f} links to Help.html#${m[1]}, which does not exist`);
 
-  // The verdict's "Checked" line claims nothing the register of checks does not say: each of its figures is in the plain text of a row.
+  // The "Checked" line of each verdict and of the landing page claims nothing the register of checks does not say: each of its figures is in the plain text of a row.
   const plain = JSON.parse(read('docs/help/register.json')).rows;
-  for (const [f, keys] of [['src/us/index.html', ['Federal income tax, 2026 and 2027']], ['src/canada/index.html', ['Canada: income tax']]]) {
-    const line = /id="planVerdictChecked">(.*?)<a /.exec(read(f))?.[1] ?? '', said = keys.map((k) => `${plain[k]?.what} ${plain[k]?.result}`).join(' ');
+  for (const [f, keys] of [['index.html', ['Federal income tax, 2026 and 2027']], ['src/us/index.html', ['Federal income tax, 2026 and 2027']], ['src/canada/index.html', ['Canada: income tax']]]) {
+    const line = (f === 'index.html' ? /<b>Checked:<\/b>(.*?)<a / : /id="planVerdictChecked">(.*?)<a /).exec(read(f))?.[1] ?? '', said = keys.map((k) => `${plain[k]?.what} ${plain[k]?.result}`).join(' ');
     const figures = line.match(/\$?\d[\d,]*/g) ?? [];
-    if (!figures.length) errors.push(`${f}: the verdict's "Checked" line was not found or has no figure`);
-    for (const n of figures) if (!new RegExp(`(?<![\\d,])${n.replace('$', '\\$')}(?![\\d]|,\\d)`).test(said)) errors.push(`${f}: the verdict's "Checked" line says ${n}, which is not in the register's row`);
+    if (!figures.length) errors.push(`${f}: the "Checked" line was not found or has no figure`);
+    for (const n of figures) if (!new RegExp(`(?<![\\d,])${n.replace('$', '\\$')}(?![\\d]|,\\d)`).test(said)) errors.push(`${f}: the "Checked" line says ${n}, which is not in the register's row`);
   }
 
   // The formulas' notation: a division is a fraction, never ÷ in a line of text, and a slip stops the build.
@@ -80,7 +80,10 @@ const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
   for (const words of ['A Roth conversion does not count.', 'That amount shrinks as income rises, from $131,700', 'The standard deduction shrinks as income rises, from $105,350', 'The personal exemption shrinks as income rises, from $351,350']) if (!maine.includes(words)) errors.push(`state-me: does not say "${words}"`);
 
   if (/<(?:script|link|img|iframe)[^>]*(?:src|href)=["']?(?!data:)https?:/i.test(html) || /@import|url\(["']?https?:/i.test(html)) errors.push('Help.html loads something from outside');
-  if (fs.readFileSync(path.join(ROOT, 'dist', 'Help.html'), 'utf8') !== html) errors.push('dist/Help.html is not the current help (run npm run build)');
+  // The date of the commit is left out of the comparison: a build made before a local commit is not stale for that.
+  const undated = (s) => s.replace(/Last updated [^.<]*\./g, '');
+  if (!/Last updated \w+ \d+, \d{4}\./.test(html)) errors.push('the trust page has no date (is this a git checkout?)');
+  if (undated(fs.readFileSync(path.join(ROOT, 'dist', 'Help.html'), 'utf8')) !== undated(html)) errors.push('dist/Help.html is not the current help (run npm run build)');
 
   if (errors.length) {
     console.error(errors.join('\n'));

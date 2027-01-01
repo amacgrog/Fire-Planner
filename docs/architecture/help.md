@@ -67,12 +67,16 @@ A few such searches are in `tests/help_page.js`.
 - `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the contents list.
 - `test_help.js` (root): the planners' and the landing page's links.
 
+**Dates.** `{{updated}}` is the date of the commit the files are built from (`scripts/lib/build-info.js`, which says why not the clock; also on the landing page's foot and, through
+`{{built}}` of `assembleHtml`, in each `#buildLine`, whose `{{version}}` is the page's own badge). `{{checked.us}}` and `{{checked.canada}}` are the newest dates in the register's Date column. A row without a
+date, or one in the future, fails the build's check, and so does a heading of the register that names another day than its newest US row. `::: register-todo only="14,4,3" /` shows single to-dos on another page.
+
 The register has a table per country; a Canadian row's name starts with "Canada: ", and `::: register country="canada" /` lists them. A change to `docs/validation/README.md` needs the matching text in `register.json`. A claim about checking names a row of that register.
 
 ## The links from the planners
 
 `#helpBtn` in the top bar (in the ⋯ menu on the phone), `#panelHelpLink` in the input panel's heading (`src/shared/ui/layout/help-links.js`
-maps each section to a page), two links in the US method card and one in the Canadian one, one in each limitations callout, one in each verdict (`#planVerdictChecked`), one in a blank planner's welcome (`#setupCheckedLink`, which takes the verdict link's address so that Canada's opens at its own part), and three on the landing page (the help once, its trust page twice). A planner opened as a file can't see whether
+maps each section to a page), two links in the US method card and one in the Canadian one, one in each limitations callout, one in each verdict (`#planVerdictChecked`), one in a blank planner's welcome (`#setupChecked`: `wireSetupPanel` copies the verdict's sentence and link), and five on the landing page (the help, the trust page for each country, `trust/fixed`, `checks`). A planner opened as a file can't see whether
 `Help.html` lies beside it, so a click there also shows a note with the online address (`#helpToast`). On the web there is no note.
 
 ## The figures typed by hand: `starting-bonds.md`

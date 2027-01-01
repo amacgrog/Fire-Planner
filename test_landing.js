@@ -27,16 +27,17 @@ const example = require('./scripts/landing-example.json');
     const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.textContent));
     ok(`${width}: no text under 16px`, !small.length, small);
     text = await page.evaluate(() => document.querySelector('.sheet').innerText);
-    trust = await page.evaluate(() => document.querySelector('.about a[href="Help.html#trust"]')?.textContent);
-    checked = await page.evaluate(() => document.querySelector('.hero .checked a')?.getAttribute('href'));
+    trust = await page.evaluate(() => document.querySelector('.about a[href="Help.html#trust/fixed"]')?.textContent);
+    checked = await page.evaluate(() => [...document.querySelectorAll('.hero .checked a')].map((a) => a.getAttribute('href')).join(' '));
     body = await page.evaluate(() => document.querySelector('main').innerText);
     await page.close();
   }
   // Who wrote the planner, what the Canadian one covers, and a homeowner example that pays its property tax and insurance.
-  ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help pages say what that means."), body);
+  ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and no tax professional has reviewed it. So the planners were compared with tax programs and retirement planners that other people wrote. That turned up mistakes, and the help pages list what was fixed and what's still off."), body);
   ok('the page says how a planner starts and what the Canadian one covers', body.includes('Each planner starts blank: six short steps, and rough figures are fine. Or open its example household first. The Canadian planner covers CPP, OAS, RRSPs and TFSAs; the example on this page is American.'), body);
-  ok('the page links that to the help\'s trust page', trust === 'the help pages say what that means', trust);
-  ok('the page says beside the buttons what it was checked against', body.includes("Checked against tax and retirement programs that other people wrote. See how close it came, and what's still an estimate.") && checked === 'Help.html#trust', { checked, body });
+  ok('the page links that to the help\'s trust page', trust === "what was fixed and what's still off", trust);
+  ok('the page says beside the buttons what it was checked against', body.includes('Checked: US federal tax came within $1 of two outside tax programs in 1,224 test households. State tax is an estimate, and the Canadian planner has been checked less. How far to trust the US planner and the Canadian planner.') && checked === 'Help.html#trust Help.html#trust/canada', { checked, body });
+  ok('the foot says when it was updated and where to report a mistake, and not to post real numbers', /Last updated [A-Z][a-z]+ \d{1,2}, \d{4}\. Found a mistake\? Report it on the project's page\..*never include your real numbers\./.test(body), body);
   ok('nothing on the sheet is missing', !/undefined|NaN|null|\{\{/.test(text), text);
 
   const shown = JSON.parse(/const ex = (\{.*\});/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))[1]);
