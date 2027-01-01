@@ -49,8 +49,8 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
    | 59 | +5.4% | +5.4% | +5.4% | +4.5% | +2.2% |
 
    Quebec's are within 0.1 of a point up to 55 and a little higher after it. The enhanced parts divide by 480 months whatever the start, so they gain nothing: the whole pension gains about 10 to 11% at 60 for somebody of 35 to 55 today who stops at 50 to 57.
-   **Proposed (the owner decides): count it, not only warn.** The button also stores, per partner, the base part's share of the amount and the months of work behind it; `cppYearly` and the start-age card then average up to the start age when it is under 65. Unset (every saved
-   plan and every typed amount) keeps today's double. A hand-typed amount clears both. Without it: one line on the card, "You stop work early, so starting CPP before 65 pays more than shown here, up to about 12%."
+   **Decided (owner, 2027-01-01): count it, not only warn.** The button also stores, per partner, the base part's share of the amount and the months of work behind it; `cppYearly` and the start-age card then average up to the start age when it is under 65. Unset (every saved
+   plan and every typed amount) keeps today's double. A hand-typed amount clears both.
    **A typed Service Canada amount has another error, the other way.** By TaxTips and Boomer & Echo (read in search excerpts 2027-01-01; no government page found that says it) the amount at 65 assumes the same average pay until 65, so it is too high for somebody who stops early: with
    even pay from 22 and a stop at 50 the base part is 336/468, or 72%, of the full one. Where a typed amount and a retirement age under 60 meet, the input's note says so and points to the button or a calculator that reads the Statement of Contributions.
 4. New figures in `year-tables.js`, both years: the five-year average ceiling is `cpp.baseMax * 48` (already there), so no new figure is needed; the 0.15 to 0.75 steps, 1.07 and 1.14 are law and stay literals with their section.
@@ -68,7 +68,7 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
 **Left out, said beside the button:** years at low pay while raising children under 7 and disability months (both leave more out, so the real amount can be higher), CPP credits split after a divorce, work outside Canada.
 
 **Tests** (`tests/unit/canada/cpp-estimate.test.js`, hand-computed): the two published maximums within $0.02 before rounding; Retraite Québec's table of maximums for 2028 to 2065 (base and both additional parts, printed in whole dollars); half the ceiling for life; work from 22 to 45; Quebec's 15%; pay under $3,500; pay between the ceiling and 1.14 times it; a start in
-Canada at 40; best years then lower pay; self-employed pay counts whole (unlike the US 92.35%); not offered when collecting, offered at 67 with the start age unanswered. A UI script beside `test_fresh_savings.js`'s US part; the card's note shown and not shown; phone width.
+Canada at 40; best years then lower pay; self-employed pay counts whole (unlike the US 92.35%); not offered when collecting, offered at 67 with the start age unanswered. A UI script beside `test_fresh_savings.js`'s US part; the early-start effect by hand at 60 to 64 for both plans, cleared by typing an amount, and no change for a saved plan; phone width.
 
 **Docs.** Help: the CPP formula page and the input's line; `figure-sources.js` only if a figure is added; README; `inputs-and-ui.md`; `docs/validation/README.md` gets the maximums as a check.
 
