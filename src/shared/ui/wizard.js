@@ -2,7 +2,7 @@
 
 import { beginGroup, endGroup } from '../core/edits.js';
 import { moneyText, parseMoney } from '../core/format/money-text.js';
-import { LEFT_OUT_ITEMS } from '../core/inputs/setup-common-items.js';
+import { everPaid, LEFT_OUT_ITEMS } from '../core/inputs/setup-common-items.js';
 import { isOpenKey, isTracked, neededItems } from '../core/inputs/setup-record.js';
 import { simulate } from '../core/projection/simulate.js';
 import { state } from '../core/store.js';
@@ -176,10 +176,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.querySelectorAll('[data-setup-saving]').forEach((el) => {
       el.hidden = !savingApplies(el.dataset.setupSaving);
     });
-    // Only an answered pay gives the reason: until "one person or a couple" is answered, Partner B is not asked for another one.
+    // Only when the pay is the reason: Partner B is also not asked while "one person or a couple" is unanswered.
     document.querySelectorAll('[data-retire-note]').forEach((el) => {
       const p = el.dataset.retireNote;
-      el.hidden = isOpenKey(state, 'income' + p) || !isOpenKey(state, 'retireAge' + p) || itemOf('retireAge' + p).applies(state, (key) => isOpenKey(state, key));
+      el.hidden = !isOpenKey(state, 'retireAge' + p) || everPaid(p, state, (key) => isOpenKey(state, key));
     });
     // A match nobody is asked about says why, or a partner looks forgotten.
     document.querySelectorAll('[data-match-note]').forEach((el) => {

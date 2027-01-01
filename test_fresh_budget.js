@@ -282,7 +282,10 @@ async function noPay(browser, P) {
   const needed = () => page.evaluate(() => window.__test_setupItems().filter((i) => i.needed).map((i) => i.id));
   await page.click('#setupStartBtn');
   ok(`${at}: nothing typed, no reason given`, !(await page.isVisible('[data-retire-note="A"]')) && !(await page.isVisible('[data-retire-note="B"]')));
+  await enter(page, '#wizardIncomeB', 50000);
+  ok(`${at}: nor with Partner B's pay typed before "a couple"`, !(await page.isVisible('[data-retire-note="B"]')));
   await page.click('#wizardCoupleBtn');
+  await enter(page, '#wizardIncomeB', '');
   for (const [id, v] of [['AgeA', 40], ['AgeB', 38], ['IncomeA', 85000], ['RetireAgeA', 60], ['Spending', 40000]]) await enter(page, '#wizard' + id, v);
   let left = await needed();
   ok(`${at}: asked while the pay is not known`, left.includes('retireAgeB') && c.savingB.every((id) => left.includes(id)), left);

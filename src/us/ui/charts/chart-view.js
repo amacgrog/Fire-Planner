@@ -203,6 +203,8 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       // are toggled/edited after 'gap' was already selected.
       const gapMode =
         chartShiftMode === 'gap' && !state.singlePerson && state.retireAgeA !== state.retireAgeB;
+      // A household already retired without pay has no other date to compare: the plan's line alone.
+      const noDates = retiredWithoutPay(state);
       let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note, title;
       if (gapMode) {
         // Which partner moves: an explicit pick (chartGapPartner) sticks
@@ -264,8 +266,10 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
           lateA = Math.min(70, state.retireAgeA + yrs),
           lateB = Math.min(70, state.retireAgeB + yrs),
           moved = (a, b) => (state.singlePerson ? [a] : [a, b]);
-        early = simulate(earlyA, earlyB);
-        late = simulate(lateA, lateB);
+        if (!noDates) {
+          early = simulate(earlyA, earlyB);
+          late = simulate(lateA, lateB);
+        }
         const movedEarlier = moved(state.retireAgeA - earlyA, state.retireAgeB - earlyB),
           movedLater = moved(lateA - state.retireAgeA, lateB - state.retireAgeB);
         earlyEnd = earlyLabel = shiftLineLabel(yrs, 'earlier', movedEarlier);
@@ -278,8 +282,6 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
               gapDisabled ? '' : ' Switch to "Fix one partner" in Chart options to instead hold one partner\'s date and vary only the other\'s.'
             }`;
       }
-      // A household already retired without pay has no other date to compare: the plan's line alone.
-      const noDates = retiredWithoutPay(state);
       if (noDates) {
         title = shiftTitle(yrs, [0], [0]);
         note = '';
