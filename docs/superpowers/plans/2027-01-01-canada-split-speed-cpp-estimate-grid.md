@@ -81,6 +81,8 @@ Canada at 40; best years then lower pay; self-employed pay counts whole (unlike 
 
 ## PR 3. Partner A's CPP by Partner B's CPP
 
+**The full plan is `2027-01-01-canada-cpp-pair-grid.md`; it wins where they differ.**
+
 **What.** For a couple with both CPP ages open, the card gets a third grid: Partner A's CPP age down, Partner B's across. Each cell shows the result with both OAS ages held at the best plan's, and the line under the grid says so. The two CPP by OAS grids stay, folded under "Each partner's CPP and OAS".
 
 **What it is for.** Seeing how the two choices work together. It is not expected to find much better ages: on seven couples the review ran all 4,356 plans and the present search had the best each time (three of the seven run out of money, so the evidence is thin).
