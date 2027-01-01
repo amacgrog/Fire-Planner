@@ -36,7 +36,7 @@ import { workingYearBondsChanged } from '../../../shared/core/projection/year-fa
     return plan.madeFor === drawPlanFingerprint(inputs, plan.goal) || plan.madeFor === fingerprintOf(inputs, plan.goal);
   }
   function fingerprintOf(inputs, goal) {
-    const { drawPlan, rrspModeA, rrspModeB, rrspPayPctA, rrspPayPctB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, homeMoves, ...rest } = inputs;
+    const { drawPlan, rrspModeA, rrspModeB, rrspPayPctA, rrspPayPctB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWorkAgeA, cppWorkAgeB, cppEarlyA, cppEarlyB, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, homeMoves, ...rest } = inputs;
     // Home moves count only when one happens.
     const moving = activeHomeMoves(inputs);
     if (moving.length > 0) rest.homeMoves = moving;
@@ -45,6 +45,9 @@ import { workingYearBondsChanged } from '../../../shared/core/projection/year-fa
     if (!inputs.singlePerson && rrspModeB === 'pay') Object.assign(rest, { rrspModeB, rrspPayPctB });
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
+    // What an early CPP start gains counts only where the estimate gave it, so no applied plan goes stale.
+    if (cppEarlyA) rest.cppEarlyA = cppEarlyA;
+    if (!inputs.singlePerson && cppEarlyB) rest.cppEarlyB = cppEarlyB;
     if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
     const goesOn = inputs.survivorPartner === 'A' ? pensionSurvivorPctA : pensionSurvivorPctB;
     if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });

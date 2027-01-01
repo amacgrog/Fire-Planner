@@ -1,13 +1,13 @@
-// The best earning years: their pay and the age they ended, two boxes for a rough Social Security estimate of somebody who used to earn more
+// The best earning years: their pay and the age they ended, two boxes for a rough public pension estimate (Social Security, CPP) of somebody who used to earn more
 
-import { answerEstimate, isOpenKey, isTracked } from '../../../shared/core/inputs/setup-record.js';
-import { moneyText, parseMoney } from '../../../shared/core/format/money-text.js';
-import { ownName } from '../../../shared/core/format/partner-text.js';
-import { state } from '../../../shared/core/store.js';
-import { answerBy } from '../../../shared/ui/plans/setup-panel.js';
-import { attachMoneyPreview } from '../../../shared/ui/inputs/money-format.js';
-import { exampleVisit } from '../../../shared/ui/plans/example-snapshot.js';
-import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss-estimate.js';
+import { BENEFIT_ESTIMATE } from '#country/ui/seam-BENEFIT_ESTIMATE';
+import { moneyText, parseMoney } from '../../core/format/money-text.js';
+import { ownName } from '../../core/format/partner-text.js';
+import { answerEstimate, isOpenKey, isTracked } from '../../core/inputs/setup-record.js';
+import { state } from '../../core/store.js';
+import { exampleVisit } from '../plans/example-snapshot.js';
+import { answerBy } from '../plans/setup-panel.js';
+import { attachMoneyPreview } from './money-format.js';
 
   // What was typed, as text. It serves the button only: not in the plan, not stored, and no projection reads it. Plain text in the page,
   // so a reload empties the boxes and keeps the amount. A pay of null is untouched: for somebody retired the box shows the pay in the plan.
@@ -21,19 +21,22 @@ import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss
   const HINT = 'Used for this estimate only, and not saved.';
   const hosts = (p) => document.querySelectorAll(`[data-best-years="${p}"]`);
 
-  const isMarked = (p) => isTracked(state) && state.setupRecord.typical.includes('ssMonthly' + p);
+  const amountKey = (p) => BENEFIT_ESTIMATE.item + 'Monthly' + p;
+  // Whether the plan holds all an answer writes: a rounded amount alone can come from two careers.
+  export const holdsAnswer = (e) => Object.entries(e.set).every(([key, v]) => JSON.stringify(state[key]) === JSON.stringify(v));
+  const isMarked = (p) => isTracked(state) && state.setupRecord.typical.includes(amountKey(p));
   const retiredWithPay = (p) => state['income' + p] > 0 && state['retireAge' + p] <= state['age' + p];
-  const textOf = (p) => ({ pay: typed[p].pay ?? (retiredWithPay(p) ? moneyText(Math.round(state['income' + p] * (state['incomeKind' + p] === 'self' ? SELF_COUNTED : 1))) : ''), to: typed[p].to });
+  const textOf = (p) => ({ pay: typed[p].pay ?? (retiredWithPay(p) ? moneyText(Math.round(BENEFIT_ESTIMATE.countedPay(state, p))) : ''), to: typed[p].to });
   function forget(p) {
     typed[p] = blank();
   }
   // Offered once the age and the pay are answered (with pay, the retirement age too), to somebody not collecting yet, while there is no
   // amount or only an estimated one.
-  function offered(p) {
-    const key = 'ssMonthly' + p,
-      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || typed[p].wrote.includes(state[key]) || state[key] === ssEstimate(state, p)?.monthly)),
+  export function bestYearsOffered(p) {
+    const key = amountKey(p),
+      waiting = isOpenKey(state, key) || isMarked(p) || (!isTracked(state) && (state[key] === 0 || typed[p].wrote.includes(state[key]) || state[key] === BENEFIT_ESTIMATE.estimate(state, p)?.monthly)),
       answered = !isOpenKey(state, 'age' + p) && !isOpenKey(state, 'income' + p) && !(state['income' + p] > 0 && isOpenKey(state, 'retireAge' + p));
-    return waiting && answered && state['ssCollecting' + p] !== true;
+    return waiting && answered && !BENEFIT_ESTIMATE.started(state, p);
   }
   function bestOf(p) {
     const { pay, to } = textOf(p);
@@ -41,20 +44,20 @@ import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss
   }
   function answerOf(p) {
     const best = bestOf(p);
-    return best === null ? null : ssEstimateAnswer(state, p, best);
+    return best === null ? null : BENEFIT_ESTIMATE.answer(state, p, best);
   }
   // The line under the boxes: what the amount in the plan rests on, or why there is no button.
   function lineFor(p, e) {
-    if (e !== null && state['ssMonthly' + p] === e.amount && state['ssBenefitBasis' + p] === 'pia' && !isOpenKey(state, 'ssMonthly' + p)) {
+    if (e !== null && holdsAnswer(e) && !isOpenKey(state, amountKey(p))) {
       const best = bestOf(p),
-        { from, to, after } = ssEstimate(state, p, best);
-      return `Assumes about ${moneyText(best.pay)} a year from ${from} to ${to}${after ? ', then the pay in the plan' : ''}.`;
+        { from, to, after } = BENEFIT_ESTIMATE.estimate(state, p, best);
+      return `Assumes about ${moneyText(best.pay)} a year from ${from} to ${to}${after ? ', then the pay in the plan' : ''}.${BENEFIT_ESTIMATE.more(state, p, after)}`;
     }
     if (e === null && typed[p].to.trim() !== '') {
       if (Number(typed[p].to) > state['age' + p]) return `Those years can't end after the age now, ${state['age' + p]}.`;
-      if (parseMoney(textOf(p).pay) > 0) return 'Too little work: a benefit takes ten years, counted here from 22.';
+      if (parseMoney(textOf(p).pay) > 0) return BENEFIT_ESTIMATE.tooLittle;
     }
-    return isMarked(p) ? 'A rough estimate. Use the amount on your statement when you can.' : HINT;
+    return isMarked(p) ? `A rough estimate. Use ${BENEFIT_ESTIMATE.statement()} when you can.` : HINT;
   }
   function paint(p) {
     const e = answerOf(p),
@@ -76,17 +79,17 @@ import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss
   // Part of render(). Whether the line under the other button has nothing to add: the boxes are the only way, or gave the amount.
   export function renderBestYears(p) {
     if ((exampleVisit !== null) !== (own !== null)) [typed, own] = own === null ? [{ A: blank(), B: blank() }, typed] : [own, null];
-    const show = offered(p),
-      only = show && ssEstimate(state, p) === null;
+    const show = bestYearsOffered(p),
+      only = show && BENEFIT_ESTIMATE.estimate(state, p) === null;
     if (isOpenKey(state, 'income' + p)) forget(p);
     for (const host of hosts(p)) {
       host.hidden = !show;
       if (only !== alone[p]) host.open = only || typed[p].to !== '';
-      host.setAttribute('aria-label', ownName(`Partner ${p} Social Security: the best earning years`, state.singlePerson));
+      host.setAttribute('aria-label', ownName(`Partner ${p} ${BENEFIT_ESTIMATE.name}: the best earning years`, state.singlePerson));
     }
     alone[p] = only;
     paint(p);
-    return only || (show && typed[p].wrote.includes(state['ssMonthly' + p]));
+    return only || (show && typed[p].wrote.includes(state[amountKey(p)]));
   }
   function box(p, key, text, note = '') {
     const wrap = document.createElement('label'),
@@ -123,7 +126,7 @@ import { SELF_COUNTED, ssEstimate, ssEstimateAnswer } from '../../core/inputs/ss
           const e = answerOf(p);
           if (e === null) return;
           typed[p].wrote.push(e.amount);
-          answerBy(ownName(`Partner ${p} Social Security: a rough estimate`, state.singlePerson), (s) => answerEstimate(s, 'ss' + p, e));
+          answerBy(ownName(`Partner ${p} ${BENEFIT_ESTIMATE.name}: a rough estimate`, state.singlePerson), (s) => answerEstimate(s, BENEFIT_ESTIMATE.item + p, e));
         });
         line.className = 'range-note';
         line.setAttribute('role', 'status');

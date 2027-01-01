@@ -15,6 +15,7 @@ import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { normalizeSetupRecord, reopenUnread } from '../../../shared/core/inputs/setup-record.js';
 import { clampCppStartAges } from '../income/cpp-oas.js';
+import { storedGains } from './cpp-estimate.js';
 import { isValidDrawPlan } from '../withdrawals/draw-plan.js';
 import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
@@ -62,6 +63,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
     clampCppStartAges(s);
+    for (const key of ['cppEarlyA', 'cppEarlyB']) s[key] = storedGains(s[key]);
     s.cppWidowed = s.cppWidowed === true;
     clampBenefitCutPct(s);
     s.benefitCutYear = fedRateYear(s.benefitCutYear, defaults.benefitCutYear);

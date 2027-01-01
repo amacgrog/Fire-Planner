@@ -43,12 +43,24 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
     return age >= f[0].from ? f[0].factor : 1;
   }
   // A partner's yearly CPP and OAS in today's dollars once started, before the 75-plus step. The basis inputs say what the entered
-  // amount is: 'atClaim' the amount at the start age, taken as it is; 'at65' (a new plan's default) the amount at 65, moved to the start age.
+  // amount is: 'atClaim' the amount at the start age, taken as it is; 'at65' (a new plan's default) the amount at 65, moved to the start age
+  // (and first raised for what an early start gains, where the estimate gave it: earlyGain).
   export function cppYearly(inputs, p, taxYear) {
     const a = p === 'A',
-      monthly = a ? inputs.cppMonthlyA : inputs.cppMonthlyB,
+      at65 = (a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65',
+      start = a ? inputs.cppStartAgeA : inputs.cppStartAgeB,
+      monthly = (a ? inputs.cppMonthlyA : inputs.cppMonthlyB) * (at65 ? earlyGain(a ? inputs.cppEarlyA : inputs.cppEarlyB, start) : 1),
       yearly = monthly * 12;
-    return (a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65' ? yearly * startFactor(inputs, a ? inputs.cppStartAgeA : inputs.cppStartAgeB, monthly, taxYear) : yearly;
+    return at65 ? yearly * startFactor(inputs, start, monthly, taxYear) : yearly;
+  }
+  // The average behind a pension ends at its start, so for somebody who stops work early a start before 65 leaves empty years out (CPP
+  // s. 49(b)(iii); QPP s. 101). `gains`: cppEarlyA/B, the factor at 60 to 64 (cpp-estimate.js), or null; a part year lies between its neighbours.
+  function earlyGain(gains, start) {
+    if (!gains || start >= 65) return 1;
+    const x = Math.max(0, start - 60),
+      i = Math.floor(x),
+      next = i < 4 ? gains[i + 1] : 1;
+    return gains[i] + (next - gains[i]) * (x - i);
   }
   export function oasYearly(inputs, p) {
     const a = p === 'A',
@@ -86,12 +98,13 @@ import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
     const [fixed, max] = age >= 45 ? [Q.fixed45, Q.survivor45] : withChildren ? [Q.fixedParent, Q.survivorParent] : [Q.fixedYoung, Q.survivorYoung];
     return Math.min(fixed, max - rest);
   }
-  // A partner's monthly CPP at 65 in today's dollars: what the Act works a survivor's pension out from, whatever age they started.
+  // A partner's monthly CPP at 65 in today's dollars: what the Act works a survivor's pension out from, whatever age they started (the average
+  // behind it ends at the start, so an early start's gain is in it).
   function cppAt65(inputs, p, taxYear) {
     const a = p === 'A',
       amount = a ? inputs.cppMonthlyA : inputs.cppMonthlyB;
-    if ((a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65') return amount;
     const start = a ? inputs.cppStartAgeA : inputs.cppStartAgeB;
+    if ((a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65') return amount * earlyGain(a ? inputs.cppEarlyA : inputs.cppEarlyB, start);
     if (inputs.province !== 'qc') return amount / cppStartFactor(start);
     // The QPP's early factor depends on the amount at 65 itself: at the largest reduction or above it, else the root of
     // x (1 - 0.005 m) - 0.001 m x^2 / baseMax = amount.

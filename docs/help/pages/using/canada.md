@@ -29,6 +29,8 @@ The Canadian planner is a separate file with the same page. The results, charts,
 
 A new plan asks for both. For OAS, **Full amount** in the guide fills in {{ca.oas.month}} a month, for someone with 40 years in Canada. If you will get less, type your own figure, or 0 for none. With a smaller OAS and a low income, [GIS](f-ca-benefits) makes up the missing part.
 
+**No CPP statement at hand?** Press [[Use a rough estimate]] under the amount. The planner puts your pay through the real [CPP formula](f-ca-benefits/cpp-estimate) (the QPP's in Quebec), as if you had earned about today's pay from age 22 until you retire. Change [[Age you started working in Canada]] if you started later or moved here. If you used to earn more, open [[Did you earn more in the past?]] and type that pay and the age it ended. The planner never fills the estimate in by itself. Replace it when you have your statement.
+
 **Add your pension, or say you have none.** While it is left out, GIS and the other benefits that depend on income may show too high. The line under the verdict says so, and so do the printed report and the CSV file.
 
 Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.

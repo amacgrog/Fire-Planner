@@ -294,6 +294,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - Contributions as you know them (US V326 / Canada V180): a 401(k) or RRSP as the percent of pay on your payslip, an IRA in dollars a year, each held to
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
+- Canada: a rough CPP (or QPP) estimate on a button (V205), from your pay and ages with the real benefit formula, in the setup and under the amount. You can give the age you started working in Canada, or
+  the pay of better years. It counts that CPP started before 65 loses less for somebody who stops work early, and a note says when a typed amount may be too high for an early stop.
 - US: a rough Social Security estimate on a button (V326), from your pay and ages with the real benefit formula. It assumes a career at about
   today's pay, says so, and is never filled in by itself. Somebody who used to earn more, or is retired, can give the pay of their best earning years and the age those ended (V331).
 - The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the first plan year's ranges); the

@@ -125,6 +125,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/unit/canada/tax-brackets.test.js` (Vitest, in `npm test`) cover every tax
   schedule (federal, each state/province, NIIT, OAS clawback) against hand-computed
   literals and per-bracket reference sums; run them whenever a bracket or tax function changes.
+- `tests/unit/canada/cpp-estimate.test.js` (Vitest, in `npm test`) — the rough CPP estimate: the published maximums and Retraite Québec's table to 2065, the months left out, what an early start gains by hand, when it is offered, its effect on the projection and the start-age card, and that a saved plan's rows, random paths and applied draw plan stay as they were.
 - `tests/unit/canada/split-memo.test.js` (Vitest, in `npm test`) — the pension split's memo: a solve after one that differs in a single value of the key gives the double a new solve gives, and a solve reads nothing from the context that the key lacks.
 - `tests/unit/canada/year-tables.test.js` (Vitest, in `npm test`) — the Canadian 2027 figures: the pick, the shapes of the change blocks, federal tax, all ten provinces at 100,000, payroll, limits, CCB, CGEB, Quebec family allowance, by hand.
 - `tests/unit/shared/basis-after-fall.test.js` (Vitest, in `npm test`, both projects) — the brokerage cost basis after a market fall, by hand: growth, a sale at a loss, moves and deposits, the withdrawal timing up and down, a charged timing loss, and a whole plan that halves and doubles without a taxed gain.

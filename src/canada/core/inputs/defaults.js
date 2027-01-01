@@ -123,6 +123,12 @@
     // planner moves it to the start age). A new plan starts at 'at65' (V155); normalizeState gives a stored plan without the key 'atClaim'.
     cppBenefitBasisA: 'at65',
     cppBenefitBasisB: 'at65',
+    // The rough CPP estimate (cpp-estimate.js): the age paid work in Canada began, which only the estimate reads, and what the estimate found
+    // a start at 60 to 64 gains over the amount at 65 (five factors; null: none, or an amount typed by hand).
+    cppWorkAgeA: 22,
+    cppWorkAgeB: 22,
+    cppEarlyA: null,
+    cppEarlyB: null,
     oasBenefitBasisA: 'at65',
     oasBenefitBasisB: 'at65',
     // The two what-ifs (parity roadmap PR 5): a cut to CPP and OAS, and a change to every federal bracket rate, each from January of

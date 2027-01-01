@@ -168,7 +168,7 @@ until the claim, which overstates an early retiree's benefit.
 
 ## The rough estimate (V326)
 
-A button, never filled in by itself, in the setup and under `#ssMonthlyA/B` (`src/us/ui/inputs/ss-estimate-button.js`). `ssEstimate(s, p)`
+A button, never filled in by itself, in the setup and under `#ssMonthlyA/B` (`src/shared/ui/inputs/benefit-estimate-button.js`, shared with Canada's CPP; the country's half is the seam `BENEFIT_ESTIMATE`, `src/<country>/ui/inputs/benefit-estimate.js`). `ssEstimate(s, p)`
 (`src/us/core/inputs/ss-estimate.js`) puts today's pay (held to `wageBase`; self-employed pay times 0.9235) through the benefit formula with the
 tax year's `bendPoints`, as if earned from age 22 to the retirement age, 35 years at most of 35 counted; under ten years, no pay or already collecting
 gives none. Pay and bend points of the same year put the answer in today's dollars. It writes the amount, to $50, with the basis `'pia'`.
@@ -176,7 +176,7 @@ gives none. Pay and bend points of the same year put the answer in today's dolla
 - Its line sits under the button at the panel's full width (V327: beside it, it took eight lines, and on a phone it covered the setup's buttons).
 - The line is worked out again on each render. When the pay or ages have moved since, the amount stays, and a plan with a setup record
   says so. A plan from before the record does not hold where its amount came from, so there only the button's own amount shows the difference.
-- **Best earning years (V331):** `ss-best-years.js` fills the `[data-best-years]` folds (sidebar and setup): "Did you earn more in the past?", the typical
+- **Best earning years (V331):** `benefit-best-years.js` fills the `[data-best-years]` folds (sidebar and setup): "Did you earn more in the past?", the typical
   pay of the best earning years in today's dollars, the age they ended, and a button of its own. Offered once age and pay (with pay, the retirement age) are
   answered, while the partner is not collecting and has no amount or an estimated one; folded beside the ordinary button, open when that has nothing to go
   on: no pay, or a retirement age that is reached (it is never below the age now, so the plan does not hold when work ended; the pay box then starts from the plan's pay).
