@@ -9,7 +9,7 @@ Two independent reviews ran before building, by Opus and by Fable; their finding
 both returns about 133 times. Inside one run no solve repeats, but the runs of a search differ in a few years only: in the example's plan search 64,098 solves that matter had 16,893 different inputs (73.6% repeats; four random couples 23% to 99.9%).
 
 **Design.**
-1. **A memo across runs:** the last 8 solves of each year index. The key is every value the solve reads: its 11 arguments, the 8 fields of `pay`, `province`, `taxYear`, `fedRateChangeYear` / `Pct`, `inflation` and `taxIndexFactor(ctx, year)`. Compared field by field, no string built. Registered
+1. **A memo across runs:** the last 8 solves of each year index. The key is every value the solve reads: its 11 arguments, the 8 fields of `pay`, `province`, `taxYear`, `fedRateChangeYear` / `Pct`, the index factor of the year and that of the year a paused province resumes (they stand for `inflation` and for a path's prices). Compared field by field, no string built. Registered
    in `tests/engine-purity.json` as a memo, never cleared. Check the key against the code again when building (a new context read in `tax.js` must join it), and that the tests that swap a province row or compiled flags use other codes or a fresh world.
    Prototype, run twice: 15.1 and 16.0 s became 7.7 and 6.6 s, with the same number of runs and the same estate to the dollar (11,491,152).
 2. **Cheaper pricing:** the profile showed 11% of the time in reading the compiled province table by a number key; named keys now. The rest is the two returns themselves, with no large piece that does not depend on the transfer, so fewer pricings wait for PR 4.

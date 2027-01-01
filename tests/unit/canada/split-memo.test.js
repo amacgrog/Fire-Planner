@@ -64,7 +64,7 @@ describe('the memo of the pension split', () => {
     c.expect(CHANGES.filter((x) => !moved.has(x.name)).map((x) => x.name)).toStrictEqual([]);
   });
 
-  it('reads nothing from the context that the key does not hold', async () => {
+  it('reads nothing from the context or from `pay` that the key does not hold', async () => {
     const w = await world('canada');
     const seen = new Set(),
       watched = (name, o) => new Proxy(o, { get: (t, k) => (seen.add(`${name}.${String(k)}`), t[k]) });
@@ -75,12 +75,12 @@ describe('the memo of the pension split', () => {
       for (const [med, kids, rate] of [[0, 0, 0], [45000, 2, 20]]) {
         const inputs = watched('inputs', { ...ctx.inputs, ...INPUTS, fedRateChangePct: rate }),
           taxFactors = watched('taxFactors', factors);
-        tax.solvePensionSplit(watched('ctx', { ...ctx, inputs, taxFactors }), 88000, 31000, 62000, 9000, YEAR, 72, 63, 9200, 0, kids, { ...PAY_FIELDS, med });
+        tax.solvePensionSplit(watched('ctx', { ...ctx, inputs, taxFactors }), 88000, 31000, 62000, 9000, YEAR, 72, 63, 9200, 0, kids, watched('pay', { ...PAY_FIELDS, med }));
       }
     }
     const held = 2030 - (await w.ctx()).taxYear;
     c.expect([...seen].sort()).toStrictEqual(
-      ['ctx.inputs', 'ctx.taxFactors', 'ctx.taxYear', 'inputs.fedRateChangePct', 'inputs.fedRateChangeYear', 'inputs.province', `taxFactors.${held}`, `taxFactors.${YEAR}`].sort()
+      ['ctx.inputs', 'ctx.taxFactors', 'ctx.taxYear', 'inputs.fedRateChangePct', 'inputs.fedRateChangeYear', 'inputs.province', `taxFactors.${held}`, `taxFactors.${YEAR}`, ...Object.keys(PAY_FIELDS).map((k) => `pay.${k}`)].sort()
     );
   });
 
