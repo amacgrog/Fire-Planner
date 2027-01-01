@@ -40,9 +40,19 @@ It writes `cppMonthly<p>` and `cppBenefitBasis<p>: 'at65'`, marked Estimated. Ne
    and still works must not be offered an estimate from 22. Like the best-years boxes it serves the button only and is not saved.
 3. **The amount is the pension at 65**, with months counted to 65, to the nearest $25. With the basis `at65` the planner moves it to the start age.
    The Act ends the average at the pension's start (CPP s. 49(b)(iii)), so somebody who stops work early gets more at 60 than the amount at 65 moved to 60: 418 months are averaged, not 468, which is 12% more of the base part for whoever has 418 months of work or fewer (from 22:
-   stopped by about 57). In the review's figures it moves the age where 65 overtakes 60 from about 73.9 to 77.6, so the start-age card favours waiting too much. The same is true of a Service Canada amount at 65 typed in today.
-   **The card says so** (not only the help), for a partner whose CPP is `at65`, whose start ages under 65 are compared and whose retirement age is under 57: "You stop work early, so starting CPP before 65 pays more than shown here, up to about 12%." The Quebec figure is worked out in
-   the same way. Counting it in the engine is the first item under "For later".
+   stopped by about 57). On the base part alone, the age where 65 overtakes 60 moves from 73.9 to 77.6, so the start-age card favours waiting too much.
+
+   | Work from 22 to | Start at 60 | 61 | 62 | 63 | 64 |
+   |---|---|---|---|---|---|
+   | 55 or earlier | +12.0% | +9.3% | +6.8% | +4.5% | +2.2% |
+   | 57 | +11.4% | +9.3% | +6.8% | +4.5% | +2.2% |
+   | 59 | +5.4% | +5.4% | +5.4% | +4.5% | +2.2% |
+
+   Quebec's are within 0.1 of a point up to 55 and a little higher after it. The enhanced parts divide by 480 months whatever the start, so they gain nothing: the whole pension gains about 10 to 11% at 60 for somebody of 35 to 55 today who stops at 50 to 57.
+   **Proposed (the owner decides): count it, not only warn.** The button also stores, per partner, the base part's share of the amount and the months of work behind it; `cppYearly` and the start-age card then average up to the start age when it is under 65. Unset (every saved
+   plan and every typed amount) keeps today's double. A hand-typed amount clears both. Without it: one line on the card, "You stop work early, so starting CPP before 65 pays more than shown here, up to about 12%."
+   **A typed Service Canada amount has another error, the other way.** By TaxTips and Boomer & Echo (read in search excerpts 2027-01-01; no government page found that says it) the amount at 65 assumes the same average pay until 65, so it is too high for somebody who stops early: with
+   even pay from 22 and a stop at 50 the base part is 336/468, or 72%, of the full one. Where a typed amount and a retirement age under 60 meet, the input's note says so and points to the button or a calculator that reads the Statement of Contributions.
 4. New figures in `year-tables.js`, both years: the five-year average ceiling is `cpp.baseMax * 48` (already there), so no new figure is needed; the 0.15 to 0.75 steps, 1.07 and 1.14 are law and stay literals with their section.
 5. **Quebec.** Read on Retraite Québec's pages 2027-01-01 ("Calculation of your retirement pension", "Enhancement of the Québec Pension Plan", "The additional plan"): up to 15% of the lowest earnings is left out (the CPP: 17%), work counts from 18 to the
    pension's start or 72, low or no pay after 65 does not lower the average, the additional plan has the CPP's steps and is full after 40 years. The drop-out is a figure of the plan (17 or 15).
@@ -97,5 +107,5 @@ counted as eligible for splitting too, $77,125. Plans with splitting on look sli
 PR 1, then 2, 3 and 4. PR 2 depends on none of the others; 3 wants 1's speed; 4 needs it, since solving again after the draws means more solves. Each: a full run on GitHub, an Opus review of the diff, the README line, the topic file, the badge. Merging waits for the owner.
 
 ## For later, not in these
-- Counting CPP's empty years to the start age instead of to 65 inside the engine, for somebody who stops work early: it needs the base part and the work years, not one amount.
+- Counting CPP's empty years to the start age for a typed amount too, which needs the years worked as an input.
 - An RRSP meltdown by amount and not only to fixed income lines, and an automatic yearly plan: measure again once a run is cheap.
