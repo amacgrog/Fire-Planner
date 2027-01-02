@@ -140,9 +140,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     const eligibleA = pensionA + (age >= 65 ? rrifA : 0),
       eligibleBOwn = pensionB + (ageB >= 65 ? rrifB : 0),
       eligibleB = effectiveSingle ? 0 : eligibleBOwn;
+    const splitOn = ctx.inputs.pensionSplitEnabled && !effectiveSingle,
+      kids17 = splitOn ? countKids(dependentsInYear(ctx.inputs, ctx.taxYear + year), 0, 17) : 0;
     const splitTransfer =
-      ctx.inputs.pensionSplitEnabled && !effectiveSingle
-        ? solvePensionSplit(ctx, totalA, totalB, eligibleA, eligibleB, year, age, ageB, aliveA ? oasGrossA : 0, aliveB ? oasGrossB : 0, countKids(dependentsInYear(ctx.inputs, ctx.taxYear + year), 0, 17), splitPay)
+      splitOn
+        ? solvePensionSplit(ctx, totalA, totalB, eligibleA, eligibleB, year, age, ageB, aliveA ? oasGrossA : 0, aliveB ? oasGrossB : 0, kids17, splitPay)
         : 0;
     const splitA = totalA - splitTransfer,
       splitB = totalB + splitTransfer;
@@ -209,7 +211,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             lifRoomA: 0,
             lifRoomB: 0,
           };
-    return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile };
+    // What splitting again with the year's draws needs (../projection/split-after-draws.js).
+    const split = splitOn ? { x: splitTransfer, totalA, totalB, eligibleA, eligibleB, age, ageB, year, oasA: profile.oasA, oasB: profile.oasB, kids: kids17, pay: splitPay } : null;
+    return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile, split };
   }
   // Healthcare and long-term-care cost for the year. Provincial coverage is
   // universal at every age, so `healthcare` is the supplemental private

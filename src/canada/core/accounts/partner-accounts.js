@@ -47,17 +47,28 @@
     ROOM_OUT.left = room - ROOM_OUT.contrib * share;
     return ROOM_OUT;
   }
-  // Partner A's part of a couple's RRSP / RRIF income beyond the profile's: their own meltdown, what is fixed of the draws already made
-  // (drawnA of drawnAll; only with a LIF, whose limits give each draw its own split), then their share of the rest (one half for a
-  // profile built without the share).
+  // Partner A's own part of a couple's RRSP / RRIF draws beyond the profile's: their own meltdown, what is fixed of the draws already made
+  // (drawnA of drawnAll; only with a LIF, whose limits give each draw its own split), then their share of the rest.
+  const ownDrawA = (profile, traditionalExtra) => profile.meltA + (profile.drawnA + (traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll) * profile.tradShareA);
+  // A spousal RRSP's recent contributions: the other partner's draws up to them are the contributor's income (spousal.js).
+  // A LIF is never a spousal plan, so its part of each draw stays out: what it paid already, and its room's share of the draw being sized.
+  function attributedToA(profile, traditionalExtra, a) {
+    const rest = traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll,
+      lifB = profile.lifDrawnB + Math.min(profile.lifRoomB, rest * (1 - profile.tradShareA));
+    return Math.min(profile.attrToA, Math.max(0, traditionalExtra - a - lifB));
+  }
+  function attributedToB(profile, traditionalExtra, a) {
+    const rest = traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll,
+      lifA = profile.lifDrawnA + Math.min(profile.lifRoomA, rest * profile.tradShareA);
+    return Math.min(profile.attrToB, Math.max(0, a - lifA));
+  }
+  // What Partner A is taxed on of those draws (one half for a profile built without the share).
   export function extraDrawA(profile, traditionalExtra) {
     if (profile.tradShareA === undefined) return traditionalExtra / 2;
-    const a = profile.meltA + (profile.drawnA + (traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll) * profile.tradShareA);
+    const a = ownDrawA(profile, traditionalExtra);
     if (!(profile.attrToA > 0 || profile.attrToB > 0)) return a;
-    // A spousal RRSP's recent contributions: the other partner's draws up to them are the contributor's income (spousal.js).
-    // A LIF is never a spousal plan, so its part of each draw stays out: what it paid already, and its room's share of the draw being sized.
-    const rest = traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll,
-      lifA = profile.lifDrawnA + Math.min(profile.lifRoomA, rest * profile.tradShareA),
-      lifB = profile.lifDrawnB + Math.min(profile.lifRoomB, rest * (1 - profile.tradShareA));
-    return a + Math.min(profile.attrToA, Math.max(0, traditionalExtra - a - lifB)) - Math.min(profile.attrToB, Math.max(0, a - lifA));
+    return a + attributedToA(profile, traditionalExtra, a) - attributedToB(profile, traditionalExtra, a);
   }
+  // What each partner is taxed on that the other drew: an RRSP's money, so never pension income, whatever the age of the one taxed.
+  export const taxedForB = (profile, traditionalExtra) => (profile.attrToA > 0 ? attributedToA(profile, traditionalExtra, ownDrawA(profile, traditionalExtra)) : 0);
+  export const taxedForA = (profile, traditionalExtra) => (profile.attrToB > 0 ? attributedToB(profile, traditionalExtra, ownDrawA(profile, traditionalExtra)) : 0);

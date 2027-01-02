@@ -29,7 +29,7 @@ const at = argv.indexOf('--root');
 const root = at >= 0 ? path.resolve(argv[at + 1]) : path.join(__dirname, '..');
 const rel = (f) => path.relative(root, f).split(path.sep).join('/');
 
-const KNOWN = { 'src/canada/core/projection/run-projection.js': 2 }; // calls not checked, by file (the count must match)
+const KNOWN = { 'src/canada/core/projection/run-projection.js': 1, 'src/canada/core/projection/split-after-draws.js': 1 }; // calls not checked, by file (the count must match)
 const EXCLUDED = new Set(['src/shared/ui/install-test-hooks.js']); // window.__test_refillBondReserve passes its arguments through
 const BUCKET = 'src/us/core/projection/run-projection.js';
 
