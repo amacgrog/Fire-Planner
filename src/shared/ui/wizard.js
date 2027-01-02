@@ -152,7 +152,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const tracked = isTracked(state);
     document.querySelectorAll('select[data-wizard-mirror]').forEach((el) => {
       const id = el.dataset.wizardMirror;
-      const example = !tracked && isExampleValue(state, id);
+      // A list that says how an amount is given (data-wizard-how) always has an answer, so it is never blank.
+      const example = !tracked && el.dataset.wizardHow === undefined && isExampleValue(state, id);
       el.value = isOpenKey(state, id) || example ? '' : state[id];
       const at = [...el.options].find((o) => o.value === defaults[id]);
       el.options[0].textContent = example ? `Choose (the example: ${at ? at.textContent : ''})` : 'Choose';
@@ -171,6 +172,9 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     document.querySelectorAll('[data-wizard-applies]').forEach((el) => {
       const item = itemOf(el.dataset.wizardApplies);
       el.hidden = !item.applies(state, (key) => isOpenKey(state, key));
+    });
+    document.querySelectorAll('[data-wizard-under65]').forEach((el) => {
+      el.hidden = !(state.singlePerson ? ['A'] : ['A', 'B']).some((p) => isOpenKey(state, 'age' + p) || state['age' + p] < 65);
     });
     // Yearly saving is not asked of somebody without pay.
     document.querySelectorAll('[data-setup-saving]').forEach((el) => {

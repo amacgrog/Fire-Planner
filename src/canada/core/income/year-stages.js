@@ -201,6 +201,15 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     }
     return { aliveA, aliveB, totalA, totalB, profile, split };
   }
+  // One partner's yearly health premium once retired, for the projected expense (shared; the US version can follow age): the typed
+  // amount, half of it for each of a couple.
+  export function retireePremium(ctx, age, yearIndex, singlePerson) {
+    return singlePerson ? ctx.inputs.healthcare : ctx.inputs.healthcare / 2;
+  }
+  // No premium here ends at 65, so a nest egg has none to count once (shared; the US version can).
+  export function earlyPremium() {
+    return null;
+  }
   // Healthcare and long-term-care cost for the year. Provincial coverage is
   // universal at every age, so `healthcare` is the supplemental private
   // insurance once retired (flat; no age-65 change in Canada).

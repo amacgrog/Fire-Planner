@@ -131,6 +131,7 @@ One line each; the topic file named holds the background.
   `displayValue` ([market-scenarios.md](docs/architecture/market-scenarios.md), "Two prices per year"; `tests/unit/shared/year-end-prices.test.js`).
 - A new run site of the normal projection goes through `runSourceFor` (`src/shared/core/projection/run-source.js`), or that run silently
   ignores a market scenario (`tests/unit/shared/run-source.test.js`; [market-scenarios.md](docs/architecture/market-scenarios.md)).
+- The US premium before 65 is read through `premiumBase` / `retireePremium` (`src/us/core/healthcare/premium-by-age.js`), never `inputs.healthcare`, or a plan that estimates it by state and age uses a typed amount nobody sees ([us-health.md](docs/architecture/us-health.md)).
 - A US `refillBondReserve` call names `taxable`, and a US bucket options literal names `refillTaxable` (`!retireNowBuy` after retirement), or a retire-now Build plan silently sells brokerage stock for bonds (bond reserve Step 4, H11; `tests/refill_taxable.js`).
 - A base-pay read (both planners) goes through `basePayAt` (the year's month-weighted base pay) / `basePayWhole` (the yearly pick, for the yearly rules such as the IRMAA appeal) / `activeIncomeChange` (`src/shared/core/income/income-changes.js`), never `inputs.incomeA` / `incomeB` directly. The input side stays direct: the field, the summary, the report, the wizard and the guidance read `state.incomeA` / `incomeB` themselves.
 

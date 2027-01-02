@@ -430,6 +430,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/us/hsa-display.test.js` (Vitest, US, in `npm test`; 52 checks) — the HSA and medical care on the results: in every row of
   twelve runs (couple, single, unmarried, self-employed, surplus, deficit, long-term care, a death, a stub year, no HSA, historical) the
   cash-flow chart and the diagram take in what they pay out; the contributions part and its label; today's balance, the limit line, the report's rows.
+- `test_premium_by_age.js` (root Playwright, in `npm run test:ui`) — the premium before 65 estimated by state and age: the choice, the table, the projection, a move,
+  undo, a reload, the setup, a phone; Canada has none. `tests/unit/us/premium-by-age.test.js` (Vitest) — its prices by hand, every reader, the nest egg, the bridge.
 - `test_hsa.js` (root Playwright, in `npm run test:ui`) — the "Medical costs and HSA" group: the fields and the change list (add, edit,
   remove, undo) move the rows, the table column, the diagram, the CSV and the report, an unused feature adds nothing, a reload keeps it,
   Partner B's and a self-employed partner's employer boxes hide, no sideways scroll at 390 px, and Canada has none of it.

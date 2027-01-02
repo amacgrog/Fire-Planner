@@ -41,6 +41,7 @@ import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { hsaToday } from '../../core/inputs/hsa-inputs.js';
+import { renderPremiumByAge } from '../inputs/premium-by-age-table.js';
 import { renderHsaNote } from '../inputs/hsa-note.js';
 import { renderRothIraLimitNotes } from '../inputs/roth-ira-limit-notes.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
@@ -194,6 +195,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     }
     renderRothIraLimitNotes(selected.rows);
     renderHsaNote(selected.rows);
+    renderPremiumByAge(selected.rows);
     // The note offering an old save the new bond reserve defaults (Step 6; hidden during a market scenario or a move preview).
     syncBondDefaultsNote(state);
     // "Bonds you own now": shown with Build and a reserve or a bridge (with a bridge and no reserve, the brokerage slider alone: the

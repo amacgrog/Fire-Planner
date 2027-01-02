@@ -8,6 +8,7 @@ import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';
 import { filingKey, SENIOR_DEDUCTION_LAST_YEAR, SENIOR_PHASE_START, taxYearOf, filingRow } from '../tax/federal-rules.js';
 import { figures } from '../tax/year-tables.js';
 import { irmaaTopLineFactor, irmaaTopLineGrowth, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
+import { premiumDrift } from '../healthcare/premium-by-age.js';
 import { MEDICAID_RULES, medicaidLimit, medicaidWorkIncome } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
@@ -489,14 +490,18 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   // not in the plan), this year's reserve spending (`reserveSpend`, this year's dollars, healthcare included) less the benefits and
   // wages started by then (benefitIncomeAt with the run's `wagesTo`), at least 0, undiscounted. `early` sums years year+1..year+4,
   // `late` the years after (this year's conversion is seasoned from year + 5). Both 0 when no living partner is under 59.5 next year.
-  export function bridgeNeed(ctx, { year, age, ageB, singlePerson, factor, reserveSpend, wagesTo }) {
+  // A premium estimated by age moves the spending of each later year (premiumDrift): `covered` names the partners on the market now and
+  // the share of the full premium the year pays (a credit holds the cost near a share of income, so the rise counts only in that share).
+  export function bridgeNeed(ctx, { year, age, ageB, singlePerson, factor, reserveSpend, wagesTo, covered = null }) {
     let young = Infinity;
     if (age !== null) young = age;
     if (ageB !== null && ageB < young) young = ageB;
+    const price = factor * medicalGrowth(ctx, year);
     let early = 0,
       late = 0;
     for (let k = 1; young + k < 59.5; k++) {
-      const need = Math.max(0, reserveSpend - benefitIncomeAt(ctx, year + k, singlePerson, factor, wagesTo));
+      const drift = covered === null ? 0 : premiumDrift(ctx, covered.a, covered.b, age, ageB, year, k, singlePerson, price, covered.paid),
+        need = Math.max(0, reserveSpend + drift - benefitIncomeAt(ctx, year + k, singlePerson, factor, wagesTo));
       if (k <= 4) early += need;
       else late += need;
     }

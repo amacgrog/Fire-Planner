@@ -55,6 +55,7 @@ const ASSUMPTIONS = [
   ['oasBenefitBasisA', (s) => s.oasMonthlyA > 0],
   ['oasBenefitBasisB', (s) => couple(s) && s.oasMonthlyB > 0],
   ['filingStatus', couple],
+  ['healthcareMode', (s) => s.healthcareMode === 'state' && under65(s)],
   ['acaEnabled', (s) => !s.acaEnabled && under65(s)],
 ];
 
@@ -77,5 +78,5 @@ export function assumptionKeys(s) {
 }
 export function freshEstimateIds(s) {
   if (!isTracked(s)) return [];
-  return [...s.setupRecord.typical.filter((key) => !s.dismissedEstimates.includes(key)), ...featureKeys(s)];
+  return [...s.setupRecord.typical.filter((key) => !s.dismissedEstimates.includes(key) && !ESTIMATE_GATED_GROUPS.some((g) => g.ids.includes(key) && !g.gate(s))), ...featureKeys(s)];
 }

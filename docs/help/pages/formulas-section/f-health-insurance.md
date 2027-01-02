@@ -21,6 +21,13 @@ Between the rows the percentage rises in a straight line. Above four times the p
 ::: example id="aca-cliff" /
 :::
 
+::: formula id="premium-by-age" title="A premium estimated by state and age" source="kff-benchmark cms-age-curves cms-rating" row="" gap="Worked out by hand from the two published tables. For a 60-year-old in 2026 it gives $15,927 a year on the US average, and KFF prints $15,914. Prices by county were not compared." who="session"
+```
+premium = state average at 40 × 12 × \frac{age factor}{age factor at 40} × price growth
+```
+The age factor is set by law. On the federal scale it is 1.278 at 40, 2.230 at 55, 2.714 at 60 and 3.000 at 64. Washington DC, Massachusetts and Utah have their own scales. New York and Vermont charge every adult the same. Price growth is inflation plus the extra healthcare growth you set.
+:::
+
 ::: formula id="medicaid" title="Low incomes and Medicaid" source="cfr-medicaid fr-medicaid-work irc-36b" row="Health insurance credit"
 ```
 your insurance = \cases{Medicaid, premium $0 & if income is up to 138% of the poverty line, in a state that expanded Medicaid \\ no credit, full premium & if income is below 100% of it, in any other state \\ a marketplace plan, priced as above & with any other income}

@@ -295,6 +295,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Contributions as you know them (US V326 / Canada V180): a 401(k) or RRSP as the percent of pay on your payslip, an IRA in dollars a year, each held to
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
+- Canada (V212) and US (V353): where a partner dies in the plan before their retirement age, the FIRE number reads the right first retired year.
 - Canada (V211): the pension split is chosen with everything in the year's tax, Quebec's health contributions and the dividend credit included. Most couples with splitting on see a little less tax.
 - Canada (V208): pension splitting counts the year's own RRSP or RRIF withdrawals and the meltdown, and from 71 up to half of all a RRIF pays can be split, not only the yearly minimum. Most plans with splitting on show less tax.
 - Canada (V206): for a couple, the start-age card also compares every pair of CPP start ages, one partner's against the other's, and searches again from a better pair when it finds one.
@@ -370,6 +371,8 @@ keep separate data; use scenario export and import to move a plan between copies
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
+- The premium before 65 can be typed, or estimated from your state and age: the state's average silver price (KFF), raised each year with each partner's
+  age by the state's own rules, with a table of every year up to 65. Adults only, before any subsidy.
 - Medical care costs the household pays itself (deductibles, co-pays, dental, vision, medicines), kept apart from household spending, with an
   optional list of changes by age (from an age to an age, another yearly figure).
 - A health savings account (HSA) per partner: balance, own and employer contributions held to the year's limits (2027: $4,500 self-only, $9,000

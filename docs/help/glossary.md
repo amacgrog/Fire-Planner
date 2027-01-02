@@ -234,6 +234,10 @@ see: f-income-tax
 The file format of an exported scenario. You don't need to open it: import it into the planner again.
 see: scenarios
 
+### KFF
+An independent health policy group that publishes what marketplace insurance costs in each state. It was the Kaiser Family Foundation.
+see: health, f-health-insurance
+
 ### LIF = Life Income Fund
 A Canadian account that pays income from locked-in pension money. Each year it must pay at least the RRIF minimum and can pay no more than a legal maximum. The Canadian planner has its own boxes for it.
 see: canada

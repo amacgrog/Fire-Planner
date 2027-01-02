@@ -19,7 +19,7 @@ import { workingYearBondsChanged } from '../../../shared/core/projection/year-fa
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, history) {
-  const { storedPlan, k401ModeA, k401ModeB, k401PayPctA, k401PayPctB, iraModeA, iraModeB, iraYearlyA, iraYearlyB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, pensionSurvivorPctA, pensionSurvivorPctB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, medicalCare, medicalChanges, stateMoves, homeMoves, homePaid, hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, healthcareMode, k401ModeA, k401ModeB, k401PayPctA, k401PayPctB, iraModeA, iraModeB, iraYearlyA, iraYearlyB, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, setupRecord, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, pensionSurvivorPctA, pensionSurvivorPctB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, medicalCare, medicalChanges, stateMoves, homeMoves, homePaid, hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -107,6 +107,8 @@ function fingerprintBody(inputs, history) {
     out.homeMoves = moving;
     if (rest.tenure === 'own' && homePaid !== null) out.homePaid = homePaid;
   }
+  // The premium estimated by state and age counts only while it is on.
+  if (healthcareMode === 'state') out.healthcareMode = healthcareMode;
   // historyPlanFingerprint only: the start-age switch counts (D27), appended after the rest.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   // First-time user fixes (2026-12-27): the bucket strategy buys no reserve bonds while somebody still works. No input changed, but the runs

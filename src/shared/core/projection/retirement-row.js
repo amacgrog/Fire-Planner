@@ -28,6 +28,11 @@
     while (y < 200 && age + y < retireAge) y++;
     return y;
   }
+  // The age `who` ('A' or 'B') stops working in the plan: the retirement age, or the age of a modeled death before it (as the engines clamp it).
+  export function stopsWorkingAge(inputs, who) {
+    const retire = inputs['retireAge' + who];
+    return inputs.survivorEnabled && !inputs.singlePerson && inputs.survivorPartner === who ? Math.min(retire, inputs.survivorDeathAge) : retire;
+  }
   // The key-years table's year indices (renderTable): today, each partner's first retired year (a fractional retirement age has no
   // row of its own: the first row that counts the partner retired), the ages 55, 62, 67, 75, 82 and 90, and the life expectancy;
   // those inside the run (0..lastYear), once each, in order.
