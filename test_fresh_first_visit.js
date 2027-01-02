@@ -2,7 +2,7 @@
 // setup's table, on a household that uses it, leaving only that one open leaves no result anywhere (the page, window, print, CSV, the status
 // bar, both assistant tools), and answering it brings the results. Then: results taken back by an undo with every background job pending,
 // what is stored and when, two tabs, Start over, an unreadable save, an old plan that shows nothing new, one name for each renamed box, and the
-// CSV's line about a pension left out.
+// CSV's line about a pension left out. And a press on a button of the missing list answers, whatever redraws the page meanwhile.
 //   node test_fresh_first_visit.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -316,6 +316,71 @@ async function csvNote(browser, P) {
   await page.context().close();
 }
 
+// Any render draws the missing list again (the input panel has finished opening or closing, a typed answer is taken): a button being pressed,
+// or holding the focus, must still be there when the press ends.
+async function pressed(browser, P) {
+  const page = await openPlanner(browser, P, { ok });
+  await page.evaluate(() => {
+    document.getElementById('setupExampleBtn').click();
+    window.__plain = window.__test_getState();
+    document.getElementById('exampleBackBtn').click();
+    document.getElementById('wizardXBtn').click();
+  });
+  const none = page.locator('#setupRows [data-item="incomeA"]').getByRole('button', { name: /^None/ });
+  const incomeOpen = () => page.evaluate(() => window.__test_getState().setupRecord.open.includes('incomeA'));
+  // The panel's column has stopped moving: what follows is the only redraw.
+  const start = async (open) => {
+    await setPlan(page, HOUSEHOLDS[0].patch, open);
+    await page.evaluate(() => window.__test_openSection('spending'));
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+  };
+  const press = async () => {
+    await none.scrollIntoViewIfNeeded();
+    const box = await none.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  const redraw = () => page.evaluate(() => document.getElementById('workspace').dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'grid-template-columns' })));
+
+  await start(['incomeA']);
+  await press();
+  await redraw();
+  await page.mouse.up();
+  ok(`${P.name}: None answers when the page is redrawn during the press`, !(await incomeOpen()));
+
+  await start(['incomeA']);
+  await none.focus();
+  await redraw();
+  await page.keyboard.press('Enter');
+  ok(`${P.name}: None keeps the focus through a redraw, and Enter answers`, !(await incomeOpen()));
+
+  // Typed, then None at once: the press leaves the box, which takes the typed answer's row off the list above the button or below it.
+  await start(['ageA', 'incomeA', 'spending', 'cash']);
+  await page.fill('#spending', '50000');
+  await press();
+  await page.mouse.up();
+  ok(`${P.name}: None pressed straight after typing in a box answers`, !(await incomeOpen()));
+  const left = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#setupRows [data-item]')].map((r) => r.dataset.item), focus: document.activeElement.closest('[data-item]')?.dataset.item }));
+  ok(`${P.name}: and the list shows what is left, with the focus on the next row`, left.rows.join() === 'ageA,cash' && left.focus === 'cash', left);
+
+  await start(['ageA', 'incomeA', 'cash']);
+  await page.evaluate(() => window.__test_openSection('timeline'));
+  await page.fill('#ageA', '41');
+  await press();
+  await page.mouse.up();
+  ok(`${P.name}: None answers when the row above it goes during the press`, !(await incomeOpen()));
+
+  // A press that ends off the button answers nothing, and the list catches up with what was typed.
+  await start(['incomeA', 'spending']);
+  await page.fill('#spending', '50000');
+  await press();
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
+  const caughtUp = await page.waitForFunction(() => [...document.querySelectorAll('#setupRows [data-item]')].map((r) => r.dataset.item).join() === 'incomeA').then(() => true, () => false);
+  ok(`${P.name}: a press that ends elsewhere answers nothing, and the list is drawn again`, caughtUp && (await incomeOpen()));
+  await page.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await Promise.all(PLANNERS.map(async (P) => {
@@ -324,6 +389,7 @@ async function csvNote(browser, P) {
     await oldAndUnreadable(browser, P);
     await names(browser, P);
     await csvNote(browser, P);
+    await pressed(browser, P);
     for (const size of SIZES) await everyItem(browser, P, size);
   })).catch((e) => ok('the script ran to its end', false, e.stack));
   await browser.close();
