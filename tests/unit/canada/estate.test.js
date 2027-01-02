@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 28;
+const NEW_COUNT = 32;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -130,5 +130,22 @@ it('the estate does not enumerate on the projection', async () => {
   state.singlePerson = true;
   const sim = e.simulate();
   check(!Object.keys(sim).includes('estate'), 'the estate must not be an enumerable result field');
-  eq(Object.keys(sim.estate || {}).sort(), ['assetGains', 'cash', 'homeEquity', 'lastGains', 'otherAssets', 'roth', 'survivor', 'taxable', 'taxableBasis', 'traditional'], 'estate fields');
+  eq(Object.keys(sim.estate || {}).sort(), ['assetGains', 'cash', 'homeEquity', 'lastGains', 'lastOas', 'otherAssets', 'roth', 'survivor', 'taxable', 'taxableBasis', 'traditional'], 'estate fields');
+});
+
+// Ontario, age 90, 30,000 of income with 9,000 of OAS in it, 500,000 of RRIF left: all of the OAS is paid back. It is deducted from income at
+// the top rates, 33% and 13.16% x 1.56 = 20.5296%, so the return costs 9,000 x 0.464704 = 4,182.336 more.
+it('the OAS paid back on the last return', async () => {
+  const { w, state, est, e } = await setup();
+  state.province = 'on';
+  state.singlePerson = true;
+  const sim = (gross, left, extra) => ({ rows: [{ year: 0, age: 90, ageB: null, grossIncome: gross, total: left }], estate: { ...BASE, traditional: left, ...extra } });
+  near(est.afterTaxEstate(sim(30000, 500000, {})) - est.afterTaxEstate(sim(30000, 500000, { lastOas: 9000 })), 4182.336, 0.005, 'a large RRIF: all of it');
+  near(est.afterTaxEstate(sim(30000, 20000, {})) - est.afterTaxEstate(sim(30000, 20000, { lastOas: 9000 })), 0, 1e-9, 'a small RRIF: none of it');
+  state.singlePerson = false;
+  near(est.afterTaxEstate(sim(60000, 500000, { survivor: false })) - est.afterTaxEstate(sim(60000, 500000, { survivor: false, lastOas: 18000 })), 4182.336, 0.005, 'a couple: one person\'s half');
+  // A run hands the last year's OAS over, before any is paid back.
+  await w.setState({ singlePerson: true, incomeA: 0, ageA: 80, retireAgeA: 80, lifeExpectancyA: 80, spending: 0, inflation: 0, rrspA: 100000, oasMonthlyA: 800, oasStartAgeA: 65, oasBenefitBasisA: 'atStart', pensionCoverage: 'a', pensionYearlyA: 150000, pensionStartAgeA: 60 });
+  const run = e.simulateRaw();
+  near(run.estate.lastOas, run.rows[run.rows.length - 1].oasClawback, 1e-9, 'a high income: the OAS of the year is the OAS paid back');
 });

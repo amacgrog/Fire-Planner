@@ -146,16 +146,28 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       twentyGain = Math.max(0, gain - zeroGain - fifteenGain);
     return (fifteenGain * 0.15 + twentyGain * 0.2) * scale;
   }
+  // One return's regular tax: the ordinary rates plus the gains' own. IRC 1(h)(1) caps it at the ordinary tax on all of the income,
+  // which can only bind when a rate what-if cuts the ordinary rates and leaves the gains' (gs above rs); today's gain rates are always the lower.
+  function regularTax(ctx, ordinary, gains, yearIndex, filing, deduction, rs, gs) {
+    const split = ordinaryTax(ctx, ordinary, yearIndex, filing, deduction, rs) + longTermGainTax(ctx, gains, ordinary, yearIndex, filing, deduction, gs);
+    return gs > rs && gains > 0 ? Math.min(split, ordinaryTax(ctx, ordinary + gains, yearIndex, filing, deduction, rs)) : split;
+  }
   // The alternative minimum tax one return owes on top of its regular tax (IRC 55): 26% / 28% of the income over the exemption,
   // with the gains at their own rates (55(b)(3); the 0% and 15% room as on the regular return), less the regular tax. `ordinary` and
   // `gains` are the return's income, `deduction` its federal deduction, `qbi` the business-income deduction (allowed here too).
-  // `scale` is the rate what-if (1 without one), which the regular tax passed in already carries: `regular` is then priced again.
-  export function amtTax(ctx, ordinary, gains, yearIndex, filing, ages, deduction, qbi, regular, mortgageInterest, medical, scale) {
+  // `scale` is the rate what-if (1 without one) and `gainScale` the gains', which the regular tax passed in already carries: `regular` is then priced again.
+  export function amtTax(ctx, ordinary, gains, yearIndex, filing, ages, deduction, qbi, regular, mortgageInterest, medical, scale, gainScale = scale) {
     const agi = ordinary + gains;
     if (agi <= amtExemption(ctx, filing, yearIndex)) return 0;
     const amti = agi - qbi - amtDeductions(ctx, filing, yearIndex, ages, agi, deduction, mortgageInterest, medical),
       excess = amti - amtExemptionLeft(ctx, filing, yearIndex, amti);
     if (excess <= 0) return 0;
+    // The gains' rates left alone by a what-if: the two taxes do not move together, so both are taken at the changed rates.
+    if (gainScale !== scale) {
+      const all = amtFlatTax(ctx, yearIndex, excess) * scale;
+      if (all <= regular) return 0;
+      return Math.max(0, (gains > 0 ? Math.min(all, amtFlatTax(ctx, yearIndex, Math.max(0, excess - gains)) * scale + longTermGainTax(ctx, Math.min(gains, excess), Math.max(0, ordinary - deduction - qbi), yearIndex, filing, 0, gainScale)) : all) - regular);
+    }
     const law = scale === 1 ? regular : ordinaryTax(ctx, ordinary, yearIndex, filing, deduction + qbi, 1) + longTermGainTax(ctx, gains, ordinary, yearIndex, filing, deduction + qbi, 1),
       flat = amtFlatTax(ctx, yearIndex, excess);
     if (flat <= law) return 0;
@@ -193,7 +205,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     const deduction = federalDeduction(ctx, status, year, ages, ordinary + gains, 0, propertyTax, mortgageInterest, medical),
       // E1c: the qualified business income deduction, below AGI (0 for everyone without self-employment).
       qbi = qbiBase > 0 ? qbiDeduction(ctx, qbiBase, Math.max(0, ordinary + gains - deduction), gains, filingRow(status).joint, year) : 0,
-      federal = ordinaryTax(ctx, ordinary, year, status, deduction + qbi, rs) + longTermGainTax(ctx, gains, ordinary, year, status, deduction + qbi, gs),
+      federal = regularTax(ctx, ordinary, gains, year, status, deduction + qbi, rs, gs),
       credits = childCredits(ctx, dependents, status, year, ordinary + gains, federal, earned);
     return Math.max(0, federal - credits.nonrefundable);
   }
@@ -389,10 +401,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA + (sePlanNetB - seHB), Math.max(0, ordinary + gains - deduction), gains, true, profile.year)
             : deduction;
       let federal =
-        ordinaryTax(ctx, ordinary, profile.year, 'mfj', deductionQ, rs) +
-        longTermGainTax(ctx, gains, ordinary, profile.year, 'mfj', deductionQ, gs);
+        regularTax(ctx, ordinary, gains, profile.year, 'mfj', deductionQ, rs, gs);
       if (ordinary + gains > amtExemption(ctx, 'mfj', profile.year))
-        federal += amtTax(ctx, ordinary, gains, profile.year, 'mfj', [profile.ageA, profile.ageB], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
+        federal += amtTax(ctx, ordinary, gains, profile.year, 'mfj', [profile.ageA, profile.ageB], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs, gs);
       const credits = childCredits(ctx, profile.dependents, 'mfj', profile.year, ordinary + gains, federal, seOn ? profile.wageA + profile.wageB + (seEarnedA + seEarnedB) : profile.wageA + profile.wageB);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -485,10 +496,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA, Math.max(0, ordinary + gains - deduction), gains, false, profile.year)
             : deduction;
       let federal =
-        ordinaryTax(ctx, ordinary, profile.year, status, deductionQ, rs) +
-        longTermGainTax(ctx, gains, ordinary, profile.year, status, deductionQ, gs);
+        regularTax(ctx, ordinary, gains, profile.year, status, deductionQ, rs, gs);
       if (ordinary + gains > amtExemption(ctx, status, profile.year))
-        federal += amtTax(ctx, ordinary, gains, profile.year, status, [profile.ageA], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
+        federal += amtTax(ctx, ordinary, gains, profile.year, status, [profile.ageA], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs, gs);
       const credits = childCredits(ctx, profile.dependents, status, profile.year, ordinary + gains, federal, seOn ? profile.wageA + seEarnedA : profile.wageA);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -660,16 +670,21 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     // The alternative minimum tax of each return (0 for nearly every household).
     let amtA = 0, amtB = 0;
     if (ordinaryA + gainA > amtExemption(ctx, statusA, profile.year))
-      amtA = amtTax(ctx, ordinaryA, gainA, profile.year, statusA, [profile.ageA], deductionA0, deductionA - deductionA0, ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) + longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs), halfInterest, halfMedical, rs);
+      amtA = amtTax(ctx, ordinaryA, gainA, profile.year, statusA, [profile.ageA], deductionA0, deductionA - deductionA0, regularTax(ctx, ordinaryA, gainA, profile.year, statusA, deductionA, rs, gs), halfInterest, halfMedical, rs, gs);
     if (ordinaryB + gainB > amtExemption(ctx, 'single', profile.year))
-      amtB = amtTax(ctx, ordinaryB, gainB, profile.year, 'single', [profile.ageB], deductionB0, deductionB - deductionB0, ordinaryTax(ctx, ordinaryB, profile.year, 'single', deductionB, rs) + longTermGainTax(ctx, gainB, ordinaryB, profile.year, 'single', deductionB, gs), halfInterest, halfMedical, rs);
+      amtB = amtTax(ctx, ordinaryB, gainB, profile.year, 'single', [profile.ageB], deductionB0, deductionB - deductionB0, regularTax(ctx, ordinaryB, gainB, profile.year, 'single', deductionB, rs, gs), halfInterest, halfMedical, rs, gs);
+    // What the cap of regularTax takes off the two returns (only a what-if with gs above rs); taken off last, as the credits are, so the sum without it keeps its order.
+    let capOff = 0;
+    if (gs > rs) {
+      if (gainA > 0) capOff = ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) + longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs) - regularTax(ctx, ordinaryA, gainA, profile.year, statusA, deductionA, rs, gs);
+      if (gainB > 0) capOff += ordinaryTax(ctx, ordinaryB, profile.year, 'single', deductionB, rs) + longTermGainTax(ctx, gainB, ordinaryB, profile.year, 'single', deductionB, gs) - regularTax(ctx, ordinaryB, gainB, profile.year, 'single', deductionB, rs, gs);
+    }
     // The child credits go on Partner A's return (A claims the children). Computed only when
     // there are children, and subtracted last, so the no-children sum keeps its exact order.
     let creditA = 0;
     if (profile.dependents && profile.dependents.length) {
       const federalA =
-        ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) +
-        longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs) +
+        regularTax(ctx, ordinaryA, gainA, profile.year, statusA, deductionA, rs, gs) +
         amtA;
       const c = childCredits(ctx, profile.dependents, statusA, profile.year, ordinaryA + gainA, federalA, seOn ? profile.wageA + seEarnedA : profile.wageA);
       creditA = c.nonrefundable + c.refundable;
@@ -685,7 +700,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       niitTax(ordinaryB + gainB, lumpOn ? gainB + invB - profile.lumpGainNoNiitB : gainB + invB, 'single') +
       amtA +
       amtB -
-      creditA
+      creditA -
+      capOff
     );
   }
   export function selfEmploymentTax(ctx, se, ssWages, yearIndex, out) {

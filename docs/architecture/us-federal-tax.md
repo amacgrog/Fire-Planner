@@ -182,6 +182,9 @@ credit carryforward. The Roth conversion's bracket fill does not look at it, nor
   times the same factor), and `longTermGainTax` its 15% / 20% sum (the 0% band stays 0%). The thresholds never move, so
   `bracketCeilingReal`, the conversion ladder's fill and the cliff plan's lines keep their meaning, and the bracket select and the
   bracket-search card name brackets by today's rate.
+- **The gains' rates left alone (V355).** With a cut, gains could cost more than ordinary income. `regularTax` holds one return to the ordinary tax on all of its
+  income (IRC 1(h)(1)), only when `gs > rs`; the two-filer branch takes the same difference off last (`capOff`), so its sum keeps its order. `amtTax` then works at
+  the changed rates (`gainScale !== scale`) instead of scaling today's minimum tax. Every other case keeps its exact figures.
 - **One read per call.** `taxFor` reads `ctx.inputs.fedRateChangePct` once; at 0 the scales are 1 and nothing else is read. With a
   change on it computes both scales once (at `profile.rateYear` when the profile carries one, else `profile.year`) and passes them
   to every `ordinaryTax` / `longTermGainTax` call of its branch and to `federalLiabilityForState`. A direct call without the argument

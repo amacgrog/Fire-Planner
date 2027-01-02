@@ -10,8 +10,10 @@
   // The part of a grossed-up eligible dividend that was not received (T691 line 85).
   export const DIVIDEND_GROSS_UP_SHARE = 0.275362;
   // Each province's tax on the federal additional amount, and its credit for a carryover used: the "minimum tax" lines of each form 428
-  // for 2025 (Ontario's is the rate on its carryover line). Quebec has its own minimum tax (below).
-  export const AMT_PROVINCE_RATE = { on: 0.2463, bc: 0.349, ab: 0.35, sk: 0.5, mb: 0.5, qc: 0, nb: 0.57, ns: 0.575, pe: 0.575, nl: 0.6 };
+  // for 2025 (Ontario's is the rate on its carryover line). BC and NL set theirs as their lowest rate over the lowest federal one: 5.6% / 14%,
+  // rounded to a thousandth (Income Tax Act, s. 4.8), and 8.7% / 14%, rounded to a tenth of a percent (Income Tax Act, 2000, s. 30), both read
+  // 2027-01-02; tests/unit/canada/amt-share.test.js fails when a rate moves and these do not. Quebec has its own minimum tax (below).
+  export const AMT_PROVINCE_RATE = { on: 0.2463, bc: 0.4, ab: 0.35, sk: 0.5, mb: 0.5, qc: 0, nb: 0.57, ns: 0.575, pe: 0.575, nl: 0.621 };
   // Quebec's minimum tax (Finance Quebec, Information Bulletin 2024-8, pages 6 to 8, read 2026-12-26): the federal formula with a rate of
   // 19%, an exemption of its own (`qcAmtExemption` in year-tables.js), and each credit allowed in the federal proportion (half). A gain counts in
   // full and a dividend at the amount received, as federally. It is worked out on Quebec's income and compared with Quebec's tax, and what it

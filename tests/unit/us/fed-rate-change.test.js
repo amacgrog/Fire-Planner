@@ -9,7 +9,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usShellText } from '../helpers/markup.js';
 
-const NEW_COUNT = 53;
+const NEW_COUNT = 57;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -85,6 +85,26 @@ it('a state that deducts federal tax shows less state tax under a rise', async (
   const on = await stateTax({ fedRateChangePct: 20, fedRateChangeYear: 2026 });
   c.expect(off > 0).toBe(true);
   c.expect(on < off).toBe(true);
+});
+
+// A cut of 50% with the gains' rates left alone. IRC 1(h)(1): never more than the ordinary tax on all of the income. Couple, 119,000 and
+// 421,000 of gains: taxable 507,800, at the full ordinary rates 2,480 + 9,120 + 24,332 + 46,116 + 33,360 = 115,408, half of it 57,704; split, 4,960 +
+// 15% of 408,900 = 66,295, so the cap holds. NIIT 3.8% of 290,000 = 11,020. Minimum tax at half rates: 53,527, under 57,704.
+it('a cut that leaves the gain rates: gains cost no more than ordinary income, and the minimum tax is cut too', async () => {
+  const cut = await taxWorld({ fedRateChangePct: -50, fedRateChangeYear: 2026, fedRateChangeGains: false });
+  const couple = prof({ filing: 'mfj', otherA: 119000, pensionA: 119000, year: 0 });
+  near(cut.fed.taxFor(cut.ctx, couple, 421000, 0), 57704 + 11020, 'couple, the cap binds');
+  // Two single returns, 59,500 and 210,500 of gains each: 28,852 each (split: 2,480 + 15% of 204,450 = 33,147.50), NIIT 2,660 each.
+  const two = prof({ filing: 'single', singlePerson: false, otherA: 59500, otherB: 59500 });
+  near(cut.fed.taxFor(cut.ctx, two, 421000, 0), 57704 + 5320, 'two returns, the cap binds');
+  // One person, 221,000 and 560,000 of gains: split 21,012 + 51,090 + 43,880 = 115,982, under the cap of 119,485.13; the minimum tax at half
+  // rates is (63,570 + 150,220) / 2 = 106,895, so none is added. NIIT 3.8% of 560,000 = 21,280.
+  const one = prof({ filing: 'single', singlePerson: true, otherA: 221000 });
+  near(cut.fed.taxFor(cut.ctx, one, 560000, 0), 115982 + 21280, 'one person, no minimum tax');
+  // With the gains' rates cut too, nothing changes: 4,960 + 30,667.50, NIIT 11,020, and a minimum tax of half the law's.
+  const both = await taxWorld({ fedRateChangePct: -50, fedRateChangeYear: 2026 });
+  const law = await taxWorld({});
+  near(both.fed.taxFor(both.ctx, couple, 421000, 0) - 11020, (law.fed.taxFor(law.ctx, couple, 421000, 0) - 11020) / 2, 'both cut: half of the law');
 });
 
 it('the top rate at the cap (+50) is 55.5%', async () => {

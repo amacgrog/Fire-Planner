@@ -295,6 +295,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - Contributions as you know them (US V326 / Canada V180): a 401(k) or RRSP as the percent of pay on your payslip, an IRA in dollars a year, each held to
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
+- Canada (V214): what is left after tax counts the OAS that the last return makes you pay back (up to about $5,000 less when a large RRSP is left), and the minimum tax on a very large gain uses the current shares of British Columbia (40%) and Newfoundland and Labrador (62.1%).
+- US (V355): testing lower federal tax rates without lowering the rates on gains no longer taxes large gains above the ordinary rates.
 - Canada (V212) and US (V353): where a partner dies in the plan before their retirement age, the FIRE number reads the right first retired year.
 - Canada (V211): the pension split is chosen with everything in the year's tax, Quebec's health contributions and the dividend credit included. Most couples with splitting on see a little less tax.
 - Canada (V208): pension splitting counts the year's own RRSP or RRIF withdrawals and the meltdown, and from 71 up to half of all a RRIF pays can be split, not only the yearly minimum. Most plans with splitting on show less tax.

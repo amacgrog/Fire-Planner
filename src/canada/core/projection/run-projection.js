@@ -227,6 +227,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       ? Math.max(0, inputs.lifeExpectancyA - inputs.ageA)
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
     let lastGains = 0; // the last year's realized gains, for the after-tax estate
+    let lastOas = 0; // and its OAS before any is paid back, both partners'
     // The other assets' run state (null without any), whether an income change carries months, and the withdrawal timing (0: 'end').
     const assetRun = newAssetRun(inputs),
       chgMonths = Array.isArray(inputs.incomeChanges) && inputs.incomeChanges.some(rowHasMonths),
@@ -1012,6 +1013,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       }
       if (timingF !== 0) row.timingGrowth = timingGrowth;
       lastGains = wd.taxableGainGross + lumpGains;
+      lastOas = oasGrossA + oasGrossB;
       rows.push(row);
       // The real level advances by the return the balances grew at and the year's inflation over the same share (a stub's).
       if (ddX > 0) {
@@ -1045,6 +1047,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         otherAssets: assetRun === null ? 0 : assetRun.held,
         assetGains: assetRun === null ? 0 : heldAssetGains(assetRun),
         lastGains: lastGains,
+        lastOas: lastOas,
         survivor: projectionYears >= deathYear, // the last year is the survivor's alone: all of its income is one person's
       },
     });

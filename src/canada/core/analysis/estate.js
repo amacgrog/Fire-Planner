@@ -9,7 +9,7 @@ import { personTaxCA } from '../tax/tax.js';
   // are not taxed. Provincial probate fees fall on the estate that passes through probate: the taxable accounts, cash, the home and the other assets
   // (registered accounts and the TFSA are assumed to pass by beneficiary designation, outside the estate; Ontario's page confirms that
   // designated RRSP, RRIF and TFSA are excluded). The final return is one person's: the deemed income is stacked on that person's share
-  // of the last year's income, and the tax is the difference; a final return owes no minimum tax (T691; the -1 below). Fee schedules are in today's dollars (indexed with the plan). Quebec: a
+  // of the last year's income, and the tax is the difference; a final return owes no minimum tax (T691; the -1 below). The OAS recovery is part of both taxes. Fee schedules are in today's dollars (indexed with the plan). Quebec: a
   // notarial will needs no probate (no fee); Manitoba abolished its probate charges in 2020.
   export function probateFee(rule, value) {
     const p = rule.probate;
@@ -29,10 +29,12 @@ import { personTaxCA } from '../tax/tax.js';
       y = last.year,
       f = taxIndexFactor(ctx, y),
       income = last.grossIncome - 0.5 * (e.lastGains || 0), // grossIncome carries the realized gains in full; net income counts half
-      own = ctx.inputs.singlePerson || e.survivor ? income : income / 2,
+      alone = ctx.inputs.singlePerson || e.survivor,
+      own = alone ? income : income / 2,
+      oas = alone ? e.lastOas || 0 : (e.lastOas || 0) / 2, // already in the income; the deemed income can make it payable back
       age = Math.max(last.age, last.ageB || 0),
       gains = Math.max(0, e.taxable - e.taxableBasis) + e.assetGains,
-      tax = personTaxCA(ctx, own + e.traditional, gains, y, 0, age, 0, null, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1) - personTaxCA(ctx, own, 0, y, 0, age, 0),
+      tax = personTaxCA(ctx, own + e.traditional, gains, y, 0, age, 0, null, 0, oas, -1, 0, 0, 0, 0, 0, 0, 0, -1) - personTaxCA(ctx, own, 0, y, 0, age, 0, null, 0, oas),
       probate = probateFee(currentProvince(ctx).rule, (e.taxable + e.cash + e.homeEquity + e.otherAssets) / f) * f;
     return last.total - Math.max(0, tax) - probate;
   }

@@ -4,8 +4,9 @@ The help marked 32 places "Not checked yet". Some marks were out of date (a chec
 simplification, and the rest had no check. This round made the missing checks. All of it was done by an AI session of the same kind that wrote the planner; no tax professional has read it.
 How to run each script: `outside-check/README.md`. Plans start in 2027 unless a year is given.
 
-**Result: no wrong yearly figure in ordinary plans. Three small errors, none corrected here: the Canadian after-tax estate is about $5,000 too high for a person who gets OAS; the minimum tax on a very large gain is too low in
-British Columbia and Newfoundland and Labrador; and a tested cut of the tax rates can overtax a household with large gains.**
+**Result: no wrong yearly figure in ordinary plans. Three small errors were found, and corrected the same day (US V355, Canada V214): the Canadian after-tax estate was about $5,000 too high for a person who gets OAS and leaves
+a large RRSP; the minimum tax on a very large gain was too low in British Columbia and Newfoundland and Labrador; and a tested cut of the tax rates could overtax a household with large gains.**
+The sections below describe the planner as it was found; "After the corrections", at the end, has the results now.
 
 ## US
 
@@ -73,3 +74,10 @@ To fix: `AMT_PROVINCE_RATE` in `src/canada/core/tax/amt.js`. Both laws tie the s
 - The conversion size near the insurance credit's line, before 59½, and the cliff plan's sizes.
 - Rent, then buy with cash: `recomp.mjs` differs in 35 of 7,422 figures. The planner charges no closing costs on a cash purchase there, but does in a home move. The help now says so.
 - The widowed person's two years in a home sale; a bond reserve with a cap or a glide.
+
+## After the corrections (US V355, Canada V214)
+
+- **Changed tax rates:** all 1,331 years within $1. Two causes, both only with the gains' rates left alone: the cap of IRC 1(h)(1) (`regularTax` in `federal-tax.js`), and the minimum tax, which was worked out at today's rates and then scaled as a whole (`amtTax`'s `gainScale`).
+- **Minimum tax:** 175 of 180 within $5. The other five are BC in 2027 at a low income: TaxTips has a basic amount of $32,000 there ($1,052 of tax), known since `2026-12-29-canada-tax-check.md`.
+- **Last return:** a new draw of cases. Without OAS 45 of 54 within $5 and 51 within $100; with OAS 48 and 54. The largest gaps are New Brunswick, $379 and $424, with no named cause.
+- The figure of $6,127 for the OAS error came from a script that counted the OAS twice when some was already paid back in the year itself; `formulas.mjs` is corrected. The error was at most the year's OAS, less the tax on it.

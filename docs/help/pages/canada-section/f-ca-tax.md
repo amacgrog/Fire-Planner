@@ -25,7 +25,7 @@ Some provinces add to this, and the planner follows them: Ontario's surtax and h
 
 ::: example id="ca-province" /
 :::
-::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt ca-amt-provinces" row="Canada: minimum tax" limit="In British Columbia and Newfoundland and Labrador the planner adds too little. It has the rates of 2025, 34.9% and 60%. Their laws give 40% and 62.1% now. On a gain of $900,000 that is up to about $1,200 and $500. Quebec isn't in that calculator; its own minimum tax was read on the 2026 form, and the planner leaves out the deductions that form adds back."
+::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt ca-amt-provinces" row="Canada: minimum tax" limit="Quebec isn't in that calculator; its own minimum tax was read on the 2026 form, and the planner leaves out the deductions that form adds back."
 ```
 minimum = 20.5% × (income with the whole gain − exemption) − \frac{14% × your credit amounts}{2}
 added = minimum − your regular federal tax \note{if that is more than 0}
@@ -34,11 +34,12 @@ The exemption is {{ca.amt.exemption}}. It matters mostly in a year with a very l
 
 ::: example id="ca-minimum-tax" /
 :::
-::: formula id="estate" title="What is left after tax" source="planner-rule" row="Canada: last tax return and probate" limit="The OAS that would have to be paid back on the last return is missing in the planner. If you get OAS and a large RRSP or gain is left, it can show about $5,000 too much. With a small one the difference is nothing. Quebec isn't in the calculator. The probate fees came from TaxTips' pages, not from each province's law."
+::: formula id="estate" title="What is left after tax" source="planner-rule" row="Canada: last tax return and probate" limit="Quebec isn't in the calculator. The probate fees came from TaxTips' pages, not from each province's law."
 ```
 left after tax = everything you own − what you still owe
   − tax on the RRSP, RRIF and LIF, all as income in the last year
   − tax on half of the gains not yet taxed
+  − OAS to pay back, if that last income is high
   − the province's probate fee
 ```
 The TFSA and your home are not taxed. The probate fee counts non-registered accounts, cash, your home and other property. Registered accounts are taken to go straight to the person you named.
