@@ -1,4 +1,4 @@
-# Canada V207: a pension split that sees the year's own withdrawals
+# Canada V208: a pension split that sees the year's own withdrawals
 
 PR 4 of `2027-01-01-canada-split-speed-cpp-estimate-grid.md`; where they differ, this file wins. Written at main `3e3fb51` (US V349 / Canada V206). Nothing in the US planner changes.
 
@@ -92,7 +92,7 @@ The help's worked example `ca-splitting` rebuilds with new figures: check its cl
 ## Docs
 
 `docs/help/pages/canada-section/ca-pension-splitting.md`: the first bullet loses "before that year's extra withdrawals"; the last-but-one (beyond the minimum isn't split) goes, replaced by: from 71, up to half of all a RRIF pays can be split. The page's "before 72" and the new "from 71" must agree: the planner's RRIF starts the year a partner turns 71. Also `f-ca-tax.md` if it repeats either, `docs/architecture/canada-tax.md` (the split: three steps, what is put back, the cheaper solve), `canada-draw-plan.md` if it names the yearly order, `test-inventory.md`, `README.md`,
-the setting's info bubble in `src/canada/index.html`, badge V207, `tests/engine-purity.json` if the memo's entry names its key.
+the setting's info bubble in `src/canada/index.html`, badge V208, `tests/engine-purity.json` if the memo's entry names its key.
 
 ## Order
 

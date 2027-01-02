@@ -1,4 +1,4 @@
-// Pension splitting once the year's draws are known (V207, src/canada/core/projection/split-after-draws.js): the half the law allows, the
+// Pension splitting once the year's draws are known (V208, src/canada/core/projection/split-after-draws.js): the half the law allows, the
 // year put back in full before it is drawn again, and nothing else changed
 import { afterAll, describe, expect, it } from 'vitest';
 import { makeCounter } from '../helpers/count.js';
