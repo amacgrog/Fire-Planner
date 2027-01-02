@@ -4,7 +4,7 @@ summary: The rules behind guardrails, the bond reserve, the cliff plan and the s
 related: guardrails bond-reserve cliff-plan searches
 ---
 
-::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year" limit="The check shows that the planner follows the rule written here. The rule itself is simpler than Guyton and Klinger's. They stop the cuts in the last 15 years of a plan, and skip or limit some of the yearly raises for inflation. The planner goes on cutting and always gives the full raise. So their published success rates don't apply to it."
+::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year" limit="The check shows that the planner follows the rule written here. The rule itself is simpler than Guyton and Klinger's. They stop the cuts in the last 15 years of a plan, and skip the yearly raise for inflation after some bad years. The planner goes on cutting and always gives the full raise. So their published success rates don't apply to it."
 ```
 rate = \frac{last year's withdrawal}{savings before it}
 everyday spending = your planned spending × this year's factor

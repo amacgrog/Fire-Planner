@@ -56,7 +56,7 @@ To fix: `AMT_PROVINCE_RATE` in `src/canada/core/tax/amt.js`. Both laws tie the s
 - **New Jersey and HSAs.** The state's resident return booklet for 2025 lists only Archer MSAs as tax-free and deductible. It never mentions an HSA. The statement of [Assembly Bill 1311](https://pub.njleg.state.nj.us/Bills/2024/A1500/1311_I1.PDF) (2024, a proposal)
   says the federal advantages are not available under the current New Jersey gross income tax. The planner taxes them: right.
 - **Guardrails.** [Guyton and Klinger's paper](https://www.financialplanningassociation.org/sites/default/files/2021-11/2006%20-%20Guyton%20and%20Klinger%20-%20Decision%20Rules%20and%20SWR%20%281%29.PDF) (2006): a cut of 10% above 120% of the first rate, a raise of 10% below 80%, as in the planner. The planner leaves out
-  that the cut expires 15 years before the end, the rule that freezes some raises for inflation, and the cap on them.
+  that the cut expires 15 years before the end, and the rule that freezes some raises for inflation. (The paper drops its older cap on the raises.)
 - **Spending by age.** [Blanchett](https://www.financialplanningassociation.org/sites/default/files/2020-09/MAY14%20JFP%20Blanchett_0.pdf) (2014): from 60 to 90 real spending changed by -0.96% a year on average in his US data.
 
 ## Looked wrong and was not
@@ -71,4 +71,5 @@ To fix: `AMT_PROVINCE_RATE` in `src/canada/core/tax/amt.js`. Both laws tie the s
 
 - Whole plans with money leaving through the year against another planner: none found can do it.
 - The conversion size near the insurance credit's line, before 59½, and the cliff plan's sizes.
+- Rent, then buy with cash: `recomp.mjs` differs in 35 of 7,422 figures. The planner charges no closing costs on a cash purchase there, but does in a home move. The help now says so.
 - The widowed person's two years in a home sale; a bond reserve with a cap or a glide.

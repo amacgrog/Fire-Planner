@@ -36,7 +36,7 @@ Each province's law has its own maximum:
 grant = \smaller{20% × what you pay in}{the room}
 room = {{ca.resp.year}} × number of calendar years, counting the birth year and this one − the grants so far
 ```
-A year pays at most {{ca.resp.catchup}}, and a child gets at most {{ca.resp.life}} in all, until the year they turn 17. At 16 and 17 it is paid only if at least $2,000, or $100 in each of four years, was paid in by the end of the year they turned 15. For earlier years, the planner takes the larger of two amounts as paid in: the RESP balance you enter less the grants, or five times the grants. You can pay in at most {{ca.resp.contrib}} for each child. The extra grants for lower incomes and the provinces' own grants are left out.
+A year pays at most {{ca.resp.catchup}}, and a child gets at most {{ca.resp.life}} in all, until the year they turn 17. At 16 and 17 it is paid only if at least $2,000, or $100 in each of four years, was paid in by the end of the year they turned 15. For that test, the planner takes the larger of two amounts as paid in before the plan: the RESP balance you enter less the grants, or five times the grants. You can pay in at most {{ca.resp.contrib}} for each child; for this, earlier years count as five times the grants. The extra grants for lower incomes and the provinces' own grants are left out.
 
 ::: example id="ca-resp" /
 :::

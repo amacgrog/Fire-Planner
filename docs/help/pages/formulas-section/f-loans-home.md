@@ -31,7 +31,7 @@ home equity = home value − mortgage
 \head{When you buy}
 cash needed = price × (down payment % + closing cost %)
 ```
-Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
+If you pay cash, the cash needed is the price, without closing costs: add them as a one-time expense. Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
 :::
 
 ::: formula id="home-move" title="A home move" source="planner-rule" row="Home moves" limit="The widowed person's two years are not in it."
