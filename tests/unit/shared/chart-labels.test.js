@@ -66,6 +66,18 @@ it('both together: the limits never move a date the wrong way, and a part-year m
   }
 });
 
+it('a partner at the age limit does not move: the other is picked, and the note says so', async () => {
+  const w = await world();
+  const { movingPartner, togetherNote } = await w.load(LABELS);
+  const s = { singlePerson: false, ageA: 72, ageB: 65, retireAgeA: 72, retireAgeB: 65 };
+  expect(movingPartner(s, null)).toBe('B');
+  expect(movingPartner(s, 'A')).toBe('A');
+  expect(togetherNote(s, 3)).toBe("Only Partner B's date moves; the other partner has no other date possible.");
+  const young = { ...s, ageA: 50, ageB: 50, retireAgeA: 60, retireAgeB: 60 };
+  expect(togetherNote(young, 3)).toBe("Both partners' dates move together, by the same amount.");
+  expect(togetherNote({ ...young, retireAgeB: 69 }, 3)).toBe("Both partners' dates move together, each as far as the age limits allow.");
+});
+
 it('the partner who moves: the one picked, the one still working, the first to retire by date', async () => {
   const w = await world();
   const { movingPartner } = await w.load(LABELS);

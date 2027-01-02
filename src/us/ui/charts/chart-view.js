@@ -7,7 +7,7 @@ import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPat
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
 import { retiredWithoutPay } from '../../../shared/core/inputs/setup-record.js';
-import { canShiftDates, movingPartner, partnerShift, planLineLabel, shiftedAges, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
+import { canShiftDates, movingPartner, partnerShift, planLineLabel, shiftedAges, shiftLineLabel, shiftTitle, togetherNote } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -213,7 +213,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
         ariaSuffix = `${label} apart`;
         note = state.singlePerson
           ? ''
-          : `Both partners' dates move together, by the same amount.${
+          : `${togetherNote(state, yrs)}${
               gapDisabled ? '' : ' Switch to "Fix one partner" in Chart options to instead hold one partner\'s date and vary only the other\'s.'
             }`;
       }
