@@ -26,25 +26,50 @@ import { MOVE_RULES, shiftAge, workingPartners } from '../analysis/moves.js';
     return `If ${who} retired ${whole ? '' : 'up to '}${years} year${years === 1 ? '' : 's'} ${words.join(' or ')}`;
   }
 
-  // Which partner's date moves when the other's is fixed: the one picked ('A' / 'B'), else the one still working, else the one who
-  // retires first by date, not by age (A on a tie).
+  // Which partner's date moves when the other's is fixed: the one picked ('A' / 'B'), else the only one who can move, else the one
+  // still working, else the one who retires first by date, not by age (A on a tie).
   export function movingPartner(s, pick) {
     if (pick) return pick;
+    if (canMove(s, 'A') !== canMove(s, 'B')) return canMove(s, 'A') ? 'A' : 'B';
     const w = workingPartners(s);
     if (w.A !== w.B) return w.A ? 'A' : 'B';
     return s.retireAgeB - s.ageB < s.retireAgeA - s.ageA ? 'B' : 'A';
   }
 
-  // The "Fix one partner" comparison: partner `key` retires `years` earlier and later, whatever the other's date. The earlier age
-  // stops at today's age, the later one at 70, and neither passes the plan's own age.
+  // Partner `key`'s retirement age `years` earlier and later, and the years each really moves: the earlier age stops at today's age,
+  // the later one at 70, and neither passes the plan's own age (72 for somebody of 72 still paid, whom the cap would move back).
+  export function shiftedAges(s, key, years) {
+    const age = s['retireAge' + key],
+      early = Math.min(age, Math.max(s['age' + key], shiftAge(age, -years))),
+      late = Math.max(age, Math.min(MOVE_RULES.maxRetireAge, shiftAge(age, years)));
+    return { early, late, movedEarlier: shiftAge(age, -early), movedLater: shiftAge(late, -age) };
+  }
+
+  // Whether anybody in the plan could retire on another date: not when everyone is 70 or older and retires now.
+  const canMove = (s, key) => {
+    const { movedEarlier, movedLater } = shiftedAges(s, key, 1);
+    return movedEarlier !== 0 || movedLater !== 0;
+  };
+  export const canShiftDates = (s) => canMove(s, 'A') || (!s.singlePerson && canMove(s, 'B'));
+
+  // The "Both together" note's first sentence, for a couple: a partner at the limit does not move, and a limit can cut one move short.
+  export function togetherNote(s, years) {
+    if (!canMove(s, 'A') || !canMove(s, 'B')) return `Only Partner ${canMove(s, 'A') ? 'A' : 'B'}'s date moves; the other partner has no other date possible.`;
+    const a = shiftedAges(s, 'A', years),
+      b = shiftedAges(s, 'B', years);
+    return a.movedEarlier === b.movedEarlier && a.movedLater === b.movedLater
+      ? "Both partners' dates move together, by the same amount."
+      : "Both partners' dates move together, each as far as the age limits allow.";
+  }
+
+  // The "Fix one partner" comparison: partner `key` retires `years` earlier and later, whatever the other's date.
   export function partnerShift(s, key, years) {
     const other = key === 'A' ? 'B' : 'A',
       age = s['retireAge' + key],
-      early = Math.min(age, Math.max(s['age' + key], shiftAge(age, -years))),
-      late = Math.max(age, Math.min(MOVE_RULES.maxRetireAge, shiftAge(age, years))),
+      { early, late, ...by } = shiftedAges(s, key, years),
       name = `Partner ${key}`,
-      movedEarlier = [shiftAge(age, -early)],
-      movedLater = [shiftAge(late, -age)],
+      movedEarlier = [by.movedEarlier],
+      movedLater = [by.movedLater],
       earlyEnd = shiftLineLabel(years, 'earlier', movedEarlier),
       lateEnd = shiftLineLabel(years, 'later', movedLater),
       ages = (moved) => (key === 'A' ? [moved, s.retireAgeB] : [s.retireAgeA, moved]),

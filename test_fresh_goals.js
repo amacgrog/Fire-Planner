@@ -34,6 +34,9 @@ const set = (page, patch) => page.evaluate((p) => {
     ok(`${P.name}, retired: the plan's line alone`, s.title === 'Total assets by age' && s.lines === 1 && !s.shift, s);
     await set(page, { incomeA: 60000 });
     s = await read(page);
+    ok(`${P.name}, still paid past 70: no other date, the plan's line alone`, s.title === 'Total assets by age' && s.lines === 1 && !s.shift, s);
+    await set(page, { ageA: 68, ageB: 67, retireAgeA: 68, retireAgeB: 67 });
+    s = await read(page);
     ok(`${P.name}, retired now with pay entered: no retirement-age goal, but the dates are compared`, gone(s.chips) && gone(s.boxes) && /^If you retired/.test(s.title) && s.lines === 3, s);
     await set(page, { ageA: 60, ageB: 58, retireAgeA: 64, retireAgeB: 62, incomeA: 60000 });
     s = await read(page);
