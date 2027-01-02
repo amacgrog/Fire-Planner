@@ -4348,7 +4348,7 @@ farther-side clamp) shows "Partner A → 46 (farther)" / "Partner A → 48
 "Both together" note correctly names the new button; 390×844
 mobile-overflow check clean with the slightly longer button text.
 
-## "Fix one partner" for every couple, the full years either way (US V351, Canada V208, 2027-01-02)
+## "Fix one partner" for every couple, the full years either way (US V351, Canada V209, 2027-01-02)
 
 Replaces the closer/farther behavior described in the sections above. The Shift row was hidden for partners with the same
 retirement *age* (even with different dates), and the moving partner's line stopped at the other's age. The owner wants to move one
