@@ -22,7 +22,7 @@ In Canada each partner files their own return. If one has most of the pension in
 
 ## How the planner does it
 
-- Every year it looks for the share, from none to half, that gives the two of you the **lowest tax together**, with that year's withdrawals and any RRSP meltdown counted. If that saves tax, it takes less out of your accounts. It counts the OAS each of you would pay back.
+- Every year it looks for the share, from none to half, that gives the two of you the **lowest tax together**, with that year's withdrawals and any RRSP meltdown counted. If that saves tax, it takes less out of your accounts. It counts everything in the tax you see, such as the OAS each of you would pay back and Quebec's health contributions.
 - It splits a workplace pension at any age and the yearly minimum of a RRIF or a LIF from 65. On a Quebec return nothing is split before 65: there, the person who got the pension keeps paying Quebec's tax on it. A withdrawal from an RRSP doesn't count.
 - It keeps the money in an RRSP until the year you turn 71, when it becomes a RRIF. From then on, up to half of **all** a RRIF or a LIF pays can be split, also what you take beyond the minimum.
 - Before that it splits only a workplace pension and a LIF's minimum. You can open a RRIF from 65 yourself and split what it pays, so the planner may show a little too much tax in those years.

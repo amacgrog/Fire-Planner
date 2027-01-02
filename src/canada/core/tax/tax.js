@@ -542,71 +542,111 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function taxFor(ctx, profile, gains = 0, traditionalExtra = 0) {
     return incomeTaxCA(ctx, profile, gains, traditionalExtra) - benefitsFor(ctx, profile, gains, traditionalExtra);
   }
-  // Pension income splitting — up to 50% of one spouse's eligible pension
-  // income (RRIF/RRSP annuity from age 65, employer pension at any age; CPP,
-  // OAS, and RRSP lump-sum withdrawals are not eligible) may be reallocated
-  // to the other spouse's return. Solved by ternary search since combined
-  // tax is convex in the amount transferred between two progressive-tax
-  // filers.
+  // Pension income splitting: up to 50% of one spouse's eligible pension income (an employer pension at any age, RRIF income from 65;
+  // not CPP, OAS or RRSP withdrawals) may be moved to the other spouse's return. Each transfer is priced with incomeTaxCA, the tax the
+  // year is charged, so nothing in that tax can be missing from the choice.
   // Quebec's own return allows the transfer only from a spouse of 65 or older (Revenu Quebec, line 245, read 2026-12-26), so a workplace
   // pension split before then moves on the federal return alone. What Quebec leaves in place of a transfer of `x` from A to B (negative: B to A).
   export const quebecKeeps = (ctx, x, ageA, ageB) => (ctx.inputs.province === 'qc' && (x > 0 ? !(ageA >= 65) : !(ageB >= 65)) ? x : 0);
+  // Puts a transfer of `x` from A to B (negative: B to A) on the profile: every field of it that one changes. `split` is buildTaxProfile's:
+  // the year's incomes and eligible pension before any draw and before any transfer, and `x`, the transfer the profile holds.
+  export function setSplit(ctx, split, profile, x) {
+    split.x = x;
+    profile.otherA = split.totalA - x;
+    profile.otherB = split.totalB + x;
+    profile.penA = split.eligibleA - x;
+    profile.penB = split.eligibleB + x;
+    profile.provShift = x === 0 ? 0 : quebecKeeps(ctx, x, split.age, split.ageB);
+  }
   // The last solves of each year index, newest over oldest: the runs of a search differ in a few years, so most of their solves repeat.
-  // The key is every value the solve reads: its arguments, the fields of `pay`, and from the context the province, the tax year, the federal
-  // rate change and the tax index factor of this year and, where a province's indexing is paused, of the year it resumes from
-  // (tests/unit/canada/split-memo.test.js records the reads). Never cleared; a hit leaves the scratch objects as they were.
+  // The key is every value a solve reads: the profile's fields below with no transfer on it, the children as the two counts incomeTaxCA
+  // takes (the year picks the slot, and a couple with no transfer has one singlePerson and provShift), the arguments, and from the context the province, the tax year, the federal rate change and the tax index factor of this year
+  // and, where a province's indexing is paused, of the year it resumes from (tests/unit/canada/split-memo.test.js records the reads).
+  // Never cleared; a hit leaves the scratch objects as they were.
   const SPLIT_KEPT = 8;
   const splitMemo = [];
-  const NO_PAY = { fedA: 0, provA: 0, dedA: 0, fedB: 0, provB: 0, dedB: 0, med: 0, rk: 0 }; // no `pay` prices the same
-  // `start`: a transfer near the answer (the split before the year's draws), for a search of a third of the work (searchNear).
-  export function solvePensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA = 0, ageB = 0, oasA = 0, oasB = 0, kids = 0, pay = null, start = null) {
-    if (-(0.5 * eligibleB) >= 0.5 * eligibleA) return 0; // nothing to split
+  const SPLIT_KEY = [
+    'otherA', 'otherB', 'dtcA', 'dtcB', 'penA', 'penB', 'ageA', 'ageB', 'oasA', 'oasB', 'earnedA', 'earnedB', 'selfA', 'selfB', 'medical',
+    'fedCreditA', 'fedCreditB', 'provCreditA', 'provCreditB', 'provDedA', 'provDedB', 'hbFed', 'hbProv', 'amtCarryA', 'amtCarryB', 'amtCarryQA', 'amtCarryQB', 'gainHalfA', 'gainHalfB',
+    'tradShareA', 'attrToA', 'attrToB', 'meltA', 'meltB', 'drawnA', 'drawnAll', 'lifDrawnA', 'lifDrawnB', 'lifRoomA', 'lifRoomB',
+  ];
+  // load-time: a buffer as long as the key (the 13 values solvePensionSplit writes before the fields); reads only the list above
+  const KEY_NOW = new Float64Array(13 + SPLIT_KEY.length);
+  const sameKey = (kept) => {
+    for (let i = 0; i < KEY_NOW.length; i++) if (kept[i] !== KEY_NOW[i]) return false;
+    return true;
+  };
+  // The transfer with the least tax in a year with `trad` of RRSP / RRIF draws and `gains` of taxable gains, at most `halfA` from A to B and
+  // `halfB` from B to A. `start` is a transfer near the answer (the one from before the draws, or 0) and `cells` the search's grid
+  // (searchNear). Leaves the profile and `split` as it found them.
+  export function solvePensionSplit(ctx, split, profile, trad, gains, halfA, halfB, start, cells) {
+    if (-halfB >= halfA) return 0; // nothing to split
     const { province, fedRateChangePct, fedRateChangeYear } = ctx.inputs,
       { taxYear } = ctx,
       { pausedTo } = currentProvince(ctx).rule.indexing,
-      f = taxIndexFactor(ctx, yearIndex),
-      held = pausedTo === null || pausedTo <= taxYear ? 1 : taxIndexFactor(ctx, pausedTo - taxYear),
-      kept = (splitMemo[yearIndex] ??= { next: 0, entries: [] }),
-      { entries } = kept,
-      p = pay ?? NO_PAY;
-    for (let i = 0; i < entries.length; i++) {
-      const e = entries[i];
-      if (
-        e.otherA === otherA && e.otherB === otherB && e.eligibleA === eligibleA && e.eligibleB === eligibleB && e.f === f && e.held === held &&
-        e.ageA === ageA && e.ageB === ageB && e.oasA === oasA && e.oasB === oasB && e.kids === kids &&
-        e.province === province && e.taxYear === taxYear && e.fedRateChangePct === fedRateChangePct && e.fedRateChangeYear === fedRateChangeYear &&
-        e.fedA === p.fedA && e.provA === p.provA && e.dedA === p.dedA && e.fedB === p.fedB && e.provB === p.provB && e.dedB === p.dedB && e.med === p.med && e.rk === p.rk && e.start === start
-      )
-        return e.transfer;
+      { year, x: before } = split,
+      kept = (splitMemo[year] ??= { next: 0, entries: [] }),
+      { entries } = kept;
+    setSplit(ctx, split, profile, 0);
+    KEY_NOW[0] = taxIndexFactor(ctx, year);
+    KEY_NOW[1] = pausedTo === null || pausedTo <= taxYear ? 1 : taxIndexFactor(ctx, pausedTo - taxYear);
+    KEY_NOW[2] = taxYear;
+    KEY_NOW[3] = fedRateChangePct;
+    KEY_NOW[4] = fedRateChangeYear;
+    KEY_NOW[5] = countKids(profile.dependents, 0, 17);
+    KEY_NOW[6] = countKids(profile.dependents, 0, 18);
+    KEY_NOW[7] = trad;
+    KEY_NOW[8] = gains;
+    KEY_NOW[9] = halfA;
+    KEY_NOW[10] = halfB;
+    KEY_NOW[11] = start;
+    KEY_NOW[12] = cells;
+    for (let i = 0; i < SPLIT_KEY.length; i++) {
+      const v = profile[SPLIT_KEY[i]];
+      KEY_NOW[13 + i] = v === null || v === undefined ? -Infinity : +v; // (a missing field is no number a field can hold: -1 is a final return's amtCarry)
     }
-    const transfer = searchPensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA, ageB, oasA, oasB, kids, pay, start);
-    // (an object a solve: a solve prices two returns over a hundred times)
-    entries[kept.next] = {
-      otherA, otherB, eligibleA, eligibleB, f, held, ageA, ageB, oasA, oasB, kids, province, taxYear, fedRateChangePct, fedRateChangeYear,
-      fedA: p.fedA, provA: p.provA, dedA: p.dedA, fedB: p.fedB, provB: p.provB, dedB: p.dedB, med: p.med, rk: p.rk, start, transfer,
-    };
+    for (let i = 0; i < entries.length; i++)
+      if (entries[i].province === province && sameKey(entries[i].key)) {
+        setSplit(ctx, split, profile, before);
+        return entries[i].transfer;
+      }
+    const drawA = extraDrawA(profile, trad),
+      equal = (split.totalA + drawA - (split.totalB + trad - drawA)) / 2,
+      priceOf = (x) => {
+        setSplit(ctx, split, profile, x);
+        return incomeTaxCA(ctx, profile, gains, trad);
+      },
+      key = Float64Array.from(KEY_NOW),
+      transfer = searchNear(priceOf, -halfB, halfA, Math.min(halfA, Math.max(-halfB, equal)), start, cells);
+    setSplit(ctx, split, profile, before);
+    entries[kept.next] = { province, key, transfer };
     kept.next = (kept.next + 1) % SPLIT_KEPT;
     return transfer;
   }
-  // The best transfer in [lo, hi] by 32 cells, the equal-income transfer and `start`, then golden-section steps around the best of them: 47
-  // pricings where the full search takes 133. Over 1,500 real years it cost at most $6.67 more tax than the full search.
-  const NEAR_CELLS = 32,
-    GOLDEN = 0.6180339887498949; // (sqrt(5) - 1) / 2
-  function searchNear(priceOf, lo, hi, equal, start) {
+  // The best transfer in [lo, hi]: `start`, a grid of `cells`, the equal-income transfer, then golden-section steps around the best of them.
+  // The tax is not convex in the transfer (the age-amount clawback, the low-income reductions and the amounts a spouse passes on bend it
+  // back), so a search without the grid can settle in the wrong dip; and where both partners pay the same rate it is flat, with a narrow
+  // dip where their incomes are equal that the grid cannot see. Among transfers within half a cent of the lowest tax the one nearest
+  // `start` is kept: on a flat stretch rounding would pick one, and the year's meltdown is sized from the first split.
+  const GOLDEN = 0.6180339887498949, // (sqrt(5) - 1) / 2
+    SAME_TAX = 0.005;
+  function searchNear(priceOf, lo, hi, equal, start, cells) {
     let best = 0,
-      bestTax = Infinity;
+      bestTax = Infinity,
+      lowest = Infinity;
     const price = (x) => {
         const tax = priceOf(x);
-        if (tax < bestTax) {
+        if (tax < lowest) lowest = tax;
+        if (bestTax > lowest + SAME_TAX || (tax <= lowest + SAME_TAX && Math.abs(x - start) < Math.abs(best - start))) {
           bestTax = tax;
           best = x;
         }
         return tax;
       },
-      step = (hi - lo) / NEAR_CELLS;
-    for (let i = 0; i <= NEAR_CELLS; i++) price(i === NEAR_CELLS ? hi : lo + step * i);
-    price(equal);
+      step = (hi - lo) / cells;
     price(Math.min(hi, Math.max(lo, start)));
+    for (let i = 0; i <= cells; i++) price(i === cells ? hi : lo + step * i);
+    price(equal);
     let l = Math.max(lo, best - step),
       h = Math.min(hi, best + step),
       c = h - GOLDEN * (h - l),
@@ -629,95 +669,6 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
     }
     return best;
-  }
-  function searchPensionSplit(ctx, otherA, otherB, eligibleA, eligibleB, yearIndex, ageA, ageB, oasA, oasB, kids, pay, start) {
-    const maxAtoB = 0.5 * eligibleA,
-      maxBtoA = 0.5 * eligibleB;
-    let lo = -maxBtoA,
-      hi = maxAtoB;
-    if (lo >= hi) return 0;
-    // The transferred amount counts as pension income for the receiver, so the
-    // pension credit and the age-amount clawback both move with it.
-    const family = Math.max(0, otherA) + Math.max(0, otherB), // unchanged by the transfer
-      quebec = ctx.inputs.province === 'qc';
-    // Same claims as incomeTaxCA: the higher-income partner claims the spouse amount, the lower-income parent the children.
-    const combinedTax = (x) => {
-      const nA = otherA - x,
-        nB = otherB + x,
-        kept = quebecKeeps(ctx, x, ageA, ageB),
-        withMed = pay && pay.med > 0,
-        prefB = withMed && medicalClaimToB(ctx, nA, nB, yearIndex);
-      const spA = nA >= nB ? Math.max(0, nB) : -1,
-        spB = nB > nA ? Math.max(0, nA) : -1,
-        kA = nA <= nB ? kids : 0,
-        kB = nB < nA ? kids : 0,
-        penA = eligibleA - x,
-        penB = eligibleB + x;
-      let fedA = pay ? pay.fedA : 0,
-        provA = pay ? pay.provA : 0,
-        fedB = pay ? pay.fedB : 0,
-        provB = pay ? pay.provB : 0;
-      unusedAmounts(ctx, Math.max(0, nA), ageA, penA, yearIndex, fedA, provA, kA);
-      const fromAFed = UNUSED.fed,
-        fromAProv = UNUSED.prov,
-        agedA = UNUSED.age;
-      unusedAmounts(ctx, Math.max(0, nB), ageB, penB, yearIndex, fedB, provB, kB);
-      const agedB = UNUSED.age;
-      fedA += UNUSED.fed;
-      provA += UNUSED.prov;
-      fedB += fromAFed;
-      provB += fromAProv;
-      const priceA = (med) => personTaxCA(ctx, nA, 0, yearIndex, 0, ageA, penA, family, quebecPoolAmount(ctx, ageB, penB - kept, yearIndex), oasA, spA, 0, kA, fedA, provA, pay ? pay.dedA : 0, med, pay && nA >= nB ? pay.rk : 0, 0, 0, kept, 0, agedB),
-        priceB = (med) => personTaxCA(ctx, nB, 0, yearIndex, 0, ageB, penB, family, quebecPoolAmount(ctx, ageA, penA + kept, yearIndex), oasB, spB, 0, kB, fedB, provB, pay ? pay.dedB : 0, med, pay && nB > nA ? pay.rk : 0, 0, 0, -kept, 0, agedA);
-      // Both returns, less what Quebec lets one spouse pass to the other (line 431; there is no gain or dividend here, so no minimum tax).
-      const both = (medA, medB) => {
-        const a1 = priceA(medA);
-        leftFedA = PROV_TAX.fed;
-        leftA = PROV_TAX.pre;
-        const overA = PROV_TAX.over,
-          b1 = priceB(medB);
-        return quebec ? a1 + b1 - Math.min(overA, PROV_TAX.pre) - Math.min(PROV_TAX.over, leftA) : a1 + b1;
-      };
-      let leftFedA = 0,
-        leftA = 0;
-      const t1 = both(withMed && !prefB ? pay.med : 0, withMed && prefB ? pay.med : 0),
-        leftFedB = PROV_TAX.fed,
-        leftB = PROV_TAX.pre;
-      // a claimant with no tax left wastes the credit: price the other return too and keep the cheaper
-      if (!withMed || !(prefB ? (leftFedB === 0 && leftFedA > 0) || (leftB === 0 && leftA > 0) : (leftFedA === 0 && leftFedB > 0) || (leftA === 0 && leftB > 0))) return t1;
-      const t2 = both(prefB ? pay.med : 0, prefB ? 0 : pay.med);
-      return t2 < t1 ? t2 : t1;
-    };
-    if (start !== null) return searchNear(combinedTax, lo, hi, Math.min(hi, Math.max(lo, (otherA - otherB) / 2)), start);
-    // Combined tax is not convex in the transfer: the age-amount clawback, the low-income reductions and the amounts a spouse passes on
-    // each bend it back, so a ternary search over the whole range can settle in the wrong dip. Scan a coarse grid first and run the
-    // ternary search inside the best cell. Where both partners are on the same marginal rate the tax is flat over a wide
-    // stretch, with a narrow dip where their incomes are equal that neither the
-    // grid nor the search can see, so that transfer is also a candidate.
-    const loAll = lo,
-      hiAll = hi,
-      cells = 96,
-      step = (hi - lo) / cells;
-    let bestI = 0,
-      bestTax = Infinity;
-    for (let i = 0; i <= cells; i++) {
-      const tax = combinedTax(lo + step * i);
-      if (tax < bestTax) {
-        bestTax = tax;
-        bestI = i;
-      }
-    }
-    lo = loAll + step * Math.max(0, bestI - 1);
-    hi = loAll + step * Math.min(cells, bestI + 1);
-    for (let i = 0; i < 17; i++) {
-      const m1 = lo + (hi - lo) / 3,
-        m2 = hi - (hi - lo) / 3;
-      if (combinedTax(m1) < combinedTax(m2)) hi = m2;
-      else lo = m1;
-    }
-    const found = (lo + hi) / 2;
-    const equal = Math.min(hiAll, Math.max(loAll, (otherA - otherB) / 2));
-    return combinedTax(equal) < combinedTax(found) ? equal : found;
   }
   // CPP contributions (employee side): 5.95% (5.75% from 2027) on earnings between the basic
   // exemption and the YMPE, plus 4% (CPP2) between the YMPE and YAMPE. Quebec
