@@ -196,7 +196,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       for (const [label, value] of [['One person', true], ['A couple', false]])
         buttons.append(button(label, label, () => answerHousehold(value), li));
     } else {
-      buttons.append(button('Enter', `Enter ${rest}`, () => revealField(controlFor(give[0])), null));
+      buttons.append(button('Enter', `Enter ${rest}`, () => revealField(controlFor(keysToGive(state, item)[0])), null));
       for (const { label, name: full, run } of quickAnswers(item)) buttons.append(button(label, full, run, li));
       const usual = usualAgeAnswer(item);
       if (usual !== null) {
@@ -253,7 +253,67 @@ import { syncControls } from '#country/ui/seam-syncControls';
     return li;
   }
 
+  // Any render() can land while a button of the panel is pressed: leaving a typed box for it, the input panel's column coming to rest. The
+  // browser makes no click when the button under the press is replaced or moves away, so the list waits for the press to end.
+  const PRESS_END_MS = 300; // a tap's click comes a moment after the finger is up
+  let pressing = false,
+    paintWaits = false,
+    pressTimer = null;
+  function endPress() {
+    clearTimeout(pressTimer);
+    pressing = false;
+    if (paintWaits && unfinished) paintPanel($('setupPanel'));
+    paintWaits = false;
+  }
+  function wirePress(panel) {
+    panel.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('button')) return;
+      clearTimeout(pressTimer);
+      pressing = true;
+    });
+    // The button's own listener runs next, and draws the list for its answer.
+    panel.addEventListener('click', () => { pressing = false; }, true);
+    document.addEventListener('click', endPress);
+    document.addEventListener('pointercancel', endPress);
+    // A press that ended off its button makes no click on it.
+    document.addEventListener('pointerup', () => {
+      clearTimeout(pressTimer);
+      if (pressing) pressTimer = setTimeout(endPress, PRESS_END_MS);
+    });
+  }
+  // Makes the children of `box` read as `next`, and leaves each one that already does in place, so a button keeps the focus. Both are in the
+  // setup's order. The buttons kept read the plan when they are pressed, never what they were drawn with.
+  function updateChildren(box, next) {
+    let at = box.firstElementChild;
+    for (const node of next) {
+      const group = node.dataset.group;
+      let same = at;
+      while (same && !same.isEqualNode(node) && !(group !== undefined && same.dataset.group === group)) same = same.nextElementSibling;
+      if (!same) {
+        box.insertBefore(node, at);
+        continue;
+      }
+      while (at !== same) {
+        const gone = at;
+        at = at.nextElementSibling;
+        gone.remove();
+      }
+      if (!same.isEqualNode(node)) updateChildren(same, [...node.children]);
+      at = same.nextElementSibling;
+    }
+    while (at) {
+      const gone = at;
+      at = at.nextElementSibling;
+      gone.remove();
+    }
+  }
+
   function paintPanel(panel) {
+    if (pressing) {
+      paintWaits = true;
+      return;
+    }
+    paintWaits = false;
     const needed = neededItems(state),
       welcome = nothingAnswered(state),
       title = welcome ? 'Will your money last as long as you do?' : `Your plan needs ${needed.length} more ${needed.length === 1 ? 'answer' : 'answers'}`;
@@ -269,22 +329,25 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const open = new Set(needed.map((item) => item.group)),
       done = [...new Set(SETUP_ITEMS.map((item) => item.group))].filter((group) => !open.has(group));
     $('setupFinished').textContent = done.length ? `Done: ${done.join(', ')}.` : '';
-    $('setupRows').replaceChildren(
-      ...[...open].flatMap((group) => {
+    updateChildren(
+      $('setupRows'),
+      [...open].flatMap((group) => {
         const head = document.createElement('h3'),
           list = document.createElement('ul');
         head.textContent = group;
         list.className = 'setup-rows';
+        list.dataset.group = group;
         list.append(...needed.filter((item) => item.group === group).map(neededRow));
         return [head, list];
       }),
     );
     const left = leftOutItems(state);
     $('setupLeftOut').hidden = left.length === 0;
-    $('setupLeftRows').replaceChildren(...left.map(leftOutRow));
+    updateChildren($('setupLeftRows'), left.map(leftOutRow));
   }
 
   export function wireSetupPanel() {
+    wirePress($('setupPanel'));
     // What was checked, in the verdict's own words: its sentence and its link (the nodes, since the phone hides the verdict's element).
     $('setupChecked').replaceChildren(...document.querySelector('#planVerdictChecked .checked-full').cloneNode(true).childNodes);
     $('setupChecked').querySelector('a').id = 'setupCheckedLink';
