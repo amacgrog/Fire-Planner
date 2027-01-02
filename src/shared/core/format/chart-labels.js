@@ -35,16 +35,30 @@ import { MOVE_RULES, shiftAge, workingPartners } from '../analysis/moves.js';
     return s.retireAgeB - s.ageB < s.retireAgeA - s.ageA ? 'B' : 'A';
   }
 
-  // The "Fix one partner" comparison: partner `key` retires `years` earlier and later, whatever the other's date. The earlier age
-  // stops at today's age, the later one at 70, and neither passes the plan's own age.
+  // Partner `key`'s retirement age `years` earlier and later, and the years each really moves: the earlier age stops at today's age,
+  // the later one at 70, and neither passes the plan's own age (72 for somebody of 72 still paid, whom the cap would move back).
+  export function shiftedAges(s, key, years) {
+    const age = s['retireAge' + key],
+      early = Math.min(age, Math.max(s['age' + key], shiftAge(age, -years))),
+      late = Math.max(age, Math.min(MOVE_RULES.maxRetireAge, shiftAge(age, years)));
+    return { early, late, movedEarlier: shiftAge(age, -early), movedLater: shiftAge(late, -age) };
+  }
+
+  // Whether anybody in the plan could retire on another date: not when everyone is 70 or older and retires now.
+  export const canShiftDates = (s) =>
+    (s.singlePerson ? ['A'] : ['A', 'B']).some((key) => {
+      const { movedEarlier, movedLater } = shiftedAges(s, key, 1);
+      return movedEarlier !== 0 || movedLater !== 0;
+    });
+
+  // The "Fix one partner" comparison: partner `key` retires `years` earlier and later, whatever the other's date.
   export function partnerShift(s, key, years) {
     const other = key === 'A' ? 'B' : 'A',
       age = s['retireAge' + key],
-      early = Math.min(age, Math.max(s['age' + key], shiftAge(age, -years))),
-      late = Math.max(age, Math.min(MOVE_RULES.maxRetireAge, shiftAge(age, years))),
+      { early, late, ...by } = shiftedAges(s, key, years),
       name = `Partner ${key}`,
-      movedEarlier = [shiftAge(age, -early)],
-      movedLater = [shiftAge(late, -age)],
+      movedEarlier = [by.movedEarlier],
+      movedLater = [by.movedLater],
       earlyEnd = shiftLineLabel(years, 'earlier', movedEarlier),
       lateEnd = shiftLineLabel(years, 'later', movedLater),
       ages = (moved) => (key === 'A' ? [moved, s.retireAgeB] : [s.retireAgeA, moved]),
