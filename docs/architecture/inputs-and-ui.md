@@ -221,6 +221,10 @@ ones). **An unfinished plan shows no result anywhere.**
   list**, and a new job listens to the event: `test_fresh_first_visit.js` fails on any text with a digit left behind.
 - **The panel** (`#setupPanel`, `setup-panel.js`): the welcome while nothing is answered (`nothingAnswered`), then the list of what is missing,
   by group, each row with Enter (`revealField(controlFor(key))`) and the quick answers of `quickAnswers(item)`: None, "Use typical: $X", Full amount.
+  Every `render()` of an unfinished plan draws the list again, so `paintPanel()` leaves each row that has not changed in place (`updateChildren`: a
+  focused button keeps the focus) and waits while one of the panel's buttons is pressed (`wirePress`): a button replaced between the press and the
+  release gets no click, and the answer was lost (None pressed straight after typing in a box, or as the input panel finished closing). A row's
+  button reads the plan when it is pressed, never what it was drawn with.
 - **Writing an answer.** A control that writes a must-answer key calls `answerInput(label, keys, fn, opts)` (`inputs/answer-input.js`), not
   `applyEdit`: the value and the record change in one undo entry. On an old plan it is `applyEdit`. An age typed past an answered retirement
   age asks for that one again, with a note; on a finished plan it moves it and says so.
