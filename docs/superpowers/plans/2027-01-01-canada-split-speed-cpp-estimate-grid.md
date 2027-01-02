@@ -102,6 +102,8 @@ handles a yielded partial instead of dropping it. One partner's CPP age fixed: n
 
 ## PR 4. A pension split that sees the year's own withdrawals (its own design first)
 
+**The full plan is `2027-01-02-canada-split-after-draws.md`; it wins where they differ.**
+
 **The error.** The split is solved before the year's own draws (`src/canada/core/income/year-stages.js`), so a year with a large RRSP or taxable draw is split for the wrong incomes. The Fable review priced the split again after each year's draws, for the example and 59 random couples
 outside Quebec, with the same limits and without following the effect into later years: $42,419 of tax too much over all 60 plans in today's dollars, 14 plans over $500 in a lifetime, the example $868, most of the others under $2,000, the worst $19,254. With the year's RRIF draws
 counted as eligible for splitting too, $77,125. Plans with splitting on look slightly worse than they are.
