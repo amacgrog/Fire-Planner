@@ -26,6 +26,8 @@ import { render } from './render.js';
   let last = null;
   // Whether the couple's fold of each partner's grid is open: the grids are drawn anew with each result.
   let foldOpen = false;
+  // The result whose grids are on the page.
+  let drawn = null;
   const el = (id) => document.getElementById(id);
   // The state without the list rows' names: typing a name changes no result, and draws no render.
   // Without the setup record: which questions were answered changes no figure.
@@ -117,6 +119,26 @@ import { render } from './render.js';
     if (r.pair === null) return own;
     return pairHtml(r) + (r.axes.every((x) => x.oas.fixed !== null) ? '' : `<details class="claim-fold"${foldOpen ? ' open' : ''}><summary>Each partner's CPP and OAS</summary>${own}</details>`);
   }
+  // Whether a table drawn leaves out an age that could be another: not where the two CPP ages are all there is to compare.
+  function leavesAgesOut(r) {
+    const moves = (a) => a.fixed === null && a.ages.length > 1;
+    return r.axes.filter((x) => moves(x.cpp) || moves(x.oas)).length > 1 && !(r.pair !== null && r.pair.oasA === null && r.pair.oasB === null);
+  }
+  // Once for each result, so a repaint moves nothing: a table scrolled sideways, the fold, the focus.
+  function drawGrids(r) {
+    const box = el('cppClaimingGrids'),
+      onFold = document.activeElement?.matches('.claim-fold > summary');
+    // Read here, not on `toggle`: that event comes a task later, and a redraw in between would lose the press.
+    foldOpen = box.querySelector('.claim-fold')?.open ?? foldOpen;
+    box.innerHTML = gridsHtml(r);
+    drawn = r;
+    if (onFold) box.querySelector('.claim-fold > summary')?.focus({ preventScroll: true });
+    // On a phone the star can lie beyond the table's edge.
+    for (const star of box.querySelectorAll('.best')) {
+      const wrap = star.closest('.claim-grid-wrap');
+      wrap.scrollLeft = star.offsetLeft - (wrap.clientWidth - star.offsetWidth) / 2;
+    }
+  }
   const paragraphs = (texts) => texts.map((t) => `<p class="claiming-line claiming-muted">${escapeHtml(t)}</p>`).join('');
 
   function paint() {
@@ -139,13 +161,9 @@ import { render } from './render.js';
     el('cppClaimingBody').style.opacity = fresh ? '' : '.5';
     el('cppClaimingHeadline').textContent = headline(r);
     el('cppClaimingFixed').innerHTML = paragraphs([...passedOverTexts(r), ...fixedTexts(r.axes)]);
-    // Read here, not on `toggle`: that event comes a task later, and a repaint in between would lose the press.
-    foldOpen = el('cppClaimingGrids').querySelector('.claim-fold')?.open ?? foldOpen;
-    const onFold = document.activeElement?.matches('.claim-fold > summary');
-    el('cppClaimingGrids').innerHTML = gridsHtml(r);
-    if (onFold) el('cppClaimingGrids').querySelector('.claim-fold > summary')?.focus({ preventScroll: true });
+    if (drawn !== r) drawGrids(r);
     // In a couple's grids the ages a table does not show are the best found, so the outlined cell is not today's plan.
-    el('cppClaimingLegend').textContent = `The change in what is left after tax, in today's dollars, from your plan now. ★ best found; outlined: your start ages now${r.axes.filter((x) => x.cpp.fixed === null || x.oas.fixed === null).length > 1 ? ', with the ages that table leaves out at the best found' : ''}.`;
+    el('cppClaimingLegend').textContent = `The change in what is left after tax, in today's dollars, from your plan now. ★ best found; outlined: your start ages now${leavesAgesOut(r) ? ', with the ages that table leaves out at the best found' : ''}.`;
     el('cppClaimingLongevity').innerHTML =
       r.longevity === null ? '' : paragraphs([`If the plan ends sooner or later, the best ages move. ${r.longevity.map((e) => `Ending at ${e.endAge}: ${agesText(r.axes, e.ages)}`).join('. ')}.`]);
     const locked = scenarioSnapshot || movePreview,
@@ -222,6 +240,7 @@ import { render } from './render.js';
       job = null;
       jobGen++;
       last = null;
+      drawn = null;
       el('cppClaimingBody').hidden = true;
       for (const id of ['cppClaimingHeadline', 'cppClaimingFixed', 'cppClaimingGrids', 'cppClaimingLongevity']) el(id).textContent = '';
     });

@@ -155,6 +155,7 @@ const path = require('path');
   for (const id of ['oasBenefitBasisA', 'oasBenefitBasisB']) await page.selectOption('#' + id, 'atClaim');
   await page.evaluate(() => { window.__test_flushRender(); window.__test_flushCppClaiming(); });
   check('both CPP ages alone', (await page.locator('#cppClaimingGrids table').count()) === 1 && (await page.textContent('#cppClaimingGrids > .claiming-line')) === 'Both CPP start ages');
+  check('and the legend has nothing left out', /outlined: your start ages now\.$/.test(await page.textContent('#cppClaimingLegend')));
   // Amounts entered as paid at the start age.
   for (const id of ['cppBenefitBasisA', 'oasBenefitBasisA', 'cppBenefitBasisB', 'oasBenefitBasisB']) await page.selectOption('#' + id, 'atClaim');
   check('nothing to compare as typed', /entered as paid at your start ages/.test(await page.textContent('#cppClaimingStatusLine')) && (await page.isHidden('#cppClaimingBody')));
@@ -173,6 +174,10 @@ const path = require('path');
     window.__test_revealCard('cppClaimingCard');
   });
   await phone.waitForFunction(() => document.querySelectorAll('#cppClaimingGrids .claim-cell').length === 253);
+  const star = () => phone.evaluate(() => { const wrap = document.querySelector('#cppClaimingGrids > .table-wrap').getBoundingClientRect(), td = document.querySelector('#cppClaimingGrids > .table-wrap .best').getBoundingClientRect(); return td.left >= wrap.left && td.right <= wrap.right + 1; });
+  check('the star is in view on a phone', await star());
+  const kept = await phone.evaluate(() => { const w = () => document.querySelector('#cppClaimingGrids > .table-wrap'); w().scrollLeft = 40; window.__test_showState(); window.__test_flushRender(); return w().scrollLeft; });
+  check('a repaint leaves the table where it was scrolled', kept === 40, kept);
   check('no overflow at 390 px', await phone.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   if (process.env.SHOT) await phone.screenshot({ path: process.env.SHOT });
   await browser.close();
