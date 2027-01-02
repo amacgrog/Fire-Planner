@@ -4,6 +4,8 @@ PR 4 of `2027-01-01-canada-split-speed-cpp-estimate-grid.md`; where they differ,
 
 **Reviewed by Opus (2027-01-02); its findings are worked in:** a redraw that draws less can leave more split than half (now checked and drawn again), a spousal RRSP's attributed draws counted as splittable, "never more tax" claimed too widely, the two lower couples explained, a looser accuracy figure, and stronger tests.
 
+**As built, what differs:** the need of a redraw moves by the change in the tax before the draws *with the year's sale for the bond reserve in it* (the code review found up to $5,858 lost in a year without it), and a year drawn again is split a last time for its final draws, the saving going to cash. Measured with the built code: of 190 random couples 33 gain more than $500; the example gains $3,182; its search takes 10.8 s against 6.7 to 7.5 s.
+
 ## The error
 
 `buildTaxProfile` (`src/canada/core/income/year-stages.js`) solves the split from the income known before the year's draws. Two things are missed:

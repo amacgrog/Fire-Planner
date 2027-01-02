@@ -55,22 +55,29 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
   // Less than this (today's dollars) is not worth drawing the year again for: it goes to cash.
   const REDRAW_FROM = 50;
   // The year's draws for a household that may split. `melt` is the year's meltdown, `factor` its prices. wd.need was worked out from the
-  // tax with nothing drawn, so another split changes it by the change in that tax. Draws, splits again with the draws, and draws once more when that saves enough. A redraw takes less, so the
-  // transfer can then be over half of what is eligible: then it is split and drawn a second time, and what is still over is cut, the tax it
-  // costs paid by one small draw more.
+  // tax before the draws (the meltdown and a sale for the bond reserve), so another split changes it by the change in that tax. Draws,
+  // splits again with the draws, and draws once more when that saves enough. A redraw takes less, so the transfer can then be over half
+  // of what is eligible: then it is split and drawn a second time, and what is still over is cut, the tax it costs paid by one small
+  // draw more. A year drawn again is split a last time for its final draws, and what that saves goes to cash.
   export function drawWithSplit(ctx, wd, how, split, year) {
     if (split === null) {
       draw(wd, how);
       return;
     }
-    const from = split.x,
+    const sink = ctx.stats !== null && ctx.stats.splits ? ctx.stats.splits : null,
+      before = sink === null ? 0 : held(wd) - wd.need + taxFor(ctx, wd.profile, wd.taxableGainGross, year.melt),
+      from = split.x,
       redraws = drawAndSplit(ctx, wd, how, split, year);
     // (a test's sink, unset in the app: a year keeps no other record of its split)
-    if (ctx.stats !== null && ctx.stats.splits) {
+    if (sink !== null) {
       const { profile, traditionalGross: trad, taxableGainGross: gains, need } = wd;
-      ctx.stats.splits.push({ from, redraws, trad, gains, need, split: { ...split }, profile: { ...profile }, halfA: 0.5 * eligibleA(split, profile, trad), halfB: 0.5 * eligibleB(split, profile, trad) });
+      // `gap`: what left the accounts beyond the need met and the tax the draws added; 0 but for rounding.
+      const gap = before - (held(wd) - need + taxFor(ctx, profile, gains, trad));
+      sink.push({ from, redraws, gap, trad, gains, need, split: { ...split }, profile: { ...profile }, halfA: 0.5 * eligibleA(split, profile, trad), halfB: 0.5 * eligibleB(split, profile, trad) });
     }
   }
+  // Everything a household holds that a draw can take (the test sink's check).
+  const held = ({ bal, locked }) => bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.home + (locked === null ? 0 : locked.a + locked.b - locked.taken); // (a LIF pays when the year is settled)
   // Returns how often the year was drawn again: 0 to 2, or 3 when the transfer was cut after the second.
   function drawAndSplit(ctx, wd, how, split, { melt, factor }) {
     const { profile, bal, locked, need } = wd;
@@ -86,9 +93,10 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
       Object.assign(profile, profileThen);
       if (locked !== null) Object.assign(locked, lockedThen);
       setSplit(ctx, split, profile, xThen);
-      const first = taxFor(ctx, profile, 0, melt);
+      // (taxableGainGross holds the year's sale for the bond reserve here, whose tax was paid at the first split)
+      const first = taxFor(ctx, profile, wd.taxableGainGross, melt);
       setSplit(ctx, split, profile, x);
-      wd.need = need + (taxFor(ctx, profile, 0, melt) - first);
+      wd.need = need + (taxFor(ctx, profile, wd.taxableGainGross, melt) - first);
       draw(wd, how);
     };
     draw(wd, how);
@@ -98,15 +106,25 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
       if (test === 'swap') drawAgain(x / 2);
       drawAgain(x);
     }
-    const saved = takeBetterSplit(ctx, split, profile, wd.traditionalGross, wd.taxableGainGross);
-    if (!(saved > REDRAW_FROM * factor)) {
+    const bank = (saved) => {
       if (saved > 0) wd.need -= saved; // what is over the need goes to cash (bankOvershoot)
+    };
+    const better = () => takeBetterSplit(ctx, split, profile, wd.traditionalGross, wd.taxableGainGross);
+    const saved = better();
+    if (!(saved > REDRAW_FROM * factor)) {
+      bank(saved);
       return 0;
     }
     drawAgain(split.x);
-    if (!overHalf(split, profile, wd.traditionalGross)) return 1;
+    if (!overHalf(split, profile, wd.traditionalGross)) {
+      bank(better());
+      return 1;
+    }
     drawAgain(splitWithDraws(ctx, split, profile, wd.traditionalGross, wd.taxableGainGross));
-    if (!overHalf(split, profile, wd.traditionalGross)) return 2;
+    if (!overHalf(split, profile, wd.traditionalGross)) {
+      bank(better());
+      return 2;
+    }
     const was = taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
     setSplit(ctx, split, profile, split.x > 0 ? 0.5 * eligibleA(split, profile, wd.traditionalGross) : -0.5 * eligibleB(split, profile, wd.traditionalGross));
     wd.need += taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross) - was;

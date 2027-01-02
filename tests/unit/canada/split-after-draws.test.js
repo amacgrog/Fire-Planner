@@ -58,6 +58,35 @@ describe('the year drawn for the better split', () => {
     c.expect(off.rows[0].tax - own.rows[0].tax > 1000).toBe(true);
   });
 
+  it('pays for a year that also sells stock for the bond reserve, to the cent', async () => {
+    // The sale's tax is part of the tax before the draws, which the new split changes too (an Opus review found $5,858 lost here).
+    const plan = { province: 'sk', ageA: 70, ageB: 75, taxable: 810000, rrspA: 635000, mortgageYears: 6, singlePerson: false, pensionSplitEnabled: true, meltdownEnabled: true, meltdownEndAge: 80, meltdownBracket: 26 },
+      splits = [];
+    (await runs(plan))(null, {}, splits);
+    c.expect(splits.filter((s) => !(Math.abs(s.gap) < 0.02)).map((s) => [s.split.year, s.gap])).toStrictEqual([]);
+    c.expect(splits.some((s) => s.redraws > 0 && s.gains > 100000)).toBe(true);
+  });
+
+  it('solves the split for the year as it ends, gains included', async () => {
+    // A sale of stock puts a quarter of its gain on each return: the full search at the final draws finds nothing better.
+    const found = [];
+    let withGains = 0;
+    for (const province of ['on', 'bc', 'sk'])
+      for (const taxable of [300000, 900000]) {
+        const splits = [], run = await runs({ ...BARE, province, spending: 130000, rrspA: 900000, rrspB: 100000, taxable, basisRatio: 20, dividendYield: 0, drawOrder: 'taxable', smoothWithdrawals: true, oasMonthlyA: 740, oasMonthlyB: 740, cppMonthlyA: 1000 }),
+          { ctx, w } = run(null, {}, splits), { taxFor } = await w.load('canada/core/tax/tax.js');
+        for (const s of splits) {
+          const q = s.split, at = (x) => taxFor(ctx, { ...s.profile, otherA: q.totalA - x, otherB: q.totalB + x, penA: q.eligibleA - x, penB: q.eligibleB + x }, s.gains, s.trad);
+          let best = Infinity;
+          for (let i = 0; i <= 400; i++) best = Math.min(best, at(-s.halfB + ((s.halfA + s.halfB) * i) / 400));
+          if (s.gains > 20000) withGains++;
+          if (at(q.x) - best > 15) found.push([province, taxable, q.year, at(q.x) - best]);
+        }
+      }
+    c.expect(withGains > 20, String(withGains)).toBe(true);
+    c.expect(found).toStrictEqual([]);
+  });
+
   it('counts a draw from 71, by the age of the partner who draws', async () => {
     const at = async (patch) => {
       const run = await runs({ ...BARE, lifeExpectancyA: 76, lifeExpectancyB: 76, ...patch }), splits = [];
@@ -92,7 +121,7 @@ describe('the year drawn for the better split', () => {
   });
 
   it('is never more than half, is paid in full, and puts the year back before drawing it again', async () => {
-    const seen = { 0: 0, 1: 0, 2: 0, 3: 0 }, over = [], unpaid = [], moved = [], badBack = [], costlier = [], worse = [], stale = [], lost = [];
+    const seen = { 0: 0, 1: 0, 2: 0, 3: 0 }, over = [], unpaid = [], moved = [], badBack = [], costlier = [], worse = [], stale = [], lost = [], leak = [];
     for (const [i, plan] of couples(60).entries()) {
       const run = await runs(plan), splits = [], on = run(null, {}, splits), off = run('off'), ctx = on.ctx,
         { quebecKeeps, taxFor } = await on.w.load('canada/core/tax/tax.js');
@@ -100,6 +129,7 @@ describe('the year drawn for the better split', () => {
         seen[s.redraws]++;
         const { x, year, age, ageB, totalA, totalB, eligibleA, eligibleB } = s.split, p = s.profile, kept = quebecKeeps(ctx, x, age, ageB) || 0;
         if (x > s.halfA + 0.02 || -x > s.halfB + 0.02) over.push([i, s]);
+        if (!(Math.abs(s.gap) < 0.02)) leak.push([i, year, s.gap]);
         // The profile holds this split, in every field one changes.
         if (p.otherA !== totalA - x || p.otherB !== totalB + x || p.penA !== eligibleA - x || p.penB !== eligibleB + x || p.provShift !== kept) stale.push([i, year]);
         // A split taken without drawing again costs less than the one before the draws.
@@ -131,6 +161,7 @@ describe('the year drawn for the better split', () => {
     c.expect(worse).toStrictEqual([]);
     c.expect(stale).toStrictEqual([]);
     c.expect(lost).toStrictEqual([]);
+    c.expect(leak).toStrictEqual([]);
     for (const n of [0, 1, 2, 3]) c.expect(seen[n] > (n === 3 ? 0 : 20), `${n} redraws: ${JSON.stringify(seen)}`).toBe(true);
   });
 
@@ -189,5 +220,5 @@ describe('the year drawn for the better split', () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(43);
+  expect(c.total).toBe(48);
 });
