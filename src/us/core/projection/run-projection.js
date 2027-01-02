@@ -1948,6 +1948,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let healthcare = hcOut.healthcare;
         const ltc = hcOut.ltc,
           usesMagiEstimate = hcOut.usesMagiEstimate;
+        let medicarePaid = hcOut.medicare; // the Medicare and IRMAA in `healthcare` (reset with it after a forced pass)
         if (usesMagiEstimate) estUsed = true;
         // E3 (spec 5.5, 5.6): the year's appeal result for the row (reset after a forced pass, below; never read from lastCost,
         // which the plan's probes and the 162(l) search overwrite) and the in-year flags for the plan's lines (independent of
@@ -2773,6 +2774,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           const realizedCost = costAt(traditionalGross, taxableGainGross, seRealA, seRealB, inhRealA, inhRealB),
             refund = healthcare - realizedCost;
           healthcare = realizedCost;
+          medicarePaid = lastCost.medicare;
           forcedRefund = refund;
           appealYrA = lastCost.appealA; appealYrB = lastCost.appealB; // E3: the charge actually kept
           expenses -= refund;
@@ -3066,7 +3068,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               if (young + 1 < 59.5) {
                 const fullPremium = inputs.healthcareMode === 'state' ? premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year) * share) : 0;
                 const status = flow >= 0 ? accountStatuses(ctx.inputs, { age, ageB, isSurvivorPeriod, deceasedIsA, workingA, workingB, retireAgeA, retireAgeB }) : wd.status,
-                  need = bridgeNeed(ctx, { year, age: aliveA ? age : null, ageB: aliveB ? ageB : null, singlePerson, factor, reserveSpend, wagesTo: { retireAgeA, retireAgeB }, covered: fullPremium > 0 ? { a: acaEligibleA, b: acaEligibleB, paid: Math.min(1, Math.max(0, healthcare - hcOut.medicare) / fullPremium) } : null }),
+                  need = bridgeNeed(ctx, { year, age: aliveA ? age : null, ageB: aliveB ? ageB : null, singlePerson, factor, reserveSpend, wagesTo: { retireAgeA, retireAgeB }, covered: fullPremium > 0 ? { a: acaEligibleA, b: acaEligibleB, paid: Math.min(1, Math.max(0, healthcare - medicarePaid) / fullPremium) } : null }),
                   view = { bal, accts: wd.accts, rothAccts: wd.rothAccts, seppActive: wd.seppActive, onlyPartner: -1, status };
                 bridge = { accessible: penaltyFreeMoney(wd, status), freeTradShare: tradGroup(view, false).share, early: need.early, late: need.late };
                 let bracketTotal = 0;
@@ -3964,7 +3966,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // estimates it, while somebody is on the market.
         if (inputs.healthcareMode === 'state' && (acaEligibleA || acaEligibleB)) {
           row.premiumFull = premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year));
-          row.premiumPaid = Math.min(row.premiumFull, Math.max(0, healthcare - hcOut.medicare) / share);
+          row.premiumPaid = Math.min(row.premiumFull, Math.max(0, healthcare - medicarePaid) / share);
         }
         // E3 (spec 5.6): a year whose IRMAA charge an appeal lowered (flat scalars, only in those rows: historical_parity
         // compares non-numbers with !==).

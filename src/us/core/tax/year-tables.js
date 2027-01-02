@@ -52,6 +52,7 @@
     // KFF, Marketplace Average Benchmark Premiums, read 2027-01-02 (the address is in docs/help/figure-sources.js): the average
     // second-lowest-cost silver premium a month for a 40-year-old, before any credit (healthcare/premium-by-age.js reads it).
     premium40: {
+      us: 625, // the country's average, for a saved state this planner does not know
       ak: 1032, al: 645, ar: 774, az: 532, ca: 570, co: 557, ct: 870, dc: 610, de: 691, fl: 683, ga: 615, hi: 541, ia: 501,
       id: 490, il: 646, in: 474, ks: 670, ky: 590, la: 646, ma: 494, md: 414, me: 709, mi: 523, mn: 448, mo: 605, ms: 662,
       mt: 692, nc: 638, nd: 570, ne: 710, nh: 401, nj: 545, nm: 623, nv: 497, ny: 817, oh: 513, ok: 604, or: 543, pa: 572,
@@ -109,6 +110,7 @@
     partB: 209.4, // CMS fact sheet of November 17, 2026 (the address below), read 2026-12-26
     // KFF, the same table for 2027 (as corrected November 6, 2026), read 2027-01-02.
     premium40: {
+      us: 703, // the country's average, for a saved state this planner does not know
       ak: 1284, al: 712, ar: 757, az: 609, ca: 633, co: 615, ct: 1005, dc: 678, de: 876, fl: 738, ga: 733, hi: 592, ia: 528,
       id: 553, il: 707, in: 537, ks: 748, ky: 667, la: 730, ma: 551, md: 491, me: 804, mi: 595, mn: 525, mo: 675, ms: 814,
       mt: 889, nc: 660, nd: 610, ne: 780, nh: 486, nj: 665, nm: 725, nv: 565, ny: 1041, oh: 603, ok: 686, or: 656, pa: 648,

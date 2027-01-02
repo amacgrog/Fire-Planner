@@ -39,6 +39,9 @@ it('the price of one adult by state and age', async () => {
   }
   const { P, ctx } = await setup(PERSON, 2027);
   c.expect(cents(P.statePremium(ctx, 40, 0))).toBe(8844); // 737 x 12
+  // a saved state the planner does not know: the country's average, $625 a month
+  const odd = await setup({ ...PERSON, stateTax: 'zz' });
+  c.expect(cents(odd.P.statePremium(odd.ctx, 40, 0))).toBe(7500);
   // KFF prints $15,914 for the US average at 60 in 2026 ($625 a month at 40)
   c.expect(Math.round(625 * 12 * P.ageFactor('tx', 60))).toBe(15927);
 });
@@ -48,7 +51,7 @@ it('every state has a price in both years', async () => {
   const { STATE_RULES } = await w.load('us/core/tax/state-rules.js'),
     { US_2026, US_2027 } = await w.load('us/core/tax/year-tables.js');
   for (const T of [US_2026, US_2027]) {
-    c.expect(Object.keys(T.premium40).sort()).toStrictEqual(Object.keys(STATE_RULES).sort());
+    c.expect(Object.keys(T.premium40).sort()).toStrictEqual([...Object.keys(STATE_RULES), 'us'].sort());
     c.expect(Object.values(T.premium40).every((v) => v > 300 && v < 1400)).toBe(true);
   }
 });
@@ -134,6 +137,12 @@ it('a nest egg counts the years before 65 once, and the Medicare cost for life',
   c.expect((await egg({ ageA: 63, retireAgeA: 65 })).total).toBe(900000);
   // a couple, A 63 and B 64: the first two plus B's one year, each less half of the Medicare cost
   c.expect(cents((await egg({ ...COUPLE, ageA: 63, retireAgeA: 63, ageB: 64, retireAgeB: 64 })).insurance)).toBe(46561.24);
+  // B, 50, would stop at 66 but dies at 52: the plan is first retired in year 2, with A at 57. A's eight years and nothing of B's after the
+  // death; the cost for life is the Medicare cost of both, as the projected expense leaves a death out
+  const dies = { ...COUPLE, ageB: 50, retireAgeB: 66, survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 52 };
+  const widowed = await egg(dies);
+  c.expect([widowed.year, cents(widowed.ongoing)]).toStrictEqual([2, 36000]);
+  c.expect(cents(widowed.insurance)).toBe(112153.59);
   // typed: as before, the amount goes on for life
   const typed = await egg({ ageA: 63, retireAgeA: 63, healthcareMode: 'typed' });
   c.expect([typed.ongoing, typed.insurance, typed.total]).toStrictEqual([42000, 0, 1050000]);
@@ -143,6 +152,19 @@ it('two returns before a wedding: each partner at their own price', async () => 
   const { sim } = await run({ ...COUPLE, filingStatus: 'single', marryLater: true, marriageAgeA: 58 });
   c.expect(cents(at(sim, 55).healthcare)).toBe(30685.3);
   c.expect(cents(at(sim, 55).premiumPaid)).toBe(30685.3);
+});
+
+it('a part first year, Medicaid, and a partner with an IRMAA charge', async () => {
+  const stub = (await run({ ...PERSON, planStartMonth: 7 })).sim.rows[0];
+  c.expect(cents(stub.premiumFull)).toBe(13840.66); // the whole year's price
+  c.expect(cents(stub.premiumPaid)).toBe(13840.66);
+  c.expect(stub.healthcare < 13840).toBe(true);
+  const free = (await run({ ...PERSON, stateTax: 'wa', acaEnabled: true, medicaidWhenEligible: true })).sim.rows[0];
+  c.expect([free.healthcare, free.premiumPaid]).toStrictEqual([0, 0]);
+  const rich = (await run({ ...COUPLE, ageB: 66, retireAgeB: 66, lifeExpectancyB: 90, pensionCoverage: 'a', pensionYearlyA: 400000, pensionStartAgeA: 55 })).sim;
+  const r = at(rich, 58);
+  c.expect(r.healthcare > r.premiumFull + 3000.01).toBe(true); // half of the Medicare cost and a surcharge
+  c.expect(cents(r.premiumPaid)).toBe(cents(r.premiumFull));
 });
 
 it('children are not priced', async () => {
@@ -189,5 +211,5 @@ it('a new plan does not ask for a premium it estimates', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(73);
+  expect(c.total).toBe(82);
 });

@@ -2,6 +2,7 @@
 
 import { pct } from '../../../shared/core/format/numbers.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { stopsWorkingAge } from '../../../shared/core/projection/retirement-row.js';
 import { stateCodeAt } from '../tax/resident-state.js';
 import { figures } from '../tax/year-tables.js';
 
@@ -49,8 +50,9 @@ import { figures } from '../tax/year-tables.js';
   // One adult's average benchmark silver premium for a year, before any credit, in the plan's first-year dollars: the state lived in
   // that year, at the age reached in it.
   export function statePremium(ctx, age, yearIndex) {
-    const code = stateCodeAt(ctx.inputs, yearIndex);
-    return figures(ctx).premium40[code] * 12 * ageFactor(code, age);
+    const code = stateCodeAt(ctx.inputs, yearIndex),
+      prices = figures(ctx).premium40;
+    return (prices[code] || prices.us) * 12 * ageFactor(code, age);
   }
   // One partner's yearly premium before 65 in the plan's first-year dollars: the typed amount (half of it for each of a couple), or
   // the estimate. Every reader of the premium goes through this: under 'state' the typed amount is kept only for switching back.
@@ -77,7 +79,7 @@ import { figures } from '../tax/year-tables.js';
     return (coveredA ? drift(ageA) : 0) + (coveredB ? drift(ageB) : 0);
   }
   // For a nest egg sized on year `yearIndex` (nominal, that year's prices): what the insurance of the partners retired by then costs
-  // above their Medicare part, in that year (`inYear`) and summed over every year until each is 65 (`total`). Those costs end, so the
+  // above their Medicare part, in that year (`inYear`) and summed over every year until each is 65, or dies in the plan (`total`). Those costs end, so the
   // nest egg counts them once and its multiple covers the Medicare part only. null for a typed premium, which goes on for life.
   export function earlyPremium(ctx, yearIndex) {
     const inputs = ctx.inputs;
@@ -87,15 +89,17 @@ import { figures } from '../tax/year-tables.js';
       medicare = single ? inputs.medicareYearly : inputs.medicareYearly / 2;
     let inYear = 0,
       total = 0;
-    const add = (age, retireAge) => {
-      if (age < retireAge) return;
+    const add = (who) => {
+      const age = inputs['age' + who] + yearIndex,
+        dies = !single && inputs.survivorEnabled && inputs.survivorPartner === who ? inputs.survivorDeathAge : Infinity;
+      if (age < stopsWorkingAge(inputs, who)) return;
       for (let k = 0; age + k < 65; k++) {
         const above = (premiumBase(ctx, age + k, yearIndex + k, single) - medicare) * price;
         if (k === 0) inYear += above;
-        total += above;
+        if (age + k < dies) total += above;
       }
     };
-    add(inputs.ageA + yearIndex, inputs.retireAgeA);
-    if (!single) add(inputs.ageB + yearIndex, inputs.retireAgeB);
+    add('A');
+    if (!single) add('B');
     return { inYear, total };
   }

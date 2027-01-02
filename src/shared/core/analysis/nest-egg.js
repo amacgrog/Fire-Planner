@@ -2,7 +2,7 @@
 
 import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { pct } from '../format/numbers.js';
-import { firstRetiredYear } from '../projection/retirement-row.js';
+import { firstRetiredYear, stopsWorkingAge } from '../projection/retirement-row.js';
 import { futureHomePurchase, loanSchedules, mortgageSchedule } from '../income/spending-and-loans.js';
 import { homeInYear, planHomes } from '../income/home-moves.js';
 import { fiMultiple } from './decisions.js';
@@ -69,10 +69,10 @@ import { earlyPremium } from '#country/core/seam-earlyPremium';
   // Both nest eggs of a run `sim` of ctx's inputs: today's (year 0) and the first year everyone is retired.
   export function nestEggs(ctx, sim) {
     const inputs = ctx.inputs,
-      yearA = firstRetiredYear(inputs.ageA, inputs.retireAgeA);
+      yearA = firstRetiredYear(inputs.ageA, stopsWorkingAge(inputs, 'A'));
     return {
       now: nestEggAt(ctx, sim.currentExpense, 0),
-      retirement: nestEggAt(ctx, sim.retirementExpense, inputs.singlePerson ? yearA : Math.max(yearA, firstRetiredYear(inputs.ageB, inputs.retireAgeB))),
+      retirement: nestEggAt(ctx, sim.retirementExpense, inputs.singlePerson ? yearA : Math.max(yearA, firstRetiredYear(inputs.ageB, stopsWorkingAge(inputs, 'B')))),
     };
   }
   // Today's savings against a nest egg, both in today's dollars, as a whole percent (at most 999).

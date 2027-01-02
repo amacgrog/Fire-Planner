@@ -69,6 +69,13 @@ Limit kept: the maintained bond reserve multiplies this year's spending.
 - Tests added: undo, two returns, children, a hand-computed credit, the nest egg.
 - All 102 KFF prices were compared again with the page's own data: no difference.
 
+## Changes after the code review (Opus, 2027-01-02)
+
+- A partner who dies before their retirement age: `nestEggs` and `earlyPremium` now read the year the engine prices (`stopsWorkingAge`). This also corrects the
+  loans part and the year of the nest egg of such a plan with a typed premium. Nobody's insurance is summed past their death.
+- The Medicare part is taken from the pass that was kept (`medicarePaid`); the "nobody needs insurance" line is emptied with the results; the note is worded by
+  dollar view and for the flat states; a saved state the planner does not know takes the country's average.
+
 ## Tests
 
 - Vitest `premium-by-age.test.js`: hand-computed prices (default curve, DC, MA, UT, NY/VT flat), ends of the range, 51 codes matching the state list; a couple with
