@@ -23,7 +23,7 @@ import { world } from '../helpers/world.js';
 import { solveSplit } from '../helpers/canada-split.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 28966;
+const NEW_COUNT = 28967;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
