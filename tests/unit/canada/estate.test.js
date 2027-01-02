@@ -10,7 +10,7 @@
 // The plan's projection does not change (the estate is a non-enumerable field), the meltdown table is ranked by this figure.
 //
 // Converted from tests/estate.js (Playwright); the old script executed 32 near and assert checks (page-error check excluded).
-// This file asserts 27 of them, and one for the other assets (NEW_COUNT tracks them); the other 5, which need the ui/ function computeRothOptimizer, stay in
+// This file asserts 27 of them, one for the other assets and four for the OAS paid back (NEW_COUNT tracks them); the other 5, which need the ui/ function computeRothOptimizer, stay in
 // Playwright as tests/estate_optimizer.js. Each it block sets up its own world and state.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';

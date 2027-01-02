@@ -39,7 +39,7 @@ Still to be checked on official pages: the medical expense floors and low-income
 | Quebec's drug insurance premium | 44 | $4 to $33, to $126 at low incomes | Open: 777.50 in the planner for both years; TaxTips has 773 and 793 |
 | Ontario's credit for low-income workers (LIFT) | 2 | $300 to $370 | Probably TaxTips (not traced to a page); a low earner's credit, small for this planner's users |
 
-From the trial (`2026-12-29-canada-trial.md`): Ontario's surtax on the minimum tax (corrected in V187), and, still open, BC's and Newfoundland's minimum tax rates.
+From the trial (`2026-12-29-canada-trial.md`): Ontario's surtax on the minimum tax (corrected in V187), and BC's and Newfoundland's minimum tax rates (corrected in V214).
 
 **What this shows.** For single people, and for couples who both use up their credits, Canadian income tax is right to within a few dollars in every province, Quebec included, apart from low incomes in some provinces.
 The errors that matter are the couple's transfer and Manitoba. The planner's own pension splitting evens out most retired couples' incomes, so the transfer costs a splitting couple less than the table says; that effect is not measured yet.

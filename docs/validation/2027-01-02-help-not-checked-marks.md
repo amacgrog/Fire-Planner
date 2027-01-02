@@ -79,5 +79,7 @@ To fix: `AMT_PROVINCE_RATE` in `src/canada/core/tax/amt.js`. Both laws tie the s
 
 - **Changed tax rates:** all 1,331 years within $1. Two causes, both only with the gains' rates left alone: the cap of IRC 1(h)(1) (`regularTax` in `federal-tax.js`), and the minimum tax, which was worked out at today's rates and then scaled as a whole (`amtTax`'s `gainScale`).
 - **Minimum tax:** 175 of 180 within $5. The other five are BC in 2027 at a low income: TaxTips has a basic amount of $32,000 there ($1,052 of tax), known since `2026-12-29-canada-tax-check.md`.
+  The two shares stay typed figures; `tests/unit/canada/amt-share.test.js` fails when a rate moves and they do not.
 - **Last return:** a new draw of cases. Without OAS 45 of 54 within $5 and 51 within $100; with OAS 48 and 54. The largest gaps are New Brunswick, $379 and $424, with no named cause.
 - The figure of $6,127 for the OAS error came from a script that counted the OAS twice when some was already paid back in the year itself; `formulas.mjs` is corrected. The error was at most the year's OAS, less the tax on it.
+- **What else moved:** the start-age card and the plan search rank by the after-tax estate. In the Canada UI snapshot's "std R" plan the best start ages are the same and their gain is $98,094, not $99,349.

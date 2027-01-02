@@ -13,7 +13,7 @@ tax. Every other cell is explained below.
 | 3 | Manitoba's family tax benefit (Schedule MB428-A) is missing | $193 for a single person of 70 with 26,000 (another $48 comes from a second Manitoba credit, not traced) | TaxTips, by the 2025 form: 2,065, plus 2,065 at 65, less 9% of net income |
 | 4 | New Brunswick's low-income reduction: the 2026 row holds the 2025 form's amounts, so 2027's estimate is a year short too. Newfoundland's row holds its 2025 form's amounts as well | $29 to $46 | TaxTips' 289 equals the 2025 amounts raised by the 2026 index (802 to 818) |
 | 5 | Minimum tax in Ontario: the surtax on the added tax is left out | $3,223 on a gain of 900,000 | TaxTips, by the CRA's Worksheet ON428, line 72 |
-| 6 | Minimum tax in BC and Newfoundland: the 2025 forms' rates (34.9%, 60%) are used for 2026 | $1,191 and $491 on the same gain | Probably TaxTips: its answers fit the province's lowest rate over the federal 14% (40%, 62.1%); 34.9% and 60% are the same sum at 14.5%. The 2026 forms are not out |
+| 6 | Minimum tax in BC and Newfoundland: the 2025 forms' rates (34.9%, 60%) are used for 2026 | $1,191 and $491 on the same gain | Probably TaxTips: its answers fit the province's lowest rate over the federal 14% (40%, 62.1%); 34.9% and 60% are the same sum at 14.5%. The 2026 forms are not out. Corrected in V214 from the two laws |
 | 7 | Prince Edward Island's low-income reduction at 70 | $132 | The planner on the 250 for age, which is on the 2025 form; TaxTips seems to leave it out. Its base amount (22,650 in 2025) is to be checked for 2026 |
 
 **Caution.** The planner's age, pension and spouse amounts for some provinces were first taken from TaxTips' tables, so agreement there checks the arithmetic, not the amount. Step 2 of the plan

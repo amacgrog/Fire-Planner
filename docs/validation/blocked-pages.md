@@ -15,7 +15,7 @@ The other Canadian rows were read on 2026-12-29 in the owner's browser: `2026-12
 
 Not found, rather than blocked: an official worked example of a QPP survivor's pension combined with one's own; an official page on LIFs in Prince Edward Island; the reduction rate of Saskatchewan's credit (row 15 of `../canada-figures-to-check.md`).
 
-Not published yet: the 2026 forms 428 (minimum tax rates of BC and Newfoundland, medical floors, low-income reductions); New Brunswick's page still offered 2025 on 2026-12-29.
+Not published yet: the 2026 forms 428 (minimum tax rates of BC and Newfoundland: settled from their laws, V214; medical floors, low-income reductions); New Brunswick's page still offered 2025 on 2026-12-29.
 
 ## United States
 
