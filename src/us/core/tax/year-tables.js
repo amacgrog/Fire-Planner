@@ -49,6 +49,14 @@
     fpl: { states: [15650, 5500], ak: [19550, 6880], hi: [17990, 6330] },
     hsa: { self: 4400, family: 8750 }, // Rev. Proc. 2025-19; the extra from 55 is fixed in the law (accounts/hsa.js)
     partB: 202.9, // the standard Medicare Part B premium a month (CMS MLN Matters MM14279)
+    // KFF, Marketplace Average Benchmark Premiums, read 2027-01-02 (the address is in docs/help/figure-sources.js): the average
+    // second-lowest-cost silver premium a month for a 40-year-old, before any credit (healthcare/premium-by-age.js reads it).
+    premium40: {
+      ak: 1032, al: 645, ar: 774, az: 532, ca: 570, co: 557, ct: 870, dc: 610, de: 691, fl: 683, ga: 615, hi: 541, ia: 501,
+      id: 490, il: 646, in: 474, ks: 670, ky: 590, la: 646, ma: 494, md: 414, me: 709, mi: 523, mn: 448, mo: 605, ms: 662,
+      mt: 692, nc: 638, nd: 570, ne: 710, nh: 401, nj: 545, nm: 623, nv: 497, ny: 817, oh: 513, ok: 604, or: 543, pa: 572,
+      ri: 506, sc: 564, sd: 655, tn: 711, tx: 661, ut: 640, va: 455, vt: 1299, wa: 612, wi: 611, wv: 1073, wy: 1090,
+    },
     // IRC 36B(b)(3)(A)(i), Rev. Proc. 2025-25: [share of the poverty line, percent of income]; `under133` below the first point.
     acaUnder133: 2.1,
     acaPct: [[1.33, 3.14], [1.5, 4.19], [2.0, 6.6], [2.5, 8.44], [3.0, 9.96], [4.0, 9.96]],
@@ -99,6 +107,13 @@
     fpl: { states: [15960, 5680], ak: [19950, 7100], hi: [18360, 6530] },
     hsa: { self: 4500, family: 9000 }, // Rev. Proc. 2026-24 section 3.01, https://www.irs.gov/pub/irs-drop/rp-26-24.pdf, read 2026-12-26
     partB: 209.4, // CMS fact sheet of November 17, 2026 (the address below), read 2026-12-26
+    // KFF, the same table for 2027 (as corrected November 6, 2026), read 2027-01-02.
+    premium40: {
+      ak: 1284, al: 712, ar: 757, az: 609, ca: 633, co: 615, ct: 1005, dc: 678, de: 876, fl: 738, ga: 733, hi: 592, ia: 528,
+      id: 553, il: 707, in: 537, ks: 748, ky: 667, la: 730, ma: 551, md: 491, me: 804, mi: 595, mn: 525, mo: 675, ms: 814,
+      mt: 889, nc: 660, nd: 610, ne: 780, nh: 486, nj: 665, nm: 725, nv: 565, ny: 1041, oh: 603, ok: 686, or: 656, pa: 648,
+      ri: 629, sc: 702, sd: 704, tn: 796, tx: 737, ut: 716, va: 549, vt: 1313, wa: 768, wi: 720, wv: 1185, wy: 1190,
+    },
     // Rev. Proc. 2026-26 section 3.01, https://www.irs.gov/pub/irs-drop/rp-26-26.pdf, read 2026-12-23.
     acaUnder133: 2.15,
     acaPct: [[1.33, 3.23], [1.5, 4.3], [2.0, 6.78], [2.5, 8.66], [3.0, 10.22], [4.0, 10.22]],

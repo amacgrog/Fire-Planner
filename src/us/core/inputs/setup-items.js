@@ -23,7 +23,7 @@ export const SETUP_ITEMS = [
   setupItem('Place', 'State you live in', 'stateTax', { reads: (code) => Object.hasOwn(STATE_RULES, code) }),
   ...homeItems(),
   ...benefitItems('ss', 'Social Security', { age: 67, why: 'full retirement age' }, ssEstimateAnswer),
-  zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: under65, typical: 32000 }),
+  zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: (s, isOpen) => s.healthcareMode !== 'state' && under65(s, isOpen), typical: 32000 }),
   zeroItem('Health', 'Medicare costs', 'medicareYearly', { typical: 10000 }),
   zeroItem('Health', 'Medical care you pay yourself', 'medicalCare'),
 ];

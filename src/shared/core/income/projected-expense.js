@@ -4,6 +4,7 @@ import { baseSpendingNominal, itemGrowthFactor } from './spending-and-loans.js';
 import { medicalGrowth } from '../projection/year-factors.js';
 import { medicalCareAt } from './medical-care.js';
 import { assetCarry } from './other-assets.js';
+import { retireePremium } from '#country/core/seam-retireePremium';
 import { housingForYear } from '#country/core/seam-housingForYear';
 
   // Projected total living expense for a future year in nominal dollars at the plan's
@@ -25,9 +26,9 @@ import { housingForYear } from '#country/core/seam-housingForYear';
       const ageA = ctx.inputs.ageA + year,
         ageB = ctx.inputs.ageB + year;
       const healthcare = singlePerson
-        ? (ageA >= retireAgeA ? ctx.inputs.healthcare : 0) * factor * medicalGrowth(ctx, year)
-        : (ageA >= retireAgeA ? ctx.inputs.healthcare / 2 : 0) * factor * medicalGrowth(ctx, year) +
-          (ageB >= retireAgeB ? ctx.inputs.healthcare / 2 : 0) * factor * medicalGrowth(ctx, year);
+        ? (ageA >= retireAgeA ? retireePremium(ctx, ageA, year, true) : 0) * factor * medicalGrowth(ctx, year)
+        : (ageA >= retireAgeA ? retireePremium(ctx, ageA, year, false) : 0) * factor * medicalGrowth(ctx, year) +
+          (ageB >= retireAgeB ? retireePremium(ctx, ageB, year, false) : 0) * factor * medicalGrowth(ctx, year);
       const ltc = ctx.inputs.ltcEnabled
         ? (ageA >= ctx.inputs.ltcAgeA ? ctx.inputs.ltcYearlyA : 0) * factor * medicalGrowth(ctx, year) +
           (!singlePerson && ageB >= ctx.inputs.ltcAgeB ? ctx.inputs.ltcYearlyB : 0) * factor * medicalGrowth(ctx, year)

@@ -49,6 +49,18 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   fills the scratch `ACA_KIND`: slot 0 the household or A's return, slot 1 B's; 1 prices with `reconKindA` / `reconKindB`).
   Tests: `tests/unit/us/aca-reconcile.test.js`.
 
+## The premium before 65: typed, or estimated by state and age (V353)
+
+- `healthcareMode` is `'typed'` (default) or `'state'`. **Every reader goes through `premiumBase` / `retireePremium`** (`src/us/core/healthcare/premium-by-age.js`),
+  never `inputs.healthcare`: under `'state'` the typed amount is only kept for switching back (writing `healthcare` by hand or through MCP returns to `'typed'`).
+- The estimate is KFF's state average for a 40-year-old (`premium40` in the year tables, dollars a month; refresh it yearly) times the age curve over the curve at 40. Own
+  curves: DC, MA, UT. Flat by age: NY, VT. The state is read per year (`stateCodeAt`). Check: 2026 at 60 gives $15,927 a year on the US average; KFF prints $15,914.
+- Each partner is priced at their own age; adults only. The credit is taken against that price, so under 400% of the poverty line age changes little of what is paid.
+- `makeProjectedExpense` has no Medicare line: a typed premium goes on past 65 as its stand-in, the estimate gives way to `medicareYearly`. So switching moves the FI number.
+- `bridgeNeed` adds `premiumDrift` (the later years' dearer premiums) in the share of the full premium the year pays. Known limit: the maintained bond reserve still takes this year's
+  spending times its years; it is re-sized every year.
+- `row.premiumFull` (display only, only under `'state'`): the year's premium before any credit, the plan's share of a part year. Tests: `tests/unit/us/premium-by-age.test.js`, `test_premium_by_age.js`.
+
 ## Medical care and what the HSA pays
 
 - `medicalCare` / `medicalChanges` (`medicalCareAt`, `src/shared/core/income/medical-care.js`) are a third health line beside the premiums and

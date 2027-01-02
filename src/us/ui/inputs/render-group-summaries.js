@@ -62,7 +62,8 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
       (state.singlePerson ? 0 : Number(state.healthPremiumB) || 0);
     const annualPremium = premiumPerPeriod * (freqPerYear[state.payFrequency] || 26);
     const healthParts = [];
-    if (state.healthcare > 0) healthParts.push(`${compact(state.healthcare)}/yr before 65`);
+    if (state.healthcareMode === 'state') healthParts.push('Premium by state and age');
+    else if (state.healthcare > 0) healthParts.push(`${compact(state.healthcare)}/yr before 65`);
     if (state.acaEnabled) healthParts.push('ACA on');
     if (annualPremium > 0) healthParts.push(`${compact(annualPremium / 12)}/mo payroll premiums`);
     setGroupState('preRetireHealthGroupState', healthParts.length ? healthParts.join(' · ') : 'None');

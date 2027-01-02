@@ -369,6 +369,8 @@ keep separate data; use scenario export and import to move a plan between copies
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
+- The premium before 65 can be typed, or estimated from your state and age: the state's average silver price (KFF), raised each year with each partner's
+  age by the state's own rules, with a table of every year up to 65. Adults only, before any subsidy.
 - Medical care costs the household pays itself (deductibles, co-pays, dental, vision, medicines), kept apart from household spending, with an
   optional list of changes by age (from an age to an age, another yearly figure).
 - A health savings account (HSA) per partner: balance, own and employer contributions held to the year's limits (2027: $4,500 self-only, $9,000

@@ -17,7 +17,7 @@ import { US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.
     'mortgageRate', 'mortgageYears', 'extraPrincipal', 'maintenance', 'propertyTax',
     'homeInsurance', 'rent', 'ssMonthlyA', 'ssStartAgeA', 'ssMonthlyB', 'ssStartAgeB',
     'pensionYearlyA', 'pensionStartAgeA', 'pensionYearlyB', 'pensionStartAgeB', 'healthPremiumA',
-    'healthPremiumB', 'healthcare', 'medicareYearly',
+    'healthPremiumB', 'medicareYearly',
   ];
   export const ESTIMATE_GATED_GROUPS = [
     { ids: ['megaPctA', 'megaPctB'], gate: (s = state) => !!s.megaBackdoor },
@@ -26,6 +26,8 @@ import { US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.
     { ids: ['ssSurvivorMonthlyFra'], gate: (s = state) => !!s.singlePerson && s.ssWidowed === true },
     { ids: ['rothConvStartAge', 'rothConvEndAge'], gate: (s = state) => !!s.rothConvEnabled },
     { ids: ['heirsTaxPct'], gate: (s = state) => !!s.heirsEnabled },
+    // The typed premium is not read while it is estimated by state and age.
+    { ids: ['healthcare'], gate: (s = state) => s.healthcareMode !== 'state' },
     { ids: ['ltcYearlyA', 'ltcAgeA', 'ltcYearlyB', 'ltcAgeB'], gate: (s = state) => !!s.ltcEnabled },
     { ids: ['hsaBalanceA', 'hsaBalanceB'], gate: (s = state) => !!s.hsaEnabled },
     {

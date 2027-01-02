@@ -60,6 +60,7 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     if (key === 'buyCash') return ['Paying for the new home', state.buyCash ? 'in cash' : 'with a mortgage'];
     if (key === 'buyTerm') return ['New mortgage', `${state.buyTerm} years`];
     if (key === 'filingStatus') return ['Filing status', state.filingStatus === 'mfj' ? 'married filing jointly' : 'two single filers'];
+    if (key === 'healthcareMode') return ['Health insurance before 65', 'the average price for your state and age'];
     if (key === 'acaEnabled') return ['ACA subsidy', 'not counted'];
     if (/^rothIraBasis/.test(key) && state[key] === 0) return [fieldName(key), 'half the balance'];
     const field = FIELDS.find((f) => f.key === key),

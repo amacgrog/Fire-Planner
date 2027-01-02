@@ -172,6 +172,7 @@
     healthPremiumB: 0,
     payFrequency: 'biweekly',
     healthcare: 18000,
+    healthcareMode: 'typed',
     medicareYearly: 10000,
     // Medical care the household pays itself (2026-12-26), a year in today's dollars; medicalChanges (below) replaces it over ages.
     medicalCare: 0,

@@ -6,6 +6,7 @@ import { taxYearOf } from '../tax/federal-rules.js';
 import { figures } from '../tax/year-tables.js';
 import { taxIndexFactor, medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { MEDICAID_RULES, medicaidLimit, medicaidWorkIncome, medicaidWorkMet } from './medicaid-rules.js';
+import { premiumBase } from './premium-by-age.js';
 import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbackSplit, irmaaSurcharge, irmaaMagiOf } from './irmaa.js';
 
   // The enhanced (2021-2025) applicable percentages, IRC 36B(b)(3)(A)(iii): 0% to 150% of the poverty
@@ -63,8 +64,8 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   // household claims (HealthCare.gov counts tax dependents regardless of age; the model's
   // dependents are the qualifying children of `dependentsInYear`: under 19, or under 24 if a
   // full-time student). The subsidy and the 400%-FPL conversion guard both read this, so they
-  // cannot drift apart. The gross premium (`ctx.inputs.healthcare`) is not scaled for children: the
-  // household enters the premium it actually pays.
+  // cannot drift apart. The gross premium is not scaled for children: a typed
+  // one is what the household actually pays, and the estimate (premium-by-age.js) prices adults only.
   export function acaHouseholdSize(ctx, singlePerson, isSurvivorPeriod, yearIndex) {
     return (singlePerson || isSurvivorPeriod ? 1 : 2) + qualifyingChildCount(ctx.inputs, taxYearOf(ctx, yearIndex));
   }
@@ -121,7 +122,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   // Whether Medicaid covers someone's premium in a finished year, for the row (display only: no engine path reads it): '' no, 'income' where
   // the work requirement is met by the year's income, else 'yes'. Read at the realized MAGI (on two returns each partner's own).
   export function medicaidYear(ctx, eligibleA, eligibleB, singlePerson, isSurvivorPeriod, twoReturns, magi, magiA, magiB, year) {
-    if (!ctx.inputs.acaEnabled || !(ctx.inputs.healthcare > 0) || !(eligibleA || eligibleB)) return '';
+    if (!ctx.inputs.acaEnabled || !(ctx.inputs.healthcareMode === 'state' || ctx.inputs.healthcare > 0) || !(eligibleA || eligibleB)) return '';
     const on = twoReturns
       ? (eligibleA && acaCoverageKind(ctx, magiA, 1 + qualifyingChildCount(ctx.inputs, taxYearOf(ctx, year)), 1, year) === 3) || (eligibleB && acaCoverageKind(ctx, magiB, 1, 1, year) === 3)
       : acaCoverageKind(ctx, magi, acaHouseholdSize(ctx, singlePerson, isSurvivorPeriod, year), 1, year) === 3;
@@ -139,7 +140,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     return age >= 65 && !employer && !gone;
   }
   // Healthcare and long-term-care cost for the year.
-  //  - Pre-65 premium (ctx.inputs.healthcare): only for partners on the individual
+  //  - Pre-65 premium (premiumBase: the typed amount, or the state's price at each partner's age): only for partners on the individual
   //    market (acaEligibleA/B, see acaEligibility). With ACA modeling on it is
   //    run through acaNetCost(), which depends on this year's MAGI estimate
   //    (usesMagiEstimate tells the caller the MAGI iteration must converge);
@@ -202,6 +203,9 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
         : isSurvivorPeriod
           ? inflate((deceasedIsA ? eligibleB : eligibleA) ? total / 2 : 0)
           : inflate(eligibleA ? total / 2 : 0) + inflate(eligibleB ? total / 2 : 0);
+    // Each partner's own premium before any credit (premiumBase), 0 while they are not on the market.
+    const fullA = inflate(acaEligibleA ? premiumBase(ctx, age, year, singlePerson) : 0),
+      fullB = inflate(acaEligibleB ? premiumBase(ctx, ageB, year, singlePerson) : 0);
     let usesMagiEstimate = false;
     let healthcare;
     // E1c: each person's own part of the premiums on two returns (the 162(l) deduction's base); 0 on one return.
@@ -212,20 +216,18 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
         // Two tax households: A's includes the children A claims; each partner's half of the premium is
         // priced on their own MAGI and poverty line.
         const kids = qualifyingChildCount(ctx.inputs, taxYearOf(ctx, year));
-        const grossA = inflate(acaEligibleA ? ctx.inputs.healthcare / 2 : 0),
-          grossB = inflate(acaEligibleB ? ctx.inputs.healthcare / 2 : 0);
-        const ca = acaNetCost(ctx, magiA, 1 + kids, grossA, year, recon === 1 ? reconKindA : 0),
-          cb = acaNetCost(ctx, magiB, 1, grossB, year, recon === 1 ? reconKindB : 0);
+        const ca = acaNetCost(ctx, magiA, 1 + kids, fullA, year, recon === 1 ? reconKindA : 0),
+          cb = acaNetCost(ctx, magiB, 1, fullB, year, recon === 1 ? reconKindB : 0);
         if (recon === -1) {
-          ACA_KIND[0] = acaCoverageKind(ctx, magiA, 1 + kids, grossA, year);
-          ACA_KIND[1] = acaCoverageKind(ctx, magiB, 1, grossB, year);
+          ACA_KIND[0] = acaCoverageKind(ctx, magiA, 1 + kids, fullA, year);
+          ACA_KIND[1] = acaCoverageKind(ctx, magiB, 1, fullB, year);
         }
         healthcare = ca + cb;
         premA = ca;
         premB = cb;
       } else {
         const householdSize = acaHouseholdSize(ctx, singlePerson, isSurvivorPeriod, year);
-        const grossPremium = sharedCost(ctx.inputs.healthcare, acaEligibleA, acaEligibleB);
+        const grossPremium = fullA + fullB;
         healthcare = acaNetCost(ctx, magiProxy, householdSize, grossPremium, year, recon === 1 ? reconKindA : 0);
         if (recon === -1) ACA_KIND[0] = acaCoverageKind(ctx, magiProxy, householdSize, grossPremium, year);
       }
@@ -234,10 +236,10 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
       // acaEligibleA/B already require age < 65, so this flat premium (ACA
       // modeling off, or both partners past 65) stops for a partner at 65;
       // Medicare below is what covers them from then on.
-      healthcare = sharedCost(ctx.inputs.healthcare, acaEligibleA, acaEligibleB);
+      healthcare = fullA + fullB;
       if (twoReturns) {
-        premA = inflate(acaEligibleA ? ctx.inputs.healthcare / 2 : 0);
-        premB = inflate(acaEligibleB ? ctx.inputs.healthcare / 2 : 0);
+        premA = fullA;
+        premB = fullB;
       }
     }
     // Medicare starts at 65 for a partner without employer coverage (workingX here is employer coverage: a W-2 job still
