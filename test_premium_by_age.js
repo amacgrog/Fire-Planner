@@ -57,6 +57,20 @@ async function desktop(browser) {
   check(moved[4][1] === 'TX' && moved[5].join() === '60,NY,$12,492', 'a move changes the price and adds the state', moved);
   await edit(page, { stateMoves: [] });
 
+  // undo takes back the last choice
+  await page.evaluate(() => window.__test_showState());
+  await pick(page, 'typed');
+  await page.click('#undoToastBtn').catch(() => page.click('#undoBtn'));
+  await flush(page);
+  check((await mode(page)) === 'state' && (await visible(page, '#premiumByAge')), 'undo brings the estimate back');
+  await edit(page, { acaEnabled: true });
+  check((await page.textContent('#premiumByAge thead')).endsWith('Before subsidyYou pay'), 'with the subsidy on, a column for what is paid');
+  const paid = (await rows(page)).filter((r) => r.premiumFull > 0);
+  check(paid.every((r) => r.premiumPaid <= r.premiumFull) && paid.some((r) => r.premiumPaid < r.premiumFull), '... never above the price');
+  await edit(page, { acaEnabled: false });
+  check(/went from \$661 a month in 2026 to \$737 in 2027/.test(await page.textContent('#premiumByAgeNote')), 'the note names how the state moved');
+  check(/insurance before 65/.test(await page.textContent('#fireNumberBasis')), 'the FIRE number shows the insurance apart');
+
   await pick(page, 'typed');
   check((await visible(page, '#healthcare')) && (await rows(page))[0].healthcare === typed[0].healthcare, 'switching back gives the typed plan');
   await pick(page, 'state');

@@ -60,8 +60,9 @@ One tenth, because heirs usually have ten years to empty the account. The broker
 
 ::: formula id="nest-egg" title="The savings a plan needs" source="arithmetic" row="Retirement age, optimizer, claiming age"
 ```
-savings needed = \frac{yearly cost without loan payments}{your withdrawal rate} + loans still owed
+savings needed = \frac{yearly cost without loan payments}{your withdrawal rate} + loans still owed + insurance before 65
 ```
+The insurance is there only for a US plan that estimates its premium by state and age: what it costs above Medicare, summed until 65.
 This is a rule of thumb. The year-by-year plan is the better answer.
 
 ::: example id="nest-egg" /

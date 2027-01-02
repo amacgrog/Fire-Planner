@@ -6,6 +6,7 @@ import { firstRetiredYear } from '../projection/retirement-row.js';
 import { futureHomePurchase, loanSchedules, mortgageSchedule } from '../income/spending-and-loans.js';
 import { homeInYear, planHomes } from '../income/home-moves.js';
 import { fiMultiple } from './decisions.js';
+import { earlyPremium } from '#country/core/seam-earlyPremium';
 
   // The debt payments in `year`'s whole-year expense (projectedExpense) and the balances owed as that year opens, in nominal
   // dollars at the plan's assumed inflation. A home bought or a loan taken in that very year counts what it borrows; one that
@@ -47,18 +48,22 @@ import { fiMultiple } from './decisions.js';
   }
   // One nest egg: `expense` is the year's projected expense (nominal, debt payments included). Everything returned is in today's
   // dollars. The payments end when the debt is paid, so the multiple covers the ongoing cost only and the debt counts once.
+  // So does a premium estimated by age (US): what it costs above Medicare until 65 is `insurance`, 0 for a typed one.
   function nestEggAt(ctx, expense, year) {
     const inputs = ctx.inputs,
       d = debtAt(ctx, year),
+      early = earlyPremium(ctx, year),
       today = (n) => displayValueOf('real', inputs.inflation, n, year),
-      ongoing = today(Math.max(0, expense - d.mortgagePaid - d.loansPaid)),
+      ongoing = today(Math.max(0, expense - d.mortgagePaid - d.loansPaid - (early === null ? 0 : early.inYear))),
+      insurance = early === null ? 0 : today(early.total),
       debt = today(d.mortgageOwed + d.loansOwed);
     return {
       year,
       ongoing,
       debt,
       debtKind: d.loansOwed <= 0 ? 'mortgage' : d.mortgageOwed <= 0 ? 'loans' : 'debt',
-      total: ongoing * fiMultiple(inputs) + debt,
+      insurance,
+      total: early === null ? ongoing * fiMultiple(inputs) + debt : ongoing * fiMultiple(inputs) + debt + insurance,
     };
   }
   // Both nest eggs of a run `sim` of ctx's inputs: today's (year 0) and the first year everyone is retired.

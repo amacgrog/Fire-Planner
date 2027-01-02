@@ -15,7 +15,7 @@ import { NEST_EGG_LEAVES_OUT } from '#country/ui/seam-NEST_EGG_LEAVES_OUT';
   // "$73.2K/yr × 25 + $234K mortgage": how a nest egg is made up, in the display mode's dollars.
   export function nestEggBasis(egg, money = compact) {
     const multiple = Number(fiMultiple(state).toFixed(1));
-    return `${money(nestEggShown(egg.ongoing, egg))}/yr × ${multiple}${egg.debt >= 1 ? ` + ${money(nestEggShown(egg.debt, egg))} ${egg.debtKind}` : ''}`;
+    return `${money(nestEggShown(egg.ongoing, egg))}/yr × ${multiple}${egg.debt >= 1 ? ` + ${money(nestEggShown(egg.debt, egg))} ${egg.debtKind}` : ''}${Math.abs(egg.insurance) >= 1 ? ` ${egg.insurance < 0 ? '−' : '+'} ${money(nestEggShown(Math.abs(egg.insurance), egg))} insurance before 65` : ''}`;
   }
   // `savings` is today's liquid assets (taxable, retirement accounts, cash; never home equity). The funded percent compares
   // today's dollars with today's dollars in both display modes.

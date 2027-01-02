@@ -56,9 +56,18 @@ State averages, not the county's price. Benchmark silver only. Children are not 
 
 Taken: the bridge to 59 and a half counts the dearer later years (`premiumDrift`); writing `healthcare` returns to `'typed'`, also in a call that sends both keys; the
 wizard's select has a field of its own; a typical amount no longer in use is not marked as an estimate; `healthcare` moves (not copies) to the gated groups; the
-state-move tip; `healthcareMode` is a stated assumption while on; `premiumFull` is the plan's share of a part year; the table is emptied with the results.
+state-move tip; `healthcareMode` is a stated assumption while on; the table is emptied with the results.
 Not taken: `stateTax` as a critical field of the "Health cover" goal (it would change plans that do not use the option).
 Limit kept: the maintained bond reserve multiplies this year's spending.
+
+## Changes after the second review (Fable, 2027-01-02)
+
+- The nest egg no longer takes one year's premium as a cost for life: the cost above Medicare until 65 is summed and added once (`earlyPremium`).
+- `premiumDrift` applies the paid share only to the premium, never to the Medicare cost; the share itself leaves out the other partner's Medicare.
+- The table: a "You pay" column with the subsidy on, whole-year prices, the dollars named, no age of a partner who has died, the growth rate and how
+  the state's average moved from 2026 to 2027. The help says ages change once a year.
+- Tests added: undo, two returns, children, a hand-computed credit, the nest egg.
+- All 102 KFF prices were compared again with the page's own data: no difference.
 
 ## Tests
 

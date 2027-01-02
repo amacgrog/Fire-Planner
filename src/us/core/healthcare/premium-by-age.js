@@ -1,5 +1,7 @@
 // What the US marketplace charges one adult before any credit, by state and age, and the yearly premium before 65 a plan counts on
 
+import { pct } from '../../../shared/core/format/numbers.js';
+import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { stateCodeAt } from '../tax/resident-state.js';
 import { figures } from '../tax/year-tables.js';
 
@@ -66,10 +68,34 @@ import { figures } from '../tax/year-tables.js';
   export function premiumBeforeCredit(ctx, eligibleA, eligibleB, age, ageB, yearIndex, singlePerson, price) {
     return (eligibleA ? premiumBase(ctx, age, yearIndex, singlePerson) * price : 0) + (eligibleB ? premiumBase(ctx, ageB, yearIndex, singlePerson) * price : 0);
   }
-  // How much more (or less) than this year the premiums cost in year `yearIndex + k`, at this year's prices: the partners without
-  // employer cover now, each at their age then. 0 for a typed premium, which does not follow age.
-  export function premiumDrift(ctx, coveredA, coveredB, ageA, ageB, yearIndex, k, singlePerson, price) {
+  // How much more (or less) than this year insurance costs in year `yearIndex + k`, at this year's prices: the partners without employer
+  // cover now, each at their age then. `paid` is the share of the full premium the year pays; the Medicare cost from 65 has no credit.
+  // 0 for a typed premium, which does not follow age.
+  export function premiumDrift(ctx, coveredA, coveredB, ageA, ageB, yearIndex, k, singlePerson, price, paid) {
     if (ctx.inputs.healthcareMode !== 'state') return 0;
-    const drift = (age) => (retireePremium(ctx, age + k, yearIndex + k, singlePerson) - premiumBase(ctx, age, yearIndex, singlePerson)) * price;
+    const drift = (age) => (retireePremium(ctx, age + k, yearIndex + k, singlePerson) * (age + k >= 65 ? 1 : paid) - premiumBase(ctx, age, yearIndex, singlePerson) * paid) * price;
     return (coveredA ? drift(ageA) : 0) + (coveredB ? drift(ageB) : 0);
+  }
+  // For a nest egg sized on year `yearIndex` (nominal, that year's prices): what the insurance of the partners retired by then costs
+  // above their Medicare part, in that year (`inYear`) and summed over every year until each is 65 (`total`). Those costs end, so the
+  // nest egg counts them once and its multiple covers the Medicare part only. null for a typed premium, which goes on for life.
+  export function earlyPremium(ctx, yearIndex) {
+    const inputs = ctx.inputs;
+    if (inputs.healthcareMode !== 'state') return null;
+    const single = inputs.singlePerson,
+      price = Math.pow(1 + pct(inputs.inflation), yearIndex) * medicalGrowth(ctx, yearIndex),
+      medicare = single ? inputs.medicareYearly : inputs.medicareYearly / 2;
+    let inYear = 0,
+      total = 0;
+    const add = (age, retireAge) => {
+      if (age < retireAge) return;
+      for (let k = 0; age + k < 65; k++) {
+        const above = (premiumBase(ctx, age + k, yearIndex + k, single) - medicare) * price;
+        if (k === 0) inYear += above;
+        total += above;
+      }
+    };
+    add(inputs.ageA + yearIndex, inputs.retireAgeA);
+    if (!single) add(inputs.ageB + yearIndex, inputs.retireAgeB);
+    return { inYear, total };
   }

@@ -64,6 +64,7 @@ it('a year charges each partner at their own age, and stops at 65', async () => 
   c.expect(cents(at(two, 55).healthcare)).toBe(30685.3); // 13,840.66 + 16,844.64
   c.expect(cents(at(two, 60).healthcare)).toBe(19844.64); // A at 60, and B at 65 on half of the Medicare cost
   c.expect(cents(at(two, 60).premiumFull)).toBe(16844.64);
+  c.expect(cents(at(two, 60).premiumPaid)).toBe(16844.64); // B's Medicare is not in it
   const late = (await run({ ...PERSON, retireAgeA: 60, incomeA: 50000 })).sim;
   c.expect('premiumFull' in at(late, 59)).toBe(false);
   c.expect(cents(at(late, 60).premiumFull)).toBe(16844.64);
@@ -84,16 +85,18 @@ it('after a death only the survivor is priced', async () => {
 });
 
 it('the credit is taken against the price at the age', async () => {
-  const { sim, ctx, w } = await run({ ...PERSON, acaEnabled: true, pensionCoverage: 'a', pensionYearlyA: 40000, pensionStartAgeA: 55 });
-  const { acaNetCost } = await w.load('us/core/healthcare/aca.js');
+  const { sim } = await run({ ...PERSON, acaEnabled: true, pensionCoverage: 'a', pensionYearlyA: 40000, pensionStartAgeA: 55 });
   for (const age of [55, 64]) {
     const r = at(sim, age);
     c.expect(r.healthcare < r.premiumFull).toBe(true);
-    c.expect(Math.abs(r.healthcare - acaNetCost(ctx, r.magiProxy, 1, r.premiumFull, r.year)) <= 0.5).toBe(true);
+    c.expect(r.premiumPaid).toBe(r.healthcare);
   }
+  c.expect(at(sim, 55).magiProxy).toBe(40000);
+  c.expect(cents(at(sim, 55).healthcare)).toBe(3443.99); // 255.59% of $15,650: 8.44 + 1.52 x 5.59 / 50 = 8.610% of 40,000
   // over four times the poverty line the full price is charged, at each age
   const over = (await run({ ...PERSON, acaEnabled: true, pensionCoverage: 'a', pensionYearlyA: 90000, pensionStartAgeA: 55 })).sim;
   c.expect(cents(at(over, 64).healthcare)).toBe(18619.72);
+  c.expect(at(over, 64).premiumPaid).toBe(at(over, 64).premiumFull);
 });
 
 it('the typed amount is never read under the estimate, and the estimate never under a typed one', async () => {
@@ -115,6 +118,38 @@ it('the projected expense: the price at the age, then the Medicare cost', async 
   c.expect((await run({ ...PERSON, ageA: 66, retireAgeA: 66, healthcareMode: 'typed' })).sim.retirementExpense).toBe(42000); // the typed stand-in goes on
 });
 
+it('a nest egg counts the years before 65 once, and the Medicare cost for life', async () => {
+  const egg = async (patch) => {
+    const s = await run({ fiWithdrawalRate: 4, ...PERSON, ...patch });
+    const { nestEggs } = await s.w.load('shared/core/analysis/nest-egg.js');
+    return nestEggs(s.ctx, s.sim).retirement;
+  };
+  // Texas at 63 and 64: 18,321.80 + 18,619.72, less 6,000 each; (30,000 + 6,000) x 25
+  const e63 = await egg({ ageA: 63, retireAgeA: 63 });
+  c.expect(cents(e63.ongoing)).toBe(36000);
+  c.expect(cents(e63.insurance)).toBe(24941.52);
+  c.expect(cents(e63.total)).toBe(924941.52);
+  // retiring one or two years later moves it by one year of premiums, not 25
+  c.expect(cents((await egg({ ageA: 63, retireAgeA: 64 })).total)).toBe(912619.72);
+  c.expect((await egg({ ageA: 63, retireAgeA: 65 })).total).toBe(900000);
+  // a couple, A 63 and B 64: the first two plus B's one year, each less half of the Medicare cost
+  c.expect(cents((await egg({ ...COUPLE, ageA: 63, retireAgeA: 63, ageB: 64, retireAgeB: 64 })).insurance)).toBe(46561.24);
+  // typed: as before, the amount goes on for life
+  const typed = await egg({ ageA: 63, retireAgeA: 63, healthcareMode: 'typed' });
+  c.expect([typed.ongoing, typed.insurance, typed.total]).toStrictEqual([42000, 0, 1050000]);
+});
+
+it('two returns before a wedding: each partner at their own price', async () => {
+  const { sim } = await run({ ...COUPLE, filingStatus: 'single', marryLater: true, marriageAgeA: 58 });
+  c.expect(cents(at(sim, 55).healthcare)).toBe(30685.3);
+  c.expect(cents(at(sim, 55).premiumPaid)).toBe(30685.3);
+});
+
+it('children are not priced', async () => {
+  const { sim } = await run({ ...PERSON, children: [{ birthYear: 2015 }] });
+  c.expect(cents(at(sim, 55).healthcare)).toBe(13840.66);
+});
+
 it('the bridge to 59 and a half counts the dearer years', async () => {
   const { w, ctx } = await setup({ ...PERSON, ageA: 57, retireAgeA: 57, ssMonthlyA: 0 });
   const { bridgeNeed } = await w.load('us/core/cliff-plan/solver.js');
@@ -123,6 +158,11 @@ it('the bridge to 59 and a half counts the dearer years', async () => {
   // Texas 15,125.42 at 57, 15,814.35 at 58 and 16,155.71 at 59: 688.93 + 1,030.29 more
   c.expect(cents(bridgeNeed(ctx, { ...at57, covered: { a: true, b: false, paid: 1 } }).early)).toBe(101719.22);
   c.expect(cents(bridgeNeed(ctx, { ...at57, covered: { a: true, b: false, paid: 0.5 } }).early)).toBe(100859.61);
+  // a partner who reaches 65 inside the bridge: half of the Medicare cost in full, against the share paid of the premium.
+  // B at 64 pays 18,619.72 x 0.2 = 3,723.94, then 3,000 from next year: 723.94 less in each of two years; A's rise x 0.2 = 343.84
+  const two = await setup({ ...COUPLE, ageA: 57, retireAgeA: 57, ageB: 64, retireAgeB: 64 });
+  const T = await two.w.load('us/core/cliff-plan/solver.js');
+  c.expect(cents(T.bridgeNeed(two.ctx, { ...at57, ageB: 64, singlePerson: false, covered: { a: true, b: true, paid: 0.2 } }).early)).toBe(98895.96);
   const typed = await setup({ ...PERSON, ageA: 57, retireAgeA: 57, ssMonthlyA: 0, healthcareMode: 'typed' });
   const S = await typed.w.load('us/core/cliff-plan/solver.js');
   c.expect(S.bridgeNeed(typed.ctx, { ...at57, covered: { a: true, b: false, paid: 1 } })).toStrictEqual({ early: 100000, late: 0 });
@@ -149,5 +189,5 @@ it('a new plan does not ask for a premium it estimates', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(58);
+  expect(c.total).toBe(73);
 });

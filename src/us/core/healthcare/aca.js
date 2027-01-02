@@ -242,6 +242,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
         premB = fullB;
       }
     }
+    const market = healthcare;
     // Medicare starts at 65 for a partner without employer coverage (workingX here is employer coverage: a W-2 job still
     // worked, or a W-2 stream with a premium): a partner still working at 65
     // is assumed to stay on the employer plan (no late-enrollment penalty,
@@ -314,8 +315,9 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
       ? ltcCostFor(ctx, ctx.inputs.ltcYearlyA, ctx.inputs.ltcAgeA, age, isSurvivorPeriod && deceasedIsA, factor, year) +
         ltcCostFor(ctx, ctx.inputs.ltcYearlyB, ctx.inputs.ltcAgeB, ageB, singlePerson || (isSurvivorPeriod && deceasedIsB), factor, year)
       : 0;
-    if (share !== 1) return { healthcare: healthcare * share, ltc: ltc * share, usesMagiEstimate, premA: premA * share, premB: premB * share, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
-    return { healthcare, ltc, usesMagiEstimate, premA, premB, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
+    // `medicare`: the part of `healthcare` that is Medicare and IRMAA
+    if (share !== 1) return { healthcare: healthcare * share, medicare: (healthcare - market) * share, ltc: ltc * share, usesMagiEstimate, premA: premA * share, premB: premB * share, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
+    return { healthcare, medicare: healthcare - market, ltc, usesMagiEstimate, premA, premB, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
   }
   // E1c: the self-employed health insurance deduction (IRC 162(l)) for the year's premiums (`healthcare`: marketplace after
   // the credit, the flat premium, Medicare and IRMAA; all of it is insurance for the household). A person may deduct it

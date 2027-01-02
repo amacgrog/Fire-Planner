@@ -1,19 +1,34 @@
-// The table under the premium's estimate by state and age: what each year's insurance costs before any subsidy
+// The table under the premium's estimate by state and age: what each year's insurance costs, before and after the subsidy
 
-import { state } from '../../../shared/core/store.js';
+import { mode, state } from '../../../shared/core/store.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { stateCodeAt } from '../../core/tax/resident-state.js';
+import { STATE_RULES } from '../../core/tax/state-rules.js';
+import { US_2026, US_2027 } from '../../core/tax/year-tables.js';
 
-  // Part of a full or light render; clear-results.js empties it on an unfinished plan. The ages are those of the partners in the plan; the
-  // amount covers only the ones under 65 without an employer's plan (row.premiumFull).
+  // The ages of a row, without a partner who has died by then.
+  function agesOf(r) {
+    if (state.singlePerson) return `${r.age}`;
+    const dead = state.survivorEnabled ? state.survivorPartner : '',
+      gone = dead !== '' && (dead === 'A' ? r.age : r.ageB) >= state.survivorDeathAge;
+    return `${gone && dead === 'A' ? '–' : r.age} / ${gone && dead === 'B' ? '–' : r.ageB}`;
+  }
+  // Part of a full or light render; clear-results.js empties it on an unfinished plan. The amounts are for a whole year and cover only the
+  // partners under 65 without an employer's plan (row.premiumFull, row.premiumPaid).
   export function renderPremiumByAge(rows) {
     const table = document.getElementById('premiumByAge'),
       priced = state.healthcareMode === 'state' ? rows.filter((r) => r.premiumFull > 0) : [],
-      moves = new Set(priced.map((r) => stateCodeAt(state, r.year))).size > 1;
+      moves = new Set(priced.map((r) => stateCodeAt(state, r.year))).size > 1,
+      subsidy = state.acaEnabled,
+      cell = (n, r) => `<td>${money(displayValue(n, r.year, r.cumFactor))}</td>`;
     document.getElementById('premiumByAgeNone').hidden = priced.length > 0;
+    const note = document.getElementById('premiumByAgeNote'),
+      code = state.stateTax;
+    note.hidden = priced.length === 0;
+    note.textContent = `A full year, in ${mode === 'real' ? "today's" : 'future'} dollars. Besides age, it grows with your inflation (${state.inflation}%) and extra healthcare growth (${state.medicalInflation}%). Real prices can jump more: ${STATE_RULES[code].name}'s average at 40 went from ${money(US_2026.premium40[code])} a month in 2026 to ${money(US_2027.premium40[code])} in 2027.`;
     table.innerHTML = priced.length === 0 ? '' :
-      `<thead><tr><th scope="col">${state.singlePerson ? 'Age' : 'Ages, A / B'}</th>${moves ? '<th scope="col">State</th>' : ''}<th scope="col">Before subsidy</th></tr></thead><tbody>${priced
-        .map((r) => `<tr><td>${state.singlePerson ? r.age : `${r.age} / ${r.ageB}`}</td>${moves ? `<td>${stateCodeAt(state, r.year).toUpperCase()}</td>` : ''}<td>${money(displayValue(r.premiumFull, r.year, r.cumFactor))}</td></tr>`)
+      `<thead><tr><th scope="col">${state.singlePerson ? 'Age' : 'Ages, A / B'}</th>${moves ? '<th scope="col">State</th>' : ''}<th scope="col">Before subsidy</th>${subsidy ? '<th scope="col">You pay</th>' : ''}</tr></thead><tbody>${priced
+        .map((r) => `<tr><td>${agesOf(r)}</td>${moves ? `<td>${stateCodeAt(state, r.year).toUpperCase()}</td>` : ''}${cell(r.premiumFull, r)}${subsidy ? cell(r.premiumPaid, r) : ''}</tr>`)
         .join('')}</tbody>`;
   }

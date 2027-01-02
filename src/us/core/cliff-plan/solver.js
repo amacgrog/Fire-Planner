@@ -500,7 +500,7 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     let early = 0,
       late = 0;
     for (let k = 1; young + k < 59.5; k++) {
-      const drift = covered === null ? 0 : covered.paid * premiumDrift(ctx, covered.a, covered.b, age, ageB, year, k, singlePerson, price),
+      const drift = covered === null ? 0 : premiumDrift(ctx, covered.a, covered.b, age, ageB, year, k, singlePerson, price, covered.paid),
         need = Math.max(0, reserveSpend + drift - benefitIncomeAt(ctx, year + k, singlePerson, factor, wagesTo));
       if (k <= 4) early += need;
       else late += need;

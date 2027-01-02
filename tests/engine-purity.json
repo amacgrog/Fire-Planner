@@ -175,6 +175,10 @@
       "MEDICAID_RULES": "constant",
       "medicaidLimitCache": "memo"
     },
+    "src/us/core/healthcare/premium-by-age.js": {
+      "FEDERAL_CURVE": "constant",
+      "STATE_CURVES": "constant"
+    },
     "src/us/core/income/ira-deduction.js": {
       "ROTH_IRA_WIDTH": "constant"
     },

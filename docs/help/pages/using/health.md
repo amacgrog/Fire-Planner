@@ -22,7 +22,11 @@ With low income you may get [Medicaid](term:medicaid) instead. That depends on y
 
 ### Estimated premium
 
-Insurers charge older adults more. In most states someone aged 64 pays about a third more than at 55 for the same plan. A premium you type does not follow that: it grows only with prices. The estimate does, for each partner at their own age, and it follows a [move to another state](household). A small table under the choice shows the cost of each year before any subsidy.
+Insurers charge older adults more. In most states someone aged 64 pays about a third more than at 55 for the same plan. A premium you type does not follow that: it grows only with prices. The estimate does, for each partner at their own age, and it follows a [move to another state](household). A small table under the choice shows each year's price before any subsidy and, when the subsidy is modeled, what you pay.
+
+Your nest egg counts this insurance once, for the years before 65, and only the Medicare cost for life. A premium you type is counted for life.
+
+Ages change once a year in the planner, at the age you reach in that year. A price rise, or Medicare at 65, can come up to a year early.
 
 It is an average for your state, and your county can cost more or less. It covers **adults only**, on a benchmark silver plan. If children are on your plan, or you will use COBRA or a retiree plan, type your own premium.
 

@@ -3066,7 +3066,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               if (young + 1 < 59.5) {
                 const fullPremium = inputs.healthcareMode === 'state' ? premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year) * share) : 0;
                 const status = flow >= 0 ? accountStatuses(ctx.inputs, { age, ageB, isSurvivorPeriod, deceasedIsA, workingA, workingB, retireAgeA, retireAgeB }) : wd.status,
-                  need = bridgeNeed(ctx, { year, age: aliveA ? age : null, ageB: aliveB ? ageB : null, singlePerson, factor, reserveSpend, wagesTo: { retireAgeA, retireAgeB }, covered: fullPremium > 0 ? { a: acaEligibleA, b: acaEligibleB, paid: Math.min(1, healthcare / fullPremium) } : null }),
+                  need = bridgeNeed(ctx, { year, age: aliveA ? age : null, ageB: aliveB ? ageB : null, singlePerson, factor, reserveSpend, wagesTo: { retireAgeA, retireAgeB }, covered: fullPremium > 0 ? { a: acaEligibleA, b: acaEligibleB, paid: Math.min(1, Math.max(0, healthcare - hcOut.medicare) / fullPremium) } : null }),
                   view = { bal, accts: wd.accts, rothAccts: wd.rothAccts, seppActive: wd.seppActive, onlyPartner: -1, status };
                 bridge = { accessible: penaltyFreeMoney(wd, status), freeTradShare: tradGroup(view, false).share, early: need.early, late: need.late };
                 let bracketTotal = 0;
@@ -3960,8 +3960,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // US V335 (display only): a year whose premium Medicaid covers ('income': its work rule met by the year's income), else absent.
         const medicaid = medicaidYear(ctx, acaEligibleA, acaEligibleB, singlePerson, isSurvivorPeriod, twoReturns, realizedMagi, magiHistoryA[year], magiHistoryB[year], year);
         if (medicaid !== '') row.medicaid = medicaid;
-        // The estimated premium before any credit (display only): on the rows of a plan that estimates it, while somebody is on the market.
-        if (inputs.healthcareMode === 'state' && (acaEligibleA || acaEligibleB)) row.premiumFull = premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year) * share);
+        // The estimated premium before any credit and what the plan pays of it (display only), for a whole year: on the rows of a plan that
+        // estimates it, while somebody is on the market.
+        if (inputs.healthcareMode === 'state' && (acaEligibleA || acaEligibleB)) {
+          row.premiumFull = premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year));
+          row.premiumPaid = Math.min(row.premiumFull, Math.max(0, healthcare - hcOut.medicare) / share);
+        }
         // E3 (spec 5.6): a year whose IRMAA charge an appeal lowered (flat scalars, only in those rows: historical_parity
         // compares non-numbers with !==).
         if (appealYrA >= 0) {
