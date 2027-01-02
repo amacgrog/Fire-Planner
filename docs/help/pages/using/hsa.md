@@ -58,8 +58,7 @@ Contributions stop when the pay from your main job stops, and at Medicare. The p
 
 **California and New Jersey don't follow the federal rule.** There the planner adds your contributions, the employer's, and the account's dividends to the income your state taxes.
 
-::: notchecked id="hsa-new-jersey" who="person" what="New Jersey's treatment of HSAs comes from other people's summaries. The state's own site could not be reached. A person with a browser should confirm it there. California's was read in the state's own instructions."
-:::
+California says so in its own instructions. New Jersey's instructions for 2025 free only an older kind of account, the Archer MSA. A bill from 2024 that would have changed this says that the federal advantages of an HSA aren't available there ([sources](sources)).
 
 ## One year, with and without
 
@@ -69,7 +68,7 @@ The gain in this one year is the tax saved. Over many years there is a second ga
 
 ## What it changes
 
-The year-by-year table gets an **HSA** column with the balance at the end of each year. The cash-flow chart and the diagram show what came from the HSA and what went into it. The chart counts medical care under healthcare, the diagram names it, and [Export CSV](save-print-undo) has all of them for every year. The balance counts in your savings and in your net worth. It is invested in stocks like your other accounts, with no part in the bond reserve. It stays out of the [guardrails](guardrails), as does what it pays.
+The [[Timeline table]] gets an **HSA** column with the balance at the end of each year. The cash-flow chart and the diagram show what came from the HSA and what went into it. The chart counts medical care under healthcare, the diagram names it, and [Export CSV](save-print-undo) has all of them for every year. The balance counts in your savings and in your net worth. It is invested in stocks like your other accounts, with no part in the bond reserve. It stays out of the [guardrails](guardrails), as does what it pays.
 
 When one partner dies, the other takes the account over. What is left at the end of the plan is taxed to your heirs as a 401(k) would be.
 

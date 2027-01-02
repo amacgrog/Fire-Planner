@@ -32,6 +32,8 @@ Tax-Calculator has no published 2027 amounts, so `taxcalc_year.py` puts them in.
 | What the falling cost basis cost (the rule before V334 against now) | `node R/basis-loss.mjs` (seconds) |
 | The market history | `python3 -I R/history-data.py <repo> <Owl's owlplanner/data/rates.csv> data/shiller.csv` |
 | Success rates under lower returns and other block lengths | `node R/mc-sensitivity.mjs` (a minute) |
+| A premium by state and age | `node R/premium.mjs kff.html age.txt`: KFF's page of average benchmark premiums as saved, and the text (`pdftotext -layout`) of CMS's state age curves (under a second) |
+| Roth conversion size, HSA, home moves, changed tax rates, Social Security estimate, solo 401(k), bond building | in an empty folder: `node R/engine-checks/recomp4.mjs .`, then `tc/bin/python R/engine-checks/tcx4.py` (a minute) |
 | Freeze the outside answers for the tests | `python3 -I -B R/freeze.py <repo> <basic> <wide> <aca> <plans>`, folders as its header says; with only `<repo> <basic>` it writes `tax-2026.json` alone; `TAX_YEAR=2027` and `<repo> <basic> <wide> <aca>` write the three files of 2027; `<repo> plans <plans>` writes `plans-owl.json` alone |
 | State tax inside those plans | `ours.mjs CA ours_CA.json` and so on, `state-years.mjs ours_CA.json ...`, then `pe/bin/python R/whole-plans/state_years_policyengine.py` |
 
@@ -47,3 +49,6 @@ every choice, about a minute). `TAX_YEAR=2026` starts the plans in 2026.
 Step 7, whole plans against Open Retire CA (MIT; clone github.com/open-retire-ca/open-retire-ca.github.io elsewhere, here as `OR`; it uses this repository's esbuild, so `npm ci` first), seconds:
 `node --conditions=canada R/canada/whole-plans-ours.mjs ours.json`, `node R/canada/whole-plans-open-retire.mjs OR ours.json theirs.json`, `node R/canada/whole-plans-compare.mjs ours.json theirs.json` (a plan's name
 after it, `onMelt`, shows its years). Lined up: `ALIGN=all` on the first (`all.json`), `FIX=1` on the second with `all.json`, then compare those two. `ALIGN=drug` and the other names in the script change one rule each.
+Minimum tax, the last return with probate, the Canada Workers Benefit (against TaxTips' calculator), and the meltdown's size and the education grant (own formulas), in an empty folder, half a minute:
+`node --conditions=canada R/canada/formulas.mjs make`, `node R/canada/taxtips-cases.cjs 0 2` and `1 2` side by side (`CHROME=<path>` if Playwright finds no browser), `node --conditions=canada R/canada/formulas.mjs compare`.
+TaxTips' content is under copyright: its answers stay out of the repository. Its 2027 Workers Benefit seems to hold an increase that could not be confirmed as law, so judge that one with `TAX_YEAR=2026`.

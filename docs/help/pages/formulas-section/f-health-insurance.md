@@ -21,7 +21,7 @@ Between the rows the percentage rises in a straight line. Above four times the p
 ::: example id="aca-cliff" /
 :::
 
-::: formula id="premium-by-age" title="A premium estimated by state and age" source="kff-benchmark cms-age-curves cms-rating" row="" gap="Worked out by hand from the two published tables. For a 60-year-old in 2026 it gives $15,927 a year on the US average, and KFF prints $15,914. Prices by county were not compared." who="session"
+::: formula id="premium-by-age" title="A premium estimated by state and age" source="kff-benchmark cms-age-curves cms-rating" row="Premium by state and age" limit="The prices are averages for a whole state. Yours depends on your county and your plan."
 ```
 premium = state average at 40 × 12 × \frac{age factor}{age factor at 40} × price growth
 ```

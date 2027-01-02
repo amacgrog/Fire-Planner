@@ -9147,3 +9147,10 @@ Detail: `docs/architecture/us-state-tax.md`.
 - After-tax estate, mean a couple: Quebec +$251, Ontario +$112, Manitoba +$30, New Brunswick +$48, British Columbia +$1, low-income Ontario +$809. A few end lower (at most $4,532), because the meltdown is sized from the first split and income lines and guardrails answer to it.
 - Where several transfers cost the same, rounding used to pick one; now the one nearest no transfer is kept. The plan search takes as long as before.
 Detail: `docs/architecture/canada-tax.md`.
+
+## The help's "not checked yet" marks, checked (Canada V213 for two words on the page, 2027-01-02)
+
+- 32 marks became 4. The rest have a check in the register of `docs/validation/README.md`, and what a check leaves out shows as "What this check leaves out" (`limit` on a formula), not as a gap.
+- No yearly figure was wrong in ordinary plans. Three small errors are open: `AMT_PROVINCE_RATE` has 2025's shares for BC and NL (their laws: lowest provincial rate / 14% = 0.400 and 0.621), `afterTaxEstate` (Canada) leaves out the OAS paid back on the last return (about $5,000 too much left), and a tested change of the tax rates (`fedRateChangePct`) without the gains' rates can overtax large gains (up to $8,816 with the rates halved).
+- The help's bond examples now use the 20% cap of a new plan, and about 45 sentences of the help that no longer fitted the planner were corrected.
+Detail: `docs/validation/2027-01-02-help-not-checked-marks.md`, `docs/architecture/help.md`.

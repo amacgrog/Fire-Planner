@@ -4,7 +4,7 @@ summary: The pro rata rule, filling a bracket, and what can be taken out when.
 related: roth-conversions conversion-ladder backdoor-roth f-withdrawals
 ---
 
-::: formula id="fill" title="How much to convert" source="planner-rule" row="" gap="Nobody has compared the size of the conversions with another program or a second calculation." who="session"
+::: formula id="fill" title="How much to convert" source="planner-rule" row="Roth conversion size" limit="Four things were not part of it: inflation, the line of the insurance credit, the limit before 59½, and the other sizes the cliff plan tries."
 ```
 \head{Convert until}
 ordinary income + conversion = top of your chosen bracket + deduction
@@ -13,9 +13,7 @@ ordinary income + conversion = top of your chosen bracket + deduction
 
 - it stays $1 under the line for the insurance credit, if you have the credit that year
 - it stays $1 under the next Medicare line, from two years before 65
-- before 59½ it leaves you enough money you can reach.
-
-With the [cliff plan](cliff-plan) on, the planner also tries other sizes year by year. It keeps the ones that leave more after tax at the end.
+With the [cliff plan](cliff-plan) on, the planner also tries other sizes year by year, including some past those lines. It keeps the ones that leave more after tax at the end. Of these, it drops a size that would leave you short before 59½. It doesn't check the bracket amount itself for that.
 
 ::: example id="fill-bracket" /
 :::

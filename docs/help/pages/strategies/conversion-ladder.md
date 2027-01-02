@@ -26,7 +26,7 @@ Money you convert to a Roth IRA can be taken out after **five tax years**, at an
 - It uses the same switch as [Roth conversions](roth-conversions). There is no separate ladder.
 - It keeps a record of each year's conversion for each partner, and knows when its five years are up.
 - Withdrawals from a Roth IRA come in the order the law sets: what you paid in, then conversions, oldest first, then growth.
-- It checks that you keep enough money you can reach, and holds back a conversion that would leave you short before 59½.
+- With the [cliff plan](cliff-plan) on, it won't convert more than your bracket allows if that would leave you short before 59½. It doesn't check the bracket amount itself. With the cliff plan off it checks nothing, and the ladder can cost more than it saves.
 - It sizes conversions for tax, **not** to match next year's spending. So the rungs won't be exactly what you need.
 
 ## Risks and trade-offs

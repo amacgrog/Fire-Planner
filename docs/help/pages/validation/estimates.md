@@ -21,6 +21,7 @@ If one of these amounts matters to your plan, look it up on the official page. A
 These amounts for {{year}} aren't published either. No estimate was made, so the planner uses the latest published amount, raised with your inflation after the first year.
 
 - **California:** the state uses the prices of June {{year}}.
+- **Illinois (its exemption) and Nebraska (its standard deduction):** the planner keeps the amounts of 2026. Illinois's then stays the same every year.
 - **Ohio:** the state sets the amounts in August {{year}}.
 - **Washington, South Carolina, Louisiana and Maryland's pension exclusion:** the rule that was found doesn't give the last published amount.
 - **The District of Columbia and New Mexico's child credit:** the rule wasn't clear or wasn't read.

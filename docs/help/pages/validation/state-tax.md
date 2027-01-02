@@ -76,7 +76,7 @@ Federal credits that are left out for similar reasons: the earned income credit,
 
 You can [add a move](household) at any age. The whole year of the move is taxed in the new state, though in real life you would file in both. A credit for tax paid to another state isn't included, nor is money you still earn in the old state after you leave. Money you put into an IRA or 401(k) that Pennsylvania, New Jersey or Massachusetts already taxed counts as untaxed again after you move, so tax in a new state can be a little too high. Remember that housing, property tax and insurance change as well.
 
-::: notchecked id="state-pages" who="person" what="In December 2026 an AI session read 29 state pages in a normal browser and corrected what differed. Some smaller amounts still rest on excerpts or on someone else's summary; each state's notes say which. A person should compare those with the state's own forms."
+::: notchecked id="state-pages" who="person" what="Some smaller state amounts still rest on excerpts or on someone else's summary; each state's notes say which. The others were read on the states' own pages: in December 2026 an AI session read 29 of those pages in a normal browser and corrected what differed."
 :::
 
 ## Pick your state

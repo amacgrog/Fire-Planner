@@ -34,7 +34,7 @@ Say a couple has $60,000 of income in a year when the 12% bracket reaches {{gros
 
 - Each year in the age window you choose, it converts enough to **fill up a tax bracket** you pick, after pensions, required withdrawals and other income.
 - With the [cliff plan](cliff-plan) on (it is on unless you turn it off), it treats your bracket as a starting point. It also tries other brackets, other amounts per year, later starts and no conversions at all, and keeps the best plan it finds. So changing the bracket may change nothing.
-- It stops short of the line where the health insurance credit ends, and of the next Medicare surcharge.
+- With the [cliff plan](cliff-plan) off, it stops short of the line where the insurance credit ends and of the next Medicare surcharge. With it on, a year can go past a line, sometimes by a lot, when the whole plan ends better. Look at the yearly amounts before you act on them.
 - It compares plans by what is left **after tax**, never by the balance alone.
 
 **It leaves out** state rules that treat conversions differently from withdrawals, except where [the state's page](state-tax) says otherwise. It also assumes today's tax law continues. If you expect higher rates, try the [[Federal income tax rates change, %]] box.
@@ -56,5 +56,4 @@ Say a couple has $60,000 of income in a year when the 12% bracket reaches {{gros
 
 To undo it, press [[Undo]] in the top bar.
 
-::: notchecked id="outside" who="session" what="How the planner sizes conversions has been compared with trying every choice on its own engine, but not with another planner."
-:::
+::: status row="Roth conversion size" /

@@ -74,24 +74,25 @@ module.exports = [
     claims: [
       { text: (r, k) => `Smoothing cuts the tax by about ${k(r[0].retiredTax - r[1].retiredTax)}, but health costs rise by about ${k(r[1].healthcare - r[0].healthcare)}, because higher income in the early years shrinks the insurance credit.`, holds: (r) => r[1].retiredTax < r[0].retiredTax && r[1].healthcare > r[0].healthcare },
       { text: (r, k) => `What is left after tax differs by about ${k(Math.max(...r.map((x) => x.endAfterTax)) - Math.min(...r.map((x) => x.endAfterTax)))} between the best and the worst of the three: small beside the plan's other choices.`, holds: (r) => near(Math.max(...r.map((x) => x.endAfterTax)), Math.min(...r.map((x) => x.endAfterTax)), 0.05) },
+      { text: (r, k) => `The tax-aware order cuts the tax the most, by about ${k(r[0].retiredTax - r[2].retiredTax)}, but it has the highest health costs, ends about level with the normal order, and fewer past starting years last (${r[2].history.lasted} against ${r[0].history.lasted}).`, holds: (r) => r[2].retiredTax < r[1].retiredTax && r[2].healthcare > r[1].healthcare && near(r[2].endAfterTax, r[0].endAfterTax, 0.02) && r[2].history.lasted < r[0].history.lasted },
     ],
   },
   {
-    id: 'bond-size', history: true, base: { ...couple, bondCapPct: 0, bondGlideYears: 0 }, who: `${coupleWho} Here the bonds are kept for life.`,
+    id: 'bond-size', history: true, base: { ...couple, bondGlideYears: 0 }, who: `${coupleWho} Here the bonds are kept for life.`,
     variants: [{ label: 'No bonds', patch: { bondYears: 0 } }, { label: '2 years of spending', patch: { bondYears: 2 } }, { label: '4 years', patch: { bondYears: 4 } }, { label: '6 years', patch: { bondYears: 6 } }],
     rows: [lasts, history, end],
     claims: [
-      { text: (r) => `Kept for life, the size of the reserve hardly changed how many past starting years last (${r.map((x) => x.history.lasted).join(', ')} of ${r[0].history.of}).`, holds: (r) => Math.max(...r.map((x) => x.history.lasted)) - Math.min(...r.map((x) => x.history.lasted)) <= 3 },
-      { text: (r, k) => `It did cost money when markets were kind: six years in bonds left ${k(r[3].endAfterTax)} at the end, against ${k(r[0].endAfterTax)} with none.`, holds: (r) => r[3].endAfterTax < r[0].endAfterTax },
+      { text: (r) => `More bonds carried this plan through more bad markets, up to four years of spending: ${r.map((x) => x.history.lasted).join(', ')} of ${r[0].history.of} past starting years last. Six years added nothing more.`, holds: (r) => r[0].history.lasted < r[1].history.lasted && r[1].history.lasted < r[2].history.lasted && r[3].history.lasted === r[2].history.lasted },
+      { text: (r, k) => `It costs money when markets are kind: six years in bonds left ${k(r[3].endAfterTax)} at the end, against ${k(r[0].endAfterTax)} with none.`, holds: (r) => r[3].endAfterTax < r[0].endAfterTax },
     ],
   },
   {
-    id: 'bond-glide', history: true, base: { ...couple, bondYears: 5, bondCapPct: 0 }, who: `${coupleWho} They start with five years of spending in bonds.`,
+    id: 'bond-glide', history: true, base: { ...couple, bondYears: 5 }, who: `${coupleWho} They start with five years of spending in bonds.`,
     variants: [{ label: 'Kept for life', patch: { bondGlideYears: 0 } }, { label: 'Moved to stocks over 5 years', patch: { bondGlideYears: 5 } }, { label: 'Over 10 years', patch: { bondGlideYears: 10 } }],
     rows: [lasts, history, end],
     claims: [
-      { text: (r) => `Moving the bonds to stocks over ten years, ${r[2].history.lasted} of ${r[2].history.of} past starting years last, against ${r[0].history.lasted} with the bonds kept for life.`, holds: (r) => r[2].history.lasted > r[0].history.lasted },
-      { text: (r, k) => `It also leaves more at the end (${k(r[2].endAfterTax)} against ${k(r[0].endAfterTax)}), because the money is in stocks for longer.`, holds: (r) => r[2].endAfterTax > r[0].endAfterTax },
+      { text: (r) => `Moving the bonds to stocks over ten years did no harm here: ${r[2].history.lasted} of ${r[2].history.of} past starting years last, and ${r[0].history.lasted} with the bonds kept for life.`, holds: (r) => r[2].history.lasted === r[0].history.lasted },
+      { text: (r, k) => `It leaves more at the end (${k(r[2].endAfterTax)} against ${k(r[0].endAfterTax)}), because the money is in stocks for longer.`, holds: (r) => r[2].endAfterTax > r[0].endAfterTax },
     ],
   },
   {

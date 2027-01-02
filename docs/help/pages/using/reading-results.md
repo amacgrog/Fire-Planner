@@ -20,7 +20,7 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **You could spend about $X more a year and stay Comfortable** is what you could add to your spending every year, in today's dollars, without the word changing. The figure can drop a little a few seconds after a change, once the planner has tried the higher spending in past markets too.
 
-**The “at most” figure** is larger: spend that much and the money still reaches the end, but with nothing to spare. When the plan is Tight, that is the only figure shown. If the plan runs out, the sentence says how much to cut. If it lasts only by spending your home's value, it says when your savings run out, whether you then live off the home or it only fills gaps, and how much less to spend to keep the home. Hover over the figure, or tap it, for a gauge.
+**The “at most” figure** is larger: spend that much and the money still reaches the end, but with nothing to spare. When the plan is Tight, that is the only figure shown. If the plan runs out, the sentence says how much to cut. If it lasts only by spending your home's value, it says when your savings run out, whether you then live off the home or it only fills gaps, and how much less to spend to keep the home. Hover over the figure, or tap it, for a gauge (not with guardrails or spending changes).
 
 **Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that. So the word can be Short while most past years held up; the line then says why.
 
@@ -44,11 +44,11 @@ On a phone, tap a figure to see its details.
 
 ## Your goals and their answers
 
-Press [[Pick your goals]] and choose from up to seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] A question that no longer fits is not offered: the retirement age once everyone has retired, or cover before Medicare once everyone is 65. Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
+On a computer, click the questions after **Your goals:**. On a phone, press [[Pick your goals]] first. There are up to seven, such as [[When can I retire?]] or [[Should I do Roth conversions?]] A question that no longer fits is not offered: the retirement age once everyone has retired, or cover before Medicare once everyone is 65. Each gets a short answer from your own plan, with a link to the setting behind it. When something it needs is missing, such as a rent to compare owning with, the answer asks for it instead of guessing.
 
 ## Suggestions to try
 
-When the verdict is Tight or Short, the planner tests up to four changes, such as retiring later or spending less, and shows what each did. [[Try]] previews one. A bar then asks you to [[Keep]] it or [[Revert]].
+When the verdict is Tight or Short, the planner tests several changes, such as retiring later or spending less, and shows up to four that help. [[Try]] previews one. A bar then asks you to [[Keep]] it or [[Revert]].
 
 These are tests on your own numbers, not advice. Many of them, such as working longer, are choices only you can weigh.
 

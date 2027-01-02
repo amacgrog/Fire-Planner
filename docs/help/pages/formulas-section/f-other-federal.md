@@ -43,7 +43,7 @@ you file as = \cases{joint & if married, and in the year a partner dies \\ joint
 A couple that marries later files as two single people until then. Married couples filing separately aren't modeled.
 :::
 
-::: formula id="rate-change" title="Testing higher or lower tax rates" source="planner-rule" row="" gap="No check of this setting is recorded in the register of checks." who="session"
+::: formula id="rate-change" title="Testing higher or lower tax rates" source="planner-rule" row="Testing other tax rates" limit="If you cut the income tax rates a lot and leave the rates on gains alone, a household with large gains is shown too much tax: up to $8,816 in the test, with the rates halved."
 ```
 each tax rate from the chosen year on = today's rate × (1 + your percentage)
 ```

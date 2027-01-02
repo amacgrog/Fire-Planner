@@ -24,7 +24,7 @@ This holds in every year. If the right side is larger and no money is left anywh
 Money saved goes first to fill your emergency cash, then the bond reserve if it is short, then the brokerage account.
 :::
 
-::: formula id="growth" title="Growth" source="planner-rule" row="Housing, loans, pay, Social Security, withdrawals, inherited accounts" gap="The normal setting, where money leaves during the year, has not been compared with another planner over a whole plan. The outside comparisons used withdrawals on 1 January." who="session"
+::: formula id="growth" title="Growth" source="planner-rule" row="Housing, loans, pay, Social Security, withdrawals, inherited accounts" limit="Whole plans were compared with other planners only for money taken out on January 1. With the normal setting, where it leaves during the year, only a second calculation was made."
 ```
 balance after growth = balance at the start × (1 + return)
 missed growth = money withdrawn × return × part of the year
@@ -45,10 +45,10 @@ health cost in year *n* = cost today × (1 + inflation)^{*n*} × (1 + extra heal
 With past or random markets, prices follow the inflation of those years. Amounts with a rate of their own, such as rent and pay, are moved by the same difference.
 :::
 
-::: formula id="part-year" title="A plan that starts during the year" source="arithmetic" row="" gap="No check of the part-year first year is recorded in the register of checks." who="session"
+::: formula id="part-year" title="A plan that starts during the year" source="arithmetic" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year"
 ```
 share of the first year = \frac{13 − starting month}{12}
 growth in it = (1 + return)^{share} − 1
 ```
-A plan that starts in July has a first year of 6/12. Its spending and pay are cut to that share. The tax for the year still counts the pay you had before.
+A plan that starts in July has a first year of 6/12. Its spending and pay are cut to that share. For the tax of the year, enter what you were paid earlier in it under [[Partner A income before the start]]. It counts on the return, and the tax already withheld from it isn't charged again.
 :::

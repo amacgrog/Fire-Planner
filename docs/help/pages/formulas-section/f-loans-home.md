@@ -31,10 +31,10 @@ home equity = home value − mortgage
 \head{When you buy}
 cash needed = price × (down payment % + closing cost %)
 ```
-Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
+If you pay cash, the cash needed is the price, without closing costs: add them as a one-time expense. Home growth isn't inflation: you set it on its own. In the results, equity counts toward net worth and is spent only when all other money is gone.
 :::
 
-::: formula id="home-move" title="A home move" source="planner-rule" row="" gap="No check of home moves against another program is recorded." who="session"
+::: formula id="home-move" title="A home move" source="planner-rule" row="Home moves" limit="The widowed person's two years are not in it."
 ```
 left over = sale price × (1 − selling costs %) − mortgage owed − value already spent
 into savings = left over − down payment − closing costs
@@ -46,7 +46,7 @@ tax-free part = \cases{$500,000 & for two partners \\ $250,000 & for one person 
 If “into savings” is below zero, your savings pay the difference that year. In the US, a widowed person usually keeps the $500,000 for two years after the death.
 :::
 
-::: formula id="other-assets" title="Cars, land and other things" source="planner-rule" row="" gap="No check of other assets is recorded in the register of checks." who="session"
+::: formula id="other-assets" title="Cars, land and other things" source="planner-rule" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year"
 ```
 value after *n* years = price × inflation factor × (1 + growth)^{*n*} × (1 − loss of value)^{*n*}
 gain on a sale, for property = value × (1 − selling costs %) − what you paid, with buying costs \note{never below 0}

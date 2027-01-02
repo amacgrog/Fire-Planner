@@ -21,11 +21,11 @@ tax = tax on the province's brackets − its credit rate × its credit amounts
 ```
 ::: table name="ca-provinces" /
 
-Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. Ontario's brackets at $150,000 and $220,000 and its health premium don't rise with prices. In Quebec, credits one partner has no tax for go to the other. British Columbia holds its brackets and amounts still through 2030, and the planner does too. In Quebec the federal tax is 16.5% lower.
+Some provinces add to this, and the planner follows them: Ontario's surtax and health premium, Quebec's health contributions, Manitoba's family tax benefit, and tax cuts for low incomes. Ontario's brackets at $150,000 and $220,000 and its health premium don't rise with prices. In Quebec, credits one partner has no tax for go to the other. British Columbia holds its brackets and amounts still through 2030, and the planner does too. Manitoba's brackets and amounts don't rise with prices at all, so tax there takes a growing share. Prince Edward Island's law doesn't raise its amounts by itself either, but the planner assumes they rise with prices: if they don't, later tax there is higher than shown. In Quebec the federal tax is 16.5% lower.
 
 ::: example id="ca-province" /
 :::
-::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt" row="" gap="Worked out from the form, tested by hand and compared with one outside calculator on a few very large gains. The rates of British Columbia and Newfoundland and Labrador are from the 2025 forms: on a gain of $900,000 that calculator was $1,191 and $491 away. Quebec's own minimum tax was read on its 2026 form; the planner leaves out the deductions that form adds back." who="session"
+::: formula id="minimum" title="The minimum tax" source="ca-t691 ca-qc-amt ca-amt-provinces" row="Canada: minimum tax" limit="In British Columbia and Newfoundland and Labrador the planner adds too little. It has the rates of 2025, 34.9% and 60%. Their laws give 40% and 62.1% now. On a gain of $900,000 that is up to about $1,200 and $500. Quebec isn't in that calculator; its own minimum tax was read on the 2026 form, and the planner leaves out the deductions that form adds back."
 ```
 minimum = 20.5% × (income with the whole gain − exemption) − \frac{14% × your credit amounts}{2}
 added = minimum − your regular federal tax \note{if that is more than 0}
@@ -34,7 +34,7 @@ The exemption is {{ca.amt.exemption}}. It matters mostly in a year with a very l
 
 ::: example id="ca-minimum-tax" /
 :::
-::: formula id="estate" title="What is left after tax" source="planner-rule" row="" gap="The planner's own simplified last return. It has not been compared with a real estate return." who="session"
+::: formula id="estate" title="What is left after tax" source="planner-rule" row="Canada: last tax return and probate" limit="The OAS that would have to be paid back on the last return is missing in the planner. If you get OAS and a large RRSP or gain is left, it can show about $5,000 too much. With a small one the difference is nothing. Quebec isn't in the calculator. The probate fees came from TaxTips' pages, not from each province's law."
 ```
 left after tax = everything you own − what you still owe
   − tax on the RRSP, RRIF and LIF, all as income in the last year

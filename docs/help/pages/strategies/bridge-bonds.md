@@ -24,7 +24,7 @@ If you retire at 50, most of your retirement accounts are hard to reach until 59
 ## How the planner does it
 
 - [[Bridge bonds (brokerage) — years of expenses]] sets the size. It is 0 in a new plan.
-- They sit in the brokerage account only, apart from the retirement bond reserve. They are spent first in a down year.
+- They sit in the brokerage account only, apart from the retirement bond reserve. In a down year of the [[Historical]] and [[Monte Carlo]] views they are spent right after cash, before the other bonds. In a market scenario that uses the normal order, they are spent first, before cash.
 - When every living partner is 59½, what is left moves back to stocks.
 - To build the bridge before you retire, the planner sells stocks in the brokerage account and taxes the gain. **If you retire this year, it never sells stocks for this.** It uses only bonds you say you own and spare cash.
 

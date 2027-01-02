@@ -33,7 +33,7 @@ A new plan asks for both. For OAS, **Full amount** in the guide fills in {{ca.oa
 
 **Add your pension, or say you have none.** While it is left out, GIS and the other benefits that depend on income may show too high. The line under the verdict says so, and so do the printed report and the CSV file.
 
-Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
+Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 (in Quebec 0.5% to 0.6%, depending on the size of the pension) and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
 
 ## When to start them
 
@@ -46,9 +46,9 @@ It can only compare an amount entered at 65. The answer leans on how long you pl
 Under [[Survivor]], the partner who is left gets their own CPP plus the CPP survivor's pension. It is worked out from the late partner's amount at 65, whatever age they started:
 
 - **At 65 and over:** 60% of it.
-- **Before 65:** a flat $238 a month plus 37.5% of it.
+- **Before 65:** a flat {{ca.cpp.flat}} a month plus 37.5% of it.
 
-Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. OAS stops with the person who received it. A workplace pension stops too, unless you enter the share that goes on under [[Partner A's pension that goes on, %]] or [[Partner B's pension that goes on, %]].
+Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. In Quebec the QPP combines the two pensions its own way, and its flat amount depends on age and children: see [the survivor's pension](f-ca-benefits/survivor). OAS stops with the person who received it. A workplace pension stops too, unless you enter the share that goes on under [[Partner A's pension that goes on, %]] or [[Partner B's pension that goes on, %]].
 
 **Already widowed?** Choose a single person and tick [[I'm widowed: add my late spouse's CPP]]. Enter their amount at 65 under [[Late spouse's CPP at 65 / month]]. The survivor's pension is then paid from the start of the plan, and the card above takes it into account when it compares start ages. From 60 to 64 you may also get the Allowance for the Survivor, if your income is low enough. Untick the box if you have remarried and no longer qualify for the Allowance; add the survivor's pension you still get as an income stream.
 
@@ -122,7 +122,7 @@ What these help pages call the brokerage account is the [[Non-registered account
 - [[Draw first]] can put the RRSP ahead of the non-registered account.
 - [[Stop RRSP draws at this income]] keeps each partner's income under a line, such as the income where [OAS](term:oas) recovery starts. Other savings pay the rest. If they run out, the RRSP pays anyway, so your spending never goes short because of the line. RRIF minimums and gains can still take you past it.
 
-The **Plan optimizer** card picks these for you, age by age, along with how much RRSP to melt down. Choose a goal, press [[Search →]], and read the list of ages before you press [[Apply this plan →]]. [[After-tax estate]] uses the returns your plan assumes. The two history goals test plans on past markets, and may change your bond reserve too. With [guardrails](guardrails) on, a plan that would spend less over your life than today's is offered only if it makes the money last longer or keeps you from drawing on your home as early, and the card says what you gain and what you give up. [[Search deeper]] takes longer and checks its plan against past markets before offering it.
+The **Plan optimizer** card picks these for you, age by age, along with how much RRSP to melt down. Choose a goal, press [[Search →]], and read the list of ages before you press [[Apply this plan →]]. [[After-tax estate]] uses the returns your plan assumes. If you get OAS and a large RRSP is left, it can be [about $5,000 too high](f-ca-tax/estate). The two history goals test plans on past markets, and may change your bond reserve too. With [guardrails](guardrails) on, a plan that would spend less over your life than today's is offered only if it makes the money last longer or keeps you from drawing on your home as early, and the card says what you gain and what you give up. [[Search deeper]] takes longer and checks its plan against past markets before offering it.
 
 An applied plan is used everywhere: the charts, the history view and your what-ifs. If you change your inputs, the card says so, and for an after-tax estate plan it also tells you whether your settings alone would now do better.
 
@@ -136,7 +136,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and of the governments' own calculators only the CRA's for child and family benefits was tried, on two families. No official example was found for how the QPP's survivor's pension combines with your own."
+::: notchecked id="canada-rules" who="either" what="Whole plans with working years, a home, bonds, children or changing markets have not been compared with another planner, and of the governments' own calculators only the CRA's for child and family benefits was tried, on two families."
 :::
 
 ## Every input that only Canada has

@@ -40,7 +40,7 @@ Where each year's money comes from and what it pays for. [[In / out]] splits spe
 - [[Log scale]] helps to compare early years with late ones when balances grow a lot.
 - [[X-axis:]] shows either partner's age or the year.
 - The corner button opens the chart full screen. On a phone, turn it sideways.
-- On a phone, the other options are behind [[Chart options]] and the colors behind [[Key]].
+- Everything here except the four views and the full-screen button is behind [[Chart options]]: click it first. On a phone, the colors are behind [[Key]].
 
 ## Common mistakes
 

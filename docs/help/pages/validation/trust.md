@@ -51,7 +51,7 @@ This part and the next two are about the US planner.
 
 ## Small errors we know about
 
-These are open, none has a date, and each is small or rare. Most make a plan look slightly worse than it is. Two don't: Social Security for people born before 1943 makes it look better, and the child credit cases go either way.
+These are open, none has a date, and each is small or rare. Most make a plan look worse than it is. Two don't: Social Security for people born before 1943 makes it look better, and the child credit cases go either way.
 
 - **Selling from a very large brokerage account:** the taxed part of a sale is measured after the year's growth. In one test with $3.5 million, tax was $230 to $630 a year too high.
 - **Selling at a loss:** when you sell from a brokerage account that is worth less than you paid, no gain is taxed. But the planner doesn't use the loss to lower your other tax, as a real return could.
@@ -60,6 +60,7 @@ These are open, none has a date, and each is small or rare. Most make a plan loo
 - **Low tax rates on investment gains:** in eight of 3,480 households the tax came out $5 to $45 too high.
 - **Health premiums:** the yearly cost after the credit can be about $30 higher than on the tax form, which rounds.
 - **Social Security for people born before 1943:** if they claimed after full retirement age and you enter the amount at that age, the planner adds too much for waiting. In the official example it is $19.60 a month too much. Enter the amount actually paid instead.
+- **Testing much lower tax rates, with large gains:** if you cut the income tax rates a lot and leave the rates on gains alone, tax can be too high, by up to $8,816 a year in our test.
 - **Unusual child credit cases:** four of 3,480 households were off by up to $344. The two outside programs disagree with each other there too.
 
 ## The Canadian planner {#canada}
@@ -71,7 +72,8 @@ The planner was written by an AI, and AI sessions did the checks. **This is not 
 - **Whole plans.** Twelve plans were compared with one other planner, Open Retire CA. As they stand, seven ended within 5%, two were 7% and 13% apart, and three ran out of money 3 to 5 years later here. The three last longer here mostly because of benefits the other planner leaves out. The 13% is the CPP survivor's pension, which it doesn't have, and part of the 7% is Quebec's drug insurance premium, which it doesn't charge. With the known differences in rules lined up, all twelve stayed within about 1% in every year.
 - **Quebec.** How a survivor's pension combines with your own follows Quebec's Act, read in full, but no official example was found to test it with. The planner with the whole plans had no Quebec tax, so that part was written for the check.
 - **The first RRIF payment.** The planner takes the first minimum in the plan year when you are 71. If your birthday has already passed when the plan starts, that is a year early. On an RRSP of $500,000 it is $26,400 taken and taxed a year too soon.
-- **A very large gain in British Columbia or Newfoundland and Labrador.** The provincial part of the minimum tax uses last year's rates. On a gain of $900,000 the outside calculator was about $1,200 and $500 a year away.
+- **A very large gain in British Columbia or Newfoundland and Labrador.** The provincial part of the minimum tax uses the rates of 2025 and is too low. On a gain of $900,000 the outside calculator showed up to about $1,200 and $500 more tax, and on $1.5 million up to about $2,400 and $1,000.
+- **What is left after tax, if you get OAS.** A large RRSP on the last return means that year's OAS is paid back. The planner leaves that out and can show about $5,000 too much in [[After-tax estate]]. The yearly figures aren't touched.
 - **Not compared:** tax with children, pension splitting or self-employment; and whole plans with working years, a home, bonds, children, changing markets, or money leaving through the year, which is the normal setting.
 
 What the list above says about later years, success rates and your inputs is true for Canada too. [Every check](checks), and [how the planner differs](canada).
