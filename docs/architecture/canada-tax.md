@@ -42,6 +42,8 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
 - **The start-age card (V155).** `claimSearchSteps` (`src/canada/core/optimizer/claim-search.js`) runs every CPP age by every OAS age for a partner and ranks with the
   plan search's `planBeats`. A pension is left out when its amount is 0, it started before the current age, or its basis is `'atClaim'`. A couple's two
   grids are searched in turn from today's ages and from 70: each partner is at their best given the other, but not every pair of pairs is tried.
+  Since V206 a couple's two CPP ages are then run against each other at the best OAS ages (`pair`); a cell that ranks higher starts one more search from it, so no cell shown beats the best found (but for a cap of five such rounds; 280 random couples needed two at most). With
+  both CPP ages open it is the first grid and each partner's own is folded. In a couple's grids the outlined cell has today's ages for what that table shows only, and the legend says so.
   The card (`src/canada/ui/results/cpp-claiming.js`) follows the plan optimizer's job pattern; `__test_flushCppClaiming()` runs it under the hold.
 - **Checked against the CRA (2026-12-26).** `tests/unit/canada/cra-payroll-examples.test.js` holds the worked examples of the 2026 T4032 guides for the nine
   provinces outside Quebec. It found Alberta's supplemental credit missing (now `creditTopUp` in the province row) and British Columbia's basic reduction for

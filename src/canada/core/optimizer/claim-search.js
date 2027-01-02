@@ -1,4 +1,4 @@
-// The Canada CPP and OAS start-age search: which start ages can vary, every pair of ages for each partner, and the best found
+// The Canada CPP and OAS start-age search: which start ages can vary, every pair of ages for each partner, a couple's two CPP ages against each other, and the best found
 
 import { balanceValueOf } from '../../../shared/core/format/display-value.js';
 import { cppStartAgeMax } from '../income/cpp-oas.js';
@@ -39,7 +39,8 @@ import { measureInputs, planBeats } from './plan-search.js';
 
   // claimSearchSteps(inputs, contextFor): yields after every run; returns plain data (no runs kept). A partner's grid is every CPP age by
   // every OAS age left to them. For a couple the two grids are searched in turn, each with the other partner at the best found, until
-  // neither moves, from today's ages and again from the latest ones; so the pair is not guaranteed the best of all the pairs. Ranked by planBeats, today's ages setting the least spending;
+  // neither moves, from today's ages and again from the latest ones. Then `pair`: every CPP age of one by every CPP age of the other, at the best OAS
+  // ages; a cell that ranks above the best starts one more search. So no cell shown beats the best, but not all four ages are tried together. Ranked by planBeats, today's ages setting the least spending;
   // today's ages win a tie, then the earlier ages.
   export function* claimSearchSteps(inputs, contextFor) {
     const axes = claimAxes(inputs),
@@ -92,6 +93,25 @@ import { measureInputs, planBeats } from './plan-search.js';
         other = yield* climb(late, null);
       if (planBeats(other.m, best.m, now.spend)) best = other;
     }
+    // Both CPP ages, where both can move. Each round ranks strictly higher, and five are the most; the last takes its best cell as it is.
+    let pair = null;
+    if (axes.length > 1 && axes.every((x) => x.cpp.fixed === null && x.cpp.ages.length > 1)) {
+      const [x, y] = axes;
+      for (let round = 0; round < 5; round++) {
+        const cells = [];
+        let top = null;
+        for (const a of x.cpp.ages)
+          for (const b of y.cpp.ages) {
+            const ages = { ...best.ages, [x.cpp.key]: a, [y.cpp.key]: b },
+              m = yield* run(ages, null);
+            cells.push({ a, b, m });
+            if (planBeats(m, (top ?? best).m, now.spend)) top = { ages, m };
+          }
+        pair = { oasA: x.oas.fixed === null ? best.ages[x.oas.key] : null, oasB: y.oas.fixed === null ? best.ages[y.oas.key] : null, cells };
+        if (top === null) break;
+        best = round < 4 ? yield* climb(top.ages, null) : top;
+      }
+    }
     // The grids shown: each partner's, the other at the best.
     const grids = [];
     for (const x of axes) {
@@ -104,5 +124,5 @@ import { measureInputs, planBeats } from './plan-search.js';
       longevity = [];
       for (const endAge of CLAIM_END_AGES) if (endAge > inputs.ageA) longevity.push({ endAge, ages: (yield* climb(current, endAge === inputs.lifeExpectancyA ? null : endAge)).ages });
     }
-    return { status, axes, current, now, best: { ages: best.ages, m: best.m, isCurrent: !planBeats(best.m, now, now.spend) }, gain: best.m.today - now.today, grids, longevity, runs };
+    return { status, axes, current, now, best: { ages: best.ages, m: best.m, isCurrent: !planBeats(best.m, now, now.spend) }, gain: best.m.today - now.today, pair, grids, longevity, runs };
   }

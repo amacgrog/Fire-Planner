@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast · Canada</span> <span class="brand-ver">V205</span></h1></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Outlast · Canada</span> <span class="brand-ver">V206</span></h1></div></div>
     <div class="topbar-actions" id="topbarActions"><span class="save-status" id="saveStatus">Changes save in this browser</span><button class="cta-btn" id="wizardBtn">Get started</button><a class="reset" id="helpBtn" href="Help.html" target="_blank" rel="noopener">Help</a><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <button class="reset" id="exampleBtn" type="button">See an example</button>
       <!-- @@include undoMenu -->
@@ -271,14 +271,14 @@
           <div class="table-wrap"><table><thead><tr><th>Fill to bracket</th><th>Lifetime tax (est.)</th><th>End assets</th><th>After-tax estate (est.)</th><th>Investments last through</th></tr></thead><tbody id="rothOptimizerRows"></tbody></table></div>
         <details class="result-card" id="cppClaimingCard" hidden>
           <summary data-shelf-line="Which start ages suit your plan best" data-card-when="Shown while someone has CPP or OAS still to start" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">When to start CPP and OAS</summary>
-          <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Runs your plan for every CPP start age from 60 to 70 with every OAS start age from 65 to 70, and ranks them: the money lasting longest first, then the most left after tax. For a couple, each partner is compared with the other at the best ages found. Only computed while expanded.</p>
+          <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Runs your plan for every CPP start age from 60 to 70 (72 in Quebec) with every OAS start age from 65 to 70, and ranks them: the money lasting longest first, then the most left after tax. For a couple, it also compares every pair of CPP start ages. Only computed while expanded.</p>
           <div id="cppClaimingStatus" hidden><p id="cppClaimingStatusLine" class="claiming-line"></p><button type="button" id="cppClaimingFieldBtn" class="btn-card" hidden>Go to the field →</button></div>
           <p id="cppClaimingMeasuring" class="claiming-line claiming-muted" hidden>Comparing start ages…</p>
           <div id="cppClaimingBody" hidden>
             <p id="cppClaimingHeadline" class="claiming-headline"></p>
             <div id="cppClaimingFixed"></div>
             <div id="cppClaimingGrids"></div>
-            <p id="cppClaimingLegend" class="claiming-line claiming-muted">The change in what is left after tax, in today&#x27;s dollars, from your ages now. ★ best found; outlined: your ages now.</p>
+            <p id="cppClaimingLegend" class="claiming-line claiming-muted">The change in what is left after tax, in today&#x27;s dollars, from your plan now. ★ best found; outlined: your start ages now.</p>
             <div id="cppClaimingLongevity"></div>
             <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="cppClaimingApplyBtn" class="btn-card" hidden></button><span id="cppClaimingApplyNote" style="font-size:.78rem;color:var(--muted)"></span></div>
           </div>

@@ -26,7 +26,7 @@ async function claimWorld(patch = {}) {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(42);
+  expect(c.total).toBe(65);
 });
 
 it('the benefit cut takes its share of CPP and OAS from January of its year', async () => {
@@ -161,4 +161,36 @@ it('a rate cut never raises the tax on a large gain (the minimum tax), and leave
   const { benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, ...old } = s;
   c.expect(drawPlanFingerprint(s)).toBe(drawPlanFingerprint(old));
   c.expect(drawPlanFingerprint({ ...s, benefitCutPct: 10 }) === drawPlanFingerprint(old)).toBe(false);
+});
+
+// Both CPP ages against each other (V206). In these two couples each partner at their best given the other is not the couple's best: a cell of
+// the first grid ranks higher, so the search goes again; in the Quebec one Partner B's OAS age moves with it, so the grid is drawn again too.
+const COUPLES = {
+  Ontario: [{ singlePerson: false, ageB: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 95, cppMonthlyA: 800, cppMonthlyB: 200, spending: 50000, rrspA: 300000, rrspB: 0, taxable: 0, province: 'on', returnRate: 5 }, 11],
+  Quebec: [{ singlePerson: false, ageB: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, cppMonthlyA: 800, cppMonthlyB: 600, spending: 60000, rrspA: 600000, rrspB: 0, taxable: 300000, province: 'qc', returnRate: 4 }, 13],
+};
+for (const [name, [patch, side]] of Object.entries(COUPLES))
+  it(`both CPP ages, ${name}: no cell beats the best, and a cell is the plain plan`, async () => {
+    const { s, contextFor, claimSearchSteps, measureInputs, planBeats } = await claimWorld(patch);
+    const r = drain(claimSearchSteps(s, contextFor)),
+      { oasA, oasB, cells } = r.pair;
+    c.expect(cells.length).toBe(side * side);
+    c.expect([oasA, oasB]).toStrictEqual([r.best.ages.oasStartAgeA, r.best.ages.oasStartAgeB]);
+    c.expect(cells.filter((x) => planBeats(x.m, r.best.m, r.now.spend)).length).toBe(0);
+    c.expect(r.grids.flatMap((g) => g.cells).filter((x) => planBeats(x.m, r.best.m, r.now.spend)).length).toBe(0);
+    c.expect(cells.find((x) => x.a === r.best.ages.cppStartAgeA && x.b === r.best.ages.cppStartAgeB).m.value).toBe(r.best.m.value);
+    for (const [a, b] of [[60, 60], [60, 59 + side], [59 + side, 60], [62, 67]])
+      c.expect(cells.find((x) => x.a === a && x.b === b).m.value).toBe(measureInputs(contextFor, { ...s, cppStartAgeA: a, cppStartAgeB: b, oasStartAgeA: oasA, oasStartAgeB: oasB }).value);
+  });
+it('both CPP ages: only with both open, from the ages now', async () => {
+  const of = async (patch) => {
+    const { s, contextFor, claimSearchSteps } = await claimWorld({ singlePerson: false, ageB: 60, retireAgeB: 60, lifeExpectancyA: 85, lifeExpectancyB: 85, ...patch });
+    return drain(claimSearchSteps(s, contextFor)).pair;
+  };
+  c.expect(await of({ singlePerson: true })).toBe(null);
+  c.expect(await of({ cppBenefitBasisB: 'atClaim' })).toBe(null);
+  c.expect(await of({ cppMonthlyA: 0 })).toBe(null);
+  c.expect(await of({ ageB: 66, retireAgeB: 66, cppStartAgeB: 65 })).toBe(null);
+  const late = await of({ ageA: 68, retireAgeA: 68, cppStartAgeA: 68, ageB: 67, retireAgeB: 67, cppStartAgeB: 67, oasBenefitBasisA: 'atClaim' });
+  c.expect([late.cells.length, late.cells[0].a, late.cells[0].b, late.oasA]).toStrictEqual([12, 68, 67, null]);
 });
