@@ -32,7 +32,7 @@ const least = (price, halfA, halfB) => {
   return best;
 };
 
-// (A narrow dip between two cells can be missed: the limits are a year's worst and $1 on average. Real plans stay under $5.)
+// (A narrow dip between two cells can be missed: the limits are a year's worst and $1 on average. Real plans stay under $5 a year, $22 in Nova Scotia.)
 describe('the split has the least tax the year can be charged', () => {
   it('before the draws, in every province', async () => {
     for (const province of PROVINCES) {
@@ -135,22 +135,25 @@ it('a solve leaves the profile and the split as it found them', async () => {
 });
 
 it('a year without draws has the split with the least tax', async () => {
-  const w = await world('canada');
-  // Pensions above the spending, Quebec, one partner under 65 at first.
-  await w.setState({
-    singlePerson: false, province: 'qc', ageA: 66, ageB: 62, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, tenure: 'rent', rent: 0, spending: 20000, healthcare: 0, pensionCoverage: 'a', pensionYearlyA: 60000, pensionStartAgeA: 60,
-    rrspA: 0, rrspB: 0, tfsaA: 0, tfsaB: 0, taxable: 0, cash: 0, cashReserve: 0, cppMonthlyA: 0, cppMonthlyB: 0, oasMonthlyA: 0, oasMonthlyB: 0, medicalInflation: 0, returnRate: 0, dividendYield: 0, interestRate: 0, bondYears: 0, inflation: 0, pensionSplitEnabled: true, planStartMonth: 1,
-  });
-  const { simulateFresh } = await w.load('shared/core/projection/simulate.js'), tax = await w.load('canada/core/tax/tax.js'), ctx = await w.ctx(), { rows } = simulateFresh();
-  for (const y of [0, 2, 5, 15]) { // (B turns 65 in year 3; only A has something to split)
-    const h = { otherA: 60000, otherB: 0, eligibleA: 60000, eligibleB: 0, ageA: 66 + y, ageB: 62 + y, year: y };
-    c.expect(rows[y].traditionalWithdrawn).toBe(0);
-    const best = least((x) => tax.incomeTaxCA(ctx, splitProfile(h, x, 'qc'), 0, 0), 30000, 0);
-    c.expect(Math.abs(rows[y].tax - best) < 5, `year ${y}: ${rows[y].tax} against ${best}`).toBe(true);
+  // Pensions above the spending: Quebec with one partner under 65 at first, and Nova Scotia, where a coarse grid of the first split (8 cells)
+  // misses by $443.
+  for (const [province, pension, ageB] of [['qc', 60000, 62], ['ns', 55000, 70]]) {
+    const w = await world('canada');
+    await w.setState({
+      singlePerson: false, province, ageA: ageB === 62 ? 66 : 70, ageB, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, tenure: 'rent', rent: 0, spending: 20000, healthcare: 0, pensionCoverage: 'a', pensionYearlyA: pension, pensionStartAgeA: 60,
+      rrspA: 0, rrspB: 0, tfsaA: 0, tfsaB: 0, taxable: 0, cash: 0, cashReserve: 0, cppMonthlyA: 0, cppMonthlyB: 0, oasMonthlyA: 0, oasMonthlyB: 0, medicalInflation: 0, returnRate: 0, dividendYield: 0, interestRate: 0, bondYears: 0, inflation: 0, pensionSplitEnabled: true, planStartMonth: 1,
+    });
+    const { simulateFresh } = await w.load('shared/core/projection/simulate.js'), tax = await w.load('canada/core/tax/tax.js'), ctx = await w.ctx(), { rows } = simulateFresh();
+    for (const y of [0, 2, 5, 15]) { // (in Quebec B turns 65 in year 3; only A has something to split)
+      const h = { otherA: pension, otherB: 0, eligibleA: pension, eligibleB: 0, ageA: (ageB === 62 ? 66 : 70) + y, ageB: ageB + y, year: y };
+      c.expect(rows[y].traditionalWithdrawn).toBe(0);
+      const best = least((x) => tax.incomeTaxCA(ctx, splitProfile(h, x, province), 0, 0), pension / 2, 0);
+      c.expect(Math.abs(rows[y].tax - best) < 5, `${province} year ${y}: ${rows[y].tax} against ${best}`).toBe(true);
+    }
   }
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(200);
+  expect(c.total).toBe(208);
 });
