@@ -18,7 +18,7 @@ import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { chargeTimingLoss, uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
 import { newWithdrawal } from '../withdrawals/draws.js';
-import { withdrawStandard, bankOvershoot } from '../withdrawals/strategies.js';
+import { bankOvershoot } from '../withdrawals/strategies.js';
 import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
 import { fillReserveWindow, netReserveTarget } from '../../../shared/core/withdrawals/reserve-window.js';
 import { routeSurplus, SURPLUS_OUT, surplusToTfsa } from './year-modes.js';
@@ -26,7 +26,7 @@ import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { homeInYear, homeYearTop, newHomeRun, planHomes } from '../../../shared/core/income/home-moves.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
 import { planBondLadder, placeHeldReserve, placeOwnedReserve, ownedBonds, rotateIntoBondLadder, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
-import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
+import { drawWithSplit, splitWithMeltdown } from './split-after-draws.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome, pensionPaidBefore } from '../../../shared/core/income/pension-income.js';
@@ -443,7 +443,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       }
       preWageA += earnMoreA;
       preWageB += earnMoreB;
-      const { aliveA, aliveB, totalA, totalB, splitA, splitB, profile } = buildTaxProfile(ctx, {
+      const { aliveA, aliveB, totalA, totalB, splitA, splitB, profile, split: splitNow } = buildTaxProfile(ctx, {
         wageA,
         wageB,
         rrspContribA,
@@ -525,6 +525,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // Months PR 1 ("Decisions"): the payroll cost counts the employment income earned before the start too (preStartTaxPaid
       // pays back its withheld part).
       const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year, age, ageB, selfA, selfB });
+      // Pension splitting sees the meltdown here and the draws below (split-after-draws.js). Not in a short first year: its benefits are
+      // shared out from the tax before the draws.
+      const split = stub || ctx.test.splitStep === 'off' ? null : splitNow;
+      if (split !== null && meltdownAmount > 0) splitWithMeltdown(ctx, split, profile, meltdownAmount);
       const tax = taxFor(ctx, profile, 0, meltdownAmount) + cppTax;
       // Months PR 1 ("Decisions"): the income-tested benefits are paid monthly, so a stub year's cash keeps its share of the
       // year's (taxFor just left them in BEN; the return's tax is unchanged). The flow takes off the rest.
@@ -736,12 +740,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         if (!working && !noRecord && year === firstYear) firstWithdrawal = Math.max(0, -flowDraw - lumpExpense);
         if (!noRecord) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowDraw - lumpExpense), guardrailPortfolioNow, working);
         // Months PR 1: the bucket refill's cap is the whole year's spending, as the standard mode's maxMove (reserveSpend).
-        if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, down: bucketDown, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, tradShare });
-        else {
-          withdrawStandard(wd);
-          // The bucket mode's refill (its own call, inside withdrawBucket).
-          if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
-        }
+        drawWithSplit(ctx, wd, {
+          bucket: mode.bucketStrategy ? { yearReturn: stockReturn, down: bucketDown, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, tradShare } : null,
+          refillTarget: stdBondTarget,
+          refill: { maxMove: reserveSpend, tradShare },
+        }, split, { melt: meltdownAmount, factor });
         cfCashTopUp += bankOvershoot(wd);
         if (locked !== null) {
           settleLocked(locked);

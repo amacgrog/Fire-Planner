@@ -17,10 +17,10 @@ const INPUTS = { fedRateChangePct: 0, fedRateChangeYear: 2030, inflation: 2 };
 const factors = Array.from({ length: 40 }, (_, i) => 1 + 0.03 * i);
 const withAt = (i, v) => factors.map((x, k) => (k === i ? v : x));
 
-function solveOn(tax, ctx, base, { args = {}, pay = {}, inputs = {}, taxYear = 2026, taxFactors = factors, noPay = false } = {}) {
+function solveOn(tax, ctx, base, { args = {}, pay = {}, inputs = {}, taxYear = 2026, taxFactors = factors, noPay = false, start = null } = {}) {
   const a = { ...base, ...args },
     own = { ...ctx, inputs: { ...ctx.inputs, ...INPUTS, ...inputs }, taxYear, taxFactors };
-  return tax.solvePensionSplit(own, a.otherA, a.otherB, a.eligibleA, a.eligibleB, YEAR, a.ageA, a.ageB, a.oasA, a.oasB, a.kids, noPay ? null : { ...PAY_FIELDS, ...pay });
+  return tax.solvePensionSplit(own, a.otherA, a.otherB, a.eligibleA, a.eligibleB, YEAR, a.ageA, a.ageB, a.oasA, a.oasB, a.kids, noPay ? null : { ...PAY_FIELDS, ...pay }, start);
 }
 // Eight solves like nothing else here: they push out whatever is kept.
 const pushOut = (tax, ctx, base) => {
@@ -38,6 +38,7 @@ const CHANGES = [
   { name: 'index factor', to: { taxFactors: withAt(YEAR, 1.9) } },
   { name: 'resumed factor', to: { taxFactors: withAt(4, 1.9) } }, // 2030, the year British Columbia's indexing resumes
   { name: 'inflation', from: { taxFactors: null }, to: { taxFactors: null, inputs: { inflation: 6 } } },
+  { name: 'start', to: { start: 3000 } }, // (a search from a start ends a hair beside the full one)
   { name: 'province', to: { inputs: { province: 'ab' } } },
 ];
 
@@ -111,5 +112,5 @@ describe('the memo of the pension split', () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(406);
+  expect(c.total).toBe(422);
 });
