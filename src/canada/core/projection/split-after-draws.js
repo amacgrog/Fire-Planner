@@ -1,7 +1,7 @@
 // Canada pension splitting once the year's meltdown and draws are known: split again, and draw again for the better split
 
 import { RRIF_PENSION_AGE } from '../tax/rules.js';
-import { quebecKeeps, solvePensionSplit, taxFor } from '../tax/tax.js';
+import { setSplit, solvePensionSplit, taxFor } from '../tax/tax.js';
 import { extraDrawA, taxedForA, taxedForB } from '../accounts/partner-accounts.js';
 import { withdrawStandard } from '../withdrawals/strategies.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
@@ -11,23 +11,13 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
   // Of the draws, each partner's own count as pension income from RRIF_PENSION_AGE, as incomeTaxCA counts them for the pension credit.
   const eligibleA = (split, profile, trad) => split.eligibleA + (split.age >= RRIF_PENSION_AGE ? extraDrawA(profile, trad) - taxedForB(profile, trad) : 0);
   const eligibleB = (split, profile, trad) => split.eligibleB + (split.ageB >= RRIF_PENSION_AGE ? trad - extraDrawA(profile, trad) - taxedForA(profile, trad) : 0);
-  // The best transfer with `trad` of RRSP / RRIF draws and `gains` of taxable gains (half of them income, on both returns alike) in the year.
+  // The best transfer with `trad` of RRSP / RRIF draws and `gains` of taxable gains in the year, searched from the one before them.
+  const DRAW_CELLS = 32;
   function splitWithDraws(ctx, split, profile, trad, gains) {
-    const drawA = extraDrawA(profile, trad),
-      half = gains * 0.25;
-    return solvePensionSplit(ctx, split.totalA + drawA + half, split.totalB + trad - drawA + half, eligibleA(split, profile, trad), eligibleB(split, profile, trad), split.year, split.age, split.ageB, split.oasA, split.oasB, split.kids, split.pay, split.x);
-  }
-  // Puts a transfer on the profile: every field of it that one changes.
-  function setSplit(ctx, split, profile, x) {
-    split.x = x;
-    profile.otherA = split.totalA - x;
-    profile.otherB = split.totalB + x;
-    profile.penA = split.eligibleA - x;
-    profile.penB = split.eligibleB + x;
-    profile.provShift = x === 0 ? 0 : quebecKeeps(ctx, x, split.age, split.ageB);
+    return solvePensionSplit(ctx, split, profile, trad, gains, 0.5 * eligibleA(split, profile, trad), 0.5 * eligibleB(split, profile, trad), split.x, DRAW_CELLS);
   }
   // Takes the better split for these draws and returns the tax it saves; 0 when there is none, and the split stays. The comparison is taxFor,
-  // which counts what the solver leaves out (dividends, the minimum tax, benefits). The caller prices the year again: a split not
+  // which also counts the benefits; the solver prices the tax alone. The caller prices the year again: a split not
   // taken was the last one priced.
   function takeBetterSplit(ctx, split, profile, trad, gains) {
     const before = split.x,

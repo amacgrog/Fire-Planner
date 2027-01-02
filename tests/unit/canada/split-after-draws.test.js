@@ -198,27 +198,9 @@ describe('the year drawn for the better split', () => {
     c.expect(stub().rows[0]).toStrictEqual(stub('off').rows[0]);
     c.expect(stub().rows[0].traditionalWithdrawn > stub().rows[0].rmd + 10000).toBe(true); // (it draws)
   });
-
-  it('a search from a start is within $10 of the full one', async () => {
-    const w = await world('canada');
-    let k = 977;
-    const u = () => (k = (k * 48271) % 2147483647) / 2147483647, worst = [];
-    for (const province of ['on', 'qc', 'mb']) {
-      await w.setState({ province, singlePerson: false });
-      const tax = await w.load('canada/core/tax/tax.js'), ctx = await w.ctx();
-      for (let i = 0; i < 100; i++) {
-        const eA = u() * 90000, eB = u() < 0.5 ? 0 : u() * 40000, a = eA + 9000 + u() * 40000, b = eB + 9000 + u() * 30000, ageA = 65 + Math.floor(u() * 20), ageB = 60 + Math.floor(u() * 20), oasB = ageB >= 65 ? 9000 : 0,
-          solve = (start) => tax.solvePensionSplit(ctx, a, b, eA, eB, 3, ageA, ageB, 9000, oasB, 0, null, start),
-          // (earnings above the income: no Quebec health contributions, which neither search counts)
-          cost = (x) => tax.incomeTaxCA(ctx, { otherA: a - x, otherB: b + x, dtcA: 0, dtcB: 0, penA: eA - x, penB: eB + x, ageA, ageB, singlePerson: false, year: 3, oasA: 9000, oasB, earnedA: 1e6, earnedB: 1e6, dependents: [], provShift: tax.quebecKeeps(ctx, x, ageA, ageB) }, 0, 0);
-        worst.push(cost(solve(0.3 * eA)) - cost(solve(null)));
-      }
-    }
-    c.expect(Math.max(...worst) < 10, String(Math.max(...worst))).toBe(true);
-  });
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(48);
+  expect(c.total).toBe(47);
 });

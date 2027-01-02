@@ -1,6 +1,6 @@
-# Canada V209: the pension split is chosen with the tax the year is charged
+# Canada V210: the pension split is chosen with the tax the year is charged
 
-Written at main `0aa32f7` (Canada V208). Nothing in the US planner changes, and with splitting off nothing changes.
+Written at main `0aa32f7` (Canada V208) as V209, built as V210. Nothing in the US planner changes, and with splitting off nothing changes.
 
 **History.** The first draft added Quebec's health contributions and the dividend credit to the solver's own price. The Opus review found that draft sound but with two more things left out, and suggested pricing with `incomeTaxCA` itself. A prototype of that is as accurate, faster than today and less code, so this plan replaces the draft. Opus then checked this version: sound, its five fixes are worked in. Fable reviewed it next (asked for by the owner): build it after fixing two defects, the tie rule and the first search's cells; both were checked with the prototype and are in below.
 
@@ -15,7 +15,7 @@ Written at main `0aa32f7` (Canada V208). Nothing in the US planner changes, and 
 - `splitWithDraws` passes the year's draws and gains, and the two halves from `eligibleA` / `eligibleB`, which are read before the solve writes the profile. The solve ends with the profile and `split.x` as it found them: on a miss, on a kept answer and on the early return.
 - **One search.** Both solves use `searchNear` (the start, cells, the equal-income transfer, then golden-section steps): the first with 64 cells from 0, the second with 32 from the first. The 96-cell search goes. Made-up returns, ten provinces, worst miss of a first solve: 32 cells $68, 48 $28, 64 $9.
 - **The tie rule.** Among transfers within half a cent of the lowest tax found, the one nearest the start is kept, and the start is priced first. Where the tax is flat the search kept whichever transfer won on rounding: 6% of first splits moved money ($8,000 to $13,000 on average) for no saving, and the meltdown, sized from the first split, then drained a different partner's RRSP. It also made the result depend on which partner is called A. `minTax` is the lowest tax seen; a kept transfer that falls more than half a cent behind it is replaced.
-- **The memo** stays, 8 a year: its key is every profile field `incomeTaxCA` reads, in one list (`SPLIT_KEY`), read after the split is taken off the profile (`setSplit` to 0, so `otherA` is `split.totalA`), with the index factors, the province, the tax year, the federal rate change, the draws, the gains, both halves, the start and the cells. The key is written to a module `Float64Array` and copied only on a miss; `dependents` as the two counts `incomeTaxCA` takes from them (children under 18 and under 19): `dependentsInYear` builds a new array each call for a plan with a child, so by reference nothing would ever be found and the search took twice as long. A missing field is NaN in the key, never -1, which is a final return's `amtCarry`. An array or a string a call made the plan search 15% slower.
+- **The memo** stays, 8 a year: its key is every profile field `incomeTaxCA` reads, in one list (`SPLIT_KEY`), read after the split is taken off the profile (`setSplit` to 0, so `otherA` is `split.totalA`), with the index factors, the province, the tax year, the federal rate change, the draws, the gains, both halves, the start and the cells. The key is written to a module `Float64Array` and copied only on a miss; `dependents` as the two counts `incomeTaxCA` takes from them (children under 18 and under 19): `dependentsInYear` builds a new array each call for a plan with a child, so by reference nothing would ever be found and the search took twice as long. A missing field is -Infinity in the key, never -1, which is a final return's `amtCarry`. An array or a string a call made the plan search 15% slower.
 - Left out on purpose: benefits (`taxFor` adds them). They hardly move with a split: pricing with `taxFor` changed no measured gap.
 
 `buildTaxProfile`'s returned `splitA` / `splitB` have no reader outside it and go.
@@ -56,7 +56,7 @@ Gates: both tables again with the built code; `tests/snapshots/canada.json` move
 
 ## Docs
 
-`canada-tax.md` (the split entries: V187's grid and the "leaves out" list go), `test-inventory.md`, `README.md`, `ca-pension-splitting.md` (one clause), `tests/engine-purity.json` (the key buffer is scratch), badge V209. Check `main` for a badge taken in the meantime.
+`canada-tax.md` (the split entries: V187's grid and the "leaves out" list go), `test-inventory.md`, `README.md`, `ca-pension-splitting.md` (one clause), `tests/engine-purity.json` (the key buffer is scratch), badge V210 (`main` took V209 in the meantime).
 
 ## Order
 

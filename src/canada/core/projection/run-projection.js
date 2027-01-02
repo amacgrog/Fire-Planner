@@ -443,7 +443,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       }
       preWageA += earnMoreA;
       preWageB += earnMoreB;
-      const { aliveA, aliveB, totalA, totalB, splitA, splitB, profile, split: splitNow } = buildTaxProfile(ctx, {
+      const { aliveA, aliveB, totalA, totalB, profile, split: splitNow } = buildTaxProfile(ctx, {
         wageA,
         wageB,
         rrspContribA,
