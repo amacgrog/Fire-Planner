@@ -4348,6 +4348,14 @@ farther-side clamp) shows "Partner A → 46 (farther)" / "Partner A → 48
 "Both together" note correctly names the new button; 390×844
 mobile-overflow check clean with the slightly longer button text.
 
+## "Fix one partner" for every couple, the full years either way (US V351, Canada V209, 2027-01-02)
+
+Replaces the closer/farther behavior described in the sections above. The Shift row was hidden for partners with the same
+retirement *age* (even with different dates), and the moving partner's line stopped at the other's age. The owner wants to move one
+partner with the other held fixed in every case. The row now hides only for one person or a couple retired without pay;
+`partnerShift` (`src/shared/core/format/chart-labels.js`) moves the partner the full 1 or 3 years each way, limited by today's age
+and 70, and `movingPartner` picks who moves without an explicit choice: the one still working, or whoever retires first by date.
+
 ## Chart x-axis picker: Partner A age / Partner B age / calendar year (`chartXAxisMode`)
 
 A user reading the ±1yr/±3yr chart with the two partners' retirement

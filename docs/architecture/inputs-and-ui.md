@@ -553,22 +553,21 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   that reset on reload and never round-trip through scenario
   export/import. `chartShiftMode` ('together'/'gap') controls whether the
   ±1yr/±3yr comparison chart shifts both partners' retirement ages
-  together, or shifts only one partner's date toward/away from the other
-  partner's (fixed) date. `chartGapPartner` (`null`/'A'/'B') controls
-  *which* partner moves in 'gap' mode: `null` auto-tracks whichever
-  partner currently retires earlier (the original behavior); an explicit
-  `'A'`/`'B'` pick sticks even against the grain (varying the
-  later-retiring partner while the earlier one stays fixed) — the
-  "Closer"/"Farther" math is sign-based on `movingAge <= fixedAge` to
-  handle both directions correctly, not hard-coded to "moving partner is
-  always earlier." Both variables' dependent UI (`#chartShiftModeRow`,
+  together, or ("Fix one partner") only one partner's, the full 1 or 3 years
+  each way whatever the other's date (`partnerShift` in
+  `src/shared/core/format/chart-labels.js`; the limits are today's age and 70).
+  The switch shows for every couple but one retired without pay, partners
+  with the same retirement age included. `chartGapPartner` (`null`/'A'/'B')
+  is *which* partner moves: `null` is the one still working, or whoever
+  retires first by date (`movingPartner`, which the Vary buttons read too); an
+  explicit pick sticks. Both variables' dependent UI (`#chartShiftModeRow`,
   `#chartGapPartnerRow`, button active/disabled states) is recomputed on
   every `renderChartView()` call, not just on a button click, so it stays
   correct as retirement-age sliders or single-person mode change live.
 - **The projection's lines** (UI ideas Q11, Q12). The ±1 / ±3 yr views pass `renderChart` the series `{ sim, color, label, highlight,
   dash, endLabel }` in the key's order: the plan (`planLineLabel`, "Your plan (55 / 55)"; the readout says "Your plan"), then the later
   and the earlier dates (`shiftLineLabel`, which counts the years the ages really moved: "Up to 3 years earlier" when a limit cuts the
-  partners' moves short, "No later date possible"); "farther" and "closer" with one partner fixed. The plan is solid, heavier and drawn
+  partners' moves short, "No later date possible"); with one partner fixed the key names who moves, "Partner A at 58 (3 years later)". The plan is solid, heavier and drawn
   last (on top, in the CAGR view too); the others have their own dash patterns, which `.swatch.late` / `.swatch.early` repeat: change
   both together. Above 820 px, with the chart at least 640 px wide, each `endLabel` is drawn at its line's end in a right pad widened
   to fit (`lastChart.p.r`, no longer 18 in these two views), kept 16 px apart by `spreadLabels`.

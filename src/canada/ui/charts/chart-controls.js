@@ -3,6 +3,7 @@
 import { chartShiftMode, chartGapPartner, assignChartXAxisMode, chartXAxisMode, assignChartGapPartner, assignChartShiftMode, lastProjectionView } from '../../../shared/core/chart-prefs.js';
 import { state } from '../../../shared/core/store.js';
 import { render } from '../results/render.js';
+import { movingPartner } from '../../../shared/core/format/chart-labels.js';
 import { setChartView, setMode } from '../../../shared/ui/charts/chart-view-mode.js';
 
   // Syncs the Both/Gap switch's visual state only — doesn't trigger a
@@ -17,11 +18,10 @@ import { setChartView, setMode } from '../../../shared/ui/charts/chart-view-mode
   }
   // Same pattern as updateChartShiftModeButtons(): visual sync only, no
   // render(), safe to call from inside an in-progress render pass. Shows
-  // an explicit pick (chartGapPartner) if there is one, otherwise the
-  // auto-detected earlier partner, so the two buttons always reflect
+  // the partner movingPartner() gives, so the two buttons always reflect
   // whichever partner would actually move right now.
   export function updateChartGapPartnerButtons() {
-    const resolvedA = chartGapPartner ? chartGapPartner === 'A' : state.retireAgeA < state.retireAgeB;
+    const resolvedA = movingPartner(state, chartGapPartner) === 'A';
     document.getElementById('chartGapPartnerABtn').classList.toggle('active', resolvedA);
     document.getElementById('chartGapPartnerABtn').setAttribute('aria-checked', resolvedA);
     document.getElementById('chartGapPartnerBBtn').classList.toggle('active', !resolvedA);
