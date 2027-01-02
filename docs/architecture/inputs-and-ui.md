@@ -556,8 +556,10 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   together, or ("Fix one partner") only one partner's, the full 1 or 3 years
   each way whatever the other's date (`partnerShift` in
   `src/shared/core/format/chart-labels.js`; the limits are today's age and 70).
-  The switch shows for every couple but one retired without pay, partners
-  with the same retirement age included. `chartGapPartner` (`null`/'A'/'B')
+  The switch shows for every couple with a date to move, partners with the
+  same retirement age included. Both modes take their ages from `shiftedAges`;
+  a household with no other date (retired without pay, or everyone at the
+  70 / today's-age limit, `canShiftDates`) gets the plan's line alone. `chartGapPartner` (`null`/'A'/'B')
   is *which* partner moves: `null` is the one still working, or whoever
   retires first by date (`movingPartner`, which the Vary buttons read too); an
   explicit pick sticks. Both variables' dependent UI (`#chartShiftModeRow`,

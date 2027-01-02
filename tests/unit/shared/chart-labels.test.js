@@ -52,6 +52,32 @@ it('with one partner fixed, the other moves the full years either way', async ()
   expect(partnerShift({ ...s, retireAgeA: 60.1 }, 'A', 3).earlyAges).toStrictEqual([57.1, 40]);
 });
 
+it('both together: the limits never move a date the wrong way, and a part-year moves whole years', async () => {
+  const w = await world();
+  const { shiftedAges, canShiftDates, shiftLineLabel } = await w.load(LABELS);
+  const s = { singlePerson: true, ageA: 72, ageB: 50, retireAgeA: 72, retireAgeB: 55 };
+  expect(shiftedAges(s, 'A', 3)).toStrictEqual({ early: 72, late: 72, movedEarlier: 0, movedLater: 0 });
+  expect(canShiftDates(s)).toBe(false);
+  expect(canShiftDates({ ...s, singlePerson: false })).toBe(true);
+  expect(canShiftDates({ ...s, ageA: 69, retireAgeA: 69 })).toBe(true);
+  for (const age of [61.1, 62.4, 63.9]) {
+    const { movedEarlier, movedLater } = shiftedAges({ ...s, ageA: 50, retireAgeA: age }, 'A', 3);
+    expect([shiftLineLabel(3, 'earlier', [movedEarlier]), shiftLineLabel(3, 'later', [movedLater])]).toStrictEqual(['3 years earlier', '3 years later']);
+  }
+});
+
+it('a partner at the age limit does not move: the other is picked, and the note says so', async () => {
+  const w = await world();
+  const { movingPartner, togetherNote } = await w.load(LABELS);
+  const s = { singlePerson: false, ageA: 72, ageB: 65, retireAgeA: 72, retireAgeB: 65 };
+  expect(movingPartner(s, null)).toBe('B');
+  expect(movingPartner(s, 'A')).toBe('A');
+  expect(togetherNote(s, 3)).toBe("Only Partner B's date moves; the other partner has no other date possible.");
+  const young = { ...s, ageA: 50, ageB: 50, retireAgeA: 60, retireAgeB: 60 };
+  expect(togetherNote(young, 3)).toBe("Both partners' dates move together, by the same amount.");
+  expect(togetherNote({ ...young, retireAgeB: 69 }, 3)).toBe("Both partners' dates move together, each as far as the age limits allow.");
+});
+
 it('the partner who moves: the one picked, the one still working, the first to retire by date', async () => {
   const w = await world();
   const { movingPartner } = await w.load(LABELS);

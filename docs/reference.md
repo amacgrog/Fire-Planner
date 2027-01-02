@@ -4356,6 +4356,10 @@ partner with the other held fixed in every case. The row now hides only for one 
 `partnerShift` (`src/shared/core/format/chart-labels.js`) moves the partner the full 1 or 3 years each way, limited by today's age
 and 70, and `movingPartner` picks who moves without an explicit choice: the one still working, or whoever retires first by date.
 
+US V352 / Canada V210 gave "Both together" the same limits (`shiftedAges`): somebody still paid past 70 was moved back to 70 and
+labelled "-2 years later" (now the plan's line alone, `canShiftDates`), and part-year ages such as 61.1 read "Up to 3 years later"
+for a full 3-year move, from the sum's last bits.
+
 ## Chart x-axis picker: Partner A age / Partner B age / calendar year (`chartXAxisMode`)
 
 A user reading the ±1yr/±3yr chart with the two partners' retirement

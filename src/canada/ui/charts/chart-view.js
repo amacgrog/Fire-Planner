@@ -8,7 +8,7 @@ import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPat
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
 import { retiredWithoutPay } from '../../../shared/core/inputs/setup-record.js';
-import { movingPartner, partnerShift, planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
+import { canShiftDates, movingPartner, partnerShift, planLineLabel, shiftedAges, shiftLineLabel, shiftTitle, togetherNote } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -44,7 +44,9 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
     // with the same retirement age keep it. Checked on every render, so it follows the inputs live.
     const shiftModeRow = document.getElementById('chartShiftModeRow'),
       shiftGapBtn = document.getElementById('chartShiftGapBtn'),
-      gapDisabled = state.singlePerson || retiredWithoutPay(state);
+      // Nobody has another date to compare (retired without pay, or everyone at the age limit): the plan's line alone.
+      noDates = retiredWithoutPay(state) || !canShiftDates(state),
+      gapDisabled = state.singlePerson || noDates;
     shiftModeRow.hidden = (chartView !== '1yr' && chartView !== '3yr') || gapDisabled;
     shiftGapBtn.disabled = gapDisabled;
     shiftGapBtn.title = "Hold one partner's retirement date fixed and vary only the other's";
@@ -171,8 +173,6 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       const yrs = chartView === '1yr' ? 1 : 3,
         label = `${yrs} yr${yrs > 1 ? 's' : ''}`;
       const gapMode = chartShiftMode === 'gap' && !gapDisabled;
-      // A household already retired without pay has no other date to compare: the plan's line alone.
-      const noDates = retiredWithoutPay(state);
       let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note, title;
       if (gapMode) {
         const shift = partnerShift(state, movingPartner(state, chartGapPartner), yrs);
@@ -180,24 +180,22 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
         late = simulate(...shift.lateAges);
         ({ earlyLabel, lateLabel, earlyEnd, lateEnd, title, note, aria: ariaSuffix } = shift);
       } else {
-        const earlyA = Math.max(state.ageA, state.retireAgeA - yrs),
-          earlyB = Math.max(state.ageB, state.retireAgeB - yrs),
-          lateA = Math.min(70, state.retireAgeA + yrs),
-          lateB = Math.min(70, state.retireAgeB + yrs),
-          moved = (a, b) => (state.singlePerson ? [a] : [a, b]);
+        const a = shiftedAges(state, 'A', yrs),
+          b = shiftedAges(state, 'B', yrs),
+          moved = (way) => (state.singlePerson ? [a[way]] : [a[way], b[way]]);
         if (!noDates) {
-          early = simulate(earlyA, earlyB);
-          late = simulate(lateA, lateB);
+          early = simulate(a.early, b.early);
+          late = simulate(a.late, b.late);
         }
-        const movedEarlier = moved(state.retireAgeA - earlyA, state.retireAgeB - earlyB),
-          movedLater = moved(lateA - state.retireAgeA, lateB - state.retireAgeB);
+        const movedEarlier = moved('movedEarlier'),
+          movedLater = moved('movedLater');
         earlyEnd = earlyLabel = shiftLineLabel(yrs, 'earlier', movedEarlier);
         lateEnd = lateLabel = shiftLineLabel(yrs, 'later', movedLater);
         title = shiftTitle(yrs, movedEarlier, movedLater);
         ariaSuffix = `${label} apart`;
         note = state.singlePerson
           ? ''
-          : `Both partners' dates move together, by the same amount.${
+          : `${togetherNote(state, yrs)}${
               gapDisabled ? '' : ' Switch to "Fix one partner" in Chart options to instead hold one partner\'s date and vary only the other\'s.'
             }`;
       }
