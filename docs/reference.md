@@ -9140,7 +9140,7 @@ Detail: `docs/architecture/canada-benefits.md`.
 - Against PolicyEngine, the 24 households of each state: 18 and 21 within $5 before, 24 and 24 now (2026). All 960: 733 and 742.
 Detail: `docs/architecture/us-state-tax.md`.
 
-## The pension split chosen with the year's own tax (Canada V210, 2027-01-02)
+## The pension split chosen with the year's own tax (Canada V211, 2027-01-02)
 
 - The solver had its own copy of a couple's tax and missed Quebec's health contributions, the dividend credit, the home buyers' amount, the family reductions, Ontario's care-at-home credit and the minimum tax. It now prices each transfer with `incomeTaxCA`.
 - Each year's split against the best of 201, mean (worst), before and now: Quebec $23.53 ($819) and $0.01 ($3), Ontario $12.03 ($610) and $0.01 ($3), low-income Ontario $35.77 ($1,280) and $0.01 ($5), British Columbia $5.14 ($203) and $0.

@@ -295,7 +295,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Contributions as you know them (US V326 / Canada V180): a 401(k) or RRSP as the percent of pay on your payslip, an IRA in dollars a year, each held to
   the yearly limit, with a line that says the dollars and the most allowed. "The maximum" still follows the limit, and a plan saved earlier
   keeps its share of the limit until you switch.
-- Canada (V210): the pension split is chosen with everything in the year's tax, Quebec's health contributions and the dividend credit included. Most couples with splitting on see a little less tax.
+- Canada (V211): the pension split is chosen with everything in the year's tax, Quebec's health contributions and the dividend credit included. Most couples with splitting on see a little less tax.
 - Canada (V208): pension splitting counts the year's own RRSP or RRIF withdrawals and the meltdown, and from 71 up to half of all a RRIF pays can be split, not only the yearly minimum. Most plans with splitting on show less tax.
 - Canada (V206): for a couple, the start-age card also compares every pair of CPP start ages, one partner's against the other's, and searches again from a better pair when it finds one.
 - Canada: a rough CPP (or QPP) estimate on a button (V205), from your pay and ages with the real benefit formula, in the setup and under the amount. You can give the age you started working in Canada, or

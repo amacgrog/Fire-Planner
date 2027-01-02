@@ -1,6 +1,6 @@
-# Canada V210: the pension split is chosen with the tax the year is charged
+# Canada V211: the pension split is chosen with the tax the year is charged
 
-Written at main `0aa32f7` (Canada V208) as V209, built as V210. Nothing in the US planner changes, and with splitting off nothing changes.
+Written at main `0aa32f7` (Canada V208) as V209, built as V211. Nothing in the US planner changes, and with splitting off nothing changes.
 
 **History.** The first draft added Quebec's health contributions and the dividend credit to the solver's own price. The Opus review found that draft sound but with two more things left out, and suggested pricing with `incomeTaxCA` itself. A prototype of that is as accurate, faster than today and less code, so this plan replaces the draft. Opus then checked this version: sound, its five fixes are worked in. Fable reviewed it next (asked for by the owner): build it after fixing two defects, the tie rule and the first search's cells; both were checked with the prototype and are in below.
 
@@ -56,7 +56,7 @@ Gates: both tables again with the built code; `tests/snapshots/canada.json` move
 
 ## Docs
 
-`canada-tax.md` (the split entries: V187's grid and the "leaves out" list go), `test-inventory.md`, `README.md`, `ca-pension-splitting.md` (one clause), `tests/engine-purity.json` (the key buffer is scratch), badge V210 (`main` took V209 in the meantime).
+`canada-tax.md` (the split entries: V187's grid and the "leaves out" list go), `test-inventory.md`, `README.md`, `ca-pension-splitting.md` (one clause), `tests/engine-purity.json` (the key buffer is scratch), badge V211 (`main` took V209 and V210 in the meantime).
 
 ## Order
 
