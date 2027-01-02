@@ -1,6 +1,7 @@
 // The premium before 65 estimated by state and age (US): the choice swaps the amount box for a table, drives the projection, follows undo,
 // a reload and the wizard, and fits a phone. Canada has none of it.
 // Run: node -r ./tests/helpers/show-all-sections.js -r ./tests/helpers/example-start.js test_premium_by_age.js (npm run test:ui preloads both)
+const fs = require('fs');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
 
@@ -33,6 +34,14 @@ const pick = async (page, value, sel = '#healthcareMode') => {
   await page.selectOption(sel, value);
   await flush(page);
 };
+// The CSV as rows of { header: value }; the headers hold commas, so quoted cells are read whole.
+const csv = async (page) => {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('exportCsvBtn').click())]);
+  const lines = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/)
+    .map((l) => [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => m[1] ?? m[2]));
+  return lines.slice(1).map((l) => Object.fromEntries(lines[0].map((h, i) => [h, l[i]])));
+};
+const premiumHeads = (rs) => Object.keys(rs[0]).filter((h) => /health premium until 65/i.test(h));
 const PLAN = { singlePerson: true, ageA: 55, retireAgeA: 55, stateTax: 'tx', acaEnabled: false, inflation: 0, medicalInflation: 0 };
 
 async function desktop(browser) {
@@ -41,6 +50,7 @@ async function desktop(browser) {
   await edit(page, PLAN);
   await page.evaluate(() => { window.__test_openSection('benefits'); document.getElementById('preRetireHealthGroup').open = true; });
   const typed = await rows(page);
+  check(premiumHeads(await csv(page)).length === 0, 'no CSV column with a typed premium');
   check((await mode(page)) === 'typed' && (await visible(page, '#healthcare')) && !(await visible(page, '#premiumByAge')), 'a plan starts on the typed amount');
 
   await pick(page, 'state');
@@ -51,6 +61,15 @@ async function desktop(browser) {
   check(t.length === 10 && t[0].join() === '55,$15,432' && t[9].join() === '64,$20,761', 'ten years, 55 to 64', t);
   check(Math.round(est[0].healthcare) === 15432 && est[0].healthcare !== typed[0].healthcare, 'the projection pays it', est[0].healthcare);
   check((await page.textContent('#preRetireHealthGroupState')).includes('Premium by state and age'), 'the group says so');
+
+  const alone = await csv(page);
+  check(premiumHeads(alone).length === 1 && Math.round(Number(alone[0][premiumHeads(alone)[0]])) === 15432, 'one CSV column for a single person', premiumHeads(alone));
+  // 60 and 50 in Texas: 737 x 12 x 2.714 / 1.278 and x 1.786 / 1.278; six years on A is 66 (Medicare) and B 56 (x 2.333)
+  await edit(page, { singlePerson: false, ageA: 60, retireAgeA: 60, ageB: 50, retireAgeB: 50 });
+  const two = await csv(page), heads = premiumHeads(two), at = (i) => heads.map((h) => Math.round(Number(two[i][h])));
+  check(heads.length === 2 && /^Partner A/.test(heads[0]) && /^Partner B/.test(heads[1]), 'a CSV column per partner', heads);
+  check(at(0).join() === '18781,12359' && at(6).join() === '0,16145', 'each at their own price, nothing from 65', [at(0), at(6)]);
+  await edit(page, PLAN);
 
   await edit(page, { stateMoves: [{ state: 'ny', age: 60 }] });
   const moved = await cells(page);

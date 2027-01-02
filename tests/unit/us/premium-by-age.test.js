@@ -65,6 +65,8 @@ it('a year charges each partner at their own age, and stops at 65', async () => 
   c.expect('premiumFull' in at(one, 65)).toBe(false);
   const two = (await run(COUPLE)).sim;
   c.expect(cents(at(two, 55).healthcare)).toBe(30685.3); // 13,840.66 + 16,844.64
+  c.expect([cents(at(two, 55).premiumFullA), cents(at(two, 55).premiumFullB)]).toStrictEqual([13840.66, 16844.64]);
+  c.expect([cents(at(two, 60).premiumFullA), at(two, 60).premiumFullB]).toStrictEqual([16844.64, 0]); // B is on Medicare
   c.expect(cents(at(two, 60).healthcare)).toBe(19844.64); // A at 60, and B at 65 on half of the Medicare cost
   c.expect(cents(at(two, 60).premiumFull)).toBe(16844.64);
   c.expect(cents(at(two, 60).premiumPaid)).toBe(16844.64); // B's Medicare is not in it
@@ -213,5 +215,5 @@ it('a new plan does not ask for a premium it estimates', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(83);
+  expect(c.total).toBe(85);
 });

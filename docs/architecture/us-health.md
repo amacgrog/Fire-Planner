@@ -60,7 +60,7 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   estimate costs above Medicare out of the ongoing cost and adds it once, summed to 65 (`earlyPremium`, a seam; null in Canada and for a typed premium).
 - `bridgeNeed` adds `premiumDrift` (the later years' dearer premiums) in the share of the full premium the year pays. Known limit: the maintained bond reserve still takes this year's
   spending times its years; it is re-sized every year.
-- `row.premiumFull` / `row.premiumPaid` (display only, only under `'state'`): a whole year's premium before the credit and what the plan pays of it, without Medicare (`healthcareCost`'s `medicare`). Tests: `tests/unit/us/premium-by-age.test.js`, `test_premium_by_age.js`.
+- `row.premiumFull` (its parts `premiumFullA` / `premiumFullB`, the CSV's columns, V354) / `row.premiumPaid` (display only, only under `'state'`): a whole year's premium before the credit and what the plan pays of it, without Medicare (`healthcareCost`'s `medicare`). Tests: `tests/unit/us/premium-by-age.test.js`, `test_premium_by_age.js`.
 
 ## Medical care and what the HSA pays
 
