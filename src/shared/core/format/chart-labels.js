@@ -1,5 +1,7 @@
 // The projection chart's words and label places: the three retirement-date lines, the retirement markers and the line ends
 
+import { MOVE_RULES, shiftAge, workingPartners } from '../analysis/moves.js';
+
   // The plan's own line, with its retirement ages: "Your plan (55 / 58)", or "Your plan (55)" for one person.
   export function planLineLabel(s) {
     return s.singlePerson ? `Your plan (${s.retireAgeA})` : `Your plan (${s.retireAgeA} / ${s.retireAgeB})`;
@@ -15,13 +17,49 @@
   }
 
   // The date comparison's heading, from the years each partner's date really moves (shiftLineLabel's `moved`): it promises only a
-  // date the chart draws. A move cut short for one partner still counts as the view's own number of years.
-  export function shiftTitle(years, movedEarlier, movedLater) {
+  // date the chart draws. A move cut short for one partner still counts as the view's own number of years. `who` is whose date moves.
+  export function shiftTitle(years, movedEarlier, movedLater, who = 'you') {
     const can = (moved) => moved.some((m) => m !== 0);
     const words = [can(movedEarlier) && 'sooner', can(movedLater) && 'later'].filter(Boolean);
     if (!words.length) return 'Total assets by age';
     const whole = [...movedEarlier, ...movedLater].every((m) => m === years || m === 0);
-    return `If you retired ${whole ? '' : 'up to '}${years} year${years === 1 ? '' : 's'} ${words.join(' or ')}`;
+    return `If ${who} retired ${whole ? '' : 'up to '}${years} year${years === 1 ? '' : 's'} ${words.join(' or ')}`;
+  }
+
+  // Which partner's date moves when the other's is fixed: the one picked ('A' / 'B'), else the one still working, else the one who
+  // retires first by date, not by age (A on a tie).
+  export function movingPartner(s, pick) {
+    if (pick) return pick;
+    const w = workingPartners(s);
+    if (w.A !== w.B) return w.A ? 'A' : 'B';
+    return s.retireAgeB - s.ageB < s.retireAgeA - s.ageA ? 'B' : 'A';
+  }
+
+  // The "Fix one partner" comparison: partner `key` retires `years` earlier and later, whatever the other's date. The earlier age
+  // stops at today's age, the later one at 70, and neither passes the plan's own age.
+  export function partnerShift(s, key, years) {
+    const other = key === 'A' ? 'B' : 'A',
+      age = s['retireAge' + key],
+      early = Math.min(age, Math.max(s['age' + key], shiftAge(age, -years))),
+      late = Math.max(age, Math.min(MOVE_RULES.maxRetireAge, shiftAge(age, years))),
+      name = `Partner ${key}`,
+      movedEarlier = [shiftAge(age, -early)],
+      movedLater = [shiftAge(late, -age)],
+      earlyEnd = shiftLineLabel(years, 'earlier', movedEarlier),
+      lateEnd = shiftLineLabel(years, 'later', movedLater),
+      ages = (moved) => (key === 'A' ? [moved, s.retireAgeB] : [s.retireAgeA, moved]),
+      named = (moved, end) => (moved === age ? `${name}: ${end.charAt(0).toLowerCase()}${end.slice(1)}` : `${name} at ${moved} (${end.charAt(0).toLowerCase()}${end.slice(1)})`);
+    return {
+      earlyAges: ages(early),
+      lateAges: ages(late),
+      earlyEnd,
+      lateEnd,
+      earlyLabel: named(early, earlyEnd),
+      lateLabel: named(late, lateEnd),
+      title: shiftTitle(years, movedEarlier, movedLater, `only ${name}`),
+      note: `Only ${name}'s date moves; Partner ${other}'s stays fixed at retirement age ${s['retireAge' + other]}.`,
+      aria: `for ${name} retiring up to ${years} yr${years > 1 ? 's' : ''} earlier or later, while Partner ${other} stays fixed at retirement age ${s['retireAge' + other]}`,
+    };
   }
 
   // Where the chart markers' labels go (the retirement lines and "Savings run out"). marks: one to three { x, width } (the line's

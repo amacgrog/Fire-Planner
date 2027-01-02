@@ -146,6 +146,25 @@ async function sameAge(page, tag, file) {
   clear(`${tag} same age`, r.m, { crossOther: true });
 }
 
+// "Fix one partner" is offered to a couple with the same retirement age; the picked partner's date moves the full years, the other's stays.
+async function fixOne(page, tag) {
+  await set(page, { singlePerson: false, ageA: 45, ageB: 45, retireAgeA: 55, retireAgeB: 55 });
+  await page.evaluate(() => document.getElementById('chartView3Btn').click());
+  if (!(await page.locator('#chartShiftGapBtn').isVisible())) await page.click('#chartOptionsBtn');
+  await page.click('#chartShiftGapBtn', { timeout: 5000 });
+  for (const [p, other] of [['A', 'B'], ['B', 'A']]) {
+    await page.click(`#chartGapPartner${p}Btn`, { timeout: 5000 });
+    const got = await page.evaluate(() => ({ title: document.getElementById('chartTitle').textContent, note: document.getElementById('chartViewNote').textContent,
+      ages: [window.__test_getState().retireAgeA, window.__test_getState().retireAgeB].join() }));
+    const key = (await legend(page)).map((k) => k.text).join('|');
+    ok(`${tag}: only Partner ${p} moves`, got.title === `If only Partner ${p} retired 3 years sooner or later` && got.ages === '55,55' &&
+      got.note === `Only Partner ${p}'s date moves; Partner ${other}'s stays fixed at retirement age 55.` &&
+      key === `Your plan (55 / 55)|Partner ${p} at 58 (3 years later)|Partner ${p} at 52 (3 years earlier)`, { got, key });
+  }
+  ok(`${tag}: no sideways scroll with the Shift row open`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  await page.evaluate(() => document.getElementById('chartShiftTogetherBtn').click());
+}
+
 async function run(browser, file, width) {
   const phone = width <= 820, tag = `${file} ${width}`;
   const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, deviceScaleFactor: 2, hasTouch: phone, isMobile: phone });
@@ -213,6 +232,7 @@ async function run(browser, file, width) {
   await cagrMark(page, tag, file);
   if (file === 'Planner_Canada.html') await lockedMark(page, tag);
   await sameAge(page, tag, file);
+  await fixOne(page, tag);
   ok(`${tag}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }

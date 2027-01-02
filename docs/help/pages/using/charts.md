@@ -8,7 +8,7 @@ The chart appears once your plan has all its answers. It has four views. Move ov
 
 ## Projection
 
-Your total assets, home included, at the steady return your plan assumes. Beside your plan it draws the same plan with a different retirement date: [[±1 yr]] or [[±3 yrs]]. For a couple, [[Fix one partner]] moves only one of you.
+Your total assets, home included, at the steady return your plan assumes. Beside your plan it draws the same plan with a different retirement date: [[±1 yr]] or [[±3 yrs]]. For a couple, [[Fix one partner]], under [[Chart options]], moves only one of you and keeps the other's date, even if you retire at the same age. [[Vary:]] picks who moves.
 
 [[CAGR]] redraws your plan at eight steady rates, from 0% to 7% above inflation. Use it to see how much the plan depends on the return.
 
