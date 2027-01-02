@@ -76,6 +76,14 @@ Limit kept: the maintained bond reserve multiplies this year's spending.
 - The Medicare part is taken from the pass that was kept (`medicarePaid`); the "nobody needs insurance" line is emptied with the results; the note is worded by
   dollar view and for the flat states; a saved state the planner does not know takes the country's average.
 
+## Changes after the review of the finished code (Fable, 2027-01-02)
+
+- **Canada V212:** the `stopsWorkingAge` fix is shared, so a Canada plan where a partner dies before their retirement age also gets its FIRE number from the
+  right year (50 / 48, retiring at 55 / 60, B dies at 52: $1,606,828 to $1,965,535). Nothing else changes in Canada.
+- The insurance sum stops when the plan ends; the table's note follows a market scenario's prices and the state of the first year shown; a Medicare cost above
+  the premium reads "lower health costs before 65".
+- Kept: the nest egg leaves out healthcare growth after its year, as its yearly cost does (said in the help).
+
 ## Tests
 
 - Vitest `premium-by-age.test.js`: hand-computed prices (default curve, DC, MA, UT, NY/VT flat), ends of the range, 51 codes matching the state list; a couple with

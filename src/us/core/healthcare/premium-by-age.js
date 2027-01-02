@@ -79,7 +79,7 @@ import { figures } from '../tax/year-tables.js';
     return (coveredA ? drift(ageA) : 0) + (coveredB ? drift(ageB) : 0);
   }
   // For a nest egg sized on year `yearIndex` (nominal, that year's prices): what the insurance of the partners retired by then costs
-  // above their Medicare part, in that year (`inYear`) and summed over every year until each is 65, or dies in the plan (`total`). Those costs end, so the
+  // above their Medicare part, in that year (`inYear`) and summed over every year until each is 65, dies in the plan, or the plan ends (`total`). Those costs end, so the
   // nest egg counts them once and its multiple covers the Medicare part only. null for a typed premium, which goes on for life.
   export function earlyPremium(ctx, yearIndex) {
     const inputs = ctx.inputs;
@@ -87,6 +87,7 @@ import { figures } from '../tax/year-tables.js';
     const single = inputs.singlePerson,
       price = Math.pow(1 + pct(inputs.inflation), yearIndex) * medicalGrowth(ctx, yearIndex),
       medicare = single ? inputs.medicareYearly : inputs.medicareYearly / 2;
+    const lastYear = single ? inputs.lifeExpectancyA - inputs.ageA : Math.max(inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
     let inYear = 0,
       total = 0;
     const add = (who) => {
@@ -96,7 +97,7 @@ import { figures } from '../tax/year-tables.js';
       for (let k = 0; age + k < 65; k++) {
         const above = (premiumBase(ctx, age + k, yearIndex + k, single) - medicare) * price;
         if (k === 0) inYear += above;
-        if (age + k < dies) total += above;
+        if (age + k < dies && yearIndex + k <= lastYear) total += above;
       }
     };
     add('A');

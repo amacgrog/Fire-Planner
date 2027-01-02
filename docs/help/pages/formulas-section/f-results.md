@@ -62,7 +62,7 @@ One tenth, because heirs usually have ten years to empty the account. The broker
 ```
 savings needed = \frac{yearly cost without loan payments}{your withdrawal rate} + loans still owed + insurance before 65
 ```
-The insurance is there only for a US plan that estimates its premium by state and age: what it costs above Medicare, summed until 65.
+The insurance is there only for a US plan that estimates its premium by state and age: what it costs above Medicare, summed until 65. It uses the prices of your first retired year and leaves out the extra healthcare growth after it, as the yearly cost does.
 This is a rule of thumb. The year-by-year plan is the better answer.
 
 ::: example id="nest-egg" /

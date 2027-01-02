@@ -26,14 +26,17 @@ import { US_2026, US_2027 } from '../../core/tax/year-tables.js';
     const none = document.getElementById('premiumByAgeNone');
     none.hidden = priced.length > 0;
     none.textContent = 'Nobody in this plan needs insurance of their own before 65.';
-    const note = document.getElementById('premiumByAgeNote'),
-      code = state.stateTax,
-      name = STATE_RULES[code]?.name;
+    const note = document.getElementById('premiumByAgeNote');
     note.hidden = priced.length === 0;
     table.innerHTML = '';
     if (priced.length === 0) return;
-    const grows = mode === 'real' ? `your extra healthcare growth (${state.medicalInflation}% a year above inflation)` : `your inflation (${state.inflation}% a year) and extra healthcare growth (${state.medicalInflation}%)`;
-    note.textContent = `A full year, in ${mode === 'real' ? "today's" : 'future'} dollars. ${ageFactor(code, 64) === 1 ? `${name} charges every adult the same, so it only grows` : 'Besides age, it grows'} with ${grows}.${name === undefined ? '' : ` Real prices can jump more: ${name}'s average at 40 went from ${money(US_2026.premium40[code])} a month in 2026 to ${money(US_2027.premium40[code])} in 2027.`}`;
+    // The state of the first year shown; a plan that moves between states with and without prices by age says "besides age".
+    const code = stateCodeAt(state, priced[0].year),
+      name = STATE_RULES[code]?.name,
+      flat = !moves && ageFactor(code, 64) === 1,
+      prices = priced[0].cumFactor === undefined ? `your inflation (${state.inflation}% a year)` : "the market scenario's inflation",
+      grows = mode === 'real' ? `your extra healthcare growth (${state.medicalInflation}% a year above inflation)` : `${prices} and extra healthcare growth (${state.medicalInflation}%)`;
+    note.textContent = `A full year, in ${mode === 'real' ? "today's" : 'future'} dollars. ${flat ? `${name} charges every adult the same, so it only grows` : 'Besides age, it grows'} with ${grows}.${name === undefined ? '' : ` Real prices can jump more: ${name}'s average at 40 went from ${money(US_2026.premium40[code])} a month in 2026 to ${money(US_2027.premium40[code])} in 2027.`}`;
     table.innerHTML =
       `<thead><tr><th scope="col">${state.singlePerson ? 'Age' : 'Ages, A / B'}</th>${moves ? '<th scope="col">State</th>' : ''}<th scope="col">Before subsidy</th>${subsidy ? '<th scope="col">You pay</th>' : ''}</tr></thead><tbody>${priced
         .map((r) => `<tr><td>${agesOf(r)}</td>${moves ? `<td>${stateCodeAt(state, r.year).toUpperCase()}</td>` : ''}${cell(r.premiumFull, r)}${subsidy ? cell(r.premiumPaid, r) : ''}</tr>`)

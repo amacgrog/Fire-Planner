@@ -143,6 +143,8 @@ it('a nest egg counts the years before 65 once, and the Medicare cost for life',
   const widowed = await egg(dies);
   c.expect([widowed.year, cents(widowed.ongoing)]).toStrictEqual([2, 36000]);
   c.expect(cents(widowed.insurance)).toBe(112153.59);
+  // a plan from 62 that ends at 63 pays for those two years only: 17,831.48 + 18,321.80 less 6,000 each
+  c.expect(cents((await egg({ ageA: 62, retireAgeA: 62, lifeExpectancyA: 63 })).insurance)).toBe(24153.28);
   // typed: as before, the amount goes on for life
   const typed = await egg({ ageA: 63, retireAgeA: 63, healthcareMode: 'typed' });
   c.expect([typed.ongoing, typed.insurance, typed.total]).toStrictEqual([42000, 0, 1050000]);
@@ -211,5 +213,5 @@ it('a new plan does not ask for a premium it estimates', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(82);
+  expect(c.total).toBe(83);
 });

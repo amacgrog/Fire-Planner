@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 24;
+const NEW_COUNT = 25;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -82,4 +82,9 @@ it('a couple reads the first year both are retired', async () => {
   const e = await eggs({ singlePerson: false, ageB: 50, retireAgeB: 55, lifeExpectancyB: 90, ...HOME });
   c.expect(e.retirement.year).toBe(5);
   near(e.retirement.debt, 60000);
+});
+it('a partner who dies before retiring: the first year everyone has stopped working', async () => {
+  // B, 50, would retire at 60 (year 10) but dies at 53 (year 3); A retired in year 2
+  const e = await eggs({ singlePerson: false, ageB: 50, retireAgeB: 60, lifeExpectancyB: 90, survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 53 });
+  c.expect(e.retirement.year).toBe(3);
 });
