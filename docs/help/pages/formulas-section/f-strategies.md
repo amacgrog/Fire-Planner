@@ -4,7 +4,7 @@ summary: The rules behind guardrails, the bond reserve, the cliff plan and the s
 related: guardrails bond-reserve cliff-plan searches
 ---
 
-::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="" gap="No check of guardrails is recorded, and the paper by Guyton and Klinger has not been read for these help pages. The planner's rule is a simplified version." who="session"
+::: formula id="guardrail" title="Spending guardrails" source="guyton-klinger" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year" limit="The check shows that the planner follows the rule written here. The rule itself is simpler than Guyton and Klinger's. They stop the cuts in the last 15 years of a plan, and skip or limit some of the yearly raises for inflation. The planner goes on cutting and always gives the full raise. So their published success rates don't apply to it."
 ```
 rate = \frac{last year's withdrawal}{savings before it}
 everyday spending = your planned spending × this year's factor
@@ -15,7 +15,7 @@ this year's factor = \cases{last year's factor × 0.9 & if the rate is above 1.2
 ::: example id="guardrail-cut" /
 :::
 
-::: formula id="reserve" title="The bond reserve" source="planner-rule" row="Bucket strategy and Monte Carlo" gap="Building up bonds before retirement has not been checked." who="session"
+::: formula id="reserve" title="The bond reserve" source="planner-rule" row="Bond reserve built before retirement" limit="The years of building were checked without a cap and without a glide. How the reserve is spent and refilled is a [check of its own](checks/bucket-strategy-and-monte-carlo)."
 ```
 full size = spending of the first years of retirement, added up for the years you chose \note{with “net” chosen, that spending is less Social Security and pensions}
 share kept = \cases{1 & without a glide \\ 1 − \frac{years since retiring}{glide years} & with a glide, never below 0}

@@ -30,7 +30,7 @@ Print and Export CSV need a finished plan. While answers are missing, they are d
 
 ## Start over
 
-[[Start over]] gives you a blank plan. It clears everything you entered and what is saved in this browser. Your saved scenarios stay in this tab. If you pressed it by mistake, press **Undo** before you reload the page.
+[[Start over]] gives you a blank plan. It clears everything you entered and what is saved in this browser. Your saved scenarios stay in this tab until you close or reload it. If you pressed it by mistake, press **Undo** before you reload the page.
 
 To look at the example household, press [[See an example]] instead: your own plan is kept aside.
 

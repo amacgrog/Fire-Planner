@@ -28,7 +28,7 @@ Two settings decide. [[Draw first]] is the order. [[Stop RRSP draws at this inco
 ## How the planner does it
 
 - The RRIF minimum always comes out first; the law asks for it.
-- [[Draw first]] picks the first account. The other one is next, then the TFSA, then cash and the bond reserve.
+- [[Draw first]] picks the first account. The other one is next, then the TFSA, then cash and the bond reserve. In the views with past markets, cash and the bond reserve pay first after a fall.
 - The line is per person and rises with prices. It never leaves spending unpaid: if the other accounts are empty, the RRSP pays anyway.
 - The [[Plan optimizer]] searches the order, the line and the meltdown together, and can change them at set ages.
 

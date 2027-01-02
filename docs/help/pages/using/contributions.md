@@ -15,7 +15,7 @@ The guide behind [[Get started]] asks with three buttons: [[The maximum]], [[Par
 
 The planner raises the limits with inflation every year. IRA dollars are today's dollars and rise with them. A percent of pay follows your pay.
 
-**From age 50** the limits are higher. A percent of pay runs on into the extra amount by itself. A share of the limit uses it only if [[catch-up contribution]] is above 0.
+**From age 50** the limits are higher. A percent of pay runs on into the extra amount by itself. For a 401(k) set as a share of the limit, [[catch-up contribution]] sets how much of the extra you use. It starts at 100%. An IRA's share includes the extra already.
 
 ## Enter yours
 

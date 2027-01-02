@@ -12,7 +12,7 @@ It shows once [conversions](roth-conversions) are on. It runs your plan at each 
 
 ## When to claim Social Security
 
-It compares every start age from 62 to 70, and for a couple every pair of ages. It first needs both benefits entered [at full retirement age](benefits). [[Go to the field →]] takes you there. Then it ranks the choices: first those where the money never runs out, then by what is left after tax. Press the button below the table to use the best one, and **Undo** if you change your mind.
+It compares every start age from 62 to 70, and for a couple every pair of ages. It compares only benefits entered [at full retirement age](benefits); one entered as paid stays as it is. Enter both that way to compare pairs. [[Go to the field →]] takes you there. Ages already passed are left out. Then it ranks the choices: first those where the money never runs out, then by what is left after tax. Press the button below the table to use the best one, and **Undo** if you change your mind.
 
 Its answer depends heavily on how long you plan to live. [Read about claiming ages](claiming-age) before you follow it.
 
@@ -20,7 +20,7 @@ Its answer depends heavily on how long you plan to live. [Read about claiming ag
 
 It looks for a better plan of withdrawals and conversions, year by year. First choose what “better” means:
 
-- [[After-tax end value]]: the most money left with the returns your plan assumes. It takes a few seconds.
+- [[After-tax end value]]: the most money left with the returns your plan assumes. It takes a few seconds. Tick [[Search deeper]] for a more thorough search. It can take up to a minute.
 - [[Survive the most market histories]]: the most past starting years that last.
 - [[Best worst case]]: the best result in the worst past markets.
 

@@ -14,7 +14,7 @@ Open [[Assets]], then [[Other assets]], and press [[Add an asset]]. Both planner
 - [[Growth above inflation, %/yr]] for property. For a vehicle, [[Depreciation, %/yr]].
 - [[Sell at Partner A age]], or leave it blank to keep it.
 
-To buy with a loan, press [[Add a mortgage for it]] (for a vehicle, [[Add a loan for it]]). It adds a loan of 80% of the price under **Spending**, tied to the asset, and takes you there to check the amount, the rate and the term. The loan starts and ends with the asset. A loan you've already added can be picked in [[Paid with]].
+To buy with a loan, press [[Add a mortgage for it]] (for a vehicle, [[Add a loan for it]]). For something you'll buy, it adds a loan of 80% of the price under **Spending**, tied to the asset, and takes you there to check the amount, the rate and the term. For something you own now, it adds an empty loan: enter what you still owe, or it counts as nothing. The loan starts when you buy. If you sell, the rest is paid from the sale. If you keep the asset, the loan runs its full term. A loan you've already added can be picked in [[Paid with]].
 
 ## What it changes
 

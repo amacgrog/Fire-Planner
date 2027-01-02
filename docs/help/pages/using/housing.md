@@ -30,7 +30,7 @@ Press [[Add a home move]]. Enter Partner A's age and what comes next: buying ano
 
 At the start of that year the planner:
 
-1. sells the home, for its value in the plan then or for the price you enter;
+1. sells the home, for its value in the plan then or for the price you enter, in today's dollars, which then grows with home prices;
 2. takes off the selling costs and what you still owe on the mortgage;
 3. pays the new home's down payment and closing costs;
 4. puts what is left into your brokerage account (in Canada, your non-registered account, even with TFSA room). If the sale doesn't cover the new home, your savings pay the rest.

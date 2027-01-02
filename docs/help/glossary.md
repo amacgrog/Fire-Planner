@@ -43,7 +43,7 @@ This planner was written by an AI, and AI sessions did its checks. The validatio
 see: trust
 
 ### AMT = alternative minimum tax
-A second way of working out federal tax that takes over when it gives a higher figure. It mostly affects very large gains or very high incomes. The planner includes it for the US. In Canada it is not modeled.
+A second way of working out federal tax that takes over when it gives a higher figure. It mostly affects very large gains or very high incomes. The planner includes it, for the US and for Canada.
 see: f-other-federal
 
 ### APR = annual percentage rate
@@ -107,7 +107,7 @@ The US agency that sets Medicare premiums and surcharges.
 see: sources
 
 ### COBRA
-A law that lets you keep your old employer's health plan for a while if you pay for it yourself. The planner has no box for it: type its cost as the premium before 65.
+A law that lets you keep your old employer's health plan for a while if you pay for it yourself. The planner has no box for it: type its cost as the premium before 65, and leave [[Model ACA premium subsidy]] off. That switch covers the whole plan, so it can't be off for the COBRA years only.
 see: health
 
 ### Comfortable, Tight, Short = the verdict words

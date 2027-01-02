@@ -13,7 +13,7 @@ If stocks fall 40% just after you retire and you sell some every month to live, 
 
 ::: fits title="Tends not to fit"
 - Social Security and pensions cover most of your spending.
-- You are far from retirement. The reserve is built only in the last years before it.
+- You are far from retirement. The reserve is built only in the last years before it. If you retire this year, it buys them at once.
 - You already hold a large share of bonds. Tell the planner about them under [[Bonds you own now]].
 :::
 
@@ -21,7 +21,7 @@ If stocks fall 40% just after you retire and you sell some every month to live, 
 
 ::: plan id="bond-size" /
 
-That may surprise you. Bonds protect the first years, but they earn less in all the later ones, and the two effects nearly cancel out. What worked better was to **hold them early and let them go**: see [the bond glide](bond-glide).
+The new-plan cap of 20% of savings is on, so the larger sizes end up close to each other. One plan isn't proof. Across 96 made-up households, a reserve kept for life did little or no better than no bonds, and one that was **held early and then let go** did better: see [what was measured](starting-bonds) and [the bond glide](bond-glide).
 
 ## How the planner does it
 
@@ -40,6 +40,6 @@ That may surprise you. Bonds protect the first years, but they earn less in all 
 
 ## Try it
 
-1. Open [[Assets]] and find [[Retirement bonds (years of expenses)]]. Try 0, 2, 4 and 6.
+1. Open [[Assets]] and find [[Retirement bonds (years of expenses)]]. Try 0, 2, 4 and 6. Check [[Cap the bonds at]] too: it can stop a larger reserve from being bought.
 2. For each, read the success rate in the [[Historical]] view, not the end balance alone.
 3. Or let the [plan optimizer](searches) try the sizes, with the goal [[Survive the most market histories]].

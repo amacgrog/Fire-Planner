@@ -29,7 +29,7 @@ The danger of a crash is greatest just after you retire. Ten years in, your plan
 
 - **You end up with more stocks as you age.** Most people expect the opposite, and many find it hard to do.
 - A crash right after the glide ends finds you with no reserve.
-- A few more past starting years isn't proof. Those years overlap, and they are all from one country.
+- One plan isn't proof. Past starting years overlap, and they are all from one country.
 
 ## Try it
 

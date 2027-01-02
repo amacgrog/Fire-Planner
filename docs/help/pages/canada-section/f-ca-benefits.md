@@ -14,7 +14,7 @@ Full OAS was {{ca.oas.month}} a month at the start of 2027, the latest amount pu
 
 ::: example id="ca-cpp-start" /
 :::
-::: formula id="cpp-estimate" title="The rough CPP estimate" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The formula gives the published maximums. The career is a guess: today's pay, from the age you started until you stop." who="session"
+::: formula id="cpp-estimate" title="The rough CPP estimate" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" limit="The formula was checked, not your career. The planner takes today's pay, from the age you started until you stop. Your statement from Service Canada is better."
 ```
 CPP at 65 = basic part + first added part + second added part
 basic part = 25% × your average pay, up to the yearly limit
@@ -25,7 +25,7 @@ The basic average runs from 18 to the month the pension starts and leaves out th
 
 The planner rounds to $25. It leaves out years with children or a disability, work after CPP starts or after 65, and splits after a divorce.
 :::
-::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" gap="The QPP's rule is worked out from Quebec's Act and tested by hand; no official example was found." who="person"
+::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="Canada: CPP, QPP, OAS, RRIF and LIF" limit="For the QPP, the rule comes from Quebec's Act and was tested by hand. No official example was found."
 ```
 \head{From 65}
 survivor's part = 60% × their amount at 65 − 40% × \smaller{60% × their amount at 65}{your own amount at 65}
@@ -39,15 +39,15 @@ The QPP combines the two pensions its own way. The flat amount depends on the su
 
 ::: example id="ca-survivor" /
 :::
-::: formula id="oas-recovery" title="OAS that is paid back" source="ca-oas-recovery" row="Canada: income tax" gap="The planner uses the same year's income; the government first estimates from an earlier year." who="session"
+::: formula id="oas-recovery" title="OAS that is paid back" source="ca-oas-recovery" row="Canada: income tax"
 ```
 paid back = 15% × net income above {{ca.oas.line}} \note{at most your OAS}
 ```
-Each partner has their own line. It rises with prices.
+Each partner has their own line. It rises with prices. The planner uses the same year's income. The government first estimates from an earlier year and settles up later.
 
 ::: example id="ca-oas-recovery" /
 :::
-::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="Canada: GIS and other benefits" gap="Fitted to the government's payment tables of early 2027. The part for a partial OAS was worked out from the government's income limits, which fit it; no page read states the rule." who="session"
+::: formula id="gis" title="The Guaranteed Income Supplement" source="ca-oas-payments" row="Canada: GIS and other benefits" limit="The part for a partial OAS follows the Old Age Security Act, section 12(5), and was not compared with a table. With under 10 years in Canada the Act pays less, and that was not checked."
 ```
 GIS = the payment in the government's table for your income without OAS
 ```
@@ -59,7 +59,7 @@ CPP and EI contributions taken from your pay don't count as income. After them, 
 
 ::: example id="ca-gis" /
 :::
-::: formula id="cwb" title="The Canada Workers Benefit" source="ca-cwb" row="" gap="Read on the government's page and form, but not compared with another calculator. The 2027 amounts for Alberta and Quebec are estimates." who="session"
+::: formula id="cwb" title="The Canada Workers Benefit" source="ca-cwb" row="Canada: Canada Workers Benefit" limit="The 2027 amounts for Alberta and Quebec are estimates. TaxTips' 2027 version is up to $200 higher, because it seems to count a proposed increase that we could not confirm is law. Quebec isn't in that calculator."
 ```
 benefit = \smaller{27% × pay above $3,000}{the maximum} − 15% × family net income above the start \note{never below 0}
 the maximum = \cases{{{ca.cwb.alone}} & alone \\ {{ca.cwb.family}} & for a couple or a parent}

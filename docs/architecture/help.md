@@ -33,9 +33,9 @@ Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, contro
   page. Amounts fixed by law, and made-up amounts in an example, may be.
 - Blocks start with `::: name` and end with `:::`, or fit on one line that ends in ` /`: `inputs group="…"` (every input of a group with
   the planner's own explanation), `note`, `fits`, `table name="…"`, `plan id="…"`, `example id="…"`, `state-list`, `register`,
-  `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `source-list`, `estimate-list`.
+  `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `limit-list`, `source-list`, `estimate-list`.
 - `::: notchecked id what who` marks a gap, `who` being `person`, `session` or `either`. The page "Not checked yet" collects them.
-- `::: formula id title source` needs a source and either `row` (the register's row that checked it) or `gap` and `who`. Both may be given.
+- `::: formula id title source` needs a source and either `row` (the register's row that checked it) or `gap` and `who`. Never both: the build refuses it. What a check doesn't cover goes in `limit` beside the `row`; it shows as “What this check leaves out” and the page "Not checked yet" lists it apart from the gaps (`limit-list`). A plain simplification of the planner is neither: say it in the text.
 - The formula itself is a ``` block in a small LaTeX-like notation (`scripts/lib/help/math.js`, plain HTML and CSS, no font or script), one formula a line; an
   indented line goes on with the sum above it. `\frac{a}{b}`, `x^{*n*}`, `\paren{…}` (tall brackets), `\smaller{a}{b}`, `\larger{a}{b}`,
   `\cases{value & if … \\ value & if …}`, `\rows{name & text \\ …}`, `\head{…}`, `\note{never below 0}`. The build refuses `÷`, a bare `^`, an unknown

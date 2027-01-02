@@ -56,5 +56,5 @@ In {{year}} the amount you can pay into a Roth IRA shrinks from {{roth.phase.sin
 ## Try it
 
 1. Open [[Income]], then [[Retirement contributions]].
-2. Set the [[IRA contribution type]] to [[Roth]] and tick the box above.
-3. Enter any old after-tax money under [[traditional IRA basis]], in [[Assets]].
+2. Set the [[IRA contribution type]] to [[Roth]] and tick [[Use a backdoor Roth over the income limits]] below it.
+3. Under [[traditional IRA basis]], in [[Assets]], set the share of your traditional IRA that is after-tax money.

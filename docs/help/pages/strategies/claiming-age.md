@@ -29,7 +29,7 @@ The answer turns on how long you live, which no one knows. Think of waiting as b
 
 ## How the planner does it
 
-- It uses the official reductions and credits month by month, spousal and survivor benefits included.
+- With your amounts entered [[At full retirement age (adjusted)]], it uses the official reductions, credits and spousal benefit. An amount entered as paid at the start age never changes, so waiting looks worse than it is. For a couple, turn on [[Model one partner's death]] first: without it, the table leaves out the larger check the survivor would keep.
 - The table [[When to claim Social Security]] tries every start age, or every pair for a couple. It ranks first by whether the money lasts, then by what is left after tax.
 - Since it plans to the age **you** typed, a long plan favors waiting and a short one favors claiming early.
 

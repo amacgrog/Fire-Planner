@@ -28,20 +28,20 @@ A plan stays in the browser you made it in. To take it to another device, finish
 2. Press [[Export]] on it. That saves a file.
 3. Send the file to the other computer, phone or tablet.
 4. Open the same planner there and press [[Import scenario file…]].
-5. Press [[Load]] on the plan that appears.
+5. If nothing was entered there yet, the plan opens by itself. Otherwise press [[Load]] beside it.
 
 The two copies are separate from then on: a change on one device does not reach the other.
 
 ## Keep them safe
 
-Saved scenarios live **in this browser tab only**, until you export them. Closing the tab can lose them.
+Saved scenarios live **in this browser tab only**. Closing the tab or reloading the page deletes them, so export the ones you want to keep.
 
 - [[Export]] saves one as a file. [[Export all as one file]] saves them all.
 - [[Import scenario file…]] brings a file back, on this device or another one.
 
 The file holds your financial details in plain text. Keep it as you would keep a bank statement.
 
-A file from an older version still works. Anything it didn't know about gets the planner's starting value, so check the new boxes after you import one. In a file from a newer version, an answer that is missing or can't be read is asked again.
+A file from an older version still works. For anything it didn't know about, the planner fills in an example value, so check every box after you import one. Retirement balances saved before the accounts were separate must be typed again. In a file from a newer version, an answer that is missing or can't be read is asked again.
 
 ## Common mistakes
 

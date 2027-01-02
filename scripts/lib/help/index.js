@@ -76,7 +76,7 @@ async function buildHelp({ check = false } = {}) {
   const tab = { ...tables(us, RULE_YEAR), ...tablesCa(canada, RULE_YEAR) };
   const origins = provenance(us, canada, RULE_YEAR);
   const problems = [...origins.problems, ...reg.problems, ...plans.problems, ...plansCa.problems];
-  const gaps = [], formulas = [], used = { examples: new Set(), plans: new Set(), figures: new Set(), sources: new Map(), groups: new Set(), rows: new Set() };
+  const gaps = [], limits = [], formulas = [], used = { examples: new Set(), plans: new Set(), figures: new Set(), sources: new Map(), groups: new Set(), rows: new Set() };
   const links = [], covers = { us: new Set(), canada: new Set() };
 
   const pages = new Map();
@@ -143,6 +143,11 @@ async function buildHelp({ check = false } = {}) {
     used.rows.add(row);
     return `<p class="status"><strong>${escapeHtml(register.LEVELS[r.level].short)}.</strong> ${escapeHtml(r.plain.result)} <a href="#checks/${r.id}">What this check covers</a></p>`;
   };
+  // Something has been checked, but not all of it. That is not a gap: the page "Not checked yet" lists it on its own.
+  const limitHtml = ({ id, what }, page, ctx) => {
+    limits.push({ page: page.id, title: page.title, id, what });
+    return `<p class="status"><strong>What this check leaves out.</strong> ${text(what, ctx)}</p>`;
+  };
   const gapHtml = ({ id, what, by }, page, ctx, extra = '') => {
     if (!who[by]) problems.push(`${page.id}: a "not checked yet" mark needs who="person", "session" or "either"`);
     const gid = `gap-${id}`;
@@ -204,7 +209,9 @@ async function buildHelp({ check = false } = {}) {
       formulas.push({ id, title: a.title, page: page.id, row: a.row, gap: a.gap });
       if (!a.source) problems.push(`${page.id}: the formula "${a.title}" names no source`);
       if (!a.row && !a.gap) problems.push(`${page.id}: the formula "${a.title}" says neither how it was checked nor that it was not`);
-      return `<section class="formula" id="${page.id}/${id}"><h3>${text(a.title, ctx)}</h3>${md(body)}<p class="src"><strong>Source:</strong> ${sourceLine((a.source ?? '').split(/\s+/).filter(Boolean), page)}.</p>${a.row ? statusHtml(a.row, page) : ''}${a.gap ? gapHtml({ id, what: a.gap, by: a.who }, page, ctx) : ''}</section>`;
+      if (a.row && a.gap) problems.push(`${page.id}: the formula "${a.title}" has a check and says "not checked yet": write what the check leaves out as limit="..."`);
+      if (a.limit && !a.row) problems.push(`${page.id}: the formula "${a.title}" says what a check leaves out and names no check`);
+      return `<section class="formula" id="${page.id}/${id}"><h3>${text(a.title, ctx)}</h3>${md(body)}<p class="src"><strong>Source:</strong> ${sourceLine((a.source ?? '').split(/\s+/).filter(Boolean), page)}.</p>${a.row ? statusHtml(a.row, page) : ''}${a.limit ? limitHtml({ id, what: a.limit }, page, ctx) : ''}${a.gap ? gapHtml({ id, what: a.gap, by: a.who }, page, ctx) : ''}</section>`;
     },
     example(a, _b, _md, ctx, page) {
       const ex = examples.get(a.id);
@@ -263,6 +270,7 @@ async function buildHelp({ check = false } = {}) {
       const list = gaps.filter((g) => g.who === w);
       return list.length ? `<h3>For ${who[w]}</h3><ul>${list.map((g) => `<li><a href="#${g.page}/${g.id}">${escapeHtml(g.title)}</a>: ${text(g.what, makeCtx(pages.get('not-checked')))}</li>`).join('')}</ul>` : '';
     }).join('')}`,
+    'limit-list': () => `<ul>${limits.map((g) => `<li><a href="#${g.page}/${g.id}">${escapeHtml(formulas.find((f) => f.page === g.page && f.id === g.id).title)}</a>: ${text(g.what, makeCtx(pages.get('not-checked')))}</li>`).join('')}</ul>`,
     'figure-sources': () => origins.html,
     'estimate-list': () => origins.estimates,
     'source-list': (a) => {

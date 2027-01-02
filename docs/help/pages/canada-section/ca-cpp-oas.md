@@ -29,7 +29,7 @@ related: canada ca-rrsp-meltdown f-ca-benefits survivor
 - OAS goes up by 10% at 75.
 - A [survivor's pension](f-ca-benefits/survivor) is worked out from the late partner's amount at 65, so waiting doesn't raise it.
 
-- CPP is an average of your working years, and that average ends when your pension starts. So if you stop work early, each year you wait adds a year without pay to it. With [[Use a rough estimate]] the planner counts this: for somebody who works from 22 to 50, CPP at 60 is about 29% lower than at 65, not the usual 36%.
+- CPP is an average of your pay from 18 until your pension starts, leaving out your lowest years. So if you stop work early, each year you wait adds a year without pay to it. With [[Use a rough estimate]] the planner counts this: for somebody who works from 22 to 50, CPP at 60 is about 29% lower than at 65, not the usual 36%.
 
 **With an amount you typed, it leaves that out.** A statement's amount at 65 usually assumes you work until then, so stopping early can also lower the amount itself. Ask Service Canada for an estimate that assumes you stop when you plan to, or use the rough one.
 

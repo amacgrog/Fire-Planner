@@ -41,6 +41,6 @@ The idea comes from the planners Jonathan Guyton and William Klinger. The planne
 ## Try it
 
 1. Open [[Strategy]] and tick [[Guyton-Klinger guardrails]].
-2. Read the note under it, which says what the rule does in your plan.
+2. Read the verdict. It says how deep the rule cuts your spending in the worst year.
 3. Open the [[Historical]] view and compare the success rate with the rule on and off.
 4. Run [a crash](market-scenario) at your retirement age, and open the table to see the spending cuts.

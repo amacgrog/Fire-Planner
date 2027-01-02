@@ -30,7 +30,7 @@ A **spending change** replaces your everyday spending between two ages. It rises
 
 The **You could spend…** figure in the verdict tests exactly this: the same amount more or less, every year, for the whole plan.
 
-**It leaves out** any change you don't enter. Research on older households often finds that spending falls slowly with age, before health costs. The planner doesn't assume it for you.
+**It leaves out** any change you don't enter. In [one study](sources/blanchett) of US retirees, spending after inflation fell by about 1% a year on average between 60 and 90. The planner doesn't assume it for you.
 
 ## Risks and trade-offs
 
@@ -42,6 +42,3 @@ The **You could spend…** figure in the verdict tests exactly this: the same am
 1. Open [[Spending]], then [[Spending changes]], and press [[Add a spending change]].
 2. Enter the **new yearly total** and the ages.
 3. Compare with the plan before. **Undo** goes back.
-
-::: notchecked id="spending-research" who="session" what="The sentence about spending falling with age is general knowledge. No study has been read and linked for it yet."
-:::

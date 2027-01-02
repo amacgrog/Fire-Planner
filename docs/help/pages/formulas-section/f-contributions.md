@@ -37,7 +37,7 @@ With a plan at work, the range is {{ira.phase.joint}} for a couple and {{ira.pha
 ::: example id="ira-deduction" /
 :::
 
-::: formula id="roth-limit" title="The income limit of a Roth IRA" source="irc-408a-limit n-2026-66" row="" gap="The Roth IRA income limit is newer than the register of checks. It was compared with the statute and the IRS worksheet when it was built." who="session"
+::: formula id="roth-limit" title="The income limit of a Roth IRA" source="irc-408a-limit n-2026-66" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year"
 ```
 most you can pay in = IRA limit × \paren{1 − \frac{MAGI − start of the range}{width of the range}} \note{the full limit below the range, nothing above it}
 ```
@@ -48,7 +48,7 @@ MAGI here is counted before the IRA deduction, and Roth conversions are left out
 ::: example id="roth-limit" /
 :::
 
-::: formula id="solo" title="Contributions from self-employment" source="irc-401 irc-1401" row="" gap="Nobody has checked self-employed contributions inside a whole plan." who="session"
+::: formula id="solo" title="Contributions from self-employment" source="irc-401 irc-1401" row="Solo 401(k) contributions" limit="One business per household. The tax on a self-employed income was compared with an outside program separately."
 ```
 counted earnings = profit − \frac{self-employment tax}{2}
 employer part = \frac{your profit sharing %}{1 + your profit sharing %} × counted earnings
@@ -57,7 +57,7 @@ your own part = your percentage × what is left of your limit after any job
 All of it together stays under the limit for one plan and under your counted earnings.
 :::
 
-::: formula id="hsa" title="A health savings account" source="p969 rp-2026-24 cms-2027 ftb-1001 ftb-ca540" row="" gap="The HSA was tested by hand figures and the planner's own tests. It has not been compared with another program." who="session"
+::: formula id="hsa" title="A health savings account" source="p969 rp-2026-24 cms-2027 ftb-1001 ftb-ca540" row="Health savings account" limit="No outside program follows an HSA over many years. Only the tax of single working years was compared with one. The state tax of California and New Jersey was not."
 ```
 into it = \smaller{your own + the employer's}{the limit}
 it can pay = \frac{start × (1 + return) + into it × (1 + return × part of the year)}{1 + return × part of the year}

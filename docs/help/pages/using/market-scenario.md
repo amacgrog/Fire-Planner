@@ -8,14 +8,14 @@ Open [[Market scenario]] from the tiles under the results, or from [[Explore]] o
 
 ## Choose a kind
 
-- [[Custom crash]]: stocks fall at an age you choose. Set how far, over how many years, and how much comes back. Buttons such as [[Like 2008]] fill in the inflation and bond returns of a real crash. Tick [[Also use its stock drop and recovery]] to copy the fall as well.
+- [[Custom crash]]: stocks fall at an age you choose. Set how far, over how many years, and how much comes back. Buttons such as [[Like 2008]] fill in the inflation and bond returns of a real crash. Tick [[Also use its stock drop and recovery]] to copy the fall as well. The fall is measured from where your plan would have been, not from the last high point. Over two or more years, 35% is therefore a smaller fall than it sounds.
 - [[Inflation spell]]: a run of years with high inflation, such as [[Like 1966–81]].
 - [[Real history]]: real returns, year by year, from a year you choose.
 
 ## Run it
 
 1. Set it up. The two small charts show the market and your portfolio at once, before anything changes.
-2. Press [[Run this scenario]]. The whole planner now works inside that market: the verdict, the table, the tools.
+2. Press [[Run this scenario]]. The verdict, the table and the projection now use that market. The [[Historical]] and [[Monte Carlo]] views don't: they bring their own markets. Inside a scenario the verdict doesn't look at past markets, so don't read its word as a pass for your plan. You can't apply an optimizer plan or a claiming age until you revert.
 3. Change anything you like, such as spending or bonds, and see if it helps.
 4. Press [[Revert to my plan]]. Your own plan comes back, and changes you made in the scenario are dropped.
 

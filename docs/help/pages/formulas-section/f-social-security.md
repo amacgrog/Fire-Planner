@@ -5,7 +5,7 @@ related: claiming-age benefits survivor f-social-security-tax
 ---
 You enter the amount from your Social Security statement. If you don't have it, a button gives a rough estimate.
 
-::: formula id="ss-estimate" title="The rough estimate" source="cfr-404 fr-bend" row="" gap="The formula was tested with hand figures. The career it assumes is a guess, so the result can be far from your real benefit." who="session"
+::: formula id="ss-estimate" title="The rough estimate" source="cfr-404 fr-bend" row="Social Security estimate" limit="The arithmetic was checked, not your career. The planner has to guess it, so the result can be far from your real benefit. Your own statement is better."
 ```
 years counted = \smaller{years of work}{35}
 average monthly pay = \frac{today's pay (at most {{wagebase}}) × years counted}{35 years × 12 months}
@@ -59,7 +59,7 @@ If you entered amounts “as paid at the start age”, the planner takes a short
 ::: example id="survivor" /
 :::
 
-::: formula id="benefit-cut" title="Testing a benefit cut" source="planner-rule trustees crs-if13256" row="" gap="No check of this setting is recorded in the register of checks." who="session"
+::: formula id="benefit-cut" title="Testing a benefit cut" source="planner-rule trustees crs-if13256" row="Guardrails, benefit cut, Roth income limit, other assets, first part-year"
 ```
 paid = benefit × (1 − your percentage) \note{from the year you choose}
 ```

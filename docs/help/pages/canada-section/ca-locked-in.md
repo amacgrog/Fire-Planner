@@ -25,7 +25,7 @@ To use it you turn it into a [LIF](term:lif). A LIF has two limits each year: a 
 
 - Until the start age, the balance grows and pays nothing.
 - From then on it pays at least the minimum. If you need more, it pays before that partner's RRSP, up to the maximum.
-- The share you unlock moves to your RRSP once, when the LIF opens, from the year you turn 55.
+- The share you unlock moves to your RRSP once, when the LIF opens, or later if your pension law sets a later age (the year you turn 55 under federal law). Some laws allow no unlocking.
 - A small balance moves to the RRSP whole, even if the LIF is not open yet. Under federal law that is {{ca.lif.small}} or less, from the year you turn 55.
 
 ## The pension law matters
@@ -36,8 +36,7 @@ The law that covered your pension decides the limits, not where you live now. Pi
 
 “Last year's return” means you can take what the account earned the year before when that is more than the share. Prince Edward Island has no pension law of its own.
 
-::: notchecked id="provinces" who="person" what="New Brunswick's limit for a small balance goes by the age at the end of the year; the planner uses the age on January 1, so before 65 its limit is a little low. Quebec's temporary income before 55 is left out."
-:::
+**Two simplifications.** New Brunswick's limit for a small balance goes by the age at the end of the year. The planner uses the age on January 1, so before 65 its limit is a little low. Quebec's temporary income before 55 is left out.
 
 ## Risks and trade-offs
 

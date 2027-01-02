@@ -24,7 +24,7 @@ What the projection calculates, what it leaves out, and how it was checked, in s
 
 On a computer, open [[Layout]] at the bottom of the left strip.
 
-- Untick a card to hide it.
+- Untick a card to hide it. The main chart and the method notes always stay.
 - Pin a card to keep it at the top.
 - The arrows change the order.
 - [[1 column]], [[2 columns]] and [[3 columns]] arrange the cards at once. Three need a wide screen; closing the inputs panel gives more room.
