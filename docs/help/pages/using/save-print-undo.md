@@ -26,7 +26,7 @@ Print and Export CSV need a finished plan. While answers are missing, they are d
 
 ## Export CSV
 
-[[Export CSV]] saves every year as a table for a spreadsheet: income, withdrawals from each account, conversions, spending, tax, contributions and balances. It uses the dollar view you have on screen, today's or future.
+[[Export CSV]] saves every year as a table for a spreadsheet: income, withdrawals from each account, conversions, spending, tax, contributions and balances. It uses the dollar view you have on screen, today's or future. In the US, when the premium before 65 is estimated from your state and age, there is a column of it for each partner, before any subsidy.
 
 ## Start over
 

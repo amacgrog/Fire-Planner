@@ -23,6 +23,9 @@ import { storeContext } from '../../core/projection/store-context.js';
       // Medical care and the HSA (2026-12-26): only in a run with them. What the HSA paid is part of the spending above it.
       withCare = sim.rows.some((r) => r.medicalCare !== undefined),
       withHsa = state.hsaEnabled,
+      // Each partner's price, only where the plan estimates it by state and age; the row holds a whole year's, a part first year pays its share.
+      priced = state.healthcareMode === 'state',
+      premium = (label, key) => ({ label, money: true, value: (r) => (r[key] ?? 0) * (r.share ?? 1) }),
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
       bal = (label, key) => ({ ...f(label, key), balance: true }),
       slot = (label, kind, i) => ({ label, money: true, balance: true, value: (r, n) => accountLog[n][kind][i] });
@@ -68,6 +71,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Base spending', 'baseSpend'),
       f('Housing', 'housing'),
       f('Healthcare', 'healthcare'),
+      ...(priced ? [premium('Partner A health premium until 65 (full price, before any subsidy)', 'premiumFullA'), ...couple(premium('Partner B health premium until 65 (full price, before any subsidy)', 'premiumFullB'))] : []),
       ...(withCare ? [f('Medical care', 'medicalCare')] : []),
       f('Long-term care', 'ltc'),
       f('Loan payments', 'loanPayment'),

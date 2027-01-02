@@ -3965,7 +3965,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The estimated premium before any credit and what the plan pays of it (display only), for a whole year: on the rows of a plan that
         // estimates it, while somebody is on the market.
         if (inputs.healthcareMode === 'state' && (acaEligibleA || acaEligibleB)) {
-          row.premiumFull = premiumBeforeCredit(ctx, acaEligibleA, acaEligibleB, age, ageB, year, singlePerson, factor * medicalGrowth(ctx, year));
+          const price = factor * medicalGrowth(ctx, year);
+          row.premiumFullA = premiumBeforeCredit(ctx, acaEligibleA, false, age, ageB, year, singlePerson, price);
+          row.premiumFullB = premiumBeforeCredit(ctx, false, acaEligibleB, age, ageB, year, singlePerson, price);
+          row.premiumFull = row.premiumFullA + row.premiumFullB;
           row.premiumPaid = Math.min(row.premiumFull, Math.max(0, healthcare - medicarePaid) / share);
         }
         // E3 (spec 5.6): a year whose IRMAA charge an appeal lowered (flat scalars, only in those rows: historical_parity
