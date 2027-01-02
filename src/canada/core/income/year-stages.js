@@ -3,12 +3,11 @@
 import { homeInYear } from '../../../shared/core/income/home-moves.js';
 import { isWidowed, oasShort } from './cpp-oas.js';
 import { PROVINCE_RULES } from '../tax/province-rules.js';
-import { countKids } from '../benefits/benefits.js';
 import { benefitRules } from '../benefits/benefit-rules.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { ROOM_OUT, rrspForPartner, tfsaForPartner } from '../accounts/partner-accounts.js';
-import { quebecKeeps, solvePensionSplit, payrollItems } from '../tax/tax.js';
+import { setSplit, solvePensionSplit, payrollItems } from '../tax/tax.js';
 import { figures } from '../tax/year-tables.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
@@ -21,11 +20,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     const rule = PROVINCE_RULES[code];
     return [HOME_BUYERS_AMOUNT, rule && rule.homeBuyer ? rule.homeBuyer.amount : 0];
   }
+  // The grid of the first split: with 32 cells, as the second split has, some made-up returns paid $68 too much; with 64, $9.
+  const FIRST_CELLS = 64;
   // The tax profile handed to taxFor() for the year, and each partner's income. Canada taxes spouses as two individuals, so
   // `totalA`/`totalB` are each partner's own income (zero if deceased), and with
   // pension income splitting enabled up to half of eligible pension/RRIF income
-  // moves between them to minimize combined tax (`splitA`/`splitB` after the
-  // transfer). A deceased Partner A remaps the survivor into the A slot, because
+  // moves between them on the profile, for the least tax. A deceased Partner A remaps the survivor into the A slot, because
   // taxFor()'s single-person branch reads only the A fields.
   export function buildTaxProfile(ctx, {
     wageA,
@@ -122,42 +122,23 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       totalB = aliveB
         ? otherB + (invToB ? extraIncome : 0) + cppB + oasGrossB + (inv.ordinary + inv.eligGrossed) * shareB
         : 0;
-    // The home buyers' amount (a first-time buyer in the purchase year) goes on the higher-income partner's return.
-    const hb = homeBuyer ? homeBuyerAmounts(ctx.inputs.province) : [0, 0],
-      hbToB = !effectiveSingle && totalB > totalA;
-    const splitPay = {
-      fedA: payA.fedCredit + (hbToB ? 0 : hb[0]),
-      provA: payA.provCredit + (hbToB ? 0 : hb[1]),
-      dedA: payA.provDeduction,
-      fedB: payB.fedCredit + (hbToB ? hb[0] : 0),
-      provB: payB.provCredit + (hbToB ? hb[1] : 0),
-      dedB: payB.provDeduction,
-      med: medical,
-      rk: countKids(dependentsInYear(ctx.inputs, ctx.taxYear + year), 0, 18),
-    };
+    // The home buyers' amount (a first-time buyer in the purchase year) goes on the higher-income partner's return: incomeTaxCA sees to it.
+    const hb = homeBuyer ? homeBuyerAmounts(ctx.inputs.province) : [0, 0];
     const dtcA = inv.eligGrossed * shareA,
       dtcB = inv.eligGrossed * shareB;
     const eligibleA = pensionA + (age >= 65 ? rrifA : 0),
       eligibleBOwn = pensionB + (ageB >= 65 ? rrifB : 0),
       eligibleB = effectiveSingle ? 0 : eligibleBOwn;
-    const splitOn = ctx.inputs.pensionSplitEnabled && !effectiveSingle,
-      kids17 = splitOn ? countKids(dependentsInYear(ctx.inputs, ctx.taxYear + year), 0, 17) : 0;
-    const splitTransfer =
-      splitOn
-        ? solvePensionSplit(ctx, totalA, totalB, eligibleA, eligibleB, year, age, ageB, aliveA ? oasGrossA : 0, aliveB ? oasGrossB : 0, kids17, splitPay)
-        : 0;
-    const splitA = totalA - splitTransfer,
-      splitB = totalB + splitTransfer;
     const profile =
       isSurvivorPeriod && deceasedIsA
-        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, workA: workB, workB: 0, cppEiA: cppEiB, cppEiB: 0, cppEiLeftA: payB.gisLeft, cppEiLeftB: 0, oasShortA: oasShortB, oasShortB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, amtCarryQA: amtCarryQB, amtCarryQB: 0, provShift: 0, homeAssessed, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
+        ? { otherA: totalB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, workA: workB, workB: 0, cppEiA: cppEiB, cppEiB: 0, cppEiLeftA: payB.gisLeft, cppEiLeftB: 0, oasShortA: oasShortB, oasShortB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, amtCarryQA: amtCarryQB, amtCarryQB: 0, provShift: 0, homeAssessed, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
         : {
-            otherA: splitA,
-            otherB: splitB,
+            otherA: totalA,
+            otherB: totalB,
             dtcA,
             dtcB,
-            penA: eligibleA - splitTransfer,
-            penB: eligibleB + splitTransfer,
+            penA: eligibleA,
+            penB: eligibleB,
             ageA: age,
             ageB,
             singlePerson: effectiveSingle,
@@ -184,8 +165,8 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             fedCreditB: payB.fedCredit,
             provCreditA: payA.provCredit,
             provCreditB: payB.provCredit,
-            provDedA: splitPay.dedA,
-            provDedB: splitPay.dedB,
+            provDedA: payA.provDeduction,
+            provDedB: payB.provDeduction,
             hbFed: hb[0],
             hbProv: hb[1],
             selfA,
@@ -194,7 +175,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             amtCarryB,
             amtCarryQA,
             amtCarryQB,
-            provShift: splitTransfer === 0 ? 0 : quebecKeeps(ctx, splitTransfer, age, ageB),
+            provShift: 0,
             homeAssessed,
             gainHalfA, // the untaxed half of the one-time gains in otherA (the minimum tax counts it)
             gainHalfB,
@@ -211,9 +192,14 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             lifRoomA: 0,
             lifRoomB: 0,
           };
-    // What splitting again with the year's draws needs (../projection/split-after-draws.js).
-    const split = splitOn ? { x: splitTransfer, totalA, totalB, eligibleA, eligibleB, age, ageB, year, oasA: profile.oasA, oasB: profile.oasB, kids: kids17, pay: splitPay } : null;
-    return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile, split };
+    // The split, solved on the finished profile (it is priced with everything the year's tax reads), before any draw. What is returned is
+    // what splitting again with the draws needs (../projection/split-after-draws.js); null without splitting.
+    let split = null;
+    if (ctx.inputs.pensionSplitEnabled && !effectiveSingle) {
+      split = { x: 0, totalA, totalB, eligibleA, eligibleB, age, ageB, year };
+      setSplit(ctx, split, profile, solvePensionSplit(ctx, split, profile, 0, 0, 0.5 * eligibleA, 0.5 * eligibleB, 0, FIRST_CELLS));
+    }
+    return { aliveA, aliveB, totalA, totalB, profile, split };
   }
   // One partner's yearly health premium once retired, for the projected expense (shared; the US version can follow age): the typed
   // amount, half of it for each of a couple.

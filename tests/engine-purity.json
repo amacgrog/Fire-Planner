@@ -75,8 +75,9 @@
     },
     "src/canada/core/tax/tax.js": {
       "UNUSED": "scratch",
-      "NO_PAY": "constant",
-      "splitMemo": "memo"
+      "splitMemo": "memo",
+      "SPLIT_KEY": "constant",
+      "KEY_NOW": "scratch"
     },
     "src/canada/core/tax/year-tables.js": {
       "CA_2026": "constant",

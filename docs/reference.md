@@ -9139,3 +9139,11 @@ Detail: `docs/architecture/canada-benefits.md`.
 - Colorado: with federal income over $300,000 at most $1,000 of the federal deduction ($2,000 joint), from 2026, not indexed. Up to $1,474 was missing.
 - Against PolicyEngine, the 24 households of each state: 18 and 21 within $5 before, 24 and 24 now (2026). All 960: 733 and 742.
 Detail: `docs/architecture/us-state-tax.md`.
+
+## The pension split chosen with the year's own tax (Canada V211, 2027-01-02)
+
+- The solver had its own copy of a couple's tax and missed Quebec's health contributions, the dividend credit, the home buyers' amount, the family reductions, Ontario's care-at-home credit and the minimum tax. It now prices each transfer with `incomeTaxCA`.
+- Each year's split against the best of 201, mean (worst), before and now: Quebec $23.53 ($819) and $0.01 ($3), Ontario $12.03 ($610) and $0.01 ($3), low-income Ontario $35.77 ($1,280) and $0.01 ($5), British Columbia $5.14 ($203) and $0.
+- After-tax estate, mean a couple: Quebec +$251, Ontario +$112, Manitoba +$30, New Brunswick +$48, British Columbia +$1, low-income Ontario +$809. A few end lower (at most $4,532), because the meltdown is sized from the first split and income lines and guardrails answer to it.
+- Where several transfers cost the same, rounding used to pick one; now the one nearest no transfer is kept. The plan search takes as long as before.
+Detail: `docs/architecture/canada-tax.md`.

@@ -2,6 +2,7 @@
 // own, Quebec's credits passed to the spouse (line 431), and Ontario's health premium. Expected values are worked by hand.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
+import { solveSplit } from '../helpers/canada-split.js';
 import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
@@ -101,9 +102,9 @@ it('Quebec: a minimum tax carryover is used after the passed credits', async () 
 it('the pension split counts the passed credits', async () => {
   for (const pension of [30000, 45000, 60000, 90000]) {
     const { tax, ctx } = await setup({ province: 'qc' });
-    // `earned` only keeps the health contributions, which the split does not price, out of it.
+    // `earned` only keeps the health contributions out of it.
     const price = (x) => tax.incomeTaxCA(ctx, { year: 0, ageA: 66, ageB: 66, otherA: pension - x, otherB: x, penA: pension - x, penB: x, earnedA: 1e6, earnedB: 1e6, dtcA: 0, dtcB: 0 });
-    const x = tax.solvePensionSplit(ctx, pension, 0, pension, 0, 0, 66, 66);
+    const x = solveSplit(tax, ctx, { otherA: pension, otherB: 0, eligibleA: pension, eligibleB: 0, ageA: 66, ageB: 66, earnedA: 1e6, earnedB: 1e6 });
     let best = Infinity;
     for (let i = 0; i <= 500; i++) best = Math.min(best, price((pension / 2) * (i / 500)));
     c.expect(price(x) <= best + 1, `${pension}: ${price(x)} at ${x}, best ${best}`).toBe(true);
@@ -115,7 +116,7 @@ it('the pension split counts the passed credits beside a medical claim', async (
   for (const [medical, otherA, otherB, pension, ageA, ageB] of [[20000, 60000, 5000, 60000, 66, 60], [20000, 50000, 12000, 45000, 66, 60], [5000, 90000, 0, 90000, 60, 66]]) {
     const { tax, ctx } = await setup({ province: 'qc' });
     const price = (x) => tax.incomeTaxCA(ctx, { year: 0, ageA, ageB, otherA: otherA - x, otherB: otherB + x, penA: pension - x, penB: x, provShift: tax.quebecKeeps(ctx, x, ageA, ageB), medical, earnedA: 1e6, earnedB: 1e6, dtcA: 0, dtcB: 0 });
-    const x = tax.solvePensionSplit(ctx, otherA, otherB, pension, 0, 0, ageA, ageB, 0, 0, 0, { med: medical, fedA: 0, provA: 0, fedB: 0, provB: 0, dedA: 0, dedB: 0, rk: 0 });
+    const x = solveSplit(tax, ctx, { otherA, otherB, eligibleA: pension, eligibleB: 0, ageA, ageB, medical, earnedA: 1e6, earnedB: 1e6 });
     let best = Infinity;
     for (let i = 0; i <= 400; i++) best = Math.min(best, price((pension / 2) * (i / 400)));
     c.expect(price(x) <= best + 1, `${otherA} and ${otherB}: ${price(x)} at ${x}, best ${best}`).toBe(true);
