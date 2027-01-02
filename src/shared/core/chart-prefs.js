@@ -10,15 +10,14 @@ export let chartView = '3yr';
 // Display-only, like chartView/mode/logScale: which partner(s)
 // move for the ±1yr/±3yr comparison chart. 'together' shifts both
 // partners' dates by the same amount (today's original behavior);
-// 'gap' shifts only one partner's date, narrowing or widening the gap
-// between the two dates. Not part of state/scenario export, and reset
+// 'gap' ("Fix one partner") shifts only one partner's date and holds
+// the other's. Not part of state/scenario export, and reset
 // to 'together' on reload — see chartShiftModeRow's visibility/
 // disabled handling in render() for why.
 export let chartShiftMode = 'together';
 
-// Which partner moves in 'gap' mode: null means "auto" — track
-// whichever partner currently retires earlier, same as this
-// feature's original behavior. 'A' or 'B' means the person explicitly
+// Which partner moves in 'gap' mode: null means "auto" — the one still
+// working, or whoever retires first (movingPartner in chart-labels.js). 'A' or 'B' means the person explicitly
 // picked that partner via the Vary: Partner A/B buttons, which then
 // sticks regardless of which partner is actually earlier — full
 // manual control, not just auto-detection.

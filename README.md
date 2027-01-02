@@ -153,6 +153,7 @@ keep separate data; use scenario export and import to move a plan between copies
   "Savings run out", or in Canada "Available savings run out" while money is still locked in), a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
   500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history; the home's value
   follows each run's inflation. Under both success rates: the rate had stocks returned 1, 2 or 3 points less every year.
+- For a couple, the chart's ±1 yr / ±3 yrs comparison can move both retirement dates or, with Fix one partner, only one partner's the full 1 or 3 years either way, also when both retire at the same age.
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,
   In / out and Simple; the chosen style is remembered between visits. In / out splits spending into housing, healthcare, loans,
   everyday spending and other expenses; the tooltip lists them (and each loan and expense) in In / out and Bars + lines. Both planners.

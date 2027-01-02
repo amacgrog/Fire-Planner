@@ -7,7 +7,7 @@ import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPat
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
 import { retiredWithoutPay } from '../../../shared/core/inputs/setup-record.js';
-import { planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
+import { movingPartner, partnerShift, planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -40,18 +40,11 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
     document.getElementById('mcPathCountRow').hidden = chartView !== 'mc';
     document.getElementById('cashFlowStyleRow').hidden = chartView !== 'cashflow';
     document.getElementById('chartLogScaleRow').hidden = chartView === 'cashflow';
-    // The Both/Gap shift-mode switch only applies to the ±1yr/±3yr
-    // comparison itself (not CAGR/Historical/Monte Carlo), and the whole
-    // switch is meaningless — not just "Gap" — for a single-person plan or
-    // when both partners already share the same retirement year: with
-    // nothing to narrow/widen, "Both together" would be the only real
-    // choice anyway, which is identical to not having a switch at all. So
-    // the entire row hides rather than showing a permanently-disabled Gap
-    // button — re-checked on every render (not just on a chart-view
-    // change) so it reacts live to sliders/toggles.
+    // The Shift switch (both partners / one fixed) belongs to the ±1yr/±3yr comparison of a couple with a date to move. Partners
+    // with the same retirement age keep it. Checked on every render, so it follows the inputs live.
     const shiftModeRow = document.getElementById('chartShiftModeRow'),
       shiftGapBtn = document.getElementById('chartShiftGapBtn'),
-      gapDisabled = state.singlePerson || state.retireAgeA === state.retireAgeB || retiredWithoutPay(state);
+      gapDisabled = state.singlePerson || retiredWithoutPay(state);
     shiftModeRow.hidden = (chartView !== '1yr' && chartView !== '3yr') || gapDisabled;
     shiftGapBtn.disabled = gapDisabled;
     shiftGapBtn.title = "Hold one partner's retirement date fixed and vary only the other's";
@@ -59,8 +52,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
     updateChartShiftModeButtons();
     // The Vary: Partner A/B picker only makes sense once Gap mode is
     // actually active (and available) — hidden otherwise. Its two buttons
-    // always show a determinate choice: chartGapPartner if the person
-    // explicitly picked one, or the auto-detected earlier partner if not.
+    // always show a determinate choice: the partner movingPartner() gives.
     document.getElementById('chartGapPartnerRow').hidden = !(chartShiftMode === 'gap' && !gapDisabled);
     updateChartGapPartnerButtons();
     if (chartView === 'cashflow') {
@@ -196,70 +188,15 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
     } else {
       const yrs = chartView === '1yr' ? 1 : 3,
         label = `${yrs} yr${yrs > 1 ? 's' : ''}`;
-      // 'gap' mode only makes sense with two partners on different dates;
-      // chartShiftModeRow's own visibility/disabled state (set in render())
-      // already prevents picking 'gap' in those cases, but this guards
-      // against a stale chartShiftMode value if singlePerson or the dates
-      // are toggled/edited after 'gap' was already selected.
-      const gapMode =
-        chartShiftMode === 'gap' && !state.singlePerson && state.retireAgeA !== state.retireAgeB;
+      const gapMode = chartShiftMode === 'gap' && !gapDisabled;
       // A household already retired without pay has no other date to compare: the plan's line alone.
       const noDates = retiredWithoutPay(state);
       let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note, title;
       if (gapMode) {
-        // Which partner moves: an explicit pick (chartGapPartner) sticks
-        // regardless of who's actually earlier; with no explicit pick yet,
-        // default to auto-tracking whichever partner currently retires
-        // earlier (this feature's original behavior).
-        const movingIsA = chartGapPartner
-          ? chartGapPartner === 'A'
-          : state.retireAgeA < state.retireAgeB;
-        const movingAge = movingIsA ? state.retireAgeA : state.retireAgeB,
-          movingFloor = movingIsA ? state.ageA : state.ageB,
-          fixedAge = movingIsA ? state.retireAgeB : state.retireAgeA;
-        // sign > 0: moving partner currently retires before the fixed
-        // partner, so moving "closer" means retiring later (age goes up).
-        // sign < 0: moving partner currently retires after the fixed
-        // partner (only reachable via an explicit pick against the grain,
-        // e.g. deliberately varying the later-retiring partner instead),
-        // so "closer" means retiring earlier (age goes down) instead.
-        const sign = movingAge <= fixedAge ? 1 : -1;
-        // "Closer" clamps at the fixed partner's own date, so the gap can
-        // close to zero but never overshoots into flipping who's earlier.
-        // "Farther" floors/caps at the moving partner's current age / 70,
-        // same bounds the "Both" branch below already uses.
-        const closerAge =
-            sign > 0 ? Math.min(fixedAge, movingAge + yrs) : Math.max(fixedAge, movingAge - yrs),
-          fartherAge =
-            sign > 0 ? Math.max(movingFloor, movingAge - yrs) : Math.min(70, movingAge + yrs);
-        early = simulate(movingIsA ? closerAge : state.retireAgeA, movingIsA ? state.retireAgeB : closerAge);
-        late = simulate(movingIsA ? fartherAge : state.retireAgeA, movingIsA ? state.retireAgeB : fartherAge);
-        // Actual years moved, not the requested ±1/±3 — when the two
-        // partners are already closer together than that (e.g. 1 year
-        // apart on the ±3yr view), "Closer" clamps at the fixed partner's
-        // own date well short of a full 3-year move, so the label needs to
-        // say "1 yr" there, not a "3 yrs" that never actually happened.
-        const closerYrs = Math.round(Math.abs(closerAge - movingAge)),
-          fartherYrs = Math.round(Math.abs(fartherAge - movingAge));
-        // Labels name the moving partner and their resulting age directly
-        // (e.g. "Partner A → 48") rather than just "Closer"/"Farther" on
-        // their own — a real user read the bare adjectives as "both
-        // partners move toward/away from each other," when only the named
-        // partner's date ever changes; the other partner's date (spelled
-        // out in `note` below) never appears in the legend/tooltip at all
-        // otherwise, so there was nothing there to contradict that reading.
-        const movingLabel = movingIsA ? 'Partner A' : 'Partner B',
-          fixedLabel = movingIsA ? 'Partner B' : 'Partner A',
-          autoNote = chartGapPartner ? '' : ' (currently the earlier of the two)';
-        earlyLabel = `${movingLabel} → ${closerAge} (closer)`;
-        lateLabel = `${movingLabel} → ${fartherAge} (farther)`;
-        earlyEnd = 'Closer';
-        lateEnd = 'Farther';
-        title = `If only ${movingLabel}'s date moved`;
-        ariaSuffix = `for ${movingLabel} retiring up to ${label} earlier or later, while ${fixedLabel} stays fixed at retirement age ${fixedAge}`;
-        note = `Only ${movingLabel}'s date moves${autoNote}; ${fixedLabel}'s stays fixed at retirement age ${fixedAge}.`;
-        if (closerYrs < yrs)
-          note += ` "Closer" stops at ${closerYrs} yr${closerYrs === 1 ? '' : 's'} here since that's as far as it can move before reaching ${fixedLabel}'s date.`;
+        const shift = partnerShift(state, movingPartner(state, chartGapPartner), yrs);
+        early = simulate(...shift.earlyAges);
+        late = simulate(...shift.lateAges);
+        ({ earlyLabel, lateLabel, earlyEnd, lateEnd, title, note, aria: ariaSuffix } = shift);
       } else {
         const earlyA = Math.max(state.ageA, state.retireAgeA - yrs),
           earlyB = Math.max(state.ageB, state.retireAgeB - yrs),
@@ -289,8 +226,8 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       titleEl.textContent = title;
       subEl.textContent =
         `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal and state income tax.`;
-      // The legend and the readout list the plan first, then the later and the earlier dates ("farther" and "closer" when one
-      // partner is fixed); the lines differ by dash and weight as well as color, and the swatches repeat the dashes.
+      // The legend and the readout list the plan first, then the later and the earlier dates; the lines
+      // differ by dash and weight as well as color, and the swatches repeat the dashes.
       const planLabel = planLineLabel(state);
       legend.innerHTML = `<span><i class="swatch plan"></i><span>${planLabel}</span></span>`;
       if (!noDates) legend.innerHTML += `<span><i class="swatch late"></i><span>${lateLabel}</span></span><span><i class="swatch early"></i><span>${earlyLabel}</span></span>`;

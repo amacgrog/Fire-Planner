@@ -32,6 +32,36 @@ it('the comparison heading says which way the dates really move', async () => {
   expect(shiftTitle(3, [0], [0])).toBe('Total assets by age');
 });
 
+it('with one partner fixed, the other moves the full years either way', async () => {
+  const w = await world();
+  const { partnerShift } = await w.load(LABELS);
+  const s = { singlePerson: false, ageA: 33, ageB: 34, retireAgeA: 40, retireAgeB: 40 };
+  const a = partnerShift(s, 'A', 3);
+  expect([a.earlyAges, a.lateAges]).toStrictEqual([[37, 40], [43, 40]]);
+  expect(a.title).toBe('If only Partner A retired 3 years sooner or later');
+  expect([a.earlyLabel, a.lateLabel]).toStrictEqual(['Partner A at 37 (3 years earlier)', 'Partner A at 43 (3 years later)']);
+  expect(a.note).toBe("Only Partner A's date moves; Partner B's stays fixed at retirement age 40.");
+  // Past the other partner's age, and the other partner picked.
+  expect(partnerShift({ ...s, retireAgeA: 41 }, 'B', 3).lateAges).toStrictEqual([41, 43]);
+  // The limits: today's age and 70; nobody is moved the wrong way.
+  const cut = partnerShift({ ...s, retireAgeA: 34, retireAgeB: 69 }, 'A', 3);
+  expect([cut.earlyAges, cut.earlyEnd]).toStrictEqual([[33, 69], '1 year earlier']);
+  const old = partnerShift({ ...s, ageA: 72, retireAgeA: 72 }, 'A', 3);
+  expect([old.earlyAges, old.lateAges, old.lateLabel]).toStrictEqual([[72, 40], [72, 40], 'Partner A: no later date possible']);
+  // A part-year keeps its part.
+  expect(partnerShift({ ...s, retireAgeA: 60.1 }, 'A', 3).earlyAges).toStrictEqual([57.1, 40]);
+});
+
+it('the partner who moves: the one picked, the one still working, the first to retire by date', async () => {
+  const w = await world();
+  const { movingPartner } = await w.load(LABELS);
+  const s = { singlePerson: false, ageA: 33, ageB: 34, retireAgeA: 40, retireAgeB: 40 };
+  expect(movingPartner(s, null)).toBe('B');
+  expect(movingPartner(s, 'A')).toBe('A');
+  expect(movingPartner({ ...s, ageB: 33 }, null)).toBe('A');
+  expect(movingPartner({ ...s, ageB: 40 }, null)).toBe('A');
+});
+
 it('marker labels sit beside their own lines, clear of each other', async () => {
   const w = await world();
   const { placeMarkerLabels } = await w.load(LABELS);
